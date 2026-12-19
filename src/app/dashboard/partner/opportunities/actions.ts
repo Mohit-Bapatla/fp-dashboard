@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { listingErrorPath } from "@/app/dashboard/listing-feedback";
+import { safeInternalPath } from "@/lib/security/safe-url";
 
 import { createAuditLog } from "@/lib/audit/audit-log";
 import type { PartnerOpportunityActionState } from "@/lib/partner/opportunity-validation";
@@ -198,6 +200,10 @@ export async function savePartnerOpportunity(
 export async function submitPartnerOpportunityForApproval(formData: FormData) {
   const context = await getCurrentPartnerContext();
   const opportunityId = getString(formData, "opportunityId");
+  const redirectTo = safeInternalPath(
+    getString(formData, "redirectTo"),
+    "/dashboard/partner/opportunities",
+  );
   const rateLimit = await enforceRateLimit({
     action: "partner_mutation",
     identifier: `user:${context.user.id}`,
@@ -210,9 +216,7 @@ export async function submitPartnerOpportunityForApproval(formData: FormData) {
   }
 
   if (!rateLimit.allowed) {
-    redirect(
-      `/dashboard/partner/opportunities?error=${encodeURIComponent(formatRateLimitMessage(rateLimit))}`,
-    );
+    redirect(listingErrorPath(redirectTo, formatRateLimitMessage(rateLimit)));
   }
 
   const opportunity = await prisma.opportunity.findFirst({
@@ -268,7 +272,7 @@ export async function submitPartnerOpportunityForApproval(formData: FormData) {
   }
 
   revalidatePartnerOpportunityPaths();
-  redirect("/dashboard/partner/opportunities");
+  redirect(redirectTo);
 }
 
 async function updatePublishedPartnerOpportunityStatus(
@@ -277,8 +281,10 @@ async function updatePublishedPartnerOpportunityStatus(
 ) {
   const context = await getCurrentPartnerContext();
   const opportunityId = getString(formData, "opportunityId");
-  const redirectTo =
-    getString(formData, "redirectTo") || "/dashboard/partner/opportunities";
+  const redirectTo = safeInternalPath(
+    getString(formData, "redirectTo"),
+    "/dashboard/partner/opportunities",
+  );
   const rateLimit = await enforceRateLimit({
     action: "partner_mutation",
     identifier: `user:${context.user.id}`,
@@ -287,9 +293,7 @@ async function updatePublishedPartnerOpportunityStatus(
   });
 
   if (!rateLimit.allowed) {
-    redirect(
-      `${redirectTo}?error=${encodeURIComponent(formatRateLimitMessage(rateLimit))}`,
-    );
+    redirect(listingErrorPath(redirectTo, formatRateLimitMessage(rateLimit)));
   }
 
   if (opportunityId) {

@@ -1,6 +1,6 @@
 "use client";
 
-import * as Sentry from "@sentry/nextjs";
+import { reportBrowserError } from "@/lib/monitoring/client";
 import Link from "next/link";
 import { useEffect } from "react";
 
@@ -14,22 +14,22 @@ export default function DashboardError({
   reset: () => void;
 }) {
   useEffect(() => {
-    Sentry.captureException(error);
+    reportBrowserError(error);
   }, [error]);
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-page px-4 py-12 text-foreground">
+    <div className="grid place-items-center py-12">
       <section
         aria-describedby="dashboard-error-description"
         aria-labelledby="dashboard-error-heading"
-        className="w-full max-w-2xl rounded-2xl border border-border bg-background p-7 text-center shadow-sm sm:p-10"
+        className="workspace-panel w-full max-w-2xl text-center sm:p-10"
         role="alert"
       >
         <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
           Dashboard unavailable
         </p>
         <h1
-          className="mt-3 text-3xl font-semibold tracking-[-0.03em] text-brand-navy"
+          className="workspace-title mt-3 sm:text-3xl"
           id="dashboard-error-heading"
         >
           We could not load this view
@@ -42,27 +42,20 @@ export default function DashboardError({
           the public site and contact support.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <button
-            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            onClick={reset}
-            type="button"
-          >
+          <button className="workspace-action" onClick={reset} type="button">
             Try again
           </button>
           <Link
-            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-primary/25 bg-blue-surface px-5 text-sm font-semibold text-primary transition hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="workspace-secondary"
             href={DASHBOARD_SUPPORT_ACTION.href}
           >
             {DASHBOARD_SUPPORT_ACTION.label}
           </Link>
-          <Link
-            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-background px-5 text-sm font-semibold text-brand-navy transition hover:bg-blue-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            href="/"
-          >
+          <Link className="workspace-secondary" href="/">
             Go to public site
           </Link>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

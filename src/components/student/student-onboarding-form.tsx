@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   useActionState,
   useEffect,
-  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -19,6 +18,7 @@ import {
 import { cn } from "@/lib/utils";
 import {
   opportunityTypeOptions,
+  validateStudentProfileStep,
   type StudentProfileFieldErrors,
   type StudentProfileFormValues,
 } from "@/lib/student/profile-validation";
@@ -53,8 +53,8 @@ type SelectFieldProps = {
 
 const steps = [
   {
-    title: "Basic Info",
-    description: "Start with your identity and school details.",
+    title: "About you",
+    description: "Tell us your name and where you study.",
   },
   {
     title: "Location",
@@ -183,20 +183,27 @@ function TextField({
   const controlId = `student-${name}`;
   const errorId = `${controlId}-error`;
   const className = cn(
-    "mt-2 min-h-11 w-full rounded-lg border border-border bg-background px-3 py-2 text-base text-foreground shadow-sm outline-none transition focus:border-primary sm:text-sm",
+    "workspace-field mt-2",
     error && "border-red-400 focus:border-red-500",
   );
 
   return (
-    <label className="block text-sm font-medium text-foreground">
-      {label}
-      {required ? <span className="text-primary"> *</span> : null}
+    <div className="text-sm font-medium text-foreground">
+      <label className="block" htmlFor={controlId}>
+        {label}
+        {required ? (
+          <span aria-hidden className="text-primary">
+            {" "}
+            *
+          </span>
+        ) : null}
+      </label>
       {rows ? (
         <textarea
           autoComplete={autoComplete}
           aria-describedby={error ? errorId : undefined}
           aria-invalid={Boolean(error)}
-          aria-required={required || undefined}
+          required={required}
           className={className}
           defaultValue={values[name]}
           id={controlId}
@@ -209,7 +216,7 @@ function TextField({
           autoComplete={autoComplete}
           aria-describedby={error ? errorId : undefined}
           aria-invalid={Boolean(error)}
-          aria-required={required || undefined}
+          required={required}
           className={className}
           defaultValue={values[name]}
           id={controlId}
@@ -219,11 +226,11 @@ function TextField({
         />
       )}
       {error ? (
-        <span className="mt-1 block text-xs text-red-600" id={errorId}>
+        <span className="mt-1 block text-xs text-error" id={errorId}>
           {error}
         </span>
       ) : null}
-    </label>
+    </div>
   );
 }
 
@@ -240,15 +247,22 @@ function SelectField({
   const errorId = `${controlId}-error`;
 
   return (
-    <label className="block text-sm font-medium text-foreground">
-      {label}
-      {required ? <span className="text-primary"> *</span> : null}
+    <div className="text-sm font-medium text-foreground">
+      <label className="block" htmlFor={controlId}>
+        {label}
+        {required ? (
+          <span aria-hidden className="text-primary">
+            {" "}
+            *
+          </span>
+        ) : null}
+      </label>
       <select
         aria-describedby={error ? errorId : undefined}
         aria-invalid={Boolean(error)}
-        aria-required={required || undefined}
+        required={required}
         className={cn(
-          "mt-2 min-h-11 w-full rounded-lg border border-border bg-background px-3 py-2 text-base text-foreground shadow-sm outline-none transition focus:border-primary sm:text-sm",
+          "workspace-field mt-2",
           error && "border-red-400 focus:border-red-500",
         )}
         defaultValue={values[name] as string}
@@ -258,19 +272,21 @@ function SelectField({
         {children}
       </select>
       {error ? (
-        <span className="mt-1 block text-xs text-red-600" id={errorId}>
+        <span className="mt-1 block text-xs text-error" id={errorId}>
           {error}
         </span>
       ) : null}
-    </label>
+    </div>
   );
 }
 
 function SpecialtyTagInput({
   errors,
+  onEdit,
   values,
 }: {
   errors: StudentProfileFieldErrors;
+  onEdit: () => void;
   values: StudentProfileFormValues;
 }) {
   const [selected, setSelected] = useState(() =>
@@ -280,39 +296,43 @@ function SpecialtyTagInput({
   const error = errors.interestedSpecialties;
   const errorId = "student-interested-specialties-error";
 
-  function addSpecialty(value: string) {
-    const normalized = normalizeSpecialty(value);
-
-    if (!normalized) {
-      return;
-    }
-
-    setSelected((current) => uniqueSpecialties([...current, normalized]));
-    setCustomValue("");
-  }
-
-  function removeSpecialty(value: string) {
-    setSelected((current) =>
-      current.filter((item) => item.toLowerCase() !== value.toLowerCase()),
-    );
-  }
-
-  const availableSuggestions = specialtySuggestions.filter(
-    (suggestion) =>
-      !selected.some(
-        (value) => value.toLowerCase() === suggestion.toLowerCase(),
+  const customInput = useRef<HTMLInputElement>(null);
+  const customEntries = splitSpecialties(customValue);
+  const selectedKeys = new Set(selected.map((value) => value.toLowerCase()));
+  const customSelected = selected.filter(
+    (value) =>
+      !specialtySuggestions.some(
+        (suggestion) => suggestion.toLowerCase() === value.toLowerCase(),
       ),
   );
 
+  function addCustomEntries() {
+    if (!customEntries.length) return;
+    setSelected((current) => uniqueSpecialties([...current, ...customEntries]));
+    setCustomValue("");
+    customInput.current?.focus();
+  }
+
+  function toggleSpecialty(value: string) {
+    onEdit();
+    setSelected((current) => {
+      const matches = (specialty: string) =>
+        specialty.toLowerCase() === value.toLowerCase();
+      return current.some(matches)
+        ? current.filter((item) => !matches(item))
+        : [...current, normalizeSpecialty(value)];
+    });
+  }
+
   return (
     <fieldset
-      aria-describedby={error ? errorId : undefined}
+      aria-describedby={error ? errorId : "specialty-help"}
       aria-invalid={Boolean(error)}
-      className="rounded-lg border border-border bg-muted/20 p-4"
+      className="min-w-0 rounded-xl border border-border bg-muted/20 p-4"
     >
       <legend className="px-1 text-sm font-medium text-foreground">
         Interested specialties
-        <span aria-hidden="true" className="text-primary">
+        <span aria-hidden className="text-primary">
           {" "}
           *
         </span>
@@ -321,83 +341,105 @@ function SpecialtyTagInput({
       <input
         name="interestedSpecialties"
         type="hidden"
-        value={selected.join(", ")}
+        value={uniqueSpecialties([...selected, ...customEntries]).join(", ")}
       />
-      {selected.length > 0 ? (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {selected.map((specialty) => (
-            <span
-              className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/[0.06] px-3 py-1 text-xs font-medium text-foreground"
-              key={specialty}
-            >
-              {specialty}
-              <button
-                aria-label={`Remove ${specialty}`}
-                className="-mr-2 inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                onClick={() => removeSpecialty(specialty)}
-                type="button"
-              >
-                <X aria-hidden="true" className="h-3.5 w-3.5" />
-              </button>
-            </span>
-          ))}
-        </div>
-      ) : (
-        <p className="mt-3 text-sm leading-6 text-muted-foreground">
-          Choose a few interests so matching can start with consistent data.
+      <p
+        className="text-sm leading-6 text-muted-foreground"
+        id="specialty-help"
+      >
+        Choose at least one specialty or add your own.
+      </p>
+      {error ? (
+        <p className="mt-1 text-xs text-error" id={errorId}>
+          {error}
         </p>
-      )}
+      ) : null}
+      <div className="mt-3 flex flex-wrap gap-2">
+        {specialtySuggestions.map((suggestion) => {
+          const active = selectedKeys.has(suggestion.toLowerCase());
+          return (
+            <button
+              aria-pressed={active}
+              className={cn(
+                "inline-flex min-h-11 max-w-full items-center justify-center gap-1 rounded-full border px-3 py-1.5 text-[.81rem] font-medium transition",
+                active
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-background text-foreground hover:border-primary hover:bg-muted",
+              )}
+              key={suggestion}
+              onClick={() => toggleSpecialty(suggestion)}
+              type="button"
+            >
+              {active ? (
+                <Check aria-hidden size={15} className="shrink-0" />
+              ) : null}
+              {suggestion}
+            </button>
+          );
+        })}
+      </div>
       <label
         className="mt-4 block text-sm font-medium text-foreground"
         htmlFor="student-custom-specialty"
       >
         Add a custom specialty
       </label>
-      <div className="mt-2 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+      <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
         <input
-          aria-describedby={error ? errorId : undefined}
+          ref={customInput}
+          aria-describedby={
+            error ? "custom-specialty-help " + errorId : "custom-specialty-help"
+          }
           aria-invalid={Boolean(error)}
-          className={cn(
-            "h-11 w-full rounded-lg border border-border bg-background px-3 text-base text-foreground shadow-sm outline-none transition focus:border-primary sm:text-sm",
-            error && "border-red-400 focus:border-red-500",
-          )}
+          className="workspace-field"
           id="student-custom-specialty"
           onChange={(event) => setCustomValue(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === "Enter") {
+            if (event.key === "Enter" && !event.nativeEvent.isComposing) {
               event.preventDefault();
-              addSpecialty(customValue);
+              addCustomEntries();
             }
           }}
-          placeholder="Example: Pediatric cardiology"
+          placeholder="Sports medicine"
           value={customValue}
         />
         <button
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-medium text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          onClick={() => addSpecialty(customValue)}
+          className="workspace-secondary"
+          disabled={!customEntries.length}
+          onClick={addCustomEntries}
           type="button"
         >
-          <Plus aria-hidden="true" className="h-4 w-4" />
+          <Plus aria-hidden className="size-4" />
           Add
         </button>
       </div>
-      <div className="mt-4 flex flex-wrap gap-2">
-        {availableSuggestions.map((suggestion) => (
+      <p
+        className="mt-2 text-xs leading-5 text-muted-foreground"
+        id="custom-specialty-help"
+      >
+        Separate specialties with commas. Press Enter to add them or save them
+        with this step.
+      </p>
+      <div
+        aria-live="polite"
+        className="flex flex-wrap gap-2 empty:hidden mt-3"
+      >
+        {customSelected.map((specialty) => (
           <button
-            className="min-h-11 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition hover:border-primary hover:bg-primary/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            key={suggestion}
-            onClick={() => addSpecialty(suggestion)}
+            aria-label={`Remove ${specialty}`}
+            className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-full bg-primary px-3 py-1 text-sm text-primary-foreground"
+            key={specialty}
+            onClick={() => {
+              toggleSpecialty(specialty);
+              customInput.current?.focus();
+            }}
             type="button"
           >
-            {suggestion}
+            <span className="[overflow-wrap:anywhere]">{specialty}</span>
+            <X aria-hidden className="size-4 shrink-0" />
           </button>
         ))}
       </div>
-      {error ? (
-        <span className="mt-2 block text-xs text-red-600" id={errorId}>
-          {error}
-        </span>
-      ) : null}
     </fieldset>
   );
 }
@@ -413,24 +455,47 @@ export function StudentOnboardingForm({
     initialState,
   );
   const [step, setStep] = useState(initialStep);
+  const [validationErrors, setValidationErrors] =
+    useState<StudentProfileFieldErrors | null>(null);
+  const [validationAttempt, setValidationAttempt] = useState(0);
+  const fieldErrors = validationErrors ?? state.fieldErrors;
+
+  function clearValidationError(name: keyof StudentProfileFieldErrors) {
+    if (!validationErrors) return;
+    const remaining = { ...validationErrors };
+    delete remaining[name];
+    if (name === "gradeYear") delete remaining.gradeYearCustom;
+    setValidationErrors(Object.keys(remaining).length ? remaining : null);
+  }
+  const formError = validationErrors
+    ? "Check the highlighted fields before continuing."
+    : state.formError;
+
   const initialGradeYear = getGradeYearControlValues(state.values.gradeYear);
   const [selectedGradeYear, setSelectedGradeYear] = useState(
     initialGradeYear.selectedValue,
   );
+  const [customGradeYear, setCustomGradeYear] = useState(
+    initialState.values.gradeYearCustom || initialGradeYear.customValue,
+  );
   const handledSaveSequence = useRef(initialState.saveSequence);
   const errorSummaryRef = useRef<HTMLDivElement>(null);
-  const progress = useMemo(
-    () => Math.round(((step + 1) / steps.length) * 100),
-    [step],
-  );
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const lastStep = useRef(initialStep);
+  useEffect(() => {
+    if (step === lastStep.current) return;
+    lastStep.current = step;
+    headingRef.current?.focus({ preventScroll: true });
+    headingRef.current?.scrollIntoView({ block: "start" });
+  }, [step]);
   const isSaving = isPending;
   const hasErrors = Boolean(
-    state.formError || Object.values(state.fieldErrors).some(Boolean),
+    formError || Object.values(fieldErrors).some(Boolean),
   );
 
   useEffect(() => {
-    if (hasErrors) errorSummaryRef.current?.focus();
-  }, [hasErrors, state.fieldErrors, state.formError]);
+    errorSummaryRef.current?.focus();
+  }, [state, validationAttempt]);
 
   useEffect(() => {
     if (
@@ -452,82 +517,121 @@ export function StudentOnboardingForm({
   ]);
 
   return (
-    <form className="rounded-xl border border-border bg-background shadow-sm">
+    <form
+      action={formAction}
+      className="max-w-5xl rounded-2xl border border-border bg-background"
+      aria-busy={isSaving}
+      noValidate
+      onChange={(event) => {
+        const target = event.target;
+        if (
+          target instanceof HTMLInputElement ||
+          target instanceof HTMLSelectElement ||
+          target instanceof HTMLTextAreaElement
+        ) {
+          clearValidationError(
+            target.id === "student-custom-specialty"
+              ? "interestedSpecialties"
+              : (target.name as keyof StudentProfileFieldErrors),
+          );
+        }
+      }}
+      onSubmit={(event) => {
+        // All steps stay mounted to preserve edits on Back. Browser validation
+        // would let an invalid, hidden URL or number block an unrelated step.
+        const form = event.currentTarget;
+        const number =
+          step === 0
+            ? form.elements.namedItem("ageYears")
+            : step === 1
+              ? form.elements.namedItem("maximumTravelMiles")
+              : null;
+        if (number instanceof HTMLInputElement && number.validity.badInput) {
+          event.preventDefault();
+          number.reportValidity();
+          return;
+        }
+        const validation = validateStudentProfileStep(
+          new FormData(form),
+          step,
+          {
+            requireMinimumAgeAffirmation: requiresMinimumAgeAffirmation,
+          },
+        );
+        if (!validation.success) {
+          event.preventDefault();
+          setValidationErrors(validation.errors);
+          setValidationAttempt((attempt) => attempt + 1);
+          return;
+        }
+        setValidationErrors(null);
+      }}
+    >
       <input name="returnTo" type="hidden" value={returnTo} />
       <input name="step" type="hidden" value={step} />
-      <div className="border-b border-border p-6">
-        <nav aria-label="Form progress" className="mb-5">
-          <ol className="flex items-center">
-            {steps.map((_s, i) => (
-              <li
+      <div className="rounded-t-2xl border-b border-border bg-muted/50 p-4 sm:p-6">
+        <ol
+          aria-label="Form progress"
+          className="grid grid-cols-4 gap-1.5 sm:gap-3"
+        >
+          {steps.map(({ title }, position) => (
+            <li
+              key={title}
+              aria-current={position === step ? "step" : undefined}
+              className={cn(
+                "flex min-w-0 flex-col items-center gap-1.5 border-b-[3px] pb-2.5 text-center text-[.7rem] leading-tight transition-colors sm:flex-row sm:gap-2 sm:text-sm",
+                position < step
+                  ? "border-[var(--brand-moss)] text-primary"
+                  : position === step
+                    ? "border-primary font-bold text-primary"
+                    : "border-border text-muted-foreground",
+              )}
+            >
+              <span
                 className={cn(
-                  "flex items-center",
-                  i < steps.length - 1 && "flex-1",
+                  "grid size-6 shrink-0 place-items-center rounded-full border text-xs font-bold",
+                  position === step
+                    ? "border-primary bg-primary text-white"
+                    : "border-[#9eb19c] bg-background",
                 )}
-                key={i}
               >
-                <div
-                  aria-current={i === step ? "step" : undefined}
-                  className={cn(
-                    "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold transition-colors",
-                    i < step
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : i === step
-                        ? "border-primary bg-background text-primary"
-                        : "border-border bg-background text-muted-foreground",
-                  )}
-                >
-                  {i < step ? (
-                    <Check aria-hidden="true" className="h-3 w-3" />
-                  ) : (
-                    i + 1
-                  )}
-                </div>
-                {i < steps.length - 1 && (
-                  <div
-                    className={cn(
-                      "mx-2 h-px flex-1 transition-colors",
-                      i < step ? "bg-primary" : "bg-border",
-                    )}
-                  />
+                {position < step ? (
+                  <>
+                    <Check size={14} aria-hidden />
+                    <span className="sr-only">Saved</span>
+                  </>
+                ) : (
+                  position + 1
                 )}
-              </li>
-            ))}
-          </ol>
-        </nav>
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-              Step {step + 1} of {steps.length}
-            </p>
-            <h2 className="mt-2 text-2xl font-semibold text-foreground">
-              {steps[step].title}
-            </h2>
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">
-              {steps[step].description}
-            </p>
-          </div>
-          <div className="min-w-36 text-sm text-muted-foreground">
-            <div className="h-2.5 overflow-hidden rounded-full bg-muted">
-              <div
-                className="h-full rounded-full bg-primary transition-all"
-                style={{ width: `${progress}%` }}
-              />
-            </div>
-            <p className="mt-2 text-right">{progress}%</p>
-          </div>
-        </div>
+              </span>
+              <span>{title}</span>
+            </li>
+          ))}
+        </ol>
+        <h2
+          ref={headingRef}
+          tabIndex={-1}
+          className="mt-5 scroll-mt-8 font-display text-[1.8rem] leading-tight tracking-tight outline-none"
+        >
+          <span className="sr-only">
+            Step {step + 1} of {steps.length}.{" "}
+          </span>
+          {steps[step].title}
+        </h2>
+        <p className="mt-1 text-sm leading-6">{steps[step].description}</p>
         <p
           aria-live="polite"
-          className="mt-4 min-h-6 text-sm font-medium text-muted-foreground"
+          className="mt-1 min-h-5 text-[.82rem] leading-5 text-muted-foreground"
         >
           {isSaving
             ? "Saving this step…"
-            : state.saveStatus === "saved"
-              ? "Saved. You can safely refresh or come back later."
-              : state.saveStatus === "error"
-                ? "This step was not saved. Earlier saved steps remain available."
-                : "Progress is saved when you continue from each step."}
+            : validationErrors
+              ? "This step hasn’t been saved yet."
+              : state.saveStatus === "saved"
+                ? "Your previous step is saved. Continue when you’re ready."
+                : state.saveStatus === "error"
+                  ? "This step was not saved. Earlier saved steps remain available."
+                  : "Each step saves when you continue."}
         </p>
       </div>
 
@@ -539,10 +643,10 @@ export function StudentOnboardingForm({
           tabIndex={-1}
         >
           <p>
-            {state.formError ??
+            {formError ??
               "Review the highlighted fields before saving your profile."}
           </p>
-          {state.supportReference ? (
+          {!validationErrors && state.supportReference ? (
             <Link
               className="mt-2 inline-flex min-h-10 items-center rounded-lg border border-red-300 bg-white px-3 text-sm font-semibold text-red-800"
               href="/dashboard/support"
@@ -550,9 +654,11 @@ export function StudentOnboardingForm({
               Contact support
             </Link>
           ) : null}
-          {state.resumeStep != null && state.resumeStep !== step ? (
+          {!validationErrors &&
+          state.resumeStep != null &&
+          state.resumeStep !== step ? (
             <button
-              className="mt-2 min-h-10 rounded-lg border border-red-300 bg-white px-3 text-sm font-semibold text-red-800"
+              className="mt-2 min-h-11 rounded-lg border border-red-300 bg-white px-3 text-sm font-semibold text-red-800"
               onClick={() => setStep(state.resumeStep ?? step)}
               type="button"
             >
@@ -562,13 +668,13 @@ export function StudentOnboardingForm({
         </div>
       ) : null}
 
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         <section
           className={cn("grid gap-5 sm:grid-cols-2", step !== 0 && "hidden")}
         >
           <TextField
             autoComplete="given-name"
-            errors={state.fieldErrors}
+            errors={fieldErrors}
             label="First name"
             name="firstName"
             required
@@ -576,7 +682,7 @@ export function StudentOnboardingForm({
           />
           <TextField
             autoComplete="family-name"
-            errors={state.fieldErrors}
+            errors={fieldErrors}
             label="Last name"
             name="lastName"
             required
@@ -584,7 +690,7 @@ export function StudentOnboardingForm({
           />
           <TextField
             autoComplete="organization"
-            errors={state.fieldErrors}
+            errors={fieldErrors}
             label="School"
             name="school"
             placeholder="Example University"
@@ -592,27 +698,30 @@ export function StudentOnboardingForm({
             values={state.values}
           />
           <TextField
-            errors={state.fieldErrors}
+            errors={fieldErrors}
             label="Age in years (optional)"
             name="ageYears"
-            placeholder="16"
+            placeholder="Ages 13–100"
             type="number"
             values={state.values}
           />
-          <div className="space-y-3">
-            <label className="block text-sm font-medium text-foreground">
-              Grade year <span className="text-primary">*</span>
+          <div className="space-y-3 sm:col-span-2">
+            <div className="text-sm font-medium text-foreground">
+              <label className="block" htmlFor="student-grade-year">
+                Grade year{" "}
+                <span aria-hidden className="text-primary">
+                  *
+                </span>
+              </label>
               <select
                 aria-describedby={
-                  state.fieldErrors.gradeYear
-                    ? "student-grade-year-error"
-                    : undefined
+                  fieldErrors.gradeYear ? "student-grade-year-error" : undefined
                 }
-                aria-invalid={Boolean(state.fieldErrors.gradeYear)}
-                aria-required="true"
+                aria-invalid={Boolean(fieldErrors.gradeYear)}
+                required
                 className={cn(
-                  "mt-2 min-h-11 w-full rounded-lg border border-border bg-background px-3 py-2 text-base text-foreground shadow-sm outline-none transition focus:border-primary sm:text-sm",
-                  state.fieldErrors.gradeYear &&
+                  "workspace-field mt-2",
+                  fieldErrors.gradeYear &&
                     "border-red-400 focus:border-red-500",
                 )}
                 id="student-grade-year"
@@ -627,81 +736,90 @@ export function StudentOnboardingForm({
                   </option>
                 ))}
               </select>
-              {state.fieldErrors.gradeYear ? (
+              {fieldErrors.gradeYear ? (
                 <span
-                  className="mt-1 block text-xs text-red-600"
+                  className="mt-1 block text-xs text-error"
                   id="student-grade-year-error"
                 >
-                  {state.fieldErrors.gradeYear}
+                  {fieldErrors.gradeYear}
                 </span>
               ) : null}
-            </label>
+            </div>
             {selectedGradeYear === "Other" ? (
-              <label className="block text-sm font-medium text-foreground">
-                Tell us your academic stage{" "}
-                <span className="text-primary">*</span>
+              <div className="text-sm font-medium text-foreground">
+                <label className="block" htmlFor="student-grade-year-custom">
+                  Tell us your academic stage{" "}
+                  <span aria-hidden className="text-primary">
+                    *
+                  </span>
+                </label>
                 <input
                   aria-describedby={
-                    state.fieldErrors.gradeYearCustom
+                    fieldErrors.gradeYearCustom
                       ? "student-grade-year-custom-error"
                       : undefined
                   }
-                  aria-invalid={Boolean(state.fieldErrors.gradeYearCustom)}
-                  aria-required="true"
+                  aria-invalid={Boolean(fieldErrors.gradeYearCustom)}
+                  required
                   className={cn(
-                    "mt-2 min-h-11 w-full rounded-lg border border-border bg-background px-3 py-2 text-base text-foreground shadow-sm outline-none transition focus:border-primary sm:text-sm",
-                    state.fieldErrors.gradeYearCustom &&
+                    "workspace-field mt-2",
+                    fieldErrors.gradeYearCustom &&
                       "border-red-400 focus:border-red-500",
                   )}
-                  defaultValue={
-                    state.values.gradeYearCustom || initialGradeYear.customValue
-                  }
+                  value={customGradeYear}
+                  onChange={(event) => setCustomGradeYear(event.target.value)}
                   id="student-grade-year-custom"
                   name="gradeYearCustom"
-                  placeholder="Example: Dual-enrollment senior, post-bacc applicant"
+                  placeholder="Dual-enrollment senior"
                   type="text"
                 />
-                {state.fieldErrors.gradeYearCustom ? (
+                {fieldErrors.gradeYearCustom ? (
                   <span
-                    className="mt-1 block text-xs text-red-600"
+                    className="mt-1 block text-xs text-error"
                     id="student-grade-year-custom-error"
                   >
-                    {state.fieldErrors.gradeYearCustom}
+                    {fieldErrors.gradeYearCustom}
                   </span>
                 ) : null}
-              </label>
+              </div>
             ) : null}
           </div>
           {requiresMinimumAgeAffirmation ? (
             <div className="sm:col-span-2">
               <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-muted/30 p-4 text-sm leading-6 text-foreground">
                 <input
-                  aria-describedby="minimum-age-help minimum-age-error"
-                  aria-invalid={Boolean(
-                    state.fieldErrors.minimumAgeAffirmation,
-                  )}
-                  className="mt-1 size-4 shrink-0 accent-primary"
+                  aria-describedby={
+                    fieldErrors.minimumAgeAffirmation
+                      ? "minimum-age-help minimum-age-error"
+                      : "minimum-age-help"
+                  }
+                  aria-invalid={Boolean(fieldErrors.minimumAgeAffirmation)}
+                  aria-labelledby="minimum-age-label"
+                  className="mt-0.5 size-5 shrink-0 accent-primary"
                   name="minimumAgeAffirmation"
                   required={requiresMinimumAgeControl(step)}
                   type="checkbox"
                 />
                 <span>
-                  <span className="font-semibold">
+                  <span className="font-semibold" id="minimum-age-label">
                     I confirm that I am at least 13 years old.
+                    <span aria-hidden className="text-primary">
+                      {" "}
+                      *
+                    </span>
                   </span>
                   <span
                     className="mt-1 block text-muted-foreground"
                     id="minimum-age-help"
                   >
-                    The student dashboard is not intended for children under 13.
-                    A parent or guardian can contact support to discuss an
-                    appropriate path.
+                    Students must be 13 or older to create a profile. A parent
+                    or guardian can contact support with questions.
                   </span>
                 </span>
               </label>
-              {state.fieldErrors.minimumAgeAffirmation ? (
-                <p className="mt-1 text-xs text-red-600" id="minimum-age-error">
-                  {state.fieldErrors.minimumAgeAffirmation}
+              {fieldErrors.minimumAgeAffirmation ? (
+                <p className="mt-1 text-xs text-error" id="minimum-age-error">
+                  {fieldErrors.minimumAgeAffirmation}
                 </p>
               ) : null}
             </div>
@@ -713,7 +831,7 @@ export function StudentOnboardingForm({
         >
           <TextField
             autoComplete="address-level2"
-            errors={state.fieldErrors}
+            errors={fieldErrors}
             label="City"
             name="city"
             required
@@ -721,7 +839,7 @@ export function StudentOnboardingForm({
           />
           <TextField
             autoComplete="address-level1"
-            errors={state.fieldErrors}
+            errors={fieldErrors}
             label="State"
             name="state"
             required
@@ -729,21 +847,21 @@ export function StudentOnboardingForm({
           />
           <TextField
             autoComplete="country-name"
-            errors={state.fieldErrors}
+            errors={fieldErrors}
             label="Country"
             name="country"
             required
             values={state.values}
           />
           <TextField
-            errors={state.fieldErrors}
+            errors={fieldErrors}
             label="Location preference"
             name="locationPreference"
-            placeholder="Chicago area, Midwest, anywhere..."
+            placeholder="Chicago area or remote"
             values={state.values}
           />
           <SelectField
-            errors={state.fieldErrors}
+            errors={fieldErrors}
             label="Remote preference"
             name="remotePreference"
             values={state.values}
@@ -754,33 +872,39 @@ export function StudentOnboardingForm({
             <option value="Hybrid">Hybrid</option>
           </SelectField>
           <TextField
-            errors={state.fieldErrors}
+            errors={fieldErrors}
             label="Maximum travel distance (miles)"
             name="maximumTravelMiles"
-            placeholder="25"
+            placeholder="1–500 miles"
             type="number"
             values={state.values}
           />
-          <TextField
-            errors={state.fieldErrors}
-            label="Transportation notes"
-            name="transportationNotes"
-            placeholder="Public transit only, family ride available..."
-            rows={3}
-            values={state.values}
-          />
+          <div className="sm:col-span-2">
+            <TextField
+              errors={fieldErrors}
+              label="Transportation notes"
+              name="transportationNotes"
+              placeholder="Public transit only, family ride available..."
+              rows={3}
+              values={state.values}
+            />
+          </div>
         </section>
 
         <section className={cn("space-y-5", step !== 2 && "hidden")}>
-          <SpecialtyTagInput errors={state.fieldErrors} values={state.values} />
+          <SpecialtyTagInput
+            errors={fieldErrors}
+            onEdit={() => clearValidationError("interestedSpecialties")}
+            values={state.values}
+          />
 
           <fieldset
             aria-describedby={
-              state.fieldErrors.opportunityTypes
+              fieldErrors.opportunityTypes
                 ? "student-opportunity-types-error"
                 : undefined
             }
-            aria-invalid={Boolean(state.fieldErrors.opportunityTypes)}
+            aria-invalid={Boolean(fieldErrors.opportunityTypes)}
           >
             <legend className="text-sm font-medium text-foreground">
               Opportunity types
@@ -790,14 +914,14 @@ export function StudentOnboardingForm({
               </span>
               <span className="sr-only"> (required)</span>
             </legend>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-3 grid gap-2 min-[380px]:grid-cols-2 lg:grid-cols-3">
               {opportunityTypeOptions.map((type) => (
                 <label
                   className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-border bg-background px-3 text-sm text-foreground transition-colors has-[:checked]:border-primary has-[:checked]:bg-primary/[0.04]"
                   key={type}
                 >
                   <input
-                    className="h-4 w-4 accent-primary"
+                    className="size-4 shrink-0 accent-primary"
                     defaultChecked={state.values.opportunityTypes.includes(
                       type,
                     )}
@@ -813,18 +937,18 @@ export function StudentOnboardingForm({
                 </label>
               ))}
             </div>
-            {state.fieldErrors.opportunityTypes ? (
+            {fieldErrors.opportunityTypes ? (
               <span
-                className="mt-2 block text-xs text-red-600"
+                className="mt-2 block text-xs text-error"
                 id="student-opportunity-types-error"
               >
-                {state.fieldErrors.opportunityTypes}
+                {fieldErrors.opportunityTypes}
               </span>
             ) : null}
           </fieldset>
 
           <TextField
-            errors={state.fieldErrors}
+            errors={fieldErrors}
             label="Availability"
             name="availability"
             placeholder="Weekday evenings, Saturday mornings"
@@ -832,39 +956,41 @@ export function StudentOnboardingForm({
             rows={3}
             values={state.values}
           />
-          <TextField
-            errors={state.fieldErrors}
-            label="Languages"
-            name="languages"
-            placeholder="English, Spanish"
-            rows={3}
-            values={state.values}
-          />
-          <TextField
-            errors={state.fieldErrors}
-            label="Certifications"
-            name="certifications"
-            placeholder="CPR, BLS"
-            rows={3}
-            values={state.values}
-          />
-          <TextField
-            errors={state.fieldErrors}
-            label="Preferred seasons"
-            name="preferredSeasons"
-            placeholder="Summer, Fall"
-            values={state.values}
-          />
-          <SelectField
-            errors={state.fieldErrors}
-            label="Paid opportunities only"
-            name="paidOnlyPreference"
-            values={state.values}
-          >
-            <option value="">No preference</option>
-            <option value="true">Yes</option>
-            <option value="false">No</option>
-          </SelectField>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <TextField
+              errors={fieldErrors}
+              label="Languages"
+              name="languages"
+              placeholder="English, Spanish"
+              rows={3}
+              values={state.values}
+            />
+            <TextField
+              errors={fieldErrors}
+              label="Certifications"
+              name="certifications"
+              placeholder="CPR, BLS"
+              rows={3}
+              values={state.values}
+            />
+            <TextField
+              errors={fieldErrors}
+              label="Preferred seasons"
+              name="preferredSeasons"
+              placeholder="Summer, Fall"
+              values={state.values}
+            />
+            <SelectField
+              errors={fieldErrors}
+              label="Paid opportunities only"
+              name="paidOnlyPreference"
+              values={state.values}
+            >
+              <option value="">No preference</option>
+              <option value="true">Yes</option>
+              <option value="false">No</option>
+            </SelectField>
+          </div>
         </section>
 
         <section
@@ -872,7 +998,7 @@ export function StudentOnboardingForm({
         >
           <div className="sm:col-span-2">
             <TextField
-              errors={state.fieldErrors}
+              errors={fieldErrors}
               label="Career goals"
               name="careerGoals"
               placeholder="What are you hoping to explore or accomplish?"
@@ -882,7 +1008,7 @@ export function StudentOnboardingForm({
             />
           </div>
           <TextField
-            errors={state.fieldErrors}
+            errors={fieldErrors}
             label="LinkedIn URL"
             name="linkedinUrl"
             placeholder="https://linkedin.com/in/..."
@@ -890,52 +1016,59 @@ export function StudentOnboardingForm({
             values={state.values}
           />
           <TextField
-            errors={state.fieldErrors}
+            errors={fieldErrors}
             label="GitHub URL"
             name="githubUrl"
             placeholder="https://github.com/..."
             type="url"
             values={state.values}
           />
-          <TextField
-            errors={state.fieldErrors}
-            label="Portfolio URL"
-            name="portfolioUrl"
-            placeholder="https://..."
-            type="url"
-            values={state.values}
-          />
+          <div className="sm:col-span-2">
+            <TextField
+              errors={fieldErrors}
+              label="Portfolio URL"
+              name="portfolioUrl"
+              placeholder="https://..."
+              type="url"
+              values={state.values}
+            />
+          </div>
         </section>
       </div>
 
-      <div className="flex flex-col justify-between gap-3 border-t border-border p-6 sm:flex-row">
-        <button
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border px-4 text-sm font-medium text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-          disabled={step === 0 || isSaving}
-          onClick={() => setStep((current) => Math.max(current - 1, 0))}
-          type="button"
-        >
-          <ChevronLeft aria-hidden="true" className="h-4 w-4" />
-          Back
-        </button>
+      <div className="flex flex-col-reverse justify-between gap-3 border-t border-border p-4 sm:flex-row sm:p-6">
+        {step > 0 ? (
+          <button
+            className="fp-button fp-button-secondary disabled:opacity-60"
+            disabled={isSaving}
+            onClick={() => {
+              setValidationErrors(null);
+              setStep((current) => Math.max(current - 1, 0));
+            }}
+            type="button"
+          >
+            <ChevronLeft aria-hidden="true" className="h-4 w-4" />
+            Back
+          </button>
+        ) : null}
 
         {step < steps.length - 1 ? (
           <button
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+            className="fp-button sm:ml-auto disabled:opacity-60"
             disabled={isSaving}
-            formAction={formAction}
             type="submit"
           >
-            {state.saveStatus === "error"
-              ? "Try saving again"
-              : "Save and continue"}
+            {isSaving
+              ? "Saving…"
+              : state.saveStatus === "error"
+                ? "Try saving again"
+                : "Save and continue"}
             <ChevronRight aria-hidden="true" className="h-4 w-4" />
           </button>
         ) : (
           <button
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+            className="fp-button disabled:opacity-60"
             disabled={isSaving}
-            formAction={formAction}
             type="submit"
           >
             {isSaving ? (

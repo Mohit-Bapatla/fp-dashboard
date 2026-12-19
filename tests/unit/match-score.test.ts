@@ -54,4 +54,32 @@ describe("getOpportunityMatchScore", () => {
     expect(result.reasons.length).toBeGreaterThan(0);
     expect(result.gaps.length).toBe(0);
   });
+  it("never describes an unmatched preference as a positive reason", () => {
+    const result = getOpportunityMatchScore({
+      opportunity: {
+        description: null,
+        eligibilityRequirements: null,
+        location: "Seattle",
+        remoteType: "In person",
+        specialty: "Neurology",
+        title: "Clinical rotations",
+        type: "SHADOWING",
+      },
+      profile: {
+        availability: [],
+        city: "Austin",
+        country: "US",
+        interestedSpecialties: ["Cardiology"],
+        locationPreference: "Austin",
+        opportunityTypes: ["RESEARCH"],
+        remotePreference: "Virtual",
+        state: "TX",
+      },
+      resume: null,
+    });
+    expect(result.score).toBe(0);
+    expect(result.reasons).toEqual([]);
+    expect(result.gaps.join(" ")).not.toMatch(/aligns with|type matches/i);
+    expect(result.gaps.join(" ")).toContain("Seattle");
+  });
 });

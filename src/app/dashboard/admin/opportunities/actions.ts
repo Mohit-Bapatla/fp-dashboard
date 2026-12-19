@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { listingErrorPath } from "@/app/dashboard/listing-feedback";
+import { safeInternalPath } from "@/lib/security/safe-url";
 
 import {
   createAuditLog,
@@ -237,8 +239,10 @@ export async function createPartnerOrganization(
     };
   }
 
-  const redirectTo =
-    getString(formData, "redirectTo") || "/dashboard/admin/opportunities/new";
+  const redirectTo = safeInternalPath(
+    getString(formData, "redirectTo"),
+    "/dashboard/admin/opportunities/new",
+  );
 
   let organizationId: string;
 
@@ -284,8 +288,10 @@ async function updateOpportunityStatus(
   const actorId = await getActorIdFromClerkUserId(userId);
 
   const opportunityId = getString(formData, "opportunityId");
-  const redirectTo =
-    getString(formData, "redirectTo") || "/dashboard/admin/opportunities";
+  const redirectTo = safeInternalPath(
+    getString(formData, "redirectTo"),
+    "/dashboard/admin/opportunities",
+  );
   const rateLimit = await enforceRateLimit({
     action: "admin_mutation",
     identifier: `user:${userId}`,
@@ -294,9 +300,7 @@ async function updateOpportunityStatus(
   });
 
   if (!rateLimit.allowed) {
-    redirect(
-      `${redirectTo}?error=${encodeURIComponent(formatRateLimitMessage(rateLimit))}`,
-    );
+    redirect(listingErrorPath(redirectTo, formatRateLimitMessage(rateLimit)));
   }
 
   if (opportunityId) {
@@ -342,15 +346,13 @@ async function updateOpportunityStatus(
 
       if (!organizationReadiness.ready) {
         redirect(
-          `${redirectTo}?error=${encodeURIComponent(organizationReadiness.errors.join(" "))}`,
+          listingErrorPath(redirectTo, organizationReadiness.errors.join(" ")),
         );
       }
 
       const readiness = validateOpportunityPublishReadiness(opportunity);
       if (!readiness.ready) {
-        redirect(
-          `${redirectTo}?error=${encodeURIComponent(readiness.errors.join(" "))}`,
-        );
+        redirect(listingErrorPath(redirectTo, readiness.errors.join(" ")));
       }
     }
 

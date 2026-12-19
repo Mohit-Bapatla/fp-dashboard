@@ -1,3 +1,4 @@
+import type { ApplicationTaskProgress } from "@/lib/student/application-tasks";
 import { ArrowRight, ClipboardCheck, FileText } from "lucide-react";
 import Link from "next/link";
 
@@ -26,6 +27,7 @@ import type { ServiceHourRecordView } from "@/lib/service-hours/service-hours";
 export type StudentApplicationListItem = {
   id: string;
   status: ApplicationStatus;
+  progress: ApplicationTaskProgress;
   statement: string | null;
   submittedAt: Date | null;
   createdAt: Date;
@@ -35,6 +37,7 @@ export type StudentApplicationListItem = {
   opportunity: {
     id: string;
     studentOrganizationName: string | null;
+    deadline: Date | null;
     title: string;
     visibility: OpportunityVisibility;
     organization: {
@@ -109,10 +112,7 @@ export function StudentApplicationList({
   return (
     <div className="grid gap-4">
       {applications.map((application) => (
-        <article
-          className="rounded-xl border border-border bg-background p-5 shadow-sm"
-          key={application.id}
-        >
+        <article className="workspace-panel" key={application.id}>
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -122,7 +122,7 @@ export function StudentApplicationList({
                   {formatDate(application.submittedAt ?? application.createdAt)}
                 </span>
               </div>
-              <h2 className="mt-3 text-xl font-semibold tracking-normal text-foreground">
+              <h2 className="mt-3 workspace-title">
                 {application.opportunity.title}
               </h2>
               <p className="mt-2 text-sm font-medium text-muted-foreground">
@@ -131,17 +131,18 @@ export function StudentApplicationList({
               </p>
               {application.opportunity.visibility === "STUDENT_PRIVATE" ? (
                 <div className="mt-2 flex flex-wrap gap-2">
-                  <span className="rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 text-xs font-medium text-violet-700">
+                  <span className="workspace-badge workspace-info">
                     Private
                   </span>
-                  <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800">
+                  <span className="workspace-badge workspace-flag">
                     Not verified
                   </span>
                 </div>
               ) : null}
             </div>
             <Link
-              className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-border px-4 text-sm font-medium text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              prefetch={false}
+              className="workspace-secondary"
               href={`/dashboard/student/opportunities/${application.opportunity.id}`}
             >
               View opportunity
@@ -149,7 +150,8 @@ export function StudentApplicationList({
             </Link>
             {workspaceStatuses.has(application.status) ? (
               <Link
-                className="inline-flex min-h-10 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground"
+                prefetch={false}
+                className="workspace-action"
                 href={`/dashboard/student/applications/${application.id}`}
               >
                 Continue workspace
@@ -157,29 +159,55 @@ export function StudentApplicationList({
             ) : null}
           </div>
 
-          <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_220px]">
-            <div className="rounded-lg border border-border bg-muted/30 p-4">
-              <p className="text-sm font-medium text-foreground">
-                Short statement
-              </p>
-              <p className="mt-2 whitespace-pre-line text-sm leading-6 text-muted-foreground">
-                {application.statement ||
-                  (workspaceStatuses.has(application.status)
-                    ? "No statement added yet."
-                    : "No statement recorded.")}
-              </p>
-            </div>
-            <div className="rounded-lg border border-border bg-muted/30 p-4">
-              <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-                <FileText aria-hidden="true" className="h-4 w-4" />
-                Resume
+          {workspaceStatuses.has(application.status) && (
+            <section className="mt-4 max-w-2xl">
+              <div className="flex flex-wrap justify-between gap-2 text-sm">
+                <strong>{application.progress.percent}% ready</strong>
+                {application.opportunity.deadline && (
+                  <span>
+                    Deadline {formatDate(application.opportunity.deadline)}
+                  </span>
+                )}
               </div>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {application.resume?.fileName ?? "Resume no longer available"}
-              </p>
+              <progress
+                aria-label={application.opportunity.title + " readiness"}
+                className="workspace-progress mt-2"
+                value={application.progress.percent}
+                max="100"
+              />
+              {application.progress.requiredTotal > 0 && (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {application.progress.completedRequired} of{" "}
+                  {application.progress.requiredTotal} required tasks complete
+                </p>
+              )}
+            </section>
+          )}
+          <details className="workspace-disclosure mt-4 border-t border-border">
+            <summary>Statement and resume</summary>
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_220px]">
+              <div className="rounded-lg border border-border bg-muted/30 p-4">
+                <p className="text-sm font-medium text-foreground">
+                  Short statement
+                </p>
+                <p className="mt-2 whitespace-pre-line text-sm leading-6 text-muted-foreground">
+                  {application.statement ||
+                    (workspaceStatuses.has(application.status)
+                      ? "No statement added yet."
+                      : "No statement recorded.")}
+                </p>
+              </div>
+              <div className="rounded-lg border border-border bg-muted/30 p-4">
+                <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+                  <FileText aria-hidden="true" className="h-4 w-4" />
+                  Resume
+                </div>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {application.resume?.fileName ?? "Resume no longer available"}
+                </p>
+              </div>
             </div>
-          </div>
-
+          </details>
           {withdrawableStatuses.has(application.status) ? (
             <form action={withdrawStudentApplication} className="mt-5">
               <input
@@ -188,7 +216,7 @@ export function StudentApplicationList({
                 value={application.id}
               />
               <button
-                className="inline-flex min-h-10 items-center justify-center rounded-lg border border-red-200 px-4 text-sm font-medium text-red-700 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-2"
+                className="workspace-secondary border-error/40 text-error hover:bg-error/10"
                 type="submit"
               >
                 Withdraw application
@@ -213,33 +241,37 @@ export function StudentApplicationList({
             </div>
           ) : null}
 
-          <div className="mt-5">
-            <InterviewRequestPanel
-              applicationId={application.id}
-              interviewRequests={application.interviewRequests}
-              mode="student"
-              redirectTo="/dashboard/student/applications"
-            />
-          </div>
-
-          <RecordCommentThread
-            entityId={application.id}
-            entityType="APPLICATION"
-            redirectTo="/dashboard/student/applications"
-            thread={application.commentThread}
-          />
-
-          <div className="mt-5">
-            <FeedbackForm
-              description="Rate your application experience and share anything that would make the process clearer."
+          {application.interviewRequests.length > 0 && (
+            <div className="mt-5">
+              <InterviewRequestPanel
+                applicationId={application.id}
+                interviewRequests={application.interviewRequests}
+                mode="student"
+                redirectTo="/dashboard/student/applications"
+              />
+            </div>
+          )}
+          <details className="workspace-disclosure mt-4 border-t border-border">
+            <summary>Comments and feedback</summary>
+            <RecordCommentThread
               entityId={application.id}
               entityType="APPLICATION"
-              existingFeedback={application.feedback}
-              feedbackType="STUDENT_APPLICATION_EXPERIENCE"
               redirectTo="/dashboard/student/applications"
-              title="Application feedback"
+              thread={application.commentThread}
             />
-          </div>
+
+            <div className="mt-5">
+              <FeedbackForm
+                description="Rate your application experience and share anything that would make the process clearer."
+                entityId={application.id}
+                entityType="APPLICATION"
+                existingFeedback={application.feedback}
+                feedbackType="STUDENT_APPLICATION_EXPERIENCE"
+                redirectTo="/dashboard/student/applications"
+                title="Application feedback"
+              />
+            </div>
+          </details>
         </article>
       ))}
     </div>

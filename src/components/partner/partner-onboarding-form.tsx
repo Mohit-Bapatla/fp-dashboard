@@ -5,10 +5,11 @@ import { ArrowRight, Building2, LoaderCircle, ShieldCheck } from "lucide-react";
 import { useActionState, useEffect, useRef, useState } from "react";
 
 import { createPartnerWorkspace } from "@/app/(auth)/partner-onboarding/actions";
-import type {
-  PartnerOnboardingActionState,
-  PartnerOnboardingFieldErrors,
-  PartnerOnboardingFormValues,
+import {
+  validatePartnerOnboardingForm,
+  type PartnerOnboardingActionState,
+  type PartnerOnboardingFieldErrors,
+  type PartnerOnboardingFormValues,
 } from "@/lib/partner/onboarding";
 import { siteConfig } from "@/lib/site-config";
 import { cn } from "@/lib/utils";
@@ -42,18 +43,26 @@ function PartnerField({
   const error = errors[name];
 
   return (
-    <label className="block text-sm font-medium text-foreground">
-      {label}
-      {required ? <span className="text-primary"> *</span> : null}
+    <div className="text-sm font-medium text-foreground">
+      <label className="block" htmlFor={`partner-${name}`}>
+        {label}
+        {required ? (
+          <span aria-hidden className="text-primary">
+            {" "}
+            *
+          </span>
+        ) : null}
+      </label>
       <input
         aria-describedby={error ? `${name}-error` : undefined}
         aria-invalid={Boolean(error)}
         autoComplete={autoComplete}
         className={cn(
-          "mt-2 min-h-11 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground shadow-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20",
+          "mt-2 min-h-11 w-full min-w-0 rounded-lg border border-[#a3b5a6] bg-background px-3 text-base text-foreground placeholder:text-muted-foreground focus:border-primary",
           error && "border-red-400 focus:border-red-500 focus:ring-red-100",
         )}
         defaultValue={values[name]}
+        id={`partner-${name}`}
         name={name}
         placeholder={placeholder}
         required={required}
@@ -67,18 +76,11 @@ function PartnerField({
           {error}
         </span>
       ) : null}
-    </label>
+    </div>
   );
 }
 
-export function PartnerOnboardingForm({
-  contactEmail,
-  initialState,
-}: PartnerOnboardingFormProps) {
-  const [state, formAction, isPending] = useActionState(
-    createPartnerWorkspace,
-    initialState,
-  );
+function PartnerSessionRefresh() {
   const { isLoaded: sessionLoaded, session } = useSession();
   const { isLoaded: userLoaded, user } = useUser();
   const refreshStarted = useRef(false);
@@ -86,12 +88,7 @@ export function PartnerOnboardingForm({
   const [refreshError, setRefreshError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (
-      state.status !== "complete" ||
-      !sessionLoaded ||
-      !userLoaded ||
-      refreshStarted.current
-    ) {
+    if (!sessionLoaded || !userLoaded || refreshStarted.current) {
       return;
     }
 
@@ -114,95 +111,146 @@ export function PartnerOnboardingForm({
 
     void finishOnboarding().catch(() => {
       setRefreshError(
-        "Your workspace was created, but this browser could not refresh the new partner role. Retry the secure refresh; do not submit the organization form again.",
+        "Your workspace is ready. Refresh your session to open it. You don’t need to submit the form again.",
       );
     });
-  }, [refreshAttempt, session, sessionLoaded, state.status, user, userLoaded]);
+  }, [refreshAttempt, session, sessionLoaded, user, userLoaded]);
 
-  if (state.status === "complete") {
-    return (
-      <section
-        aria-live="polite"
-        className="rounded-xl border border-primary/25 bg-primary/[0.04] p-6 shadow-sm"
-      >
-        <div className="flex items-start gap-4">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            {refreshError ? (
-              <ShieldCheck aria-hidden="true" className="size-5" />
-            ) : (
-              <LoaderCircle
-                aria-hidden="true"
-                className="size-5 animate-spin"
-              />
-            )}
-          </div>
-          <div>
-            <h2 className="text-xl font-semibold text-foreground">
-              {refreshError
-                ? "Workspace created; session refresh needed"
-                : "Creating your secure partner session"}
-            </h2>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              {refreshError ??
-                "Your organization is unverified and pending review. We are refreshing your session before opening the partner dashboard."}
-            </p>
-            {refreshError ? (
-              <button
-                className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                onClick={() => {
-                  refreshStarted.current = false;
-                  setRefreshError(null);
-                  setRefreshAttempt((attempt) => attempt + 1);
-                }}
-                type="button"
-              >
-                Retry secure refresh
-                <ArrowRight aria-hidden="true" className="size-4" />
-              </button>
-            ) : null}
-          </div>
+  return (
+    <section
+      aria-live="polite"
+      className="rounded-xl border border-primary/25 bg-primary/[0.04] p-6 shadow-sm"
+    >
+      <div className="flex items-start gap-4">
+        <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+          {refreshError ? (
+            <ShieldCheck aria-hidden="true" className="size-5" />
+          ) : (
+            <LoaderCircle aria-hidden="true" className="size-5 animate-spin" />
+          )}
         </div>
-      </section>
+        <div>
+          <h2 className="text-xl font-semibold text-foreground">
+            {refreshError ? "Refresh your session" : "Opening your workspace"}
+          </h2>
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">
+            {refreshError ??
+              "Your organization is pending review. We’re refreshing your session to open your partner dashboard."}
+          </p>
+          {refreshError ? (
+            <button
+              className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              onClick={() => {
+                refreshStarted.current = false;
+                setRefreshError(null);
+                setRefreshAttempt((attempt) => attempt + 1);
+              }}
+              type="button"
+            >
+              Retry refresh
+              <ArrowRight aria-hidden="true" className="size-4" />
+            </button>
+          ) : null}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function PartnerOnboardingForm({
+  contactEmail,
+  initialState,
+}: PartnerOnboardingFormProps) {
+  const [state, formAction, isPending] = useActionState(
+    createPartnerWorkspace,
+    initialState,
+  );
+
+  const [validationErrors, setValidationErrors] =
+    useState<PartnerOnboardingFieldErrors | null>(null);
+  const [validationAttempt, setValidationAttempt] = useState(0);
+  const fieldErrors = validationErrors ?? state.fieldErrors;
+  const formError = validationErrors
+    ? "Review the highlighted fields before creating your workspace."
+    : state.formError;
+  const errorRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    errorRef.current?.focus();
+  }, [state, validationAttempt]);
+
+  if (state.status === "complete") return <PartnerSessionRefresh />;
+
+  if (state.status === "activation_pending") {
+    return (
+      <div
+        ref={errorRef}
+        tabIndex={-1}
+        role="alert"
+        className="space-y-4 rounded-2xl border border-border bg-background p-5 sm:p-6"
+      >
+        <h2 className="font-display text-[1.8rem] leading-tight">
+          Workspace saved
+        </h2>
+        <p className="text-sm leading-6">{state.formError}</p>
+        <a className="fp-button" href={siteConfig.mailto.support}>
+          Contact support
+          <ArrowRight aria-hidden className="size-4" />
+        </a>
+      </div>
     );
   }
 
   return (
     <form
       action={formAction}
-      className="rounded-xl border border-border bg-background shadow-sm"
+      aria-busy={isPending}
+      noValidate
+      onChange={(event) => {
+        if (!validationErrors) return;
+        const validation = validatePartnerOnboardingForm(
+          new FormData(event.currentTarget),
+        );
+        setValidationErrors(validation.success ? null : validation.errors);
+      }}
+      onSubmit={(event) => {
+        const validation = validatePartnerOnboardingForm(
+          new FormData(event.currentTarget),
+        );
+        if (!validation.success) {
+          event.preventDefault();
+          setValidationErrors(validation.errors);
+          setValidationAttempt((attempt) => attempt + 1);
+          return;
+        }
+        setValidationErrors(null);
+      }}
+      className="rounded-2xl border border-border bg-background shadow-[var(--elevation)]"
     >
-      <div className="border-b border-border p-6">
-        <div className="flex size-11 items-center justify-center rounded-lg border border-border bg-muted text-primary">
-          <Building2 aria-hidden="true" className="size-5" />
-        </div>
-        <h2 className="mt-5 text-2xl font-semibold text-foreground">
+      <div className="rounded-t-2xl border-b border-border bg-muted/65 p-4 sm:p-6">
+        <h2 className="flex items-center gap-3 font-display text-[1.8rem] leading-tight tracking-tight">
+          <Building2 aria-hidden size={23} className="shrink-0 text-primary" />
           Organization details
         </h2>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-          This creates a new, unverified organization workspace. It does not
-          approve the organization or publish any opportunity.
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">
+          Fields marked * are required.
         </p>
       </div>
-
-      {state.formError ? (
+      {formError ? (
         <div
-          aria-live="polite"
-          className={cn(
-            "border-b px-6 py-4 text-sm leading-6",
-            state.status === "activation_pending"
-              ? "border-amber-200 bg-amber-50 text-amber-900"
-              : "border-red-200 bg-red-50 text-red-800",
-          )}
+          className="border-b border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-800 sm:px-6"
+          ref={errorRef}
+          role="alert"
+          tabIndex={-1}
         >
-          {state.formError}
+          {formError}
         </div>
       ) : null}
 
-      <div className="grid gap-5 p-6 sm:grid-cols-2">
+      <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-6">
         <div className="sm:col-span-2">
           <PartnerField
             autoComplete="organization"
-            errors={state.fieldErrors}
+            errors={fieldErrors}
             label="Organization name"
             name="name"
             placeholder="Example Medical Center"
@@ -211,16 +259,16 @@ export function PartnerOnboardingForm({
           />
         </div>
         <PartnerField
-          autoComplete="organization-title"
-          errors={state.fieldErrors}
+          autoComplete="off"
+          errors={fieldErrors}
           label="Organization type (optional)"
           name="organizationType"
-          placeholder="Hospital, clinic, university, nonprofit..."
+          placeholder="Clinic, lab or nonprofit"
           values={state.values}
         />
         <PartnerField
           autoComplete="organization-title"
-          errors={state.fieldErrors}
+          errors={fieldErrors}
           label="Your title (optional)"
           name="title"
           placeholder="Program coordinator"
@@ -229,7 +277,7 @@ export function PartnerOnboardingForm({
         <div className="sm:col-span-2">
           <PartnerField
             autoComplete="url"
-            errors={state.fieldErrors}
+            errors={fieldErrors}
             label="Organization website (optional)"
             name="website"
             placeholder="https://www.example.org"
@@ -249,23 +297,23 @@ export function PartnerOnboardingForm({
           </p>
         </div>
 
-        <div className="sm:col-span-2 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
+        <div className="sm:col-span-2 rounded-lg border border-border bg-[var(--brand-apricot)] p-4 text-sm leading-6 text-foreground">
           <div className="flex items-center gap-2 font-semibold">
             <ShieldCheck aria-hidden="true" className="size-4" />
-            Review is still required
+            Before students can see a listing
           </div>
           <p className="mt-1">
-            Future Physicians must verify the organization and separately review
-            each submitted opportunity before anything appears to students.
+            Your organization starts as unverified. Future Physicians checks
+            your organization and reviews each opportunity before publishing it.
           </p>
         </div>
       </div>
 
-      <div className="flex flex-col gap-4 border-t border-border p-6 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border p-4 sm:p-6">
         <p className="text-xs leading-5 text-muted-foreground">
-          Need help instead? Email{" "}
+          Questions? Email{" "}
           <a
-            className="font-semibold text-primary hover:underline"
+            className="inline-block max-w-full font-semibold text-primary underline underline-offset-4 hover:no-underline [overflow-wrap:anywhere]"
             href={`mailto:${siteConfig.emails.partnerships}`}
           >
             {siteConfig.emails.partnerships}
@@ -273,8 +321,8 @@ export function PartnerOnboardingForm({
           .
         </p>
         <button
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
-          disabled={isPending || state.status === "activation_pending"}
+          className="fp-button w-full disabled:opacity-60 sm:w-auto"
+          disabled={isPending}
           type="submit"
         >
           {isPending ? (
@@ -287,7 +335,7 @@ export function PartnerOnboardingForm({
             </>
           ) : (
             <>
-              Create unverified workspace
+              Create workspace
               <ArrowRight aria-hidden="true" className="size-4" />
             </>
           )}

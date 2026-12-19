@@ -1,20 +1,32 @@
 import type { ReactNode } from "react";
-
 import { MarketingFooter } from "@/components/marketing/marketing-footer";
+import { PublicMetrics } from "@/components/marketing/public-metrics";
 import { MarketingHeader } from "@/components/marketing/marketing-header";
+import { getMarketingViewer } from "@/lib/auth/marketing-viewer";
+import { ViewerProvider } from "@/components/campus/viewer";
+import "@/components/marketing/navigation.css";
+import "@/components/campus/scenes.css";
 
-export default function MarketingLayout({ children }: { children: ReactNode }) {
+export default async function MarketingLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const { role } = await getMarketingViewer();
   return (
-    <div className="min-h-svh bg-page text-foreground">
+    <div id="site" className="fp-portal min-h-svh bg-page text-foreground">
       <a
-        className="fixed left-4 top-3 z-[100] -translate-y-20 rounded-lg bg-brand-navy px-4 py-2 text-sm font-semibold text-white transition focus:translate-y-0 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+        className="fixed left-4 top-3 z-[100] -translate-y-20 rounded-lg bg-brand-navy px-4 py-2 font-semibold text-white focus:translate-y-0"
         href="#main-content"
       >
         Skip to content
       </a>
       <MarketingHeader />
-      <main id="main-content">{children}</main>
+      <main id="main-content" tabIndex={-1}>
+        <ViewerProvider role={role}>{children}</ViewerProvider>
+      </main>
       <MarketingFooter />
+      {process.env.VERCEL && <PublicMetrics />}
     </div>
   );
 }

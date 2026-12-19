@@ -1,16 +1,24 @@
+import { redirect } from "next/navigation";
+import { PaginationControls } from "@/components/dashboard/pagination-controls";
+import { countRows } from "@/components/dashboard/overview";
+import {
+  getPageParam,
+  getPagination,
+  getTotalPages,
+  buildPageHref,
+} from "@/lib/pagination";
+import Link from "next/link";
+import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 import { Plus } from "lucide-react";
 
 import { OpportunityList } from "@/components/admin/opportunity-list";
-import { DashboardShell } from "@/components/dashboard/dashboard-shell";
-import { RoleBadge } from "@/components/dashboard/role-badge";
-import { StatCard } from "@/components/dashboard/stat-card";
+import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
 import type {
   OpportunityStatus,
   OpportunityType,
 } from "@/generated/prisma/enums";
 import { Prisma } from "@/generated/prisma/client";
 import { assertAdminAccess } from "@/lib/admin/authorization";
-import { getAdminNavItems } from "@/lib/admin/navigation";
 import {
   opportunityStatusOptions,
   opportunityTypeOptions,
@@ -21,6 +29,8 @@ type AdminOpportunitiesPageProps = {
   searchParams: Promise<{
     q?: string;
     status?: string;
+    page?: string;
+    error?: string;
     type?: string;
   }>;
 };
@@ -46,7 +56,10 @@ export default async function AdminOpportunitiesPage({
   await assertAdminAccess();
 
   const params = await searchParams;
-  const query = params.q?.trim() ?? "";
+  const page = getPageParam(params.page);
+  const pagination = getPagination(page);
+  const pathname = "/dashboard/admin/opportunities";
+  const query = typeof params.q === "string" ? params.q.trim() : "";
   const status = getFilterValue<OpportunityStatus>(
     params.status,
     opportunityStatusOptions,
@@ -55,32 +68,37 @@ export default async function AdminOpportunitiesPage({
     params.type,
     opportunityTypeOptions,
   );
-  const where: Prisma.OpportunityWhereInput = {
+  const directory = {
     organization: { isSystemPlaceholder: false },
     visibility: "PUBLIC_DIRECTORY",
-  };
+  } satisfies Prisma.OpportunityWhereInput;
+  const where: Prisma.OpportunityWhereInput = { ...directory };
 
   if (query) {
     where.OR = [
       {
         title: {
           contains: query,
+          mode: "insensitive",
         },
       },
       {
         specialty: {
           contains: query,
+          mode: "insensitive",
         },
       },
       {
         location: {
           contains: query,
+          mode: "insensitive",
         },
       },
       {
         organization: {
           name: {
             contains: query,
+            mode: "insensitive",
           },
         },
       },
@@ -95,15 +113,24 @@ export default async function AdminOpportunitiesPage({
     where.type = type;
   }
 
-  const [opportunities, totalCount, publishedCount, draftCount, partnerCount] =
+  const filters = {
+    ...(status ? { status } : {}),
+    ...(type ? { type } : {}),
+    ...(query ? { q: query } : {}),
+  };
+  if (
+    !Number.isSafeInteger(pagination.skip) ||
+    pagination.skip > 2_147_483_647
+  ) {
+    redirect(buildPageHref({ page: 1, pathname, searchParams: filters }));
+  }
+  const [opportunities, statuses, filteredCount, partnerCount] =
     await Promise.all([
       prisma.opportunity.findMany({
         where,
-        orderBy: [
-          {
-            updatedAt: "desc",
-          },
-        ],
+        skip: pagination.skip,
+        take: pagination.take,
+        orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
         select: {
           id: true,
           title: true,
@@ -115,7 +142,6 @@ export default async function AdminOpportunitiesPage({
           paidStatus: true,
           deadline: true,
           capacity: true,
-          publishedAt: true,
           updatedAt: true,
           organization: {
             select: {
@@ -124,156 +150,144 @@ export default async function AdminOpportunitiesPage({
           },
         },
       }),
-      prisma.opportunity.count({
-        where: {
-          visibility: "PUBLIC_DIRECTORY",
-          organization: { isSystemPlaceholder: false },
-        },
+      prisma.opportunity.groupBy({
+        by: ["status"],
+        where: directory,
+        _count: { _all: true },
       }),
-      prisma.opportunity.count({
-        where: {
-          status: "PUBLISHED",
-          visibility: "PUBLIC_DIRECTORY",
-          organization: { isSystemPlaceholder: false },
-        },
-      }),
-      prisma.opportunity.count({
-        where: {
-          status: "DRAFT",
-          visibility: "PUBLIC_DIRECTORY",
-          organization: { isSystemPlaceholder: false },
-        },
-      }),
+      prisma.opportunity.count({ where }),
       prisma.partnerOrganization.count({
         where: { isSystemPlaceholder: false },
       }),
     ]);
-
-  const redirectSearchParams = new URLSearchParams();
-
-  if (query) {
-    redirectSearchParams.set("q", query);
-  }
-
-  if (status) {
-    redirectSearchParams.set("status", status);
-  }
-
-  if (type) {
-    redirectSearchParams.set("type", type);
-  }
-
-  const redirectTo = redirectSearchParams.toString()
-    ? `/dashboard/admin/opportunities?${redirectSearchParams}`
-    : "/dashboard/admin/opportunities";
+  const totalPages = getTotalPages(filteredCount, pagination.pageSize);
+  if (page > totalPages)
+    redirect(
+      buildPageHref({ page: totalPages, pathname, searchParams: filters }),
+    );
+  const redirectTo = buildPageHref({ page, pathname, searchParams: filters });
+  const totalCount = countRows(statuses);
+  const publishedCount = countRows(statuses, "PUBLISHED");
+  const draftCount = countRows(statuses, "DRAFT");
 
   return (
-    <DashboardShell
-      navItems={getAdminNavItems("/dashboard/admin/opportunities")}
-      role="admin"
-    >
-      <div className="space-y-8">
-        <header className="flex flex-col gap-5 rounded-xl border border-border bg-background p-6 shadow-sm lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <RoleBadge className="mb-5" role="admin" />
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-              Admin management
-            </p>
-            <h1 className="mt-3 text-3xl font-semibold tracking-normal text-foreground sm:text-4xl">
-              Opportunity Management
-            </h1>
-            <p className="mt-4 max-w-3xl text-base leading-7 text-muted-foreground">
-              Create partner-connected opportunities, keep listings in draft,
-              and publish them when they are ready for student-facing workflows.
-            </p>
-          </div>
-          <a
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-            href="/dashboard/admin/opportunities/new"
-          >
-            <Plus aria-hidden="true" className="h-4 w-4" />
-            New opportunity
-          </a>
-        </header>
+    <div className="space-y-5 sm:space-y-6">
+      <DashboardHeading
+        eyebrow="Admin management"
+        title="Opportunity Management"
+        description="Find a listing, edit a draft or change its publication status."
+      >
+        <Link
+          prefetch={false}
+          className="workspace-action"
+          href="/dashboard/admin/opportunities/new"
+        >
+          <Plus aria-hidden="true" className="h-4 w-4" />
+          New opportunity
+        </Link>
+      </DashboardHeading>
 
-        <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          <StatCard
-            helper="All opportunity records in the database."
-            label="Total opportunities"
-            value={totalCount.toString()}
-          />
-          <StatCard
-            helper="Listings marked as visible for later student workflows."
-            label="Published"
-            value={publishedCount.toString()}
-          />
-          <StatCard
-            helper="Draft listings still being prepared by admins."
-            label="Drafts"
-            value={draftCount.toString()}
-          />
-          <StatCard
-            helper="Partner organizations available for opportunity setup."
-            label="Partners"
-            value={partnerCount.toString()}
-          />
-        </section>
+      {typeof params.error === "string" && params.error && (
+        <p
+          role="alert"
+          className="workspace-caution rounded-lg border p-4 text-sm"
+        >
+          {params.error}
+        </p>
+      )}
+      <StatGroup>
+        <StatCard
+          helper="All directory listings"
+          label="Total opportunities"
+          value={totalCount.toString()}
+        />
+        <StatCard
+          helper="Published listings"
+          label="Published"
+          href={pathname + "?status=PUBLISHED"}
+          value={publishedCount.toString()}
+        />
+        <StatCard
+          helper="Still in preparation"
+          label="Drafts"
+          href={pathname + "?status=DRAFT"}
+          value={draftCount.toString()}
+        />
+        <StatCard
+          helper="Available organizations"
+          label="Partners"
+          value={partnerCount.toString()}
+        />
+      </StatGroup>
 
-        <section className="rounded-xl border border-border bg-background p-5 shadow-sm">
-          <form className="grid gap-4 md:grid-cols-[minmax(0,1fr)_180px_180px_auto] md:items-end">
-            <label className="text-sm font-medium text-foreground">
-              Search
-              <input
-                className="mt-2 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none transition placeholder:text-muted-foreground focus:border-primary"
-                defaultValue={query}
-                name="q"
-                placeholder="Search title, specialty, location, or partner"
-              />
-            </label>
-            <label className="text-sm font-medium text-foreground">
-              Status
-              <select
-                className="mt-2 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-primary"
-                defaultValue={status}
-                name="status"
-              >
-                <option value="">All statuses</option>
-                {opportunityStatusOptions.map((option) => (
-                  <option key={option} value={option}>
-                    {formatEnumLabel(option)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="text-sm font-medium text-foreground">
-              Type
-              <select
-                className="mt-2 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-primary"
-                defaultValue={type}
-                name="type"
-              >
-                <option value="">All types</option>
-                {opportunityTypeOptions.map((option) => (
-                  <option key={option} value={option}>
-                    {formatEnumLabel(option)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              className="inline-flex items-center justify-center rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-              type="submit"
+      <section className="workspace-panel">
+        <form className="workspace-filters">
+          <label className="text-sm font-medium text-foreground">
+            Search
+            <input
+              className="workspace-field mt-2"
+              defaultValue={query}
+              name="q"
+              placeholder="Search title, specialty, location, or partner"
+            />
+          </label>
+          <label className="text-sm font-medium text-foreground">
+            Status
+            <select
+              className="workspace-field mt-2"
+              defaultValue={status}
+              name="status"
             >
+              <option value="">All statuses</option>
+              {opportunityStatusOptions.map((option) => (
+                <option key={option} value={option}>
+                  {formatEnumLabel(option)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm font-medium text-foreground">
+            Type
+            <select
+              className="workspace-field mt-2"
+              defaultValue={type}
+              name="type"
+            >
+              <option value="">All types</option>
+              {opportunityTypeOptions.map((option) => (
+                <option key={option} value={option}>
+                  {formatEnumLabel(option)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div>
+            <button className="workspace-action" type="submit">
               Apply filters
             </button>
-          </form>
-        </section>
+            <Link
+              className="workspace-secondary"
+              href={pathname}
+              prefetch={false}
+            >
+              Clear
+            </Link>
+          </div>
+        </form>
+      </section>
 
-        <OpportunityList
-          opportunities={opportunities}
-          redirectTo={redirectTo}
-        />
-      </div>
-    </DashboardShell>
+      <h2 className="workspace-title">
+        {filteredCount.toLocaleString("en-US")}{" "}
+        {filteredCount === 1 ? "listing" : "listings"}
+      </h2>
+      <OpportunityList opportunities={opportunities} redirectTo={redirectTo} />
+      <PaginationControls
+        page={page}
+        pathname={pathname}
+        searchParams={filters}
+        totalCount={filteredCount}
+        totalPages={totalPages}
+      />
+    </div>
   );
 }

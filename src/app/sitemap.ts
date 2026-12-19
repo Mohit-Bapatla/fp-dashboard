@@ -4,32 +4,15 @@ import { prisma } from "@/lib/db/prisma";
 import { studentDirectoryOpportunityWhere } from "@/lib/opportunities/student-visibility";
 import { siteConfig } from "@/lib/site-config";
 
-const publicRoutes = [
-  "",
-  "/opportunities",
-  "/students",
-  "/partners",
-  "/events",
-  "/events/global-healthcare-seminar-2025",
-  "/chapters",
-  "/about",
-  "/impact",
-  "/support",
-  "/faq",
-  "/contact",
-  "/accessibility",
-  "/data-deletion",
-  "/privacy",
-  "/terms",
-] as const;
+import { publicRoutes } from "@/lib/public/routes";
 
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticEntries: MetadataRoute.Sitemap = publicRoutes.map((route) => ({
-    url: `${siteConfig.url}${route}`,
+    url: route === "/" ? siteConfig.url : `${siteConfig.url}${route}`,
     changeFrequency: route === "/opportunities" ? "daily" : "monthly",
-    priority: route === "" ? 1 : route === "/opportunities" ? 0.9 : 0.7,
+    priority: route === "/" ? 1 : route === "/opportunities" ? 0.9 : 0.7,
   }));
 
   try {

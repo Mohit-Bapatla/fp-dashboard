@@ -1,19 +1,15 @@
+import {
+  StatusBreakdown,
+  countRows,
+  type StatusCounts,
+} from "@/components/dashboard/overview";
+import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 import { BarChart3, BriefcaseBusiness, ClipboardCheck } from "lucide-react";
 
-import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { EmptyState } from "@/components/dashboard/empty-state";
-import { RoleBadge } from "@/components/dashboard/role-badge";
-import { StatCard } from "@/components/dashboard/stat-card";
+import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
 import { prisma } from "@/lib/db/prisma";
 import { getCurrentPartnerContext } from "@/lib/partner/context";
-import { getPartnerNavItems } from "@/lib/partner/navigation";
-
-type CountByStatusItem = {
-  _count: {
-    _all: number;
-  };
-  status: string;
-};
 
 function formatEnumLabel(value: string) {
   return value
@@ -23,68 +19,29 @@ function formatEnumLabel(value: string) {
     .join(" ");
 }
 
-function getStatusCount(items: CountByStatusItem[], status: string) {
-  return items.find((item) => item.status === status)?._count._all ?? 0;
-}
-
 export default async function PartnerAnalyticsPage() {
   const context = await getCurrentPartnerContext();
   const { organizationIds, primaryOrganization } = context;
 
   if (organizationIds.length === 0 || !primaryOrganization) {
     return (
-      <DashboardShell
-        navItems={getPartnerNavItems("/dashboard/partner/analytics")}
-        role="partner"
-      >
-        <div className="space-y-8">
-          <header>
-            <RoleBadge role="partner" />
-            <h1 className="mt-4 text-3xl font-semibold tracking-normal text-foreground">
-              Partner Analytics
-            </h1>
-          </header>
-          <EmptyState
-            description="Analytics are available after your partner account is linked to at least one organization."
-            icon={BriefcaseBusiness}
-            title="Organization not connected"
-          />
-        </div>
-      </DashboardShell>
+      <div className="space-y-5 sm:space-y-6">
+        <DashboardHeading title="Partner Analytics" />
+        <EmptyState
+          description="Analytics are available after your partner account is linked to at least one organization."
+          icon={BriefcaseBusiness}
+          title="Organization not connected"
+          action={{ label: "Contact support", href: "/dashboard/support" }}
+        />
+      </div>
     );
   }
 
   const [
-    opportunityCount,
-    applicationCount,
     opportunityStatusCounts,
     applicantStatusCounts,
     applicationsPerOpportunity,
   ] = await Promise.all([
-    prisma.opportunity.count({
-      where: {
-        visibility: "PUBLIC_DIRECTORY",
-        organizationId: {
-          in: organizationIds,
-        },
-        organization: {
-          isSystemPlaceholder: false,
-        },
-      },
-    }),
-    prisma.application.count({
-      where: {
-        opportunity: {
-          visibility: "PUBLIC_DIRECTORY",
-          organizationId: {
-            in: organizationIds,
-          },
-          organization: {
-            isSystemPlaceholder: false,
-          },
-        },
-      },
-    }),
     prisma.opportunity.groupBy({
       by: ["status"],
       where: {
@@ -149,151 +106,110 @@ export default async function PartnerAnalyticsPage() {
       },
     }),
   ]);
-  const publishedCount = getStatusCount(opportunityStatusCounts, "PUBLISHED");
-  const draftCount = getStatusCount(opportunityStatusCounts, "DRAFT");
-  const pendingCount = getStatusCount(
-    opportunityStatusCounts,
-    "PENDING_APPROVAL",
-  );
-  const interviewCount = getStatusCount(applicantStatusCounts, "INTERVIEW");
-  const acceptedCount = getStatusCount(applicantStatusCounts, "ACCEPTED");
-  const rejectedCount = getStatusCount(applicantStatusCounts, "REJECTED");
+  const opportunityCount = countRows(opportunityStatusCounts);
+  const applicationCount = countRows(applicantStatusCounts);
+  const publishedCount = countRows(opportunityStatusCounts, "PUBLISHED");
+  const draftCount = countRows(opportunityStatusCounts, "DRAFT");
+  const pendingCount = countRows(opportunityStatusCounts, "PENDING_APPROVAL");
+  const interviewCount = countRows(applicantStatusCounts, "INTERVIEW");
+  const acceptedCount = countRows(applicantStatusCounts, "ACCEPTED");
+  const rejectedCount = countRows(applicantStatusCounts, "REJECTED");
 
   return (
-    <DashboardShell
-      navItems={getPartnerNavItems("/dashboard/partner/analytics")}
-      role="partner"
-    >
-      <div className="space-y-8">
-        <header className="flex flex-col gap-5 rounded-lg border border-border bg-background p-6 shadow-sm lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <RoleBadge className="mb-5" role="partner" />
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-              Analytics v1
-            </p>
-            <h1 className="mt-3 text-3xl font-semibold tracking-normal text-foreground sm:text-4xl">
-              Partner Analytics
-            </h1>
-            <p className="mt-4 max-w-3xl text-base leading-7 text-muted-foreground">
-              Review opportunity volume, applicant status mix, and application
-              counts for your linked partner organizations only.
-            </p>
-          </div>
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-primary">
-            <BarChart3 aria-hidden="true" className="h-6 w-6" />
-          </div>
-        </header>
+    <div className="space-y-5 sm:space-y-6">
+      <DashboardHeading
+        eyebrow="Organization activity"
+        title="Partner Analytics"
+        description="Review opportunity volume, applicant status mix, and application counts for your linked partner organizations only."
+      />
 
-        <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          <StatCard
-            helper="All opportunities across your linked organizations."
-            label="Opportunities"
-            value={opportunityCount.toString()}
-          />
-          <StatCard
-            helper="Applications attached to your opportunities."
-            label="Applications"
-            value={applicationCount.toString()}
-          />
-          <StatCard
-            helper={`${draftCount} draft and ${pendingCount} pending approval.`}
-            label="Published"
-            value={publishedCount.toString()}
-          />
-          <StatCard
-            helper={`${interviewCount} interview, ${acceptedCount} accepted, ${rejectedCount} rejected.`}
-            label="Accepted"
-            value={acceptedCount.toString()}
-          />
-        </section>
+      <StatGroup>
+        <StatCard
+          helper="All opportunities across your linked organizations."
+          label="Opportunities"
+          value={opportunityCount.toString()}
+        />
+        <StatCard
+          helper="Applications attached to your opportunities."
+          label="Applications"
+          value={applicationCount.toString()}
+        />
+        <StatCard
+          helper={`${draftCount} draft and ${pendingCount} pending approval.`}
+          label="Published"
+          value={publishedCount.toString()}
+        />
+        <StatCard
+          helper={`${interviewCount} interview, ${acceptedCount} accepted, ${rejectedCount} rejected.`}
+          label="Accepted"
+          value={acceptedCount.toString()}
+        />
+      </StatGroup>
 
-        <section className="grid gap-4 xl:grid-cols-2">
-          <StatusBreakdown
-            icon={BriefcaseBusiness}
-            items={opportunityStatusCounts}
-            title="Opportunities by status"
-          />
-          <StatusBreakdown
-            icon={ClipboardCheck}
-            items={applicantStatusCounts}
-            title="Applicants by status"
-          />
-        </section>
+      <section className="grid items-start gap-4 lg:grid-cols-2">
+        <BreakdownPanel
+          icon={BriefcaseBusiness}
+          items={opportunityStatusCounts}
+          title="Opportunities by status"
+        />
+        <BreakdownPanel
+          icon={ClipboardCheck}
+          items={applicantStatusCounts}
+          title="Applicants by status"
+        />
+      </section>
 
-        <section className="rounded-lg border border-border bg-background p-5 shadow-sm">
-          <h2 className="text-lg font-semibold text-foreground">
-            Applications per opportunity
-          </h2>
-          {applicationsPerOpportunity.length > 0 ? (
-            <div className="mt-5 divide-y divide-border">
-              {applicationsPerOpportunity.map((opportunity) => (
-                <div
-                  className="flex items-center justify-between gap-4 py-3"
-                  key={opportunity.id}
-                >
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">
-                      {opportunity.title}
-                    </p>
-                    <p className="mt-1 text-xs font-medium text-muted-foreground">
-                      {opportunity.organization.name} |{" "}
-                      {formatEnumLabel(opportunity.status)}
-                    </p>
-                  </div>
+      <section className="workspace-panel">
+        <h2 className="workspace-title">Applications per opportunity</h2>
+        {applicationsPerOpportunity.length > 0 ? (
+          <div className="mt-5 divide-y divide-border">
+            {applicationsPerOpportunity.map((opportunity) => (
+              <div
+                className="flex items-center justify-between gap-4 py-3"
+                key={opportunity.id}
+              >
+                <div>
                   <p className="text-sm font-semibold text-foreground">
-                    {opportunity._count.applications}
+                    {opportunity.title}
+                  </p>
+                  <p className="mt-1 text-xs font-medium text-muted-foreground">
+                    {opportunity.organization.name} |{" "}
+                    {formatEnumLabel(opportunity.status)}
                   </p>
                 </div>
-              ))}
-            </div>
-          ) : (
-            <p className="mt-5 text-sm leading-6 text-muted-foreground">
-              Opportunity application counts will appear after opportunities are
-              created.
-            </p>
-          )}
-        </section>
-      </div>
-    </DashboardShell>
+                <p className="text-sm font-semibold text-foreground">
+                  {opportunity._count.applications}
+                </p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-5 text-sm leading-6 text-muted-foreground">
+            Opportunity application counts will appear after opportunities are
+            created.
+          </p>
+        )}
+      </section>
+    </div>
   );
 }
 
-function StatusBreakdown({
+function BreakdownPanel({
   icon: Icon,
   items,
   title,
 }: {
   icon: typeof BarChart3;
-  items: CountByStatusItem[];
+  items: StatusCounts;
   title: string;
 }) {
   return (
-    <article className="rounded-lg border border-border bg-background p-5 shadow-sm">
+    <article className="workspace-panel">
       <div className="flex items-center justify-between gap-4">
-        <h2 className="text-lg font-semibold text-foreground">{title}</h2>
+        <h2 className="workspace-title">{title}</h2>
         <Icon aria-hidden="true" className="h-5 w-5 text-primary" />
       </div>
-      {items.length > 0 ? (
-        <div className="mt-5 divide-y divide-border">
-          {items.map((item) => (
-            <div
-              className="flex items-center justify-between gap-4 py-3"
-              key={item.status}
-            >
-              <p className="text-sm font-medium text-foreground">
-                {formatEnumLabel(item.status)}
-              </p>
-              <p className="text-sm font-semibold text-foreground">
-                {item._count._all}
-              </p>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <p className="mt-5 text-sm leading-6 text-muted-foreground">
-          No records yet.
-        </p>
-      )}
+      <StatusBreakdown items={items} />
     </article>
   );
 }

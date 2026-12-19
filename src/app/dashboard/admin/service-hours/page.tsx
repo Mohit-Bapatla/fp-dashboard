@@ -1,11 +1,26 @@
-import { Medal } from "lucide-react";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { PaginationControls } from "@/components/dashboard/pagination-controls";
+import {
+  buildPageHref,
+  getPageParam,
+  getPagination,
+  getTotalPages,
+} from "@/lib/pagination";
+import { formatServiceHourStatus } from "@/lib/service-hours/service-hours";
+import {
+  certificateOptions,
+  verificationOptions,
+  serviceHourDirectoryScope,
+  serviceHourFilters,
+  summarizeServiceHours,
+  type ServiceHourSearch,
+} from "./filters";
+import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 
-import { DashboardShell } from "@/components/dashboard/dashboard-shell";
-import { RoleBadge } from "@/components/dashboard/role-badge";
-import { StatCard } from "@/components/dashboard/stat-card";
+import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
 import { ServiceHourPanel } from "@/components/service-hours/service-hour-panel";
 import { assertAdminAccess } from "@/lib/admin/authorization";
-import { getAdminNavItems } from "@/lib/admin/navigation";
 import { prisma } from "@/lib/db/prisma";
 
 function getStudentName(record: {
@@ -23,22 +38,32 @@ function getStudentName(record: {
   return name || email;
 }
 
-export default async function AdminServiceHoursPage() {
-  await assertAdminAccess();
+const pathname = "/dashboard/admin/service-hours";
 
-  const [records, pendingCertificates, verifiedHours] = await Promise.all([
+export default async function AdminServiceHoursPage({
+  searchParams,
+}: {
+  searchParams: Promise<ServiceHourSearch>;
+}) {
+  await assertAdminAccess();
+  const params = await searchParams;
+  const { certificate, verification, filters, where } =
+    serviceHourFilters(params);
+  const page = getPageParam(params.page);
+  const pagination = getPagination(page);
+  if (
+    !Number.isSafeInteger(pagination.skip) ||
+    pagination.skip > 2_147_483_647
+  ) {
+    redirect(buildPageHref({ page: 1, pathname, searchParams: filters }));
+  }
+
+  const [records, groups] = await Promise.all([
     prisma.serviceHourRecord.findMany({
-      where: {
-        opportunity: {
-          visibility: "PUBLIC_DIRECTORY",
-          organization: { isSystemPlaceholder: false },
-        },
-        partnerOrganization: { isSystemPlaceholder: false },
-      },
-      orderBy: {
-        updatedAt: "desc",
-      },
-      take: 100,
+      where,
+      orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+      skip: pagination.skip,
+      take: pagination.take,
       select: {
         applicationId: true,
         certificateNotes: true,
@@ -72,106 +97,150 @@ export default async function AdminServiceHoursPage() {
         },
       },
     }),
-    prisma.serviceHourRecord.count({
-      where: {
-        certificateStatus: "PENDING_APPROVAL",
-        opportunity: {
-          visibility: "PUBLIC_DIRECTORY",
-          organization: { isSystemPlaceholder: false },
-        },
-        partnerOrganization: { isSystemPlaceholder: false },
-      },
-    }),
-    prisma.serviceHourRecord.aggregate({
-      where: {
-        verificationStatus: "VERIFIED",
-        opportunity: {
-          visibility: "PUBLIC_DIRECTORY",
-          organization: { isSystemPlaceholder: false },
-        },
-        partnerOrganization: { isSystemPlaceholder: false },
-      },
-      _sum: {
-        hours: true,
-      },
+    prisma.serviceHourRecord.groupBy({
+      by: ["certificateStatus", "verificationStatus"],
+      where: serviceHourDirectoryScope,
+      _count: { _all: true },
+      _sum: { hours: true },
     }),
   ]);
-
+  const { total, pendingCertificates, verifiedHours, matching } =
+    summarizeServiceHours(groups, filters);
+  const totalPages = getTotalPages(matching, pagination.pageSize);
+  if (page > totalPages)
+    redirect(
+      buildPageHref({ page: totalPages, pathname, searchParams: filters }),
+    );
+  const redirectTo = buildPageHref({ page, pathname, searchParams: filters });
   return (
-    <DashboardShell
-      navItems={getAdminNavItems("/dashboard/admin/service-hours")}
-      role="admin"
-    >
-      <div className="space-y-8">
-        <header className="flex flex-col gap-5 rounded-lg border border-border bg-background p-6 shadow-sm lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <RoleBadge className="mb-5" role="admin" />
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-              Service hours
-            </p>
-            <h1 className="mt-3 text-3xl font-semibold tracking-normal text-foreground sm:text-4xl">
-              Service Hours and Certificates
-            </h1>
-            <p className="mt-4 max-w-3xl text-base leading-7 text-muted-foreground">
-              Review verified service hours and approve certificate metadata.
-              Certificates are tracked as status records in this stage.
-            </p>
-          </div>
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-primary">
-            <Medal aria-hidden="true" className="h-6 w-6" />
-          </div>
-        </header>
+    <div className="space-y-5 sm:space-y-6">
+      <DashboardHeading
+        eyebrow="Service hours"
+        title="Service Hours and Certificates"
+        description="Find a record, review the hours a partner reported and update its certificate status."
+      />
 
-        <section className="grid gap-4 md:grid-cols-3">
-          <StatCard
-            helper="Latest service hour records shown below."
-            label="Records"
-            value={records.length.toString()}
-          />
-          <StatCard
-            helper="Records waiting for certificate approval."
-            label="Pending certificates"
-            value={pendingCertificates.toString()}
-          />
-          <StatCard
-            helper="Verified service hours across the platform."
-            label="Verified hours"
-            value={(verifiedHours._sum.hours ?? 0).toString()}
-          />
-        </section>
+      <StatGroup>
+        <StatCard
+          href={pathname}
+          helper="All service hour records"
+          label="Records"
+          value={total.toLocaleString("en-US")}
+        />
+        <StatCard
+          href={pathname + "?certificate=PENDING_APPROVAL"}
+          helper="Awaiting a decision"
+          label="Pending certificates"
+          value={pendingCertificates.toString()}
+        />
+        <StatCard
+          href={pathname + "?verification=VERIFIED"}
+          helper="Across the platform"
+          label="Verified hours"
+          value={verifiedHours.toLocaleString("en-US")}
+        />
+      </StatGroup>
 
-        <div className="grid gap-5">
-          {records.length > 0 ? (
-            records.map((record) => (
-              <article
-                className="rounded-lg border border-border bg-background p-5 shadow-sm"
-                key={record.id}
-              >
-                <div className="mb-4">
-                  <p className="text-sm font-semibold text-foreground">
-                    {getStudentName(record)}
-                  </p>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {record.opportunity.title} |{" "}
-                    {record.partnerOrganization.name}
-                  </p>
-                </div>
-                <ServiceHourPanel
-                  applicationId={record.applicationId}
-                  mode="admin"
-                  records={[record]}
-                  redirectTo="/dashboard/admin/service-hours"
-                />
-              </article>
-            ))
-          ) : (
-            <section className="rounded-lg border border-dashed border-border bg-background p-8 text-sm leading-6 text-muted-foreground">
-              Service hour records will appear after partners record accepted
-              student hours.
-            </section>
-          )}
+      <form className="workspace-panel workspace-filters">
+        <label className="text-sm font-medium">
+          Certificate status
+          <select
+            name="certificate"
+            className="workspace-field mt-2"
+            defaultValue={certificate ?? ""}
+          >
+            <option value="">All certificates</option>
+            {certificateOptions.map((value) => (
+              <option value={value} key={value}>
+                {formatServiceHourStatus(value)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="text-sm font-medium">
+          Hours verification
+          <select
+            name="verification"
+            className="workspace-field mt-2"
+            defaultValue={verification ?? ""}
+          >
+            <option value="">All records</option>
+            {verificationOptions.map((value) => (
+              <option value={value} key={value}>
+                {formatServiceHourStatus(value)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div>
+          <button className="workspace-action" type="submit">
+            Apply filters
+          </button>
+          <Link
+            className="workspace-secondary"
+            href={pathname}
+            prefetch={false}
+          >
+            Clear
+          </Link>
         </div>
+      </form>
+      <h2 className="workspace-title">
+        {matching.toLocaleString("en-US")}{" "}
+        {matching === 1 ? "record" : "records"}
+      </h2>
+      <div className="grid gap-3">
+        {records.length > 0 ? (
+          records.map((record) => (
+            <details
+              className="workspace-panel workspace-disclosure"
+              key={record.id}
+            >
+              <summary>
+                <span className="min-w-0 flex-1 basis-48">
+                  <strong>{getStudentName(record)}</strong>
+                  <span className="mt-1 block text-xs text-muted-foreground">
+                    {record.opportunity.title} ·{" "}
+                    {record.partnerOrganization.name}
+                  </span>
+                </span>
+                <span className="flex-1 basis-40 text-sm">
+                  {record.hours} hours ·{" "}
+                  {formatServiceHourStatus(record.verificationStatus)}
+                </span>
+                <span
+                  className={
+                    record.certificateStatus === "PENDING_APPROVAL"
+                      ? "workspace-badge workspace-flag"
+                      : "workspace-badge workspace-info"
+                  }
+                >
+                  {formatServiceHourStatus(record.certificateStatus)}
+                </span>
+              </summary>
+              <ServiceHourPanel
+                applicationId={record.applicationId}
+                mode="admin"
+                records={[record]}
+                redirectTo={redirectTo}
+              />
+            </details>
+          ))
+        ) : (
+          <section className="rounded-lg border border-dashed border-border bg-background p-8 text-sm leading-6 text-muted-foreground">
+            {certificate || verification
+              ? "No records match the selected filters."
+              : "Service hour records will appear after a partner reports a student’s hours."}
+          </section>
+        )}
       </div>
-    </DashboardShell>
+      <PaginationControls
+        page={page}
+        pathname={pathname}
+        searchParams={filters}
+        totalCount={matching}
+        totalPages={totalPages}
+      />
+    </div>
   );
 }

@@ -20,7 +20,7 @@ export function AutomationRunPanel() {
   const result = state.result;
 
   return (
-    <section className="rounded-lg border border-border bg-background p-5 shadow-sm">
+    <section className="workspace-panel">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h2 className="text-base font-semibold text-foreground">
@@ -34,7 +34,7 @@ export function AutomationRunPanel() {
         </div>
         <form action={formAction}>
           <button
-            className="inline-flex min-h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+            className="workspace-action"
             disabled={isPending}
             type="submit"
           >
@@ -44,7 +44,7 @@ export function AutomationRunPanel() {
       </div>
 
       {state.error ? (
-        <p className="mt-5 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <p className="mt-5 rounded-md border border-error/30 bg-error/10 px-3 py-2 text-sm text-error">
           {state.error}
         </p>
       ) : null}
@@ -71,7 +71,7 @@ export function AutomationRunPanel() {
             role="region"
             tabIndex={0}
           >
-            <table className="w-full min-w-[42rem] divide-y divide-border text-sm">
+            <table className="workspace-table min-w-[42rem]">
               <thead className="bg-background">
                 <tr className="text-left text-muted-foreground">
                   <th className="px-3 py-2 font-medium">Rule</th>
@@ -106,7 +106,7 @@ export function AutomationRunPanel() {
           </div>
 
           {result.errors.length > 0 ? (
-            <div className="mt-4 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            <div className="mt-4 rounded-md border border-error/30 bg-error/10 px-3 py-2 text-sm text-error">
               {result.errors.join(" ")}
             </div>
           ) : null}

@@ -243,15 +243,7 @@ export function studentAccessibleReadOnlyOpportunityWhere(
   return {
     id: opportunityId,
     OR: [
-      {
-        organization: {
-          isSystemPlaceholder: false,
-          verificationStatus: "VERIFIED",
-        },
-        status: { in: ["PUBLISHED", "CLOSED", "ARCHIVED"] },
-        verificationStatus: { in: ["VERIFIED", "ARCHIVED"] },
-        visibility: "PUBLIC_DIRECTORY",
-      },
+      savedDirectoryOpportunityWhere(),
       ...(studentProfileId
         ? [
             {
@@ -271,11 +263,9 @@ export function studentAccessibleReadOnlyOpportunityWhere(
 export const studentApplicationOpportunityWhere =
   studentPreparationOpportunityWhere;
 
-export function studentReadOnlyOpportunityWhere(
-  opportunityId: string,
-): Prisma.OpportunityWhereInput {
+/** Saved listings remain readable after closing, with the same host and visibility requirements as their details. */
+export function savedDirectoryOpportunityWhere(): Prisma.OpportunityWhereInput {
   return {
-    id: opportunityId,
     organization: {
       isSystemPlaceholder: false,
       verificationStatus: "VERIFIED",
@@ -284,4 +274,10 @@ export function studentReadOnlyOpportunityWhere(
     verificationStatus: { in: ["VERIFIED", "ARCHIVED"] },
     visibility: "PUBLIC_DIRECTORY",
   };
+}
+
+export function studentReadOnlyOpportunityWhere(
+  opportunityId: string,
+): Prisma.OpportunityWhereInput {
+  return { ...savedDirectoryOpportunityWhere(), id: opportunityId };
 }

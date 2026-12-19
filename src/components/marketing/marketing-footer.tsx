@@ -1,10 +1,13 @@
-import Link from "next/link";
+import { PublicLink as Link } from "./navigation-link";
+import { photos } from "@/components/campus/photos";
+import { ModelImage } from "@/components/campus/model-image";
+import styles from "./footer.module.css";
 
 import { BrandMark } from "@/components/shared/brand-mark";
 import { siteConfig } from "@/lib/site-config";
 
 import { MarketingContainer } from "./page-shell";
-import { SocialIcon } from "./social-icons";
+import { SocialLinks } from "./social-links";
 import { SubstackNewsletterLink } from "./substack-newsletter-link";
 
 const footerGroups = [
@@ -12,8 +15,9 @@ const footerGroups = [
     title: "Explore",
     links: [
       { href: "/opportunities", label: "Opportunities" },
+      { href: "/programs", label: "Programs" },
       { href: "/events", label: "Events" },
-      { href: "/students", label: "For Students" },
+      { href: "/students", label: "Students" },
     ],
   },
   {
@@ -46,106 +50,91 @@ const footerGroups = [
   },
 ] as const;
 
-const socialLinks = [
-  {
-    ariaLabel: "Follow Future Physicians on Instagram",
-    href: siteConfig.links.instagram,
-    platform: "instagram",
-  },
-  {
-    ariaLabel: "Follow Future Physicians on TikTok",
-    href: siteConfig.links.tiktok,
-    platform: "tiktok",
-  },
-  {
-    ariaLabel: "Follow Future Physicians on LinkedIn",
-    href: siteConfig.links.linkedin,
-    platform: "linkedin",
-  },
-] as const;
-
 export function MarketingFooter() {
   return (
-    <footer className="border-t border-border bg-white">
-      <MarketingContainer className="py-12 sm:py-16">
-        <div className="grid gap-10 rounded-3xl border border-border bg-[linear-gradient(135deg,#ebf3ff_0%,#ffffff_65%)] p-6 sm:p-9 lg:grid-cols-[1.3fr_0.7fr] lg:items-center">
+    <footer className={styles.footer}>
+      <div className={styles.bulletin}>
+        <MarketingContainer className={styles.news}>
+          <ModelImage
+            src="/model/atelier/postbox-sm.webp"
+            width={446}
+            height={335}
+            loading="lazy"
+            decoding="async"
+            alt=""
+          />
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
-              Stay connected
-            </p>
-            <h2 className="mt-3 text-2xl font-semibold tracking-[-0.03em] text-brand-navy sm:text-3xl">
-              New opportunities, events, and FP updates.
-            </h2>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">
-              Get practical healthcare-career updates without sharing private
-              profile or application details.
-            </p>
+            <h2>News from Future Physicians</h2>
+            <p>Get new opportunities and event updates in your inbox.</p>
           </div>
-          <SubstackNewsletterLink className="lg:justify-self-end" />
-        </div>
-
-        <div className="mt-12 grid gap-10 lg:grid-cols-[1.1fr_2fr]">
+          <SubstackNewsletterLink />
+        </MarketingContainer>
+      </div>
+      <MarketingContainer className={styles.inside}>
+        <div className={styles.columns}>
           <div>
             <BrandMark />
-            <p className="mt-5 max-w-sm text-sm leading-6 text-muted-foreground">
-              Helping students discover, apply to, and manage verified
-              healthcare opportunities from one profile.
+            <p className="mt-3 max-w-sm text-sm leading-6 text-muted-foreground">
+              Explore healthcare opportunities, save listings and keep track of
+              applications.
             </p>
-            <p className="mt-4 max-w-sm text-xs leading-5 text-muted-foreground">
+            <p className="mt-3 max-w-sm text-xs leading-5 text-muted-foreground">
               {siteConfig.fiscalSponsor.relationship}
             </p>
-            <div
-              aria-label="Future Physicians social channels"
-              className="mt-5 flex flex-wrap gap-3"
-              role="group"
-            >
-              {socialLinks.map((socialLink) => (
-                <a
-                  aria-label={socialLink.ariaLabel}
-                  className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border bg-white text-brand-navy shadow-sm transition hover:-translate-y-0.5 hover:border-primary/35 hover:bg-blue-surface hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                  data-social-link={socialLink.platform}
-                  href={socialLink.href}
-                  key={socialLink.platform}
-                  rel="noopener noreferrer"
-                  target="_blank"
-                >
-                  <SocialIcon
-                    className="size-[22px]"
-                    platform={socialLink.platform}
-                  />
-                </a>
-              ))}
-            </div>
+            <SocialLinks />
           </div>
-          <div className="grid grid-cols-2 gap-8 sm:grid-cols-4">
-            {footerGroups.map((group) => (
-              <div key={group.title}>
-                <h2 className="text-sm font-semibold text-brand-navy">
-                  {group.title}
-                </h2>
-                <ul className="mt-4 space-y-3">
-                  {group.links.map((item) => (
-                    <li key={item.href}>
+          <nav aria-label="Footer" className={styles.links}>
+            {footerGroups.map(({ title, links }) => (
+              <div key={title}>
+                <h2>{title}</h2>
+                <ul>
+                  {links.map(({ href, label }) => (
+                    <li key={href}>
                       <Link
-                        className="rounded text-sm text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        href={item.href}
+                        href={href}
                         prefetch={
-                          item.href.startsWith("/dashboard") ? false : undefined
+                          href.startsWith("/dashboard") ||
+                          href.startsWith("/sign-")
+                            ? false
+                            : undefined
                         }
                       >
-                        {item.label}
+                        {label}
                       </Link>
                     </li>
                   ))}
                 </ul>
               </div>
             ))}
-          </div>
+          </nav>
         </div>
-
-        <div className="mt-12 flex flex-col gap-3 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+        <details className={styles.credits}>
+          <summary>Illustrations &amp; photo credits</summary>
+          <p id="credits">
+            The architectural models and landscapes are AI illustrations.
+            Photographs show representative settings and activities. They do not
+            identify FP participants or partner sites.
+          </p>
+          <ul>
+            {Object.entries(photos).map(([name, photo]) => (
+              <li key={name}>
+                <a href={photo.source} rel="noreferrer">
+                  {photo.photographer} ·{" "}
+                  {photo.source.includes("unsplash") ? "Unsplash" : "Pexels"}
+                  <span className="sr-only"> — {photo.alt}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
           <p>
-            © {new Date().getFullYear()} Future Physicians. All rights reserved.
+            See the <a href={photos.lab.licenseUrl}>Pexels license</a> and the{" "}
+            <a href={photos.auditorium.licenseUrl}>Unsplash license</a>.
+          </p>
+        </details>
+        <div className={styles.finePrint}>
+          <p>
+            © {new Date().getUTCFullYear()} Future Physicians. All rights
+            reserved.
           </p>
           <p>
             Opportunity details can change. Always review the official source

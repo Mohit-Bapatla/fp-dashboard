@@ -18,6 +18,8 @@ vi.mock("next/navigation", () => ({
   redirect: mocks.redirect,
 }));
 
+import { SignIn } from "@clerk/nextjs";
+import { AccountPage } from "@/components/auth/account-page";
 import SignInPage from "@/app/(auth)/sign-in/[[...sign-in]]/page";
 
 describe("signed-in sign-in-page routing", () => {
@@ -50,6 +52,33 @@ describe("signed-in sign-in-page routing", () => {
     },
   );
 
+  it.each([
+    [
+      "/dashboard/student/discover?card=target",
+      "/dashboard/student/discover?card=target",
+    ],
+    ["/dashboard/notifications", "/dashboard/notifications"],
+    ["/partner-onboarding", "/partner-onboarding"],
+    ["/dashboard/admin", "/dashboard/student"],
+    ["/dashboard/student/../staff", "/dashboard/student"],
+    ["/sign-in", "/dashboard/student"],
+    ["https://other.example/dashboard/student", "/dashboard/student"],
+  ])(
+    "checks an existing session's destination %s before redirecting",
+    async (requested, destination) => {
+      mocks.getMarketingViewer.mockResolvedValue({
+        role: "STUDENT",
+        userId: "signed-in",
+      });
+      await expect(
+        SignInPage({
+          searchParams: Promise.resolve({ redirect_url: requested }),
+        }),
+      ).rejects.toThrow("REDIRECT:" + destination);
+      expect(mocks.redirect).toHaveBeenCalledWith(destination);
+    },
+  );
+
   it("keeps the Clerk sign-in flow for a signed-out viewer", async () => {
     mocks.getMarketingViewer.mockResolvedValue({
       role: null,
@@ -60,6 +89,12 @@ describe("signed-in sign-in-page routing", () => {
 
     expect(mocks.redirect).not.toHaveBeenCalled();
     expect(mocks.headers).toHaveBeenCalledTimes(1);
-    expect(page.type).toBe("main");
+    expect(page.type).toBe(AccountPage);
+    expect(page.props.children.type).toBe(SignIn);
+    expect(page.props.children.props).toMatchObject({
+      path: "/sign-in",
+      routing: "path",
+      forceRedirectUrl: "/dashboard",
+    });
   });
 });

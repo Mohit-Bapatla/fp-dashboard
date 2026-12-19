@@ -1,9 +1,8 @@
+import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 import { ListChecks, UserRound } from "lucide-react";
 import Link from "next/link";
 
-import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { EmptyState } from "@/components/dashboard/empty-state";
-import { RoleBadge } from "@/components/dashboard/role-badge";
 import {
   StudentApplicationTaskList,
   type StudentApplicationTaskListItem,
@@ -22,7 +21,6 @@ import {
   type TaskDueFilter,
 } from "@/lib/student/application-tasks";
 import { assertStudentAccess } from "@/lib/student/authorization";
-import { getStudentNavItems } from "@/lib/student/navigation";
 import { getStudentNotificationPreference } from "@/lib/student/notification-preferences";
 import { getCurrentStudentProfile } from "@/lib/student/profile";
 import { getCompletedStudentProfile } from "@/lib/student/profile-completion";
@@ -65,24 +63,21 @@ export default async function StudentTasksPage({
 
   if (!profile) {
     return (
-      <DashboardShell
-        navItems={getStudentNavItems("/dashboard/student/tasks")}
-        role="student"
-      >
-        <div className="space-y-6">
-          <EmptyState
-            description="Complete your student profile before creating application workspaces and private tasks."
-            icon={UserRound}
-            title="Complete your profile first"
-          />
-          <Link
-            className="inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-            href="/dashboard/student/onboarding"
-          >
-            Go to onboarding
-          </Link>
-        </div>
-      </DashboardShell>
+      <div className="space-y-6">
+        <DashboardHeading title="Tasks" />
+        <EmptyState
+          description="Complete your student profile before creating application workspaces and private tasks."
+          icon={UserRound}
+          title="Complete your profile first"
+        />
+        <Link
+          prefetch={false}
+          className="workspace-action"
+          href="/dashboard/student/onboarding"
+        >
+          Go to onboarding
+        </Link>
+      </div>
     );
   }
 
@@ -194,152 +189,130 @@ export default async function StudentTasksPage({
   }));
 
   return (
-    <DashboardShell
-      navItems={getStudentNavItems("/dashboard/student/tasks")}
-      role="student"
-    >
-      <div className="space-y-8">
-        <header className="rounded-xl border border-border bg-background p-6 shadow-sm">
-          <RoleBadge className="mb-5" role="student" />
-          <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
-            <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-                Application action plan
-              </p>
-              <h1 className="mt-3 text-3xl font-semibold tracking-normal text-foreground sm:text-4xl">
-                Tasks
-              </h1>
-              <p className="mt-4 max-w-3xl text-base leading-7 text-muted-foreground">
-                Complete required application steps, resolve blockers, and keep
-                private tasks organized by due date.
-              </p>
-            </div>
-            <div className="flex items-center gap-3 rounded-lg border border-border bg-muted/30 px-4 py-3">
-              <ListChecks aria-hidden="true" className="h-5 w-5 text-primary" />
-              <div>
-                <p className="text-sm font-semibold text-foreground">
-                  {filteredTasks.length} visible
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {tasks.length} total tasks
-                </p>
-              </div>
-            </div>
+    <div className="space-y-5 sm:space-y-6">
+      <DashboardHeading
+        eyebrow="Application action plan"
+        title="Tasks"
+        description="Complete required application steps, resolve blockers, and keep private tasks organized by due date."
+      >
+        <div className="flex items-center gap-3 rounded-lg border border-border bg-muted/30 px-4 py-3">
+          <ListChecks aria-hidden="true" className="h-5 w-5 text-primary" />
+          <div>
+            <p className="text-sm font-semibold text-foreground">
+              {filteredTasks.length} visible
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {tasks.length} total tasks
+            </p>
           </div>
-        </header>
+        </div>
+      </DashboardHeading>
 
-        {applications.length > 0 ? (
-          <section className="rounded-xl border border-border bg-background p-6 shadow-sm">
-            <h2 className="text-lg font-semibold text-foreground">
-              Filter tasks
-            </h2>
-            <form className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-              <FilterLabel label="Application">
-                <select defaultValue={applicationId ?? ""} name="applicationId">
-                  <option value="">All applications</option>
-                  {applicationOptions.map((application) => (
-                    <option key={application.id} value={application.id}>
-                      {application.label}
-                    </option>
-                  ))}
-                </select>
-              </FilterLabel>
-              <FilterLabel label="Task type">
-                <select defaultValue={type ?? ""} name="type">
-                  <option value="">All task types</option>
-                  {applicationTaskTypes.map((taskType) => (
-                    <option key={taskType} value={taskType}>
-                      {formatApplicationTaskType(taskType)}
-                    </option>
-                  ))}
-                </select>
-              </FilterLabel>
-              <FilterLabel label="Due date">
-                <select defaultValue={due} name="due">
-                  <option value="ALL">Any due date</option>
-                  <option value="OVERDUE">Overdue</option>
-                  <option value="TODAY">Today</option>
-                  <option value="THIS_WEEK">This week</option>
-                  <option value="LATER">Later or no date</option>
-                </select>
-              </FilterLabel>
-              <FilterLabel label="Completion">
-                <select defaultValue={completion} name="completion">
-                  <option value="ALL">Any status</option>
-                  <option value="OPEN">Open</option>
-                  <option value="COMPLETED">Completed or skipped</option>
-                  <option value="BLOCKED">Blocked</option>
-                </select>
-              </FilterLabel>
-              <div className="flex flex-wrap gap-3 md:col-span-2 xl:col-span-4">
-                <button
-                  className="inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                  type="submit"
-                >
-                  Apply filters
-                </button>
-                <Link
-                  className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border px-4 text-sm font-medium transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                  href="/dashboard/student/tasks"
-                >
-                  Clear filters
-                </Link>
-              </div>
-            </form>
-          </section>
-        ) : null}
+      {applications.length > 0 ? (
+        <section className="workspace-panel">
+          <h2 className="workspace-title">Filter tasks</h2>
+          <form className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            <FilterLabel label="Application">
+              <select defaultValue={applicationId ?? ""} name="applicationId">
+                <option value="">All applications</option>
+                {applicationOptions.map((application) => (
+                  <option key={application.id} value={application.id}>
+                    {application.label}
+                  </option>
+                ))}
+              </select>
+            </FilterLabel>
+            <FilterLabel label="Task type">
+              <select defaultValue={type ?? ""} name="type">
+                <option value="">All task types</option>
+                {applicationTaskTypes.map((taskType) => (
+                  <option key={taskType} value={taskType}>
+                    {formatApplicationTaskType(taskType)}
+                  </option>
+                ))}
+              </select>
+            </FilterLabel>
+            <FilterLabel label="Due date">
+              <select defaultValue={due} name="due">
+                <option value="ALL">Any due date</option>
+                <option value="OVERDUE">Overdue</option>
+                <option value="TODAY">Today</option>
+                <option value="THIS_WEEK">This week</option>
+                <option value="LATER">Later or no date</option>
+              </select>
+            </FilterLabel>
+            <FilterLabel label="Completion">
+              <select defaultValue={completion} name="completion">
+                <option value="ALL">Any status</option>
+                <option value="OPEN">Open</option>
+                <option value="COMPLETED">Completed or skipped</option>
+                <option value="BLOCKED">Blocked</option>
+              </select>
+            </FilterLabel>
+            <div className="flex flex-wrap gap-3 md:col-span-2 xl:col-span-4">
+              <button className="workspace-action" type="submit">
+                Apply filters
+              </button>
+              <Link
+                prefetch={false}
+                className="workspace-secondary"
+                href="/dashboard/student/tasks"
+              >
+                Clear filters
+              </Link>
+            </div>
+          </form>
+        </section>
+      ) : null}
 
-        {applications.length > 0 ? (
-          <section className="rounded-xl border border-border bg-background p-6 shadow-sm">
-            <h2 className="text-xl font-semibold text-foreground">
-              Add a private task
-            </h2>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              Custom task titles and descriptions remain inside your application
-              workspace and are not included in audit logs.
-            </p>
-            <StudentCustomTaskForm applications={applicationOptions} />
-          </section>
-        ) : null}
+      {applications.length > 0 ? (
+        <section className="workspace-panel">
+          <h2 className="workspace-title">Add a private task</h2>
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">
+            Custom task titles and descriptions remain inside your application
+            workspace and are not included in audit logs.
+          </p>
+          <StudentCustomTaskForm applications={applicationOptions} />
+        </section>
+      ) : null}
 
-        {applications.length === 0 ? (
-          <section className="space-y-4 rounded-xl border border-border bg-background p-6 shadow-sm">
-            <EmptyState
-              description="Save or start preparing for an opportunity to create an application workspace and its action plan."
-              icon={ListChecks}
-              title="No application tasks yet"
-            />
-            <Link
-              className="inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-              href="/dashboard/student/opportunities"
-            >
-              Explore opportunities
-            </Link>
-          </section>
-        ) : filteredTasks.length === 0 ? (
-          <section className="space-y-4 rounded-xl border border-dashed border-border bg-background p-6 text-center">
-            <h2 className="text-xl font-semibold text-foreground">
-              No tasks match these filters
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              Clear the filters to return to your complete application plan.
-            </p>
-            <Link
-              className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border px-4 text-sm font-medium transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-              href="/dashboard/student/tasks"
-            >
-              Clear filters
-            </Link>
-          </section>
-        ) : (
-          <StudentApplicationTaskList
-            groups={groups}
-            now={now}
-            timezone={notificationPreference.timezone}
+      {applications.length === 0 ? (
+        <section className="space-y-4 workspace-panel">
+          <EmptyState
+            description="Save or start preparing for an opportunity to create an application workspace and its action plan."
+            icon={ListChecks}
+            title="No application tasks yet"
           />
-        )}
-      </div>
-    </DashboardShell>
+          <Link
+            prefetch={false}
+            className="workspace-action"
+            href="/dashboard/student/opportunities"
+          >
+            Explore opportunities
+          </Link>
+        </section>
+      ) : filteredTasks.length === 0 ? (
+        <section className="space-y-4 rounded-xl border border-dashed border-border bg-background p-6 text-center">
+          <h2 className="workspace-title">No tasks match these filters</h2>
+          <p className="text-sm text-muted-foreground">
+            Clear the filters to return to your complete application plan.
+          </p>
+          <Link
+            prefetch={false}
+            className="workspace-secondary"
+            href="/dashboard/student/tasks"
+          >
+            Clear filters
+          </Link>
+        </section>
+      ) : (
+        <StudentApplicationTaskList
+          groups={groups}
+          now={now}
+          timezone={notificationPreference.timezone}
+        />
+      )}
+    </div>
   );
 }
 

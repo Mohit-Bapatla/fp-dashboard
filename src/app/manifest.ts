@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
       "Verified healthcare opportunities and application tools for students.",
     start_url: "/",
     display: "standalone",
-    background_color: "#F7FAFE",
-    theme_color: "#2F6FED",
+    background_color: "#fffdf6",
+    theme_color: "#0c5940",
   };
 }

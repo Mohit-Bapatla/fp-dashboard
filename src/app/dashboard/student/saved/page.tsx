@@ -1,28 +1,31 @@
-import { Bookmark } from "lucide-react";
+import { ArrowRight, Bookmark, CalendarClock } from "lucide-react";
 import Link from "next/link";
-import { setFollowReopening, unsaveOpportunity } from "./actions";
 import { startApplicationWorkspace } from "@/app/dashboard/student/applications/workspace-actions";
-import { DashboardShell } from "@/components/dashboard/dashboard-shell";
-import { EmptyState } from "@/components/dashboard/empty-state";
-import { RoleBadge } from "@/components/dashboard/role-badge";
 import { EligibilityBadge } from "@/components/opportunities/eligibility-badge";
 import { OpportunityRelationshipBadge } from "@/components/opportunities/opportunity-relationship-badge";
+import {
+  formatOpportunityDate,
+  formatOpportunityEnum,
+} from "@/components/opportunities/opportunity-presentation";
+import { RestoreListingPosition } from "@/components/opportunities/public-opportunity-filter-history-sync";
+import {
+  ListingFacts,
+  OpportunityIllustration,
+} from "@/components/opportunities/public-opportunity-card";
+import { SaveOpportunity } from "@/components/opportunities/save-opportunity";
+import { FollowOpportunity } from "@/components/student/student-opportunity-actions";
+import { getStudentOpportunityOnboardingHref } from "@/components/student/student-opportunity-detail";
 import { prisma } from "@/lib/db/prisma";
 import { evaluateOpportunityEligibility } from "@/lib/matching/opportunity-eligibility";
 import { assertStudentAccess } from "@/lib/student/authorization";
-import { getStudentNavItems } from "@/lib/student/navigation";
+import { directorySelect } from "@/lib/student/opportunity-directory";
 import { getCurrentStudentProfile } from "@/lib/student/profile";
 import { getCompletedStudentProfile } from "@/lib/student/profile-completion";
 import {
   isOpportunityPreparable,
   isOpportunitySubmittable,
+  savedDirectoryOpportunityWhere,
 } from "@/lib/opportunities/student-visibility";
-
-function date(value: Date | null) {
-  return value
-    ? new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(value)
-    : "Not published";
-}
 
 export default async function StudentSavedPage() {
   const { userId } = await assertStudentAccess();
@@ -33,195 +36,177 @@ export default async function StudentSavedPage() {
         where: {
           studentProfileId: profile.id,
           dismissedAt: null,
-          opportunity: {
-            status: { in: ["PUBLISHED", "CLOSED", "ARCHIVED"] },
-            verificationStatus: { in: ["VERIFIED", "ARCHIVED"] },
-            visibility: "PUBLIC_DIRECTORY",
-          },
+          opportunity: savedDirectoryOpportunityWhere(),
         },
-        orderBy: { updatedAt: "desc" },
-        include: {
+        orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+        select: {
+          followReopening: true,
           opportunity: {
-            include: { organization: { select: { name: true } } },
+            select: {
+              ...directorySelect,
+              status: true,
+              verificationStatus: true,
+              lastVerifiedAt: true,
+            },
           },
         },
       })
     : [];
   const now = new Date();
+  const browse = "/dashboard/student/opportunities";
   return (
-    <DashboardShell
-      navItems={getStudentNavItems("/dashboard/student/saved")}
-      role="student"
-    >
-      <div className="space-y-8">
-        <header className="rounded-xl border border-border bg-background p-6 shadow-sm">
-          <RoleBadge className="mb-5" role="student" />
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
+    <div className="space-y-6">
+      <RestoreListingPosition />
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-4xl tracking-tight sm:text-5xl">
             Saved opportunities
+          </h1>
+          {saved.length ? (
+            <p className="mt-2 text-sm text-muted-foreground">
+              {saved.length} saved ·{" "}
+              {saved.filter((item) => item.followReopening).length} with alerts
+              on
+            </p>
+          ) : null}
+        </div>
+        {saved.length ? (
+          <Link className="workspace-secondary" href={browse}>
+            Browse opportunities <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        ) : null}
+      </header>
+      {!saved.length ? (
+        <section className="workspace-panel flex flex-col items-center gap-4 py-12 text-center">
+          <Bookmark className="text-primary" size={32} aria-hidden="true" />
+          <h2 className="workspace-title">
+            {profile
+              ? "No saved opportunities yet"
+              : "Complete your profile to save"}
+          </h2>
+          <p className="max-w-md text-sm leading-6 text-muted-foreground">
+            {profile
+              ? "Choose Save on a listing to compare programs here, follow opening dates and prepare your application."
+              : "Your student profile connects the listings you save with your eligibility and application plans."}
           </p>
-          <h1 className="mt-3 text-3xl font-semibold text-foreground">Saved</h1>
-          <p className="mt-4 text-muted-foreground">
-            Keep promising programs together, follow closed programs for
-            reopening, and continue preparing when you are ready.
-          </p>
-        </header>
-        {saved.length === 0 ? (
-          <>
-            <EmptyState
-              description="Save a listing from the opportunity directory to compare it here."
-              icon={Bookmark}
-              title="No saved opportunities yet"
-            />
-            <Link
-              className="inline-flex min-h-10 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground"
-              href="/dashboard/student/opportunities"
-            >
-              Browse opportunities
-            </Link>
-          </>
-        ) : (
-          <div className="grid gap-4">
-            {saved.map(({ opportunity, followReopening }) => {
-              const eligibility = evaluateOpportunityEligibility({
-                opportunity,
-                student: profile,
-              });
-              const preparationAllowed = isOpportunityPreparable(
-                opportunity,
-                now,
-              );
-              const submissionAllowed = isOpportunitySubmittable(
-                opportunity,
-                now,
-              );
-              const awaitingOpening =
-                !submissionAllowed &&
-                (opportunity.availabilityStatus === "OPENING_SOON" ||
-                  Boolean(opportunity.opensAt && opportunity.opensAt > now));
-              return (
-                <article
-                  className="rounded-xl border border-border bg-background p-5 shadow-sm"
-                  key={opportunity.id}
-                >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <OpportunityRelationshipBadge
-                      relationshipType={opportunity.relationshipType}
-                    />
-                    <EligibilityBadge category={eligibility.category} />
-                    <span className="rounded-full border border-border px-2.5 py-1 text-xs">
-                      {opportunity.availabilityStatus.replaceAll("_", " ")}
-                    </span>
+          <Link
+            className="workspace-action"
+            href={
+              profile ? browse : getStudentOpportunityOnboardingHref(browse)
+            }
+          >
+            {profile ? "Browse opportunities" : "Complete profile"}{" "}
+            <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </section>
+      ) : (
+        <div className="grid gap-5 xl:grid-cols-2">
+          {saved.map(({ opportunity, followReopening }) => {
+            const eligibility = evaluateOpportunityEligibility({
+              opportunity,
+              student: profile,
+              now,
+            });
+            const note =
+              eligibility.blockingReasons[0] ??
+              eligibility.concerns[0] ??
+              eligibility.unknowns[0] ??
+              eligibility.confirmedMatches[0];
+            const preparable = isOpportunityPreparable(opportunity, now);
+            const submittable = isOpportunitySubmittable(opportunity, now);
+            const awaitingOpening = preparable && !submittable;
+            const verified = formatOpportunityDate(opportunity.lastVerifiedAt);
+            const opens = formatOpportunityDate(opportunity.opensAt);
+            return (
+              <article
+                className="workspace-panel flex scroll-mt-24 flex-col gap-4 target:border-primary [overflow-wrap:anywhere]"
+                key={opportunity.id}
+                id={`listing-${opportunity.id}`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 text-sm font-bold">
+                    <OpportunityIllustration type={opportunity.type} />
+                    {formatOpportunityEnum(opportunity.type)}
                   </div>
-                  <h2 className="mt-3 text-xl font-semibold">
+                  <SaveOpportunity
+                    id={opportunity.id}
+                    saved
+                    title={opportunity.title}
+                    removeLabel="Remove"
+                  />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-muted-foreground">
+                    {opportunity.organization.name}
+                  </p>
+                  <h2 className="workspace-title mt-2">
                     <Link
-                      href={`/dashboard/student/opportunities/${opportunity.id}`}
+                      className="underline-offset-4 hover:underline"
+                      href={`${browse}/${opportunity.id}?from=saved`}
+                      prefetch={false}
                     >
                       {opportunity.title}
                     </Link>
                   </h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {opportunity.organization.name}
-                  </p>
-                  <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-                    <div>
-                      <dt className="text-muted-foreground">
-                        Applications open
-                      </dt>
-                      <dd className="font-medium">
-                        {date(opportunity.opensAt)}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted-foreground">Deadline</dt>
-                      <dd className="font-medium">
-                        {date(opportunity.deadline)}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted-foreground">Verification</dt>
-                      <dd className="font-medium">
-                        {opportunity.verificationStatus.replaceAll("_", " ")} ·{" "}
-                        {date(opportunity.lastVerifiedAt)}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted-foreground">
-                        Eligibility note
-                      </dt>
-                      <dd className="font-medium">
-                        {eligibility.blockingReasons[0] ??
-                          eligibility.unknowns[0] ??
-                          eligibility.confirmedMatches[0] ??
-                          "Review details"}
-                      </dd>
-                    </div>
-                  </dl>
-                  <div className="mt-5 flex flex-wrap gap-2">
-                    {preparationAllowed ? (
-                      <form action={startApplicationWorkspace}>
-                        <input
-                          name="opportunityId"
-                          type="hidden"
-                          value={opportunity.id}
-                        />
-                        <button
-                          className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
-                          type="submit"
-                        >
-                          {submissionAllowed
-                            ? "Start or continue application"
-                            : "Start or continue preparation"}
-                        </button>
-                      </form>
-                    ) : (
-                      <span className="rounded-lg border border-border bg-muted px-4 py-2 text-sm text-muted-foreground">
-                        Applications unavailable
-                      </span>
-                    )}
-                    <form action={setFollowReopening}>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <OpportunityRelationshipBadge
+                    relationshipType={opportunity.relationshipType}
+                  />
+                  <EligibilityBadge category={eligibility.category} />
+                  <span className="text-xs font-bold text-primary">
+                    {preparable
+                      ? awaitingOpening
+                        ? "Opening soon"
+                        : formatOpportunityEnum(opportunity.availabilityStatus)
+                      : "Applications unavailable"}
+                  </span>
+                </div>
+                <ListingFacts opportunity={opportunity} />
+                {note ? <p className="text-sm leading-6">{note}</p> : null}
+                <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+                  {opens ? (
+                    <span className="inline-flex items-center gap-1">
+                      <CalendarClock size={15} aria-hidden="true" />
+                      {opportunity.opensAt && opportunity.opensAt > now
+                        ? "Opens"
+                        : "Opened"}{" "}
+                      {opens}
+                    </span>
+                  ) : null}
+                  <span>
+                    {formatOpportunityEnum(opportunity.verificationStatus)}
+                    {verified && opportunity.verificationStatus === "VERIFIED"
+                      ? ` · ${verified}`
+                      : ""}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-2 border-t border-border pt-4">
+                  {preparable ? (
+                    <form action={startApplicationWorkspace}>
                       <input
                         name="opportunityId"
                         type="hidden"
                         value={opportunity.id}
                       />
-                      <input
-                        name="followReopening"
-                        type="hidden"
-                        value={String(!followReopening)}
-                      />
-                      <button
-                        className="rounded-lg border border-border px-4 py-2 text-sm"
-                        type="submit"
-                      >
-                        {followReopening
-                          ? awaitingOpening
-                            ? "Stop opening alerts"
-                            : "Stop reopening alerts"
-                          : awaitingOpening
-                            ? "Follow for opening alert"
-                            : "Follow for reopening"}
+                      <button className="workspace-action" type="submit">
+                        {submittable
+                          ? "Start or continue application"
+                          : "Start or continue preparation"}
                       </button>
                     </form>
-                    <form action={unsaveOpportunity}>
-                      <input
-                        name="opportunityId"
-                        type="hidden"
-                        value={opportunity.id}
-                      />
-                      <button
-                        className="rounded-lg border border-border px-4 py-2 text-sm"
-                        type="submit"
-                      >
-                        Remove
-                      </button>
-                    </form>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </div>
-    </DashboardShell>
+                  ) : null}
+                  <FollowOpportunity
+                    id={opportunity.id}
+                    awaitingOpening={awaitingOpening}
+                    following={followReopening}
+                  />
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }

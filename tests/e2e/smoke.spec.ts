@@ -8,17 +8,19 @@ const fundraisingContact = "/contact#fundraising";
 const generalSupportContact = "/contact#general-support";
 const partnershipContact = "/contact#partnerships";
 
+// The campus site carries the team's dated report. Live directory totals
+// are independent and come from the database on each filtered request.
 const organizationMetrics = [
-  ["2,000+", "Students in the FP community"],
-  ["50+", "Partner organizations"],
-  ["$300K+", "Student stipends facilitated through partner programs"],
+  ["3,000+", "Students served"],
+  ["$500K", "Youth-intern wage funding"],
 ] as const;
 
 const impactMethodologyNote =
-  "These figures represent cumulative Future Physicians activity as of July 20, 2026. The stipend figure reflects funding facilitated through partner programs, not money paid directly by Future Physicians.";
+  "FP did not raise these funds or pay interns directly.";
 const substackAccessibleName = "Future Physicians newsletter on Substack";
 
 const publicRoutes = [
+  "/programs",
   "/opportunities",
   "/students",
   "/partners",
@@ -49,6 +51,9 @@ const refinementAuditRoutes = [
 ] as const;
 
 const requiredViewports = [
+  { width: 1920, height: 1080 },
+  { width: 1280, height: 800 },
+  { width: 393, height: 852 },
   { width: 1440, height: 900 },
   { width: 1024, height: 768 },
   { width: 768, height: 1024 },
@@ -68,17 +73,17 @@ test("homepage explains the product and exposes the public navigation", async ({
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "Build your path into healthcare.",
+      name: "From classroom to clinic.",
     }),
   ).toBeVisible();
   await expect(
     page.getByRole("navigation", { name: "Primary navigation" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: /Create Free Profile/ }).first(),
-  ).toHaveAttribute("href", /\/sign-up\?redirect_url=/);
+    page.getByRole("link", { name: "Explore the campus" }),
+  ).toHaveAttribute("href", "#campus");
   await expect(
-    page.getByRole("link", { name: "Explore Opportunities" }).first(),
+    page.getByRole("link", { name: "Find opportunities" }).first(),
   ).toHaveAttribute("href", "/opportunities");
   await expect(
     page.getByRole("link", { name: "Sign In", exact: true }).first(),
@@ -106,28 +111,22 @@ test("homepage keeps the approved metrics and removes unrelated program previews
     await page.locator("#main-content > section").count(),
   ).toBeLessThanOrEqual(6);
 
-  for (const [value, label] of organizationMetrics) {
-    const metricLabel = page.getByText(label, { exact: true }).first();
-    await expect(metricLabel).toBeVisible();
-    await expect(metricLabel.locator("..")).toContainText(value);
-  }
-  const approvedMetrics = page.getByRole("region", {
-    name: "Future Physicians organization metrics",
-  });
-  await expect(approvedMetrics).not.toContainText("150 verified opportunities");
+  const report = page.locator("#impact");
+  await expect(report).toContainText("FP team report · November 2026");
+  await expect(report).not.toContainText("150 verified opportunities");
+  await expect(report.locator("dl")).toContainText("3,000+");
+  await expect(report.locator("dl")).toContainText("$500K");
+  await report.getByRole("button", { name: "All figures" }).click();
   await expect(
-    page.getByText(impactMethodologyNote, { exact: true }),
+    report.getByText(impactMethodologyNote, { exact: false }),
   ).toBeVisible();
-
+  const entrances = page.getByRole("navigation", { name: "Choose your path" });
+  for (const href of ["/partners", "/opportunities", "/support"]) {
+    await expect(entrances.locator(`a[href="${href}"]`)).toBeVisible();
+  }
   await expect(
     page.getByText("Create Partner Workspace", { exact: true }),
   ).toHaveCount(0);
-  await expect(
-    page.getByRole("link", { name: "Contact Our Outreach Team" }),
-  ).toHaveAttribute("href", partnershipContact);
-  await expect(
-    page.getByRole("link", { name: /Current partner.*sign in/i }),
-  ).toHaveAttribute("href", /\/sign-in(?:\?|$)/);
   await expect(page.locator('iframe[src*="youtube"]')).toHaveCount(0);
   await expect(page.getByText("Registrations", { exact: true })).toHaveCount(0);
   await expect(
@@ -139,37 +138,33 @@ test("homepage keeps the approved metrics and removes unrelated program previews
     await expect(page.getByText(grantAmount, { exact: true })).toHaveCount(0);
   }
 
-  const sectionIds = await page
-    .locator("#main-content > section")
-    .evaluateAll((sections) => sections.map((section) => section.id));
-  expect(sectionIds.at(-2)).toBe("homepage-faq");
-  expect(sectionIds.at(-1)).toBe("partner-inquiry");
+  await expect(page.locator("#homepage-faq a")).toHaveAttribute("href", "/faq");
+  await expect(page.locator("#partner-inquiry a")).toHaveAttribute(
+    "href",
+    "/partners",
+  );
 });
 
-test("homepage opportunity showcase uses the wider section-specific layout", async ({
+test("campus map gives the illustration room alongside its accessible description", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-
-  const heading = page.getByRole("heading", {
-    name: "Find opportunities that actually fit.",
-  });
-  const copy = heading.locator("..");
-  const layout = copy.locator("..");
-  const preview = page.locator("#opportunity-showcase figure");
-  const [layoutBox, copyBox, previewBox, viewportWidth] = await Promise.all([
-    layout.boundingBox(),
+  const campus = page.locator("#campus");
+  const art = campus.locator(".campus-art");
+  const copy = campus.locator("#destination");
+  await expect(art).toBeVisible();
+  await expect(copy).toBeVisible();
+  const [model, text] = await Promise.all([
+    art.boundingBox(),
     copy.boundingBox(),
-    preview.boundingBox(),
-    page.evaluate(() => document.documentElement.clientWidth),
   ]);
-  expect(layoutBox).not.toBeNull();
-  expect(copyBox).not.toBeNull();
-  expect(previewBox).not.toBeNull();
-
-  expect(layoutBox?.width).toBeGreaterThanOrEqual(viewportWidth * 0.94);
-  expect(previewBox?.width).toBeGreaterThan((copyBox?.width ?? 0) * 1.7);
+  expect(model!.width).toBeGreaterThan(600);
+  expect(text!.width).toBeGreaterThan(260);
+  expect(model!.x + model!.width).toBeLessThanOrEqual(text!.x + 1);
+  await expect(
+    campus.getByRole("link", { name: /Browse opportunities/ }).first(),
+  ).toHaveAttribute("href", "/opportunities");
 });
 
 test("mobile navigation is keyboard-accessible", async ({ page }) => {
@@ -182,9 +177,15 @@ test("mobile navigation is keyboard-accessible", async ({ page }) => {
   await expect(
     page.getByRole("navigation", { name: "Mobile navigation" }),
   ).toBeVisible();
-  await expect(page.getByRole("link", { name: "For Students" })).toBeVisible();
   await expect(
-    page.getByRole("link", { name: substackAccessibleName }),
+    page
+      .getByRole("navigation", { name: "Mobile navigation" })
+      .getByRole("link", { name: "Students", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByRole("dialog")
+      .getByRole("link", { name: substackAccessibleName }),
   ).toHaveAttribute("href", "https://futurephysicians.substack.com/");
   await expect(
     page.getByRole("button", { name: "Close navigation menu" }),
@@ -230,9 +231,12 @@ test("key public pages avoid horizontal overflow at required breakpoints", async
 }) => {
   test.setTimeout(150_000);
 
-  for (const url of refinementAuditRoutes) {
-    for (const viewport of requiredViewports) {
-      await page.setViewportSize(viewport);
+  for (const viewport of requiredViewports) {
+    // Resize an empty document so Chromium cannot start a superseded
+    // <picture> source download during the next navigation.
+    await page.goto("about:blank");
+    await page.setViewportSize(viewport);
+    for (const url of refinementAuditRoutes) {
       await page.goto(url, { waitUntil: "load" });
       await expect(page.locator("#main-content")).toBeVisible();
       expect(new URL(page.url()).pathname).toBe(url);
@@ -314,7 +318,7 @@ test("support page includes fiscal-sponsor disclosure and exact inquiry destinat
     page.getByText("outreach@futurephysicians.org", { exact: true }),
   ).toBeVisible();
   const discussFunding = page
-    .getByRole("link", { name: /Discuss funding/i })
+    .getByRole("link", { name: /Discuss sponsorship/i })
     .first();
   await expect(discussFunding).toHaveAttribute("href", fundraisingContact);
 
@@ -432,7 +436,7 @@ test("general support navigation lands on the visible contact section", async ({
     }),
   ).toHaveCount(0);
   const samePageSupport = page.getByRole("link", {
-    name: "Email general support",
+    name: "Find general support",
   });
   await expect(samePageSupport).toHaveAttribute("href", "#general-support");
   await samePageSupport.click();
@@ -458,7 +462,7 @@ test("partners page uses approval-based outreach and preserves sign-in", async (
 
   await expect(
     page.getByRole("link", {
-      name: /(?:already an approved|current) partner.*sign in/i,
+      name: /Partner sign in/i,
     }),
   ).toHaveAttribute("href", /\/sign-in(?:\?|$)/);
 
@@ -485,7 +489,7 @@ test("impact page keeps exact metrics and removes the metric glossary", async ({
     await expect(metricLabel.locator("..")).toContainText(value);
   }
   await expect(
-    page.getByText(impactMethodologyNote, { exact: true }),
+    page.getByText(impactMethodologyNote, { exact: false }),
   ).toBeVisible();
   await expect(page.getByText("Metric glossary", { exact: false })).toHaveCount(
     0,
@@ -610,7 +614,7 @@ test("seminar and chapter pages keep their approved destinations", async ({
     page.getByRole("heading", { name: "What a chapter is not" }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("heading", { name: "What a chapter is", exact: true }),
+    page.getByRole("heading", { name: "How to start a chapter.", exact: true }),
   ).toBeVisible();
 });
 
@@ -645,7 +649,7 @@ test("sign-in page loads", async ({ page }) => {
 
   await expect(page).toHaveURL(/sign-in/);
   await expect(
-    page.getByRole("heading", { name: "Welcome back" }),
+    page.getByRole("heading", { name: /Sign in to Future Physicians/i }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Continue with Google" }),
@@ -663,7 +667,9 @@ test("sign-up page renders Clerk account creation", async ({ page }) => {
 
   await expect(page).toHaveURL(/sign-up/);
   await expect(
-    page.getByRole("heading", { name: "Create your account" }),
+    page.getByRole("heading", {
+      name: /Create your (?:Future Physicians )?account/i,
+    }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Continue with Google" }),

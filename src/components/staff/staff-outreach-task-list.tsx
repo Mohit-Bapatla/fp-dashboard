@@ -1,4 +1,4 @@
-import { CalendarDays, ListChecks, Search } from "lucide-react";
+import { Search } from "lucide-react";
 
 import { saveOutreachTask } from "@/app/dashboard/staff/crm-actions";
 import { RecordCommentThread } from "@/components/comments/record-comment-thread";
@@ -139,7 +139,7 @@ function TaskForm({
       <label className="text-sm font-medium text-foreground lg:col-span-2">
         Task title
         <input
-          className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+          className="workspace-field mt-2"
           defaultValue={task?.title ?? ""}
           name="title"
           required
@@ -148,7 +148,7 @@ function TaskForm({
       <label className="text-sm font-medium text-foreground">
         Status
         <select
-          className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+          className="workspace-field mt-2"
           defaultValue={task?.status ?? "NOT_STARTED"}
           name="status"
         >
@@ -162,7 +162,7 @@ function TaskForm({
       <label className="text-sm font-medium text-foreground">
         Priority
         <select
-          className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+          className="workspace-field mt-2"
           defaultValue={task?.priority ?? "NORMAL"}
           name="priority"
         >
@@ -176,7 +176,7 @@ function TaskForm({
       <label className="text-sm font-medium text-foreground">
         Organization
         <select
-          className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+          className="workspace-field mt-2"
           defaultValue={task?.partnerOrganizationId ?? ""}
           name="partnerOrganizationId"
         >
@@ -191,7 +191,7 @@ function TaskForm({
       <label className="text-sm font-medium text-foreground">
         Contact
         <select
-          className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+          className="workspace-field mt-2"
           defaultValue={task?.contactId ?? ""}
           name="contactId"
         >
@@ -206,7 +206,7 @@ function TaskForm({
       <label className="text-sm font-medium text-foreground">
         Assignee
         <select
-          className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+          className="workspace-field mt-2"
           defaultValue={task?.assignedToId ?? ""}
           name="assignedToId"
         >
@@ -221,7 +221,7 @@ function TaskForm({
       <label className="text-sm font-medium text-foreground">
         Due date
         <input
-          className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+          className="workspace-field mt-2"
           defaultValue={formatDateInput(task?.dueAt)}
           name="dueAt"
           type="date"
@@ -230,7 +230,7 @@ function TaskForm({
       <label className="text-sm font-medium text-foreground lg:col-span-2">
         Placement request
         <select
-          className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+          className="workspace-field mt-2"
           defaultValue={task?.placementRequestId ?? ""}
           name="placementRequestId"
         >
@@ -245,7 +245,7 @@ function TaskForm({
       <label className="text-sm font-medium text-foreground lg:col-span-3">
         Description
         <textarea
-          className="mt-2 min-h-20 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+          className="workspace-field mt-2 min-h-20"
           defaultValue={task?.description ?? ""}
           name="description"
         />
@@ -253,16 +253,13 @@ function TaskForm({
       <label className="text-sm font-medium text-foreground lg:col-span-3">
         Notes
         <textarea
-          className="mt-2 min-h-20 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+          className="workspace-field mt-2 min-h-20"
           defaultValue={task?.notes ?? ""}
           name="notes"
         />
       </label>
       <div className="lg:col-span-3">
-        <button
-          className="inline-flex min-h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90"
-          type="submit"
-        >
+        <button className="workspace-action" type="submit">
           {task ? "Save task" : "Create task"}
         </button>
       </div>
@@ -280,15 +277,17 @@ export function NewOutreachTaskForm(
   } = props;
 
   return (
-    <section className="rounded-lg border border-border bg-background p-5 shadow-sm">
-      <h2 className="text-lg font-semibold text-foreground">{createTitle}</h2>
+    <details className="workspace-disclosure workspace-panel">
+      <summary>
+        <span className="workspace-title">{createTitle}</span>
+      </summary>
       <p className="mt-2 text-sm leading-6 text-muted-foreground">
         {createDescription}
       </p>
       <div className="mt-5">
         <TaskForm {...formProps} />
       </div>
-    </section>
+    </details>
   );
 }
 
@@ -311,48 +310,30 @@ export function StaffOutreachTaskList({
   }
 
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-3">
       {tasks.map((task) => (
-        <article
-          className="rounded-lg border border-border bg-background p-5 shadow-sm"
-          key={task.id}
-        >
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <OutreachTaskStatusBadge status={task.status} />
-                <OutreachTaskPriorityBadge priority={task.priority} />
-                <span className="inline-flex items-center gap-1 rounded-md border border-border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
-                  <CalendarDays aria-hidden="true" className="h-3.5 w-3.5" />
-                  Due {formatDate(task.dueAt)}
-                </span>
-              </div>
-              <h2 className="mt-3 text-xl font-semibold tracking-normal text-foreground">
-                {task.title}
-              </h2>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {task.partnerOrganization?.name ?? "No organization"} |{" "}
+        <details className="workspace-panel workspace-disclosure" key={task.id}>
+          <summary>
+            <span className="min-w-0 flex-1 basis-56">
+              <strong>{task.title}</strong>
+              <span className="mt-1 block text-xs text-muted-foreground">
+                {task.partnerOrganization?.name ?? "No organization"} ·{" "}
                 {task.contact ? getContactName(task.contact) : "No contact"}
-              </p>
-            </div>
-            <div className="rounded-lg border border-border bg-muted/30 p-4 lg:min-w-80">
-              <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-                <ListChecks
-                  aria-hidden="true"
-                  className="h-4 w-4 text-primary"
-                />
-                Assigned to{" "}
-                {task.assignedTo ? getUserName(task.assignedTo) : "Unassigned"}
-              </div>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Completed {formatDate(task.completedAt)}
-              </p>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Placement request: {task.placementRequest?.title ?? "None"}
-              </p>
-            </div>
-          </div>
-
+              </span>
+            </span>
+            <span className="min-w-0 flex-1 basis-40 text-sm">
+              {task.assignedTo ? getUserName(task.assignedTo) : "Unassigned"}
+              <span className="mt-1 block text-xs text-muted-foreground">
+                Due {formatDate(task.dueAt)}
+              </span>
+            </span>
+            <OutreachTaskStatusBadge status={task.status} />
+            <OutreachTaskPriorityBadge priority={task.priority} />
+          </summary>
+          <p className="text-sm text-muted-foreground">
+            Placement request · {task.placementRequest?.title || "None"}
+            {task.completedAt && " · Completed " + formatDate(task.completedAt)}
+          </p>
           <div className="mt-5 grid gap-4 lg:grid-cols-2">
             <div className="rounded-lg border border-border bg-muted/20 p-4">
               <p className="text-sm font-medium text-foreground">Description</p>
@@ -368,10 +349,8 @@ export function StaffOutreachTaskList({
             </div>
           </div>
 
-          <details className="mt-5 rounded-lg border border-border bg-muted/20 p-4">
-            <summary className="cursor-pointer text-sm font-medium text-foreground">
-              Edit outreach task
-            </summary>
+          <section>
+            <h2 className="workspace-title mt-5">Edit outreach task</h2>
             <div className="mt-4">
               <TaskForm
                 contacts={contacts}
@@ -382,7 +361,7 @@ export function StaffOutreachTaskList({
                 task={task}
               />
             </div>
-          </details>
+          </section>
 
           {task.commentThread ? (
             <RecordCommentThread
@@ -392,7 +371,7 @@ export function StaffOutreachTaskList({
               thread={task.commentThread}
             />
           ) : null}
-        </article>
+        </details>
       ))}
     </div>
   );

@@ -1,12 +1,8 @@
-import { BadgeDollarSign, Plus } from "lucide-react";
+import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
+import { Plus } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { DashboardShell } from "@/components/dashboard/dashboard-shell";
-import type {
-  DashboardNavItem,
-  DashboardRole,
-} from "@/components/dashboard/role-config";
-import { StatCard } from "@/components/dashboard/stat-card";
+import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
 import { prisma } from "@/lib/db/prisma";
 import {
   formatCents,
@@ -25,15 +21,11 @@ import {
 
 type SponsorshipsManagementPageProps = {
   activeHref: string;
-  navItems: DashboardNavItem[];
-  role: DashboardRole;
   title: string;
 };
 
 export async function SponsorshipsManagementPage({
   activeHref,
-  navItems,
-  role,
   title,
 }: SponsorshipsManagementPageProps) {
   const [sponsors, campaigns, commitments] = await Promise.all([
@@ -85,231 +77,212 @@ export async function SponsorshipsManagementPage({
   );
 
   return (
-    <DashboardShell navItems={navItems} role={role}>
-      <div className="space-y-8">
-        <header className="rounded-lg border border-border bg-background p-6 shadow-sm">
-          <div className="flex h-11 w-11 items-center justify-center rounded-md border border-border bg-muted text-primary">
-            <BadgeDollarSign aria-hidden="true" className="h-5 w-5" />
+    <div className="space-y-5 sm:space-y-6">
+      <DashboardHeading
+        eyebrow="Funding operations"
+        title={title}
+        description="Track sponsorship campaigns, commitments, and deliverables as operational records. This module does not process payments."
+      />
+
+      <StatGroup>
+        <StatCard
+          helper="Campaign records for sponsorship outreach."
+          label="Campaigns"
+          value={campaigns.length.toString()}
+        />
+        <StatCard
+          helper="Committed and received amounts tracked as metadata."
+          label="Committed funding"
+          value={formatCents(totalCommittedCents)}
+        />
+        <StatCard
+          helper="Deliverables still in todo or in-progress status."
+          label="Open deliverables"
+          value={openDeliverables.toString()}
+        />
+      </StatGroup>
+
+      <section className="grid gap-4 xl:grid-cols-2">
+        <article className="workspace-panel">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-md border border-border bg-muted text-primary">
+              <Plus aria-hidden="true" className="h-4 w-4" />
+            </div>
+            <div>
+              <h2 className="workspace-title">Add campaign</h2>
+              <p className="text-sm text-muted-foreground">
+                Use campaigns for annual funds, event sponsorships, or targeted
+                asks.
+              </p>
+            </div>
           </div>
-          <p className="mt-5 text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-            Funding operations
+          <CampaignForm redirectTo={activeHref} />
+        </article>
+
+        <article className="workspace-panel">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-md border border-border bg-muted text-primary">
+              <Plus aria-hidden="true" className="h-4 w-4" />
+            </div>
+            <div>
+              <h2 className="workspace-title">Add commitment</h2>
+              <p className="text-sm text-muted-foreground">
+                Amounts are tracked as cents; no payment is collected.
+              </p>
+            </div>
+          </div>
+          <CommitmentForm
+            campaigns={campaigns}
+            redirectTo={activeHref}
+            sponsors={sponsors}
+          />
+        </article>
+      </section>
+
+      <section className="workspace-panel">
+        <h2 className="workspace-title">Campaigns</h2>
+        {campaigns.length === 0 ? (
+          <p className="mt-4 text-sm text-muted-foreground">
+            Campaigns will appear here after staff creates them.
           </p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-normal text-foreground sm:text-4xl">
-            {title}
-          </h1>
-          <p className="mt-4 max-w-3xl text-base leading-7 text-muted-foreground">
-            Track sponsorship campaigns, commitments, and deliverables as
-            operational records. This module does not process payments.
-          </p>
-        </header>
-
-        <section className="grid gap-4 md:grid-cols-3">
-          <StatCard
-            helper="Campaign records for sponsorship outreach."
-            label="Campaigns"
-            value={campaigns.length.toString()}
-          />
-          <StatCard
-            helper="Committed and received amounts tracked as metadata."
-            label="Committed funding"
-            value={formatCents(totalCommittedCents)}
-          />
-          <StatCard
-            helper="Deliverables still in todo or in-progress status."
-            label="Open deliverables"
-            value={openDeliverables.toString()}
-          />
-        </section>
-
-        <section className="grid gap-4 xl:grid-cols-2">
-          <article className="rounded-lg border border-border bg-background p-6 shadow-sm">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-md border border-border bg-muted text-primary">
-                <Plus aria-hidden="true" className="h-4 w-4" />
-              </div>
-              <div>
-                <h2 className="text-lg font-semibold text-foreground">
-                  Add campaign
-                </h2>
-                <p className="text-sm text-muted-foreground">
-                  Use campaigns for annual funds, event sponsorships, or
-                  targeted asks.
-                </p>
-              </div>
-            </div>
-            <CampaignForm redirectTo={activeHref} />
-          </article>
-
-          <article className="rounded-lg border border-border bg-background p-6 shadow-sm">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-md border border-border bg-muted text-primary">
-                <Plus aria-hidden="true" className="h-4 w-4" />
-              </div>
-              <div>
-                <h2 className="text-lg font-semibold text-foreground">
-                  Add commitment
-                </h2>
-                <p className="text-sm text-muted-foreground">
-                  Amounts are tracked as cents; no payment is collected.
-                </p>
-              </div>
-            </div>
-            <CommitmentForm
-              campaigns={campaigns}
-              redirectTo={activeHref}
-              sponsors={sponsors}
-            />
-          </article>
-        </section>
-
-        <section className="rounded-lg border border-border bg-background p-6 shadow-sm">
-          <h2 className="text-lg font-semibold text-foreground">Campaigns</h2>
-          {campaigns.length === 0 ? (
-            <p className="mt-4 text-sm text-muted-foreground">
-              Campaigns will appear here after staff creates them.
-            </p>
-          ) : (
-            <div className="mt-4 divide-y divide-border">
-              {campaigns.map((campaign) => (
-                <div className="py-4" key={campaign.id}>
-                  <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-                    <div>
-                      <p className="text-sm font-semibold text-foreground">
-                        {campaign.name}
-                      </p>
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        {formatSponsorLabel(campaign.status)} | Goal{" "}
-                        {formatCents(campaign.goalAmountCents)}
-                      </p>
-                    </div>
-                    <details>
-                      <summary className="cursor-pointer text-sm font-medium text-primary">
-                        Edit campaign
-                      </summary>
-                      <CampaignForm
-                        campaign={{
-                          description: campaign.description,
-                          endAt: campaign.endAt,
-                          goalAmountCents: campaign.goalAmountCents,
-                          id: campaign.id,
-                          name: campaign.name,
-                          startAt: campaign.startAt,
-                          status: campaign.status,
-                        }}
-                        redirectTo={activeHref}
-                      />
-                    </details>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-
-        <section className="space-y-4">
-          {commitments.length === 0 ? (
-            <article className="rounded-lg border border-border bg-background p-6 text-sm text-muted-foreground shadow-sm">
-              Sponsorship commitments will appear here after staff creates them.
-            </article>
-          ) : (
-            commitments.map((commitment) => (
-              <article
-                className="rounded-lg border border-border bg-background p-6 shadow-sm"
-                key={commitment.id}
-              >
-                <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        ) : (
+          <div className="mt-4 divide-y divide-border">
+            {campaigns.map((campaign) => (
+              <div className="py-4" key={campaign.id}>
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                   <div>
-                    <p className="text-sm font-medium text-primary">
-                      {formatSponsorLabel(commitment.status)}
+                    <p className="text-sm font-semibold text-foreground">
+                      {campaign.name}
                     </p>
-                    <h2 className="mt-2 text-xl font-semibold text-foreground">
-                      {commitment.sponsorOrganization.name}
-                    </h2>
-                    <p className="mt-2 text-sm text-muted-foreground">
-                      {commitment.campaign?.name ?? "No campaign"} |{" "}
-                      {formatCents(commitment.amountCents)}
-                    </p>
-                    <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                      {commitment.notes || "No notes yet."}
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {formatSponsorLabel(campaign.status)} | Goal{" "}
+                      {formatCents(campaign.goalAmountCents)}
                     </p>
                   </div>
+                  <details>
+                    <summary className="cursor-pointer text-sm font-medium text-primary">
+                      Edit campaign
+                    </summary>
+                    <CampaignForm
+                      campaign={{
+                        description: campaign.description,
+                        endAt: campaign.endAt,
+                        goalAmountCents: campaign.goalAmountCents,
+                        id: campaign.id,
+                        name: campaign.name,
+                        startAt: campaign.startAt,
+                        status: campaign.status,
+                      }}
+                      redirectTo={activeHref}
+                    />
+                  </details>
                 </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
-                <details className="mt-6 rounded-lg border border-border p-4">
-                  <summary className="cursor-pointer text-sm font-semibold text-foreground">
-                    Edit commitment
-                  </summary>
-                  <CommitmentForm
-                    campaigns={campaigns}
-                    commitment={{
-                      amountCents: commitment.amountCents,
-                      campaignId: commitment.campaignId,
-                      committedAt: commitment.committedAt,
-                      id: commitment.id,
-                      notes: commitment.notes,
-                      receivedAt: commitment.receivedAt,
-                      sponsorOrganizationId: commitment.sponsorOrganizationId,
-                      status: commitment.status,
-                    }}
-                    redirectTo={activeHref}
-                    sponsors={sponsors}
-                  />
-                </details>
+      <section className="space-y-4">
+        {commitments.length === 0 ? (
+          <article className="rounded-lg border border-border bg-background p-6 text-sm text-muted-foreground shadow-sm">
+            Sponsorship commitments will appear here after staff creates them.
+          </article>
+        ) : (
+          commitments.map((commitment) => (
+            <article className="workspace-panel" key={commitment.id}>
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                <div>
+                  <p className="text-sm font-medium text-primary">
+                    {formatSponsorLabel(commitment.status)}
+                  </p>
+                  <h2 className="mt-2 workspace-title">
+                    {commitment.sponsorOrganization.name}
+                  </h2>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    {commitment.campaign?.name ?? "No campaign"} |{" "}
+                    {formatCents(commitment.amountCents)}
+                  </p>
+                  <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                    {commitment.notes || "No notes yet."}
+                  </p>
+                </div>
+              </div>
 
-                <section className="mt-6 rounded-lg border border-border p-4">
-                  <h3 className="text-sm font-semibold text-foreground">
-                    Deliverables
-                  </h3>
-                  <DeliverableForm
-                    commitmentId={commitment.id}
-                    redirectTo={activeHref}
-                  />
-                  <div className="mt-4 divide-y divide-border">
-                    {commitment.deliverables.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">
-                        No deliverables yet.
-                      </p>
-                    ) : (
-                      commitment.deliverables.map((deliverable) => (
-                        <div className="py-3" key={deliverable.id}>
-                          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                            <div>
-                              <p className="text-sm font-medium text-foreground">
-                                {formatSponsorLabel(deliverable.type)}
-                              </p>
-                              <p className="text-sm text-muted-foreground">
-                                {formatSponsorLabel(deliverable.status)} | Due{" "}
-                                {formatDate(deliverable.dueAt)}
-                              </p>
-                            </div>
-                            <details>
-                              <summary className="cursor-pointer text-sm font-medium text-primary">
-                                Edit
-                              </summary>
-                              <DeliverableForm
-                                commitmentId={commitment.id}
-                                deliverable={{
-                                  dueAt: deliverable.dueAt,
-                                  id: deliverable.id,
-                                  notes: deliverable.notes,
-                                  status: deliverable.status,
-                                  type: deliverable.type,
-                                }}
-                                redirectTo={activeHref}
-                              />
-                            </details>
+              <details className="mt-6 rounded-lg border border-border p-4">
+                <summary className="cursor-pointer text-sm font-semibold text-foreground">
+                  Edit commitment
+                </summary>
+                <CommitmentForm
+                  campaigns={campaigns}
+                  commitment={{
+                    amountCents: commitment.amountCents,
+                    campaignId: commitment.campaignId,
+                    committedAt: commitment.committedAt,
+                    id: commitment.id,
+                    notes: commitment.notes,
+                    receivedAt: commitment.receivedAt,
+                    sponsorOrganizationId: commitment.sponsorOrganizationId,
+                    status: commitment.status,
+                  }}
+                  redirectTo={activeHref}
+                  sponsors={sponsors}
+                />
+              </details>
+
+              <section className="mt-6 rounded-lg border border-border p-4">
+                <h3 className="text-sm font-semibold text-foreground">
+                  Deliverables
+                </h3>
+                <DeliverableForm
+                  commitmentId={commitment.id}
+                  redirectTo={activeHref}
+                />
+                <div className="mt-4 divide-y divide-border">
+                  {commitment.deliverables.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                      No deliverables yet.
+                    </p>
+                  ) : (
+                    commitment.deliverables.map((deliverable) => (
+                      <div className="py-3" key={deliverable.id}>
+                        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                          <div>
+                            <p className="text-sm font-medium text-foreground">
+                              {formatSponsorLabel(deliverable.type)}
+                            </p>
+                            <p className="text-sm text-muted-foreground">
+                              {formatSponsorLabel(deliverable.status)} | Due{" "}
+                              {formatDate(deliverable.dueAt)}
+                            </p>
                           </div>
+                          <details>
+                            <summary className="cursor-pointer text-sm font-medium text-primary">
+                              Edit
+                            </summary>
+                            <DeliverableForm
+                              commitmentId={commitment.id}
+                              deliverable={{
+                                dueAt: deliverable.dueAt,
+                                id: deliverable.id,
+                                notes: deliverable.notes,
+                                status: deliverable.status,
+                                type: deliverable.type,
+                              }}
+                              redirectTo={activeHref}
+                            />
+                          </details>
                         </div>
-                      ))
-                    )}
-                  </div>
-                </section>
-              </article>
-            ))
-          )}
-        </section>
-      </div>
-    </DashboardShell>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </section>
+            </article>
+          ))
+        )}
+      </section>
+    </div>
   );
 }
 
@@ -337,7 +310,7 @@ function CampaignForm({
       <input name="redirectTo" type="hidden" value={redirectTo} />
       <Field label="Name">
         <input
-          className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+          className="workspace-field"
           defaultValue={campaign?.name ?? ""}
           name="name"
           required
@@ -345,7 +318,7 @@ function CampaignForm({
       </Field>
       <Field label="Status">
         <select
-          className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+          className="workspace-field"
           defaultValue={campaign?.status ?? "DRAFT"}
           name="status"
         >
@@ -358,7 +331,7 @@ function CampaignForm({
       </Field>
       <Field label="Goal amount">
         <input
-          className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+          className="workspace-field"
           defaultValue={centsToInput(campaign?.goalAmountCents)}
           min="0"
           name="goalAmount"
@@ -368,7 +341,7 @@ function CampaignForm({
       </Field>
       <Field label="Start">
         <input
-          className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+          className="workspace-field"
           defaultValue={formatInputDate(campaign?.startAt)}
           name="startAt"
           type="date"
@@ -376,7 +349,7 @@ function CampaignForm({
       </Field>
       <Field label="End">
         <input
-          className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+          className="workspace-field"
           defaultValue={formatInputDate(campaign?.endAt)}
           name="endAt"
           type="date"
@@ -385,17 +358,14 @@ function CampaignForm({
       <div className="lg:col-span-2">
         <Field label="Description">
           <textarea
-            className="min-h-24 w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+            className="workspace-field min-h-24"
             defaultValue={campaign?.description ?? ""}
             name="description"
           />
         </Field>
       </div>
       <div className="lg:col-span-2">
-        <button
-          className="inline-flex min-h-10 items-center justify-center rounded-md bg-foreground px-4 text-sm font-medium text-background shadow-sm transition hover:bg-foreground/90"
-          type="submit"
-        >
+        <button className="workspace-action" type="submit">
           {campaign ? "Save campaign" : "Create campaign"}
         </button>
       </div>
@@ -432,7 +402,7 @@ function CommitmentForm({
       <input name="redirectTo" type="hidden" value={redirectTo} />
       <Field label="Sponsor">
         <select
-          className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+          className="workspace-field"
           defaultValue={commitment?.sponsorOrganizationId ?? ""}
           name="sponsorOrganizationId"
           required
@@ -447,7 +417,7 @@ function CommitmentForm({
       </Field>
       <Field label="Campaign">
         <select
-          className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+          className="workspace-field"
           defaultValue={commitment?.campaignId ?? ""}
           name="campaignId"
         >
@@ -461,7 +431,7 @@ function CommitmentForm({
       </Field>
       <Field label="Status">
         <select
-          className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+          className="workspace-field"
           defaultValue={commitment?.status ?? "PLEDGED"}
           name="status"
         >
@@ -474,7 +444,7 @@ function CommitmentForm({
       </Field>
       <Field label="Amount">
         <input
-          className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+          className="workspace-field"
           defaultValue={centsToInput(commitment?.amountCents)}
           min="0"
           name="amount"
@@ -484,7 +454,7 @@ function CommitmentForm({
       </Field>
       <Field label="Committed at">
         <input
-          className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+          className="workspace-field"
           defaultValue={formatInputDate(commitment?.committedAt)}
           name="committedAt"
           type="date"
@@ -492,7 +462,7 @@ function CommitmentForm({
       </Field>
       <Field label="Received at">
         <input
-          className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+          className="workspace-field"
           defaultValue={formatInputDate(commitment?.receivedAt)}
           name="receivedAt"
           type="date"
@@ -501,17 +471,14 @@ function CommitmentForm({
       <div className="lg:col-span-2">
         <Field label="Notes">
           <textarea
-            className="min-h-24 w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+            className="workspace-field min-h-24"
             defaultValue={commitment?.notes ?? ""}
             name="notes"
           />
         </Field>
       </div>
       <div className="lg:col-span-2">
-        <button
-          className="inline-flex min-h-10 items-center justify-center rounded-md bg-foreground px-4 text-sm font-medium text-background shadow-sm transition hover:bg-foreground/90"
-          type="submit"
-        >
+        <button className="workspace-action" type="submit">
           {commitment ? "Save commitment" : "Create commitment"}
         </button>
       </div>
@@ -544,7 +511,7 @@ function DeliverableForm({
       <input name="redirectTo" type="hidden" value={redirectTo} />
       <Field label="Type">
         <select
-          className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+          className="workspace-field"
           defaultValue={deliverable?.type ?? "LOGO_PLACEMENT"}
           name="type"
         >
@@ -557,7 +524,7 @@ function DeliverableForm({
       </Field>
       <Field label="Status">
         <select
-          className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+          className="workspace-field"
           defaultValue={deliverable?.status ?? "TODO"}
           name="status"
         >
@@ -570,7 +537,7 @@ function DeliverableForm({
       </Field>
       <Field label="Due at">
         <input
-          className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+          className="workspace-field"
           defaultValue={formatInputDate(deliverable?.dueAt)}
           name="dueAt"
           type="date"
@@ -579,17 +546,14 @@ function DeliverableForm({
       <div className="lg:col-span-2">
         <Field label="Notes">
           <textarea
-            className="min-h-20 w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+            className="workspace-field min-h-20"
             defaultValue={deliverable?.notes ?? ""}
             name="notes"
           />
         </Field>
       </div>
       <div className="lg:col-span-2">
-        <button
-          className="inline-flex min-h-10 items-center justify-center rounded-md border border-border px-4 text-sm font-medium text-foreground transition hover:bg-muted"
-          type="submit"
-        >
+        <button className="workspace-secondary" type="submit">
           {deliverable ? "Save deliverable" : "Add deliverable"}
         </button>
       </div>

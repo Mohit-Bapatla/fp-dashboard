@@ -1,14 +1,11 @@
-import { ShieldCheck } from "lucide-react";
+import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 
 import {
   ModerationQueue,
   type ModerationOpportunityItem,
 } from "@/components/admin/moderation-queue";
-import { DashboardShell } from "@/components/dashboard/dashboard-shell";
-import { RoleBadge } from "@/components/dashboard/role-badge";
-import { StatCard } from "@/components/dashboard/stat-card";
+import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
 import { assertAdminAccess } from "@/lib/admin/authorization";
-import { getAdminNavItems } from "@/lib/admin/navigation";
 import { prisma } from "@/lib/db/prisma";
 import {
   getModerationChecks,
@@ -112,54 +109,36 @@ export default async function AdminModerationPage() {
   ).length;
 
   return (
-    <DashboardShell
-      navItems={getAdminNavItems("/dashboard/admin/moderation")}
-      role="admin"
-    >
-      <div className="space-y-8">
-        <header className="flex flex-col gap-5 rounded-lg border border-border bg-background p-6 shadow-sm lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <RoleBadge className="mb-5" role="admin" />
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-              Quality and safety
-            </p>
-            <h1 className="mt-3 text-3xl font-semibold tracking-normal text-foreground sm:text-4xl">
-              Moderation
-            </h1>
-            <p className="mt-4 max-w-3xl text-base leading-7 text-muted-foreground">
-              Review partner verification state, opportunity quality checks,
-              moderation flags, and safe publish/reject/archive actions.
-            </p>
-          </div>
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-primary">
-            <ShieldCheck aria-hidden="true" className="h-6 w-6" />
-          </div>
-        </header>
+    <div className="space-y-5 sm:space-y-6">
+      <DashboardHeading
+        eyebrow="Quality and safety"
+        title="Moderation"
+        description="Review partner verification state, opportunity quality checks, moderation flags, and safe publish/reject/archive actions."
+      />
 
-        <section className="grid gap-4 md:grid-cols-3">
-          <StatCard
-            helper="Partners that are not currently verified."
-            label="Unverified partners"
-            value={partners.length.toString()}
-          />
-          <StatCard
-            helper="Opportunities waiting for moderation."
-            label="Pending"
-            value={pendingCount.toString()}
-          />
-          <StatCard
-            helper="Opportunities with stored moderation flags."
-            label="Flagged"
-            value={flaggedCount.toString()}
-          />
-        </section>
-
-        <ModerationQueue
-          opportunities={moderationOpportunities}
-          partners={partners}
-          redirectTo="/dashboard/admin/moderation"
+      <StatGroup>
+        <StatCard
+          helper="Partners that are not currently verified."
+          label="Unverified partners"
+          value={partners.length.toString()}
         />
-      </div>
-    </DashboardShell>
+        <StatCard
+          helper="Opportunities waiting for moderation."
+          label="Pending"
+          value={pendingCount.toString()}
+        />
+        <StatCard
+          helper="Opportunities with stored moderation flags."
+          label="Flagged"
+          value={flaggedCount.toString()}
+        />
+      </StatGroup>
+
+      <ModerationQueue
+        opportunities={moderationOpportunities}
+        partners={partners}
+        redirectTo="/dashboard/admin/moderation"
+      />
+    </div>
   );
 }

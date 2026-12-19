@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   auditFindFirst: vi.fn(),
   transactionAuditFindFirst: vi.fn(),
   auth: vi.fn(),
+  revalidatePath: vi.fn(),
   enforceRateLimit: vi.fn(),
   getCurrentUser: vi.fn(),
   getRole: vi.fn(),
@@ -20,6 +21,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@clerk/nextjs/server", () => ({ auth: mocks.auth }));
+vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("@/lib/auth/account-transition", async (importOriginal) => {
   const original =
@@ -172,6 +174,7 @@ describe("student onboarding action", () => {
     });
     expect(result.saveStatus).toBe("saved");
     expect(result.resumeStep).toBe(1);
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/dashboard", "layout");
   });
 
   it("does not replace earlier fields when a later step is saved", async () => {

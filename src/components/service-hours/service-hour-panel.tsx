@@ -117,7 +117,7 @@ export function ServiceHourPanel({
             <label className="text-sm font-medium text-foreground">
               Hours
               <input
-                className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+                className="workspace-field mt-2"
                 defaultValue={latestRecord?.hours ?? ""}
                 min="0.25"
                 name="hours"
@@ -128,7 +128,7 @@ export function ServiceHourPanel({
             <label className="text-sm font-medium text-foreground">
               Description
               <input
-                className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+                className="workspace-field mt-2"
                 defaultValue={latestRecord?.description ?? ""}
                 name="description"
               />
@@ -137,7 +137,7 @@ export function ServiceHourPanel({
           <label className="text-sm font-medium text-foreground">
             Verification notes
             <textarea
-              className="mt-2 min-h-20 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+              className="workspace-field mt-2 min-h-20"
               defaultValue={latestRecord?.verificationNotes ?? ""}
               name="verificationNotes"
             />
@@ -146,10 +146,7 @@ export function ServiceHourPanel({
             <input name="verify" type="checkbox" value="1" />
             Verify these hours and request certificate review
           </label>
-          <button
-            className="inline-flex min-h-10 w-fit items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90"
-            type="submit"
-          >
+          <button className="workspace-action w-fit" type="submit">
             Save service hours
           </button>
         </form>
@@ -165,7 +162,7 @@ export function ServiceHourPanel({
           <label className="text-sm font-medium text-foreground">
             Certificate status
             <select
-              className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+              className="workspace-field mt-2"
               defaultValue={latestRecord.certificateStatus}
               name="certificateStatus"
             >
@@ -179,15 +176,12 @@ export function ServiceHourPanel({
           <label className="text-sm font-medium text-foreground">
             Certificate notes
             <input
-              className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+              className="workspace-field mt-2"
               defaultValue={latestRecord.certificateNotes ?? ""}
               name="certificateNotes"
             />
           </label>
-          <button
-            className="inline-flex min-h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90"
-            type="submit"
-          >
+          <button className="workspace-action" type="submit">
             Update
           </button>
         </form>

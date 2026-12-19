@@ -17,11 +17,7 @@ function SubmitButton() {
   const { pending } = useFormStatus();
 
   return (
-    <button
-      className="inline-flex min-h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-      disabled={pending}
-      type="submit"
-    >
+    <button className="workspace-action" disabled={pending} type="submit">
       {pending ? "Refreshing..." : "Refresh embeddings"}
     </button>
   );
@@ -31,12 +27,12 @@ export function EmbeddingRefreshPanel() {
   const [state, action] = useActionState(refreshEmbeddingsAction, initialState);
 
   return (
-    <section className="rounded-lg border border-border bg-background p-5 shadow-sm">
+    <section className="workspace-panel">
       <form action={action} className="grid gap-4 md:grid-cols-[1fr_auto]">
         <label className="text-sm font-medium text-foreground">
           Refresh scope
           <select
-            className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+            className="workspace-field mt-2"
             defaultValue="all"
             name="scope"
           >
@@ -53,7 +49,7 @@ export function EmbeddingRefreshPanel() {
       </form>
 
       {state.error ? (
-        <p className="mt-4 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <p className="mt-4 rounded-md border border-error/40 bg-error/10 px-3 py-2 text-sm text-error">
           {state.error}
         </p>
       ) : null}

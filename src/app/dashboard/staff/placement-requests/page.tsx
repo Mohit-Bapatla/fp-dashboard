@@ -15,7 +15,6 @@ export default async function StaffPlacementRequestsPage({
   return (
     <PlacementRequestQueuePage
       activeHref="/dashboard/staff/placement-requests"
-      dashboardRole="staff"
       description="Triage personalized student placement requests, assign staff owners, update research progress, and maintain internal notes."
       searchParams={await searchParams}
       title="Placement Requests"

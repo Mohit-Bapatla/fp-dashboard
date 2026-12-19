@@ -32,12 +32,9 @@ function formatEnumLabel(value: string) {
 }
 
 function inputClassName(hasError?: boolean) {
-  return [
-    "mt-2 w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:bg-muted/50",
-    hasError
-      ? "border-destructive focus:border-destructive"
-      : "border-border focus:border-foreground",
-  ].join(" ");
+  return hasError
+    ? "workspace-field mt-2 border-error"
+    : "workspace-field mt-2";
 }
 
 function FieldError({ id, message }: { id: string; message?: string }) {
@@ -46,7 +43,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   }
 
   return (
-    <p className="mt-2 text-sm text-destructive" id={id}>
+    <p className="mt-2 text-sm text-error" id={id}>
       {message}
     </p>
   );
@@ -56,11 +53,7 @@ function SubmitButton() {
   const { pending } = useFormStatus();
 
   return (
-    <button
-      className="inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
-      disabled={pending}
-      type="submit"
-    >
+    <button className="workspace-action" disabled={pending} type="submit">
       {pending ? "Saving..." : "Save draft"}
     </button>
   );
@@ -98,18 +91,12 @@ export function PartnerOpportunityForm({
   }, [state.fieldErrors, state.formError]);
 
   return (
-    <form
-      action={action}
-      className="rounded-lg border border-border bg-background p-5 shadow-sm"
-      ref={formRef}
-    >
+    <form action={action} className="workspace-panel" ref={formRef}>
       <input name="opportunityId" type="hidden" value={values.opportunityId} />
       <div className="border-b border-border pb-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-lg font-semibold text-foreground">
-              Opportunity details
-            </h2>
+            <h2 className="workspace-title">Opportunity details</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               Partner-created opportunities stay in draft until submitted for
               admin approval.
@@ -129,7 +116,7 @@ export function PartnerOpportunityForm({
         ) : null}
         {state.formError ? (
           <p
-            className="mt-4 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive focus-visible:ring-offset-2"
+            className="mt-4 rounded-md border border-error/40 bg-error/10 px-3 py-2 text-sm text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error focus-visible:ring-offset-2"
             ref={formErrorRef}
             role="alert"
             tabIndex={-1}
@@ -352,7 +339,8 @@ export function PartnerOpportunityForm({
       <div className="mt-6 flex flex-wrap items-center gap-3">
         {canEdit ? <SubmitButton /> : null}
         <Link
-          className="inline-flex min-h-11 items-center justify-center rounded-md border border-border px-4 text-sm font-medium text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          prefetch={false}
+          className="workspace-secondary"
           href="/dashboard/partner/opportunities"
         >
           Back to opportunities

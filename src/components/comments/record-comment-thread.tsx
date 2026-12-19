@@ -92,10 +92,7 @@ export function RecordCommentThread({
           <input name="redirectTo" type="hidden" value={redirectTo} />
           <label className="text-sm font-medium text-foreground">
             Visibility
-            <select
-              className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
-              name="visibility"
-            >
+            <select className="workspace-field mt-2" name="visibility">
               {thread.allowedVisibilities.map((visibility) => (
                 <option key={visibility} value={visibility}>
                   {formatVisibility(visibility)}
@@ -106,16 +103,13 @@ export function RecordCommentThread({
           <label className="text-sm font-medium text-foreground">
             Add comment
             <textarea
-              className="mt-2 min-h-24 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+              className="workspace-field mt-2 min-h-24"
               maxLength={2000}
               name="body"
               required
             />
           </label>
-          <button
-            className="inline-flex min-h-10 w-fit items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90"
-            type="submit"
-          >
+          <button className="workspace-action w-fit" type="submit">
             Add comment
           </button>
         </form>

@@ -1,3 +1,4 @@
+import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 import { Archive, Send, XCircle } from "lucide-react";
 import { notFound } from "next/navigation";
 
@@ -6,15 +7,13 @@ import {
   closePartnerOpportunity,
   submitPartnerOpportunityForApproval,
 } from "@/app/dashboard/partner/opportunities/actions";
-import { DashboardShell } from "@/components/dashboard/dashboard-shell";
-import { RoleBadge } from "@/components/dashboard/role-badge";
 import { PartnerOpportunityForm } from "@/components/partner/partner-opportunity-form";
 import type { PartnerOpportunityFormValues } from "@/lib/partner/opportunity-validation";
 import { prisma } from "@/lib/db/prisma";
 import { getCurrentPartnerContext } from "@/lib/partner/context";
-import { getPartnerNavItems } from "@/lib/partner/navigation";
 
 type EditPartnerOpportunityPageProps = {
+  searchParams: Promise<{ error?: string; saved?: string }>;
   params: Promise<{
     opportunityId: string;
   }>;
@@ -55,10 +54,7 @@ function StatusFormButton({
         type="hidden"
         value={`/dashboard/partner/opportunities/${opportunityId}/edit`}
       />
-      <button
-        className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-border px-4 text-sm font-medium text-foreground transition hover:bg-muted"
-        type="submit"
-      >
+      <button className="workspace-secondary" type="submit">
         <Icon aria-hidden="true" className="h-4 w-4" />
         {children}
       </button>
@@ -68,9 +64,11 @@ function StatusFormButton({
 
 export default async function EditPartnerOpportunityPage({
   params,
+  searchParams,
 }: EditPartnerOpportunityPageProps) {
   const context = await getCurrentPartnerContext();
   const { opportunityId } = await params;
+  const { error, saved } = await searchParams;
   const opportunity = await prisma.opportunity.findFirst({
     where: {
       id: opportunityId,
@@ -131,60 +129,61 @@ export default async function EditPartnerOpportunityPage({
   };
 
   return (
-    <DashboardShell
-      navItems={getPartnerNavItems("/dashboard/partner/opportunities")}
-      role="partner"
-    >
-      <div className="space-y-8">
-        <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <RoleBadge role="partner" />
-            <h1 className="mt-4 text-3xl font-semibold tracking-normal text-foreground">
-              Edit Opportunity
-            </h1>
-            <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-              Draft and rejected opportunities can be edited before submitting
-              for admin approval.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            {canSubmit ? (
-              <StatusFormButton
-                action={submitPartnerOpportunityForApproval}
-                icon={Send}
-                opportunityId={opportunity.id}
-              >
-                Submit for approval
-              </StatusFormButton>
-            ) : null}
-            {canCloseOrArchive ? (
-              <>
-                <StatusFormButton
-                  action={archivePartnerOpportunity}
-                  icon={Archive}
-                  opportunityId={opportunity.id}
-                >
-                  Archive
-                </StatusFormButton>
-                <StatusFormButton
-                  action={closePartnerOpportunity}
-                  icon={XCircle}
-                  opportunityId={opportunity.id}
-                >
-                  Close
-                </StatusFormButton>
-              </>
-            ) : null}
-          </div>
-        </header>
+    <div className="space-y-5 sm:space-y-6">
+      <DashboardHeading
+        title="Edit Opportunity"
+        description="Draft and rejected opportunities can be edited before submitting for admin approval."
+      >
+        {canSubmit ? (
+          <StatusFormButton
+            action={submitPartnerOpportunityForApproval}
+            icon={Send}
+            opportunityId={opportunity.id}
+          >
+            Submit for approval
+          </StatusFormButton>
+        ) : null}
+        {canCloseOrArchive ? (
+          <>
+            <StatusFormButton
+              action={archivePartnerOpportunity}
+              icon={Archive}
+              opportunityId={opportunity.id}
+            >
+              Archive
+            </StatusFormButton>
+            <StatusFormButton
+              action={closePartnerOpportunity}
+              icon={XCircle}
+              opportunityId={opportunity.id}
+            >
+              Close
+            </StatusFormButton>
+          </>
+        ) : null}
+      </DashboardHeading>
+      {typeof error === "string" && error ? (
+        <p
+          role="alert"
+          className="workspace-caution rounded-lg border p-4 text-sm"
+        >
+          {error}
+        </p>
+      ) : saved === "1" ? (
+        <p
+          className="workspace-positive rounded-lg border p-4 text-sm"
+          role="status"
+        >
+          Opportunity saved.
+        </p>
+      ) : null}
 
-        <PartnerOpportunityForm
-          canEdit={canEdit}
-          initialValues={initialValues}
-          organizations={organizations}
-          statusLabel={formatEnumLabel(opportunity.status)}
-        />
-      </div>
-    </DashboardShell>
+      <PartnerOpportunityForm
+        canEdit={canEdit}
+        initialValues={initialValues}
+        organizations={organizations}
+        statusLabel={formatEnumLabel(opportunity.status)}
+      />
+    </div>
   );
 }

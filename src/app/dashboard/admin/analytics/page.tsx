@@ -1,4 +1,10 @@
 import {
+  StatusBreakdown,
+  countRows,
+  type StatusCounts,
+} from "@/components/dashboard/overview";
+import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
+import {
   BarChart3,
   BriefcaseBusiness,
   ClipboardCheck,
@@ -7,19 +13,9 @@ import {
   ListChecks,
 } from "lucide-react";
 
-import { DashboardShell } from "@/components/dashboard/dashboard-shell";
-import { RoleBadge } from "@/components/dashboard/role-badge";
-import { StatCard } from "@/components/dashboard/stat-card";
+import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
 import { assertAdminAccess } from "@/lib/admin/authorization";
-import { getAdminNavItems } from "@/lib/admin/navigation";
 import { prisma } from "@/lib/db/prisma";
-
-type CountByStatusItem = {
-  _count: {
-    _all: number;
-  };
-  status: string;
-};
 
 type RecentApplicationItem = {
   createdAt: Date;
@@ -59,16 +55,6 @@ function formatDate(value: Date | null) {
   }).format(value);
 }
 
-function getStatusCount(items: CountByStatusItem[], status: string) {
-  return (
-    items.find((item) => item.status === status)?._count._all.toString() ?? "0"
-  );
-}
-
-function getTotal(items: CountByStatusItem[]) {
-  return items.reduce((sum, item) => sum + item._count._all, 0);
-}
-
 function getStudentName(application: RecentApplicationItem) {
   const { email, firstName, lastName } = application.studentProfile.user;
   const name = [firstName, lastName].filter(Boolean).join(" ");
@@ -83,9 +69,6 @@ export default async function AdminAnalyticsPage() {
     totalStudents,
     completedStudentProfiles,
     totalPartners,
-    totalOpportunities,
-    totalApplications,
-    staffTasksCompleted,
     opportunityStatusCounts,
     applicationStatusCounts,
     placementRequestStatusCounts,
@@ -111,25 +94,6 @@ export default async function AdminAnalyticsPage() {
     }),
     prisma.partnerOrganization.count({
       where: { isSystemPlaceholder: false },
-    }),
-    prisma.opportunity.count({
-      where: {
-        visibility: "PUBLIC_DIRECTORY",
-        organization: { isSystemPlaceholder: false },
-      },
-    }),
-    prisma.application.count({
-      where: {
-        opportunity: {
-          visibility: "PUBLIC_DIRECTORY",
-          organization: { isSystemPlaceholder: false },
-        },
-      },
-    }),
-    prisma.outreachTask.count({
-      where: {
-        status: "COMPLETED",
-      },
     }),
     prisma.opportunity.groupBy({
       by: ["status"],
@@ -253,222 +217,180 @@ export default async function AdminAnalyticsPage() {
       },
     }),
   ]);
-  const publishedOpportunities = getStatusCount(
+  const totalApplications = countRows(applicationStatusCounts);
+  const totalOpportunities = countRows(opportunityStatusCounts);
+  const staffTasksCompleted = countRows(outreachTaskStatusCounts, "COMPLETED");
+  const publishedOpportunities = countRows(
     opportunityStatusCounts,
     "PUBLISHED",
   );
-  const draftOpportunities = getStatusCount(opportunityStatusCounts, "DRAFT");
-  const pendingOpportunities = getStatusCount(
+  const draftOpportunities = countRows(opportunityStatusCounts, "DRAFT");
+  const pendingOpportunities = countRows(
     opportunityStatusCounts,
     "PENDING_APPROVAL",
   );
-  const closedOpportunities = getStatusCount(opportunityStatusCounts, "CLOSED");
-  const totalPlacementRequests = getTotal(placementRequestStatusCounts);
-  const totalOutreachTasks = getTotal(outreachTaskStatusCounts);
+  const closedOpportunities = countRows(opportunityStatusCounts, "CLOSED");
+  const totalPlacementRequests = countRows(placementRequestStatusCounts);
+  const totalOutreachTasks = countRows(outreachTaskStatusCounts);
 
   return (
-    <DashboardShell
-      navItems={getAdminNavItems("/dashboard/admin/analytics")}
-      role="admin"
-    >
-      <div className="space-y-8">
-        <header className="flex flex-col gap-5 rounded-lg border border-border bg-background p-6 shadow-sm lg:flex-row lg:items-start lg:justify-between">
+    <div className="space-y-5 sm:space-y-6">
+      <DashboardHeading
+        eyebrow="Platform activity"
+        title="Admin Analytics"
+        description="Track operational volume across students, partners, opportunities, applications, placement requests, and outreach tasks."
+      />
+
+      <StatGroup>
+        <StatCard
+          helper="Student accounts"
+          label="Students"
+          value={totalStudents.toString()}
+        />
+        <StatCard
+          helper="Student profiles with core school and grade details."
+          label="School and grade on file"
+          value={completedStudentProfiles.toString()}
+        />
+        <StatCard
+          helper="Partner organization records."
+          label="Partners"
+          value={totalPartners.toString()}
+        />
+        <StatCard
+          helper="All opportunities across every partner."
+          label="Opportunities"
+          value={totalOpportunities.toString()}
+        />
+        <StatCard
+          helper="Directory listings marked published"
+          label="Published"
+          value={publishedOpportunities.toString()}
+        />
+        <StatCard
+          helper={`${draftOpportunities} draft, ${pendingOpportunities} pending, ${closedOpportunities} closed.`}
+          label="Pending approval"
+          value={pendingOpportunities.toString()}
+        />
+        <StatCard
+          helper="All submitted or historical application records."
+          label="Applications"
+          value={totalApplications.toString()}
+        />
+        <StatCard
+          helper="Completed outreach tasks across staff operations."
+          label="Tasks completed"
+          value={staffTasksCompleted.toString()}
+        />
+      </StatGroup>
+
+      <section className="grid items-start gap-4 lg:grid-cols-2">
+        <BreakdownPanel
+          icon={BriefcaseBusiness}
+          items={opportunityStatusCounts}
+          title="Opportunities by status"
+        />
+        <BreakdownPanel
+          icon={ClipboardCheck}
+          items={applicationStatusCounts}
+          title="Applications by status"
+        />
+        <BreakdownPanel
+          icon={FileClock}
+          items={placementRequestStatusCounts}
+          title={`Placement requests by status (${totalPlacementRequests})`}
+        />
+        <BreakdownPanel
+          icon={ListChecks}
+          items={outreachTaskStatusCounts}
+          title={`Outreach tasks by status (${totalOutreachTasks})`}
+        />
+      </section>
+
+      <section className="grid items-start gap-4 lg:grid-cols-2">
+        <SimpleCountList
+          empty="Partner counts will appear after partners are created."
+          items={partnerOpportunityCounts.map((partner) => ({
+            id: partner.id,
+            label: partner.name,
+            meta: "opportunities",
+            value: partner._count.opportunities,
+          }))}
+          title="Partner opportunity counts"
+        />
+        <SimpleCountList
+          empty="Application counts will appear after opportunities receive applications."
+          items={opportunityApplicationCounts.map((opportunity) => ({
+            id: opportunity.id,
+            label: opportunity.title,
+            meta: `${opportunity.organization.name} | ${formatEnumLabel(opportunity.status)}`,
+            value: opportunity._count.applications,
+          }))}
+          title="Applications per opportunity"
+        />
+      </section>
+
+      <section className="workspace-panel">
+        <div className="flex items-center justify-between gap-4">
           <div>
-            <RoleBadge className="mb-5" role="admin" />
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-              Analytics v1
-            </p>
-            <h1 className="mt-3 text-3xl font-semibold tracking-normal text-foreground sm:text-4xl">
-              Admin Analytics
-            </h1>
-            <p className="mt-4 max-w-3xl text-base leading-7 text-muted-foreground">
-              Track operational volume across students, partners, opportunities,
-              applications, placement requests, and outreach tasks.
+            <h2 className="workspace-title">Recent application volume</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Latest submitted or created application records.
             </p>
           </div>
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-primary">
-            <BarChart3 aria-hidden="true" className="h-6 w-6" />
-          </div>
-        </header>
-
-        <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          <StatCard
-            helper="User records assigned the STUDENT role."
-            label="Students"
-            value={totalStudents.toString()}
-          />
-          <StatCard
-            helper="Student profiles with core school and grade details."
-            label="Completed profiles"
-            value={completedStudentProfiles.toString()}
-          />
-          <StatCard
-            helper="Partner organization records."
-            label="Partners"
-            value={totalPartners.toString()}
-          />
-          <StatCard
-            helper="All opportunities across every partner."
-            label="Opportunities"
-            value={totalOpportunities.toString()}
-          />
-          <StatCard
-            helper="Opportunities visible to students."
-            label="Published"
-            value={publishedOpportunities}
-          />
-          <StatCard
-            helper={`${draftOpportunities} draft, ${pendingOpportunities} pending, ${closedOpportunities} closed.`}
-            label="Pipeline"
-            value={pendingOpportunities}
-          />
-          <StatCard
-            helper="All submitted or historical application records."
-            label="Applications"
-            value={totalApplications.toString()}
-          />
-          <StatCard
-            helper="Completed outreach tasks across staff operations."
-            label="Tasks completed"
-            value={staffTasksCompleted.toString()}
-          />
-        </section>
-
-        <section className="grid gap-4 xl:grid-cols-2">
-          <StatusBreakdown
-            icon={BriefcaseBusiness}
-            items={opportunityStatusCounts}
-            title="Opportunities by status"
-          />
-          <StatusBreakdown
-            icon={ClipboardCheck}
-            items={applicationStatusCounts}
-            title="Applications by status"
-          />
-          <StatusBreakdown
-            icon={FileClock}
-            items={placementRequestStatusCounts}
-            title={`Placement requests by status (${totalPlacementRequests})`}
-          />
-          <StatusBreakdown
-            icon={ListChecks}
-            items={outreachTaskStatusCounts}
-            title={`Outreach tasks by status (${totalOutreachTasks})`}
-          />
-        </section>
-
-        <section className="grid gap-4 xl:grid-cols-2">
-          <SimpleCountList
-            empty="Partner counts will appear after partners are created."
-            items={partnerOpportunityCounts.map((partner) => ({
-              id: partner.id,
-              label: partner.name,
-              meta: "opportunities",
-              value: partner._count.opportunities,
-            }))}
-            title="Partner opportunity counts"
-          />
-          <SimpleCountList
-            empty="Application counts will appear after opportunities receive applications."
-            items={opportunityApplicationCounts.map((opportunity) => ({
-              id: opportunity.id,
-              label: opportunity.title,
-              meta: `${opportunity.organization.name} | ${formatEnumLabel(opportunity.status)}`,
-              value: opportunity._count.applications,
-            }))}
-            title="Applications per opportunity"
-          />
-        </section>
-
-        <section className="rounded-lg border border-border bg-background p-5 shadow-sm">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <h2 className="text-lg font-semibold text-foreground">
-                Recent application volume
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Latest submitted or created application records.
-              </p>
-            </div>
-            <GraduationCap
-              aria-hidden="true"
-              className="h-5 w-5 text-primary"
-            />
-          </div>
-          {recentApplications.length > 0 ? (
-            <div className="mt-5 divide-y divide-border">
-              {recentApplications.map((application) => (
-                <div
-                  className="grid gap-2 py-3 md:grid-cols-[1fr_180px_140px]"
-                  key={application.id}
-                >
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">
-                      {getStudentName(application)}
-                    </p>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {application.opportunity.title} |{" "}
-                      {application.opportunity.organization.name}
-                    </p>
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    {formatEnumLabel(application.status)}
+          <GraduationCap aria-hidden="true" className="h-5 w-5 text-primary" />
+        </div>
+        {recentApplications.length > 0 ? (
+          <div className="mt-5 divide-y divide-border">
+            {recentApplications.map((application) => (
+              <div
+                className="grid gap-2 py-3 md:grid-cols-[1fr_180px_140px]"
+                key={application.id}
+              >
+                <div>
+                  <p className="text-sm font-semibold text-foreground">
+                    {getStudentName(application)}
                   </p>
-                  <p className="text-sm font-medium text-muted-foreground">
-                    {formatDate(
-                      application.submittedAt ?? application.createdAt,
-                    )}
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {application.opportunity.title} |{" "}
+                    {application.opportunity.organization.name}
                   </p>
                 </div>
-              ))}
-            </div>
-          ) : (
-            <p className="mt-5 text-sm leading-6 text-muted-foreground">
-              Recent applications will appear after students apply.
-            </p>
-          )}
-        </section>
-      </div>
-    </DashboardShell>
+                <p className="text-sm text-muted-foreground">
+                  {formatEnumLabel(application.status)}
+                </p>
+                <p className="text-sm font-medium text-muted-foreground">
+                  {formatDate(application.submittedAt ?? application.createdAt)}
+                </p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-5 text-sm leading-6 text-muted-foreground">
+            Recent applications will appear after students apply.
+          </p>
+        )}
+      </section>
+    </div>
   );
 }
 
-function StatusBreakdown({
+function BreakdownPanel({
   icon: Icon,
   items,
   title,
 }: {
   icon: typeof BarChart3;
-  items: CountByStatusItem[];
+  items: StatusCounts;
   title: string;
 }) {
   return (
-    <article className="rounded-lg border border-border bg-background p-5 shadow-sm">
+    <article className="workspace-panel">
       <div className="flex items-center justify-between gap-4">
-        <h2 className="text-lg font-semibold text-foreground">{title}</h2>
+        <h2 className="workspace-title">{title}</h2>
         <Icon aria-hidden="true" className="h-5 w-5 text-primary" />
       </div>
-      {items.length > 0 ? (
-        <div className="mt-5 divide-y divide-border">
-          {items.map((item) => (
-            <div
-              className="flex items-center justify-between gap-4 py-3"
-              key={item.status}
-            >
-              <p className="text-sm font-medium text-foreground">
-                {formatEnumLabel(item.status)}
-              </p>
-              <p className="text-sm font-semibold text-foreground">
-                {item._count._all}
-              </p>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <p className="mt-5 text-sm leading-6 text-muted-foreground">
-          No records yet.
-        </p>
-      )}
+      <StatusBreakdown items={items} />
     </article>
   );
 }
@@ -488,8 +410,8 @@ function SimpleCountList({
   title: string;
 }) {
   return (
-    <article className="rounded-lg border border-border bg-background p-5 shadow-sm">
-      <h2 className="text-lg font-semibold text-foreground">{title}</h2>
+    <article className="workspace-panel">
+      <h2 className="workspace-title">{title}</h2>
       {items.length > 0 ? (
         <div className="mt-5 divide-y divide-border">
           {items.map((item) => (

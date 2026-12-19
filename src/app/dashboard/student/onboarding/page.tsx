@@ -1,13 +1,11 @@
+import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 
 import { StudentOnboardingForm } from "@/components/student/student-onboarding-form";
-import { DashboardShell } from "@/components/dashboard/dashboard-shell";
-import { RoleBadge } from "@/components/dashboard/role-badge";
 import { getRoleFromSessionClaims } from "@/lib/auth/roles";
 import { prisma } from "@/lib/db/prisma";
 import { safeInternalPath } from "@/lib/security/safe-url";
-import { getStudentNavItems } from "@/lib/student/navigation";
 import { getStudentOnboardingProgress } from "@/lib/student/onboarding-progress";
 import {
   initialStudentOnboardingActionState,
@@ -123,40 +121,27 @@ export default async function StudentOnboardingPage({
   };
 
   return (
-    <DashboardShell
-      navItems={getStudentNavItems("/dashboard/student/onboarding")}
-      role="student"
-    >
-      <div className="space-y-8">
-        <section className="rounded-xl border border-border bg-background p-6 shadow-sm">
-          <RoleBadge className="mb-5" role="student" />
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-            Student onboarding
-          </p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-normal text-foreground sm:text-4xl">
-            {progress.isComplete
-              ? "Edit your profile"
-              : profile
-                ? "Continue your student profile"
-                : "Create your student profile"}
-          </h1>
-          <p className="mt-4 max-w-2xl text-base leading-7 text-muted-foreground">
-            Share your goals, availability, location preferences, and interests
-            so Future Physicians can match you with the right healthcare
-            opportunities as soon as you finish. Fields marked with an asterisk
-            are required; you can add a resume later from your dashboard.
-          </p>
-        </section>
+    <div className="space-y-5 sm:space-y-6">
+      <DashboardHeading
+        eyebrow="Your student profile"
+        title={
+          progress.isComplete
+            ? "Edit your profile"
+            : profile
+              ? "Pick up where you left off"
+              : "Create your student profile"
+        }
+        description="Your interests and schedule help us suggest opportunities. Fields marked * are required. You can add a resume later."
+      />
 
-        <StudentOnboardingForm
-          initialStep={progress.firstIncompleteStep}
-          initialState={initialState}
-          requiresMinimumAgeAffirmation={
-            !progress.isComplete && !minimumAgeAffirmation
-          }
-          returnTo={returnTo}
-        />
-      </div>
-    </DashboardShell>
+      <StudentOnboardingForm
+        initialStep={progress.firstIncompleteStep}
+        initialState={initialState}
+        requiresMinimumAgeAffirmation={
+          !progress.isComplete && !minimumAgeAffirmation
+        }
+        returnTo={returnTo}
+      />
+    </div>
   );
 }

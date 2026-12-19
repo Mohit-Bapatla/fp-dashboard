@@ -1,3 +1,4 @@
+import { dataCollection } from "@/lib/monitoring/collection";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -26,6 +27,23 @@ describe("monitoring redaction", () => {
       nested: { resumeText: "[REDACTED]" },
       password: "[REDACTED]",
       safeCount: 3,
+    });
+  });
+});
+
+describe("monitoring collection", () => {
+  it("turns off collection of private inputs on all runtimes", () => {
+    expect(dataCollection).toMatchObject({
+      userInfo: false,
+      cookies: false,
+      httpHeaders: false,
+      httpBodies: [],
+      urlQueryParams: false,
+      databaseQueryData: false,
+      stackFrameVariables: false,
+      graphQL: { document: false, variables: false },
+      genAI: { inputs: false, outputs: false },
+      mcp: { inputs: false, outputs: false },
     });
   });
 });

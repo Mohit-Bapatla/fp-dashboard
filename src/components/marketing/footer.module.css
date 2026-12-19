@@ -1,0 +1,213 @@
+.footer {
+  background: var(--page);
+  color: var(--foreground);
+  border-top: 1px solid var(--border);
+}
+.bulletin {
+  background: #e7efdc;
+  border-bottom: 1px solid #d4dfc7;
+}
+.news {
+  display: grid;
+  grid-template-columns: clamp(6.5rem, 10vw, 9rem) 1fr auto;
+  gap: clamp(1rem, 2.5vw, 2.4rem);
+  align-items: center;
+  padding-block: clamp(1.25rem, 2.5vw, 2.15rem);
+}
+.news img {
+  width: 100%;
+  height: auto;
+  transform-origin: 60% 90%;
+  transition: transform 0.28s var(--ease-out-model);
+}
+.news:has(a:hover) img {
+  transform: rotate(-3deg) translateY(-3px);
+}
+.news h2 {
+  font: 550 clamp(1.9rem, 3.1vw, 2.65rem)/1.09 var(--display);
+  letter-spacing: -0.048em;
+}
+.news p {
+  color: #415c4b;
+  font-size: 0.96rem;
+  line-height: 1.5;
+  margin-top: 0.32rem;
+}
+.news a {
+  min-height: 50px;
+  padding-inline: 1rem 1.35rem;
+}
+.inside {
+  padding-block: clamp(1.6rem, 3vw, 2.7rem)
+    calc(1.3rem + env(safe-area-inset-bottom));
+}
+.columns {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: clamp(2rem, 5vw, 5rem);
+}
+.links {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.25rem;
+  font-size: 0.92rem;
+}
+.links h2 {
+  font-weight: 760;
+  padding: 0.62rem 0;
+}
+.links a,
+.socials a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.2rem;
+  color: var(--muted-foreground);
+  border-radius: 7px;
+}
+.links a:hover,
+.credits a:hover {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 0.24em;
+}
+.socials {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.85rem;
+}
+.socials a {
+  min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
+  color: var(--primary);
+  background: var(--muted);
+  border-radius: 0.8rem;
+}
+.socials svg {
+  transition: transform 0.18s var(--ease-out-model);
+}
+.socials a:hover,
+.socials a:focus-visible {
+  background: var(--primary);
+  color: white;
+}
+.socials a:hover svg {
+  transform: scale(1.08);
+}
+.socials a:active {
+  transform: scale(0.95);
+}
+.credits {
+  color: var(--muted-foreground);
+  font-size: 0.82rem;
+  line-height: 1.65;
+  margin-block: 0.45rem 0.75rem;
+}
+.credits summary {
+  padding-block: 0.8rem;
+  font-weight: 760;
+  width: fit-content;
+}
+.credits p {
+  max-width: 80ch;
+}
+.credits ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+.credits a {
+  text-decoration: underline;
+  text-underline-offset: 0.2rem;
+}
+.credits li a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+.finePrint {
+  border-top: 1px solid var(--border);
+  padding-top: 1.25rem;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  color: var(--muted-foreground);
+  line-height: 1.55;
+}
+@media (max-width: 960px) {
+  .columns {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  .columns > div {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: 1.5rem;
+  }
+  .columns p {
+    grid-column: 1;
+    max-width: 32rem;
+  }
+  .socials {
+    grid-area: 1/2/4;
+    margin-top: 0;
+  }
+}
+@media (max-width: 760px) {
+  .news {
+    grid-template-columns: 1fr 25%;
+    gap: 0.85rem 0;
+    padding-block: 1.6rem;
+  }
+  .news img {
+    grid-area: 1/2;
+    align-self: center;
+  }
+  .news h2 {
+    font-size: clamp(1.65rem, 6.8vw, 2rem);
+    text-wrap: pretty;
+  }
+  .news p {
+    font-size: 0.88rem;
+    line-height: 1.5;
+  }
+  .news a {
+    grid-column: 1/-1;
+    justify-self: start;
+    min-height: 46px;
+    font-size: 0.9rem;
+  }
+  .links {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.9rem;
+  }
+  .links a {
+    min-height: 44px;
+  }
+  .links h2 {
+    border-top: 1px solid var(--border);
+    padding-block: 1rem 0.15rem;
+  }
+  .columns > div {
+    display: block;
+  }
+  .socials {
+    margin-top: 1rem;
+  }
+}
+@media (max-width: 374px) {
+  .news img {
+    width: 115%;
+    max-width: 115%;
+    margin-left: -5%;
+  }
+  .news p {
+    font-size: 0.84rem;
+  }
+  .links {
+    font-size: 0.87rem;
+  }
+}

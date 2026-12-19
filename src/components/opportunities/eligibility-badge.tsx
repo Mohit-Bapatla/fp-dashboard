@@ -1,10 +1,11 @@
 import type { EligibilityCategory } from "@/lib/matching/opportunity-eligibility";
 
 const labels: Record<EligibilityCategory, string> = {
-  STRONG_MATCH: "Strong Match",
-  POSSIBLE_MATCH: "Possible Match",
-  NOT_ELIGIBLE: "Not Eligible",
+  STRONG_MATCH: "Strong match",
+  POSSIBLE_MATCH: "Possible match",
+  NOT_ELIGIBLE: "May not qualify",
 };
+
 export function EligibilityBadge({
   category,
 }: {
@@ -12,13 +13,13 @@ export function EligibilityBadge({
 }) {
   const color =
     category === "STRONG_MATCH"
-      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+      ? "bg-muted text-primary"
       : category === "NOT_ELIGIBLE"
-        ? "border-red-200 bg-red-50 text-red-700"
-        : "border-amber-200 bg-amber-50 text-amber-800";
+        ? "bg-error/10 text-error"
+        : "bg-accent-warm/20 text-warning";
   return (
     <span
-      className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${color}`}
+      className={`inline-flex items-center rounded-md px-2.5 py-1 text-xs font-bold ${color}`}
     >
       {labels[category]}
     </span>

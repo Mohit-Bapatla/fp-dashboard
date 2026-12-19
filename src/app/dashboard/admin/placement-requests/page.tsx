@@ -15,7 +15,6 @@ export default async function AdminPlacementRequestsPage({
   return (
     <PlacementRequestQueuePage
       activeHref="/dashboard/admin/placement-requests"
-      dashboardRole="admin"
       description="Monitor the full personalized placement queue, assign staff owners, update priority, and track request progress."
       searchParams={await searchParams}
       title="Placement Requests"

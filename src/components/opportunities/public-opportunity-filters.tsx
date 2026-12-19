@@ -1,320 +1,556 @@
-import { SlidersHorizontal, X } from "lucide-react";
-import Link from "next/link";
+"use client";
 
 import {
-  gradeLevelCodes,
+  ArrowRight,
+  ChevronDown,
+  Grid2x2,
+  List,
+  Search,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
+import { useRouter } from "next/navigation";
+import {
+  type FormEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+} from "react";
+
+import {
   formatGradeLevelCode,
+  gradeLevelCodes,
 } from "@/lib/matching/grade-levels";
-import type { EligibilityCategory } from "@/lib/matching/opportunity-eligibility";
-import { studentOpportunityTypeOptions } from "@/lib/student/opportunity-filters";
 import type { PublicOpportunityFilterOptions } from "@/lib/public/opportunities";
+import {
+  type DirectoryFilters,
+  type DirectoryScope,
+  directoryHref,
+  directoryParams,
+  directoryPath,
+  getDirectoryFilters,
+  studentOpportunityTypeOptions,
+} from "@/lib/student/opportunity-filters";
 
-import { PublicOpportunityFilterHistorySync } from "./public-opportunity-filter-history-sync";
-import { formatOpportunityEnum } from "./public-opportunity-card";
+import {
+  PublicOpportunityFilterHistorySync,
+  RestoreListingPosition,
+} from "./public-opportunity-filter-history-sync";
+import styles from "./directory.module.css";
 
-export type PublicOpportunityFilterValues = {
-  applicationMethod: string;
-  availabilityStatus: string;
-  deadline: string;
-  eligibility: EligibilityCategory | "";
-  grade: string;
-  location: string;
-  paidStatus: string;
-  q: string;
-  remoteType: string;
-  sort: string;
-  specialty: string;
-  type: string;
+type Choice = readonly [value: string, label: string];
+type Field = {
+  name: Exclude<keyof DirectoryFilters, "q" | "sort">;
+  label: string;
+  choices: readonly Choice[];
 };
 
-const inputClass =
-  "min-h-11 w-full rounded-xl border border-border bg-white px-3 text-base text-brand-navy outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15 sm:text-sm";
-
-function FilterFields({
-  filters,
-  idPrefix,
-  options,
-  showEligibility,
-}: {
-  filters: PublicOpportunityFilterValues;
-  idPrefix: string;
-  options: PublicOpportunityFilterOptions;
-  showEligibility: boolean;
-}) {
-  return (
-    <>
-      <div className="block">
-        <label
-          className="mb-2 block text-sm font-semibold text-brand-navy"
-          htmlFor={`${idPrefix}-search`}
-        >
-          Search opportunities
-        </label>
-        <input
-          aria-describedby={`${idPrefix}-search-help`}
-          className={inputClass}
-          defaultValue={filters.q}
-          id={`${idPrefix}-search`}
-          maxLength={120}
-          name="q"
-          placeholder="Title, organization, or keyword"
-          type="search"
-        />
-        <span
-          className="mt-1.5 block text-xs leading-5 text-muted-foreground"
-          id={`${idPrefix}-search-help`}
-        >
-          Search by title, host organization, or keyword.
-        </span>
-      </div>
-
-      <FilterSelect label="Opportunity type" name="type" value={filters.type}>
-        {studentOpportunityTypeOptions.map((type) => (
-          <option key={type} value={type}>
-            {formatOpportunityEnum(type)}
-          </option>
-        ))}
-      </FilterSelect>
-
-      <FilterSelect
-        label="Specialty"
-        name="specialty"
-        value={filters.specialty}
-      >
-        {options.specialties.map((specialty) => (
-          <option key={specialty} value={specialty}>
-            {specialty}
-          </option>
-        ))}
-      </FilterSelect>
-
-      <FilterSelect label="Format" name="remoteType" value={filters.remoteType}>
-        {options.remoteTypes.map((remoteType) => (
-          <option key={remoteType} value={remoteType}>
-            {remoteType}
-          </option>
-        ))}
-      </FilterSelect>
-
-      <FilterSelect label="Location" name="location" value={filters.location}>
-        {options.locations.map((location) => (
-          <option key={location} value={location}>
-            {location}
-          </option>
-        ))}
-      </FilterSelect>
-
-      <FilterSelect
-        label="Grade / education level"
-        name="grade"
-        value={filters.grade}
-      >
-        {gradeLevelCodes.map((grade) => (
-          <option key={grade} value={grade}>
-            {formatGradeLevelCode(grade)}
-          </option>
-        ))}
-      </FilterSelect>
-
-      {showEligibility ? (
-        <FilterSelect
-          label="My eligibility check"
-          name="eligibility"
-          value={filters.eligibility}
-        >
-          <option value="STRONG_MATCH">Strong match</option>
-          <option value="POSSIBLE_MATCH">Possible match</option>
-          <option value="NOT_ELIGIBLE">May not qualify</option>
-        </FilterSelect>
-      ) : null}
-
-      <FilterSelect
-        label="Compensation"
-        name="paidStatus"
-        value={filters.paidStatus}
-      >
-        {options.paidStatuses.map((paidStatus) => (
-          <option key={paidStatus} value={paidStatus}>
-            {paidStatus}
-          </option>
-        ))}
-      </FilterSelect>
-
-      <FilterSelect label="Deadline" name="deadline" value={filters.deadline}>
-        <option value="30-days">Next 30 days</option>
-        <option value="60-days">Next 60 days</option>
-        <option value="90-days">Next 90 days</option>
-        <option value="rolling">Rolling applications</option>
-      </FilterSelect>
-
-      <FilterSelect
-        label="Application method"
-        name="applicationMethod"
-        value={filters.applicationMethod}
-      >
-        <option value="EXTERNAL_PORTAL">External application</option>
-        <option value="FP_INTERNAL">Apply through FP</option>
-        <option value="FP_REFERRAL">FP introduction</option>
-      </FilterSelect>
-
-      <FilterSelect
-        label="Availability"
-        name="availabilityStatus"
-        value={filters.availabilityStatus}
-      >
-        <option value="OPEN">Open</option>
-        <option value="OPENING_SOON">Opening soon</option>
-        <option value="ROLLING">Rolling</option>
-      </FilterSelect>
-
-      <FilterSelect label="Sort by" name="sort" value={filters.sort}>
-        <option value="newest">Newest</option>
-        <option value="deadline">Earliest deadline</option>
-        <option value="recently-verified">Recently verified</option>
-      </FilterSelect>
-    </>
-  );
+function filterFields(
+  options: PublicOpportunityFilterOptions,
+  showEligibility: boolean,
+) {
+  const values = (items: string[]): Choice[] =>
+    items.map((item) => [item, item]);
+  const fields: Field[] = [
+    {
+      name: "type",
+      label: "Opportunity type",
+      choices: studentOpportunityTypeOptions.map((type) => [
+        type,
+        type[0] + type.slice(1).toLowerCase(),
+      ]),
+    },
+    { name: "location", label: "Location", choices: values(options.locations) },
+    {
+      name: "remoteType",
+      label: "Format",
+      choices: values(options.remoteTypes),
+    },
+    {
+      name: "grade",
+      label: "Grade / education level",
+      choices: gradeLevelCodes.map((code) => [
+        code,
+        formatGradeLevelCode(code),
+      ]),
+    },
+    {
+      name: "deadline",
+      label: "Deadline",
+      choices: [
+        ["30-days", "Next 30 days"],
+        ["60-days", "Next 60 days"],
+        ["90-days", "Next 90 days"],
+        ["rolling", "Rolling applications"],
+      ],
+    },
+    {
+      name: "specialty",
+      label: "Specialty",
+      choices: values(options.specialties),
+    },
+    {
+      name: "paidStatus",
+      label: "Compensation",
+      choices: values(options.paidStatuses),
+    },
+    {
+      name: "applicationMethod",
+      label: "Application method",
+      choices: [
+        ["EXTERNAL_PORTAL", "External application"],
+        ["FP_INTERNAL", "Apply through FP"],
+        ["FP_REFERRAL", "FP introduction"],
+      ],
+    },
+    {
+      name: "availabilityStatus",
+      label: "Availability",
+      choices: [
+        ["OPEN", "Open"],
+        ["OPENING_SOON", "Opening soon"],
+        ["ROLLING", "Rolling"],
+      ],
+    },
+  ];
+  if (showEligibility)
+    fields.splice(1, 0, {
+      name: "eligibility",
+      label: "My eligibility check",
+      choices: [
+        ["STRONG_MATCH", "Strong match"],
+        ["POSSIBLE_MATCH", "Possible match"],
+        ["NOT_ELIGIBLE", "May not qualify"],
+      ],
+    });
+  return fields;
 }
 
-function FilterSelect({
-  children,
-  label,
-  name,
-  value,
+function FilterFields({
+  fields,
+  filters,
+  form,
 }: {
-  children: React.ReactNode;
-  label: string;
-  name: string;
-  value: string;
+  fields: Field[];
+  filters: DirectoryFilters;
+  form?: string;
+}) {
+  return fields.map(({ name, label, choices }) => (
+    <label key={name} className={styles.field}>
+      <span>{label}</span>
+      <span className={styles.select}>
+        <select defaultValue={filters[name]} name={name} form={form}>
+          <option value="">All</option>
+          {choices.map(([value, text]) => (
+            <option key={value} value={value}>
+              {text}
+            </option>
+          ))}
+        </select>
+        <ChevronDown size={16} aria-hidden="true" />
+      </span>
+    </label>
+  ));
+}
+
+function Sort({
+  scope,
+  filters,
+  onChange,
+  form,
+}: {
+  scope: DirectoryScope;
+  filters: DirectoryFilters;
+  onChange?: () => void;
+  form?: string;
 }) {
   return (
-    <label className="block">
-      <span className="mb-2 block text-sm font-semibold text-brand-navy">
-        {label}
+    <label className={styles.sort}>
+      <span>Sort by</span>
+      <span className={styles.select}>
+        <select
+          name="sort"
+          defaultValue={filters.sort}
+          onChange={onChange}
+          form={form}
+        >
+          {scope === "student" && filters.q ? (
+            <option value="relevance">Relevance</option>
+          ) : null}
+          {scope === "student" ? (
+            <option value="recent">Newest</option>
+          ) : (
+            <option value="newest">Newest</option>
+          )}
+          <option value="deadline">
+            {form ? "Deadline" : "Earliest deadline"}
+          </option>
+          {scope === "student" ? (
+            <option value="best-fit">Best fit</option>
+          ) : (
+            <option value="recently-verified">
+              {form ? "Last verified" : "Recently verified"}
+            </option>
+          )}
+        </select>
+        <ChevronDown size={16} aria-hidden="true" />
       </span>
-      <select className={inputClass} defaultValue={value} name={name}>
-        <option value="">All</option>
-        {children}
-      </select>
     </label>
   );
 }
 
-function FilterForm({
-  filters,
-  idPrefix,
-  options,
-  stateKey,
-  showEligibility,
-}: {
-  filters: PublicOpportunityFilterValues;
-  idPrefix: string;
+type DirectoryProps = {
+  children: ReactNode;
+  filters: DirectoryFilters;
   options: PublicOpportunityFilterOptions;
-  stateKey: string;
+  resultCount: number;
+  scope: DirectoryScope;
   showEligibility: boolean;
+};
+
+const searchFormId = "opportunity-search";
+const searchPlaceholder = "Title, organization or keyword";
+
+function FilterSheet({
+  close,
+  submit,
+  fields,
+  filters,
+  scope,
+  reset,
+  query,
+}: {
+  close: () => void;
+  submit: (event: FormEvent<HTMLFormElement>) => void;
+  fields: Field[];
+  filters: DirectoryFilters;
+  scope: DirectoryScope;
+  reset: () => void;
+  query: string;
 }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const sheet = dialog.current;
+    sheet?.showModal();
+    return () => sheet?.close();
+  }, []);
+  function dismiss() {
+    dialog.current?.close();
+    close();
+  }
   return (
-    <form action="/opportunities" className="space-y-5" method="get">
-      <PublicOpportunityFilterHistorySync stateKey={stateKey} />
-      <FilterFields
-        filters={filters}
-        idPrefix={idPrefix}
-        options={options}
-        showEligibility={showEligibility}
-      />
-      <div className="flex flex-col gap-2 pt-1">
-        <button
-          className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-          type="submit"
-        >
-          Apply filters
-        </button>
-        <Link
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border bg-white px-4 text-sm font-semibold text-brand-navy transition hover:bg-blue-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-          href="/opportunities"
-        >
-          <X aria-hidden="true" className="size-4" />
-          Reset filters
-        </Link>
-      </div>
-    </form>
+    <dialog
+      ref={dialog}
+      aria-labelledby="filter-sheet-title"
+      className={styles.sheet}
+      onCancel={dismiss}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) dismiss();
+      }}
+    >
+      <form
+        action={directoryPath(scope)}
+        method="get"
+        onSubmit={(event) => {
+          dismiss();
+          submit(event);
+        }}
+      >
+        <div className={styles.sheetHeader}>
+          <h2 id="filter-sheet-title">Search and filters</h2>
+          <button type="button" aria-label="Close filters" onClick={dismiss}>
+            <X size={20} aria-hidden="true" />
+          </button>
+        </div>
+        <div className={styles.sheetBody}>
+          <label className={styles.field}>
+            Search opportunities
+            <input
+              name="q"
+              type="search"
+              enterKeyHint="search"
+              maxLength={120}
+              placeholder={searchPlaceholder}
+              defaultValue={query}
+            />
+          </label>
+          <Sort scope={scope} filters={filters} />
+          <FilterFields fields={fields} filters={filters} />
+        </div>
+        <div className={styles.actions}>
+          <button
+            onClick={() => {
+              dismiss();
+              reset();
+            }}
+            type="button"
+          >
+            Reset filters
+          </button>
+          <button className={styles.primary} type="submit">
+            Apply filters <ArrowRight size={16} aria-hidden="true" />
+          </button>
+        </div>
+      </form>
+    </dialog>
   );
 }
 
-export function PublicOpportunityFilters({
+// The choice is tab-local. Only the layout is stored, never queries or profile
+// information. The server and first hydrated render both start with the grid.
+const layoutKey = "fp.directory.layout";
+const subscribe = () => () => {};
+function readLayout() {
+  try {
+    return window.sessionStorage.getItem(layoutKey) === "list";
+  } catch {
+    return false;
+  }
+}
+
+function useDirectoryLayout() {
+  const stored = useSyncExternalStore(subscribe, readLayout, () => false);
+  const [selection, setSelection] = useState<boolean | null>(null);
+  function select(list: boolean) {
+    setSelection(list);
+    try {
+      window.sessionStorage.setItem(layoutKey, list ? "list" : "grid");
+    } catch {
+      // The local toggle still works if storage is unavailable.
+    }
+  }
+  return [selection ?? stored, select] as const;
+}
+
+export function OpportunityDirectory({
+  children,
   filters,
   options,
   resultCount,
-  showEligibility = false,
-}: {
-  filters: PublicOpportunityFilterValues;
-  options: PublicOpportunityFilterOptions;
-  resultCount: number;
-  showEligibility?: boolean;
-}) {
-  const activeFilterCount = Object.entries(filters).filter(
-    ([key, value]) => Boolean(value) && !(key === "sort" && value === "newest"),
-  ).length;
-  const filterStateKey = JSON.stringify(filters);
+  scope,
+  showEligibility,
+}: DirectoryProps) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [list, setList] = useDirectoryLayout();
+  const [sheetQuery, setSheetQuery] = useState<string | null>(null);
+  const toolbar = useRef<HTMLFormElement>(null);
+  const queryInput = useRef<HTMLInputElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const fields = filterFields(options, showEligibility);
+  const active = fields.filter((field) => filters[field.name]);
+  const chips = active.map((field) => ({
+    name: field.name as keyof DirectoryFilters,
+    label: field.label,
+    value:
+      field.choices.find(([key]) => key === filters[field.name])?.[1] ??
+      filters[field.name],
+  }));
+  if (filters.q)
+    chips.unshift({ name: "q", label: "Search", value: filters.q });
+  const path = directoryPath(scope);
+  const key = directoryParams(filters).toString();
+
+  function navigate(href: string) {
+    setSheetQuery(null);
+    // Keep a visible search bar still. From deep in the results, bring the
+    // first match back into view without a document navigation.
+    const results = document.getElementById("directory-results");
+    if (
+      results &&
+      toolbar.current &&
+      results.getBoundingClientRect().top <
+        toolbar.current.getBoundingClientRect().bottom
+    ) {
+      results.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+    startTransition(() => router.push(href, { scroll: false }));
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const values: Record<string, string> = {};
+    data.forEach((value, name) => {
+      if (typeof value === "string") values[name] = value;
+    });
+    if (!filters.q && values.q && values.sort === "recent")
+      values.sort = "relevance";
+    const next = getDirectoryFilters(values, options, scope);
+    navigate(directoryHref(path, directoryParams(next)));
+  }
+
+  function reset() {
+    toolbar.current?.reset();
+    navigate(path);
+  }
 
   return (
-    <div>
-      <p className="sr-only" role="status">
-        {resultCount} {resultCount === 1 ? "opportunity" : "opportunities"}{" "}
-        found.
-      </p>
-      <details className="rounded-2xl border border-border bg-white shadow-sm lg:hidden">
-        <summary className="flex min-h-14 list-none items-center justify-between gap-4 rounded-2xl px-5 text-sm font-semibold text-brand-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 [&::-webkit-details-marker]:hidden">
-          <span className="inline-flex items-center gap-2">
-            <SlidersHorizontal
-              aria-hidden="true"
-              className="size-4 text-primary"
-            />
-            Search and filters
-          </span>
-          <span className="rounded-full bg-blue-surface px-2.5 py-1 text-xs text-primary">
-            {activeFilterCount > 0
-              ? `${activeFilterCount} active`
-              : `${resultCount} ${resultCount === 1 ? "result" : "results"}`}
-          </span>
-        </summary>
-        <div className="border-t border-border p-5">
-          <FilterForm
-            filters={filters}
-            idPrefix="mobile-opportunity"
-            options={options}
-            stateKey={`mobile-${filterStateKey}`}
-            showEligibility={showEligibility}
-          />
-        </div>
-      </details>
-
-      <aside
-        aria-label="Opportunity filters"
-        className="sticky top-24 hidden rounded-2xl border border-border bg-white p-5 shadow-sm lg:block"
+    <div
+      className={styles.directory}
+      data-scope={scope}
+      data-view={list ? "list" : "grid"}
+    >
+      <form
+        action={path}
+        method="get"
+        id={searchFormId}
+        ref={toolbar}
+        role="search"
+        className={styles.toolbar}
+        onSubmit={submit}
       >
-        <div className="mb-5 flex items-center justify-between gap-3">
-          <h2 className="inline-flex items-center gap-2 text-lg font-semibold text-brand-navy">
-            <SlidersHorizontal
-              aria-hidden="true"
-              className="size-4 text-primary"
+        <RestoreListingPosition />
+        <PublicOpportunityFilterHistorySync stateKey={key} />
+        <div className={styles.search}>
+          <label className="sr-only" htmlFor="directory-query">
+            Search opportunities
+          </label>
+          <Search size={19} aria-hidden="true" />
+          <div className={styles.query}>
+            <input
+              key={key}
+              id="directory-query"
+              name="q"
+              type="search"
+              enterKeyHint="search"
+              maxLength={120}
+              placeholder="Search"
+              defaultValue={filters.q}
+              ref={queryInput}
+              aria-describedby="opportunity-search-help"
             />
-            Search and filters
+            <span aria-hidden="true">{searchPlaceholder}</span>
+          </div>
+          <span className="sr-only" id="opportunity-search-help">
+            Search by title, host organization, or keyword.
+          </span>
+          <button className={styles.primary} type="submit" aria-label="Search">
+            <span>Search</span>
+            <ArrowRight size={18} aria-hidden="true" />
+          </button>
+        </div>
+        <button
+          type="button"
+          ref={trigger}
+          className={styles.openSheet}
+          aria-haspopup="dialog"
+          onClick={() => setSheetQuery(queryInput.current?.value ?? filters.q)}
+        >
+          <SlidersHorizontal size={18} aria-hidden="true" />
+          Filters{active.length > 0 ? ` (${active.length})` : ""}
+        </button>
+      </form>
+
+      <aside className={styles.sidebar} aria-label="Opportunity filters">
+        <div className={styles.filterTitle}>
+          <h2>
+            <SlidersHorizontal size={18} aria-hidden="true" /> Filters
           </h2>
-          {activeFilterCount > 0 ? (
-            <span className="rounded-full bg-blue-surface px-2.5 py-1 text-xs font-semibold text-primary">
-              {activeFilterCount}
-            </span>
+          {chips.length > 0 || key ? (
+            <button type="button" onClick={reset}>
+              Reset filters
+            </button>
           ) : null}
         </div>
-        <FilterForm
-          filters={filters}
-          idPrefix="desktop-opportunity"
-          options={options}
-          stateKey={`desktop-${filterStateKey}`}
-          showEligibility={showEligibility}
-        />
+        <div className={styles.fields} key={key}>
+          <FilterFields fields={fields} filters={filters} form={searchFormId} />
+        </div>
+        <div className={styles.actions}>
+          <button form={searchFormId} type="submit" className={styles.primary}>
+            Apply filters <ArrowRight size={16} aria-hidden="true" />
+          </button>
+        </div>
       </aside>
+
+      {sheetQuery !== null ? (
+        <FilterSheet
+          fields={fields}
+          filters={filters}
+          scope={scope}
+          query={sheetQuery}
+          close={() => {
+            setSheetQuery(null);
+            trigger.current?.focus({ preventScroll: true });
+          }}
+          submit={submit}
+          reset={reset}
+        />
+      ) : null}
+
+      <section
+        aria-labelledby="directory-results-heading"
+        className={styles.results}
+        id="directory-results"
+      >
+        <div className={styles.heading}>
+          <h2 id="directory-results-heading">
+            {resultCount}{" "}
+            {resultCount === 1
+              ? "verified opportunity"
+              : "verified opportunities"}
+          </h2>
+          <Sort
+            key={key}
+            scope={scope}
+            filters={filters}
+            form={searchFormId}
+            onChange={() => toolbar.current?.requestSubmit()}
+          />
+          <div className={styles.views} role="group" aria-label="Result layout">
+            <button
+              type="button"
+              title="Grid view"
+              aria-label="Grid view"
+              aria-pressed={!list}
+              onClick={() => setList(false)}
+            >
+              <Grid2x2 size={17} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              title="List view"
+              aria-label="List view"
+              aria-pressed={list}
+              onClick={() => setList(true)}
+            >
+              <List size={19} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+        <p className={styles.status} role="status">
+          {pending
+            ? "Updating opportunities…"
+            : `${resultCount} ${resultCount === 1 ? "opportunity" : "opportunities"} found.`}
+        </p>
+        {chips.length ? (
+          <div className={styles.chips}>
+            {chips.map(({ name, label, value }) => {
+              const next = directoryParams(filters);
+              next.delete(name);
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  aria-label={`Remove ${label} filter, ${value}`}
+                  onClick={() => navigate(directoryHref(path, next))}
+                >
+                  <span>{value}</span> <X size={14} aria-hidden="true" />
+                </button>
+              );
+            })}
+            <button type="button" className={styles.clear} onClick={reset}>
+              Clear all
+            </button>
+          </div>
+        ) : null}
+        <div aria-busy={pending} className={styles.content}>
+          {children}
+        </div>
+      </section>
     </div>
   );
 }

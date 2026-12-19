@@ -1,26 +1,28 @@
 import type { LucideIcon } from "lucide-react";
 import {
-  BarChart3,
-  Compass,
   BadgeDollarSign,
+  BarChart3,
   BellRing,
   Bookmark,
   BriefcaseBusiness,
   Building2,
   CalendarDays,
+  ChartColumnIncreasing,
   ClipboardCheck,
+  Compass,
   DatabaseZap,
-  FileUp,
   FileClock,
+  FileUp,
   GraduationCap,
   Handshake,
+  HeartHandshake,
   LayoutDashboard,
   LifeBuoy,
   ListChecks,
   LockKeyhole,
   MailCheck,
-  MessageSquareText,
   Medal,
+  MessageSquareText,
   Rocket,
   Settings,
   ShieldCheck,
@@ -29,6 +31,7 @@ import {
   Users,
   Workflow,
 } from "lucide-react";
+import type { AppRole } from "@/lib/auth/roles";
 
 export type DashboardRole = "student" | "partner" | "staff" | "admin";
 
@@ -36,249 +39,215 @@ export type DashboardNavItem = {
   label: string;
   href: string;
   icon: LucideIcon;
-  active?: boolean;
   group?: string;
 };
 
 export type DashboardStat = {
   label: string;
   value: string;
-  helper: string;
+  helper?: string;
+  href?: string;
 };
 
-export type ComingSoonItem = {
-  title: string;
-  description: string;
-  icon: LucideIcon;
+export const roleMeta = {
+  student: { label: "Student", icon: GraduationCap },
+  partner: { label: "Partner", icon: Building2 },
+  staff: { label: "Staff", icon: Users },
+  admin: { label: "Admin", icon: ShieldCheck },
 };
 
-export const roleMeta: Record<
-  DashboardRole,
-  {
-    label: string;
-    eyebrow: string;
-    accent: string;
-    icon: LucideIcon;
-  }
-> = {
-  student: {
-    label: "Student",
-    eyebrow: "Learner workspace",
-    accent: "blue",
-    icon: GraduationCap,
-  },
-  partner: {
-    label: "Partner",
-    eyebrow: "Organization workspace",
-    accent: "sky",
-    icon: Building2,
-  },
-  staff: {
-    label: "Staff",
-    eyebrow: "Operations workspace",
-    accent: "indigo",
-    icon: Users,
-  },
-  admin: {
-    label: "Admin",
-    eyebrow: "Platform workspace",
-    accent: "rose",
-    icon: ShieldCheck,
-  },
+const notifications = {
+  label: "Notifications",
+  href: "/dashboard/notifications",
+  icon: BellRing,
+};
+const support = {
+  label: "Support",
+  href: "/dashboard/support",
+  icon: LifeBuoy,
 };
 
 export const roleNavigation: Record<DashboardRole, DashboardNavItem[]> = {
   student: [
+    { label: "Home", href: "/dashboard/student", icon: LayoutDashboard },
     { label: "Discover", href: "/dashboard/student/discover", icon: Compass },
-    {
-      label: "Home",
-      href: "/dashboard/student",
-      icon: LayoutDashboard,
-      active: true,
-    },
     {
       label: "Opportunities",
       href: "/dashboard/student/opportunities",
       icon: BriefcaseBusiness,
     },
-    {
-      label: "Tasks",
-      href: "/dashboard/student/tasks",
-      icon: ListChecks,
-    },
+    { label: "Saved", href: "/dashboard/student/saved", icon: Bookmark },
+    { label: "Events", href: "/dashboard/student/events", icon: CalendarDays },
     {
       label: "Applications",
       href: "/dashboard/student/applications",
       icon: ClipboardCheck,
-    },
-    { label: "Saved", href: "/dashboard/student/saved", icon: Bookmark },
-    {
-      label: "Application Profile",
-      href: "/dashboard/student/profile",
-      icon: GraduationCap,
+      group: "My plan",
     },
     {
-      label: "Notifications",
-      href: "/dashboard/notifications",
-      icon: BellRing,
+      label: "Tasks",
+      href: "/dashboard/student/tasks",
+      icon: ListChecks,
+      group: "My plan",
     },
     {
-      label: "Events",
-      href: "/dashboard/student/events",
-      icon: CalendarDays,
-    },
-    { label: "Settings", href: "/dashboard/student/settings", icon: Settings },
-    {
-      label: "Placement Requests",
+      label: "Placement requests",
       href: "/dashboard/student/placement-requests",
       icon: FileClock,
-      group: "More",
+      group: "My plan",
     },
     {
-      label: "Beta Guide",
+      label: "Profile and resume",
+      href: "/dashboard/student/profile",
+      icon: GraduationCap,
+      group: "Account",
+    },
+    { ...notifications, group: "Account" },
+    {
+      label: "Settings",
+      href: "/dashboard/student/settings",
+      icon: Settings,
+      group: "Account",
+    },
+    {
+      label: "Beta guide",
       href: "/dashboard/student/beta",
       icon: Rocket,
-      group: "More",
+      group: "Help",
     },
-    {
-      label: "Support",
-      href: "/dashboard/support",
-      icon: LifeBuoy,
-      group: "More",
-    },
+    { ...support, group: "Help" },
   ],
   partner: [
-    {
-      label: "Overview",
-      href: "/dashboard/partner",
-      icon: LayoutDashboard,
-      active: true,
-    },
-    {
-      label: "Notifications",
-      href: "/dashboard/notifications",
-      icon: BellRing,
-    },
-    {
-      label: "Beta Guide",
-      href: "/dashboard/partner/beta",
-      icon: Rocket,
-    },
-    {
-      label: "Support",
-      href: "/dashboard/support",
-      icon: LifeBuoy,
-    },
+    { label: "Overview", href: "/dashboard/partner", icon: LayoutDashboard },
     {
       label: "Opportunities",
       href: "/dashboard/partner/opportunities",
       icon: BriefcaseBusiness,
     },
-    {
-      label: "Applicants",
-      href: "/dashboard/partner/applicants",
-      icon: Users,
-    },
+    { label: "Applicants", href: "/dashboard/partner/applicants", icon: Users },
     {
       label: "Organization",
       href: "/dashboard/partner/organization",
       icon: Building2,
+      group: "Organization",
     },
     {
       label: "Analytics",
       href: "/dashboard/partner/analytics",
       icon: BarChart3,
+      group: "Organization",
     },
     {
       label: "Success",
       href: "/dashboard/partner/success",
       icon: Medal,
+      group: "Organization",
     },
-    { label: "Settings", href: "/dashboard/partner/settings", icon: Settings },
+    { ...notifications, group: "Account" },
+    {
+      label: "Settings",
+      href: "/dashboard/partner/settings",
+      icon: Settings,
+      group: "Account",
+    },
+    {
+      label: "Beta guide",
+      href: "/dashboard/partner/beta",
+      icon: Rocket,
+      group: "Help",
+    },
+    { ...support, group: "Help" },
   ],
   staff: [
-    {
-      label: "Overview",
-      href: "/dashboard/staff",
-      icon: LayoutDashboard,
-      active: true,
-    },
-    {
-      label: "Notifications",
-      href: "/dashboard/notifications",
-      icon: BellRing,
-    },
-    {
-      label: "Launch",
-      href: "/dashboard/staff/launch",
-      icon: Rocket,
-    },
-    { label: "Partners", href: "/dashboard/staff/partners", icon: Building2 },
-    { label: "Contacts", href: "/dashboard/staff/contacts", icon: Users },
-    { label: "Outreach", href: "/dashboard/staff/outreach", icon: MailCheck },
-    {
-      label: "Assistant",
-      href: "/dashboard/staff/outreach/assistant",
-      icon: Sparkles,
-    },
+    { label: "Overview", href: "/dashboard/staff", icon: LayoutDashboard },
     { label: "Tasks", href: "/dashboard/staff/tasks", icon: ListChecks },
     {
-      label: "Placement Requests",
+      label: "Placement requests",
       href: "/dashboard/staff/placement-requests",
       icon: FileClock,
-    },
-    {
-      label: "Events",
-      href: "/dashboard/staff/events",
-      icon: CalendarDays,
-    },
-    {
-      label: "Sponsors",
-      href: "/dashboard/staff/sponsors",
-      icon: Building2,
-    },
-    {
-      label: "Sponsorships",
-      href: "/dashboard/staff/sponsorships",
-      icon: BadgeDollarSign,
-    },
-    {
-      label: "Automations",
-      href: "/dashboard/staff/automations",
-      icon: Workflow,
-    },
-    {
-      label: "Embeddings",
-      href: "/dashboard/staff/embeddings",
-      icon: DatabaseZap,
     },
     {
       label: "Opportunities",
       href: "/dashboard/staff/opportunities",
       icon: BriefcaseBusiness,
     },
-    { label: "Analytics", href: "/dashboard/staff/analytics", icon: BarChart3 },
-    { label: "Settings", href: "/dashboard/staff/settings", icon: Settings },
-  ],
-  admin: [
+    { label: "Events", href: "/dashboard/staff/events", icon: CalendarDays },
     {
-      label: "Overview",
-      href: "/dashboard/admin",
-      icon: LayoutDashboard,
-      active: true,
-      group: "Overview",
+      label: "Partners",
+      href: "/dashboard/staff/partners",
+      icon: Building2,
+      group: "Outreach",
     },
     {
-      label: "Notifications",
-      href: "/dashboard/notifications",
-      icon: BellRing,
-      group: "Overview",
+      label: "Contacts",
+      href: "/dashboard/staff/contacts",
+      icon: Users,
+      group: "Outreach",
+    },
+    {
+      label: "Outreach tasks",
+      href: "/dashboard/staff/outreach",
+      icon: MailCheck,
+      group: "Outreach",
+    },
+    {
+      label: "Assistant",
+      href: "/dashboard/staff/outreach/assistant",
+      icon: Sparkles,
+      group: "Outreach",
+    },
+    {
+      label: "Sponsors",
+      href: "/dashboard/staff/sponsors",
+      icon: HeartHandshake,
+      group: "Outreach",
+    },
+    {
+      label: "Sponsorships",
+      href: "/dashboard/staff/sponsorships",
+      icon: BadgeDollarSign,
+      group: "Outreach",
+    },
+    {
+      label: "Analytics",
+      href: "/dashboard/staff/analytics",
+      icon: BarChart3,
+      group: "Operations",
+    },
+    {
+      label: "Automations",
+      href: "/dashboard/staff/automations",
+      icon: Workflow,
+      group: "Operations",
+    },
+    {
+      label: "Embeddings",
+      href: "/dashboard/staff/embeddings",
+      icon: DatabaseZap,
+      group: "Operations",
     },
     {
       label: "Launch",
-      href: "/dashboard/admin/launch",
+      href: "/dashboard/staff/launch",
       icon: Rocket,
-      group: "Launch",
+      group: "Operations",
+    },
+    { ...notifications, group: "Account" },
+    {
+      label: "Settings",
+      href: "/dashboard/staff/settings",
+      icon: Settings,
+      group: "Account",
+    },
+    { ...support, group: "Account" },
+  ],
+  admin: [
+    { label: "Overview", href: "/dashboard/admin", icon: LayoutDashboard },
+    { label: "Analytics", href: "/dashboard/admin/analytics", icon: BarChart3 },
+    {
+      label: "Moderation",
+      href: "/dashboard/admin/moderation",
+      icon: ShieldCheck,
     },
     {
       label: "Users",
@@ -302,28 +271,28 @@ export const roleNavigation: Record<DashboardRole, DashboardNavItem[]> = {
       label: "Opportunities",
       href: "/dashboard/admin/opportunities",
       icon: BriefcaseBusiness,
-      group: "Opportunities",
-    },
-    {
-      label: "Applications",
-      href: "/dashboard/admin/applications",
-      icon: ClipboardCheck,
-      group: "Opportunities",
+      group: "Directory",
     },
     {
       label: "Verification",
       href: "/dashboard/admin/opportunities/verification",
       icon: ShieldCheck,
-      group: "Opportunities",
+      group: "Directory",
     },
     {
-      label: "Placement Requests",
+      label: "Applications",
+      href: "/dashboard/admin/applications",
+      icon: ClipboardCheck,
+      group: "Directory",
+    },
+    {
+      label: "Placement requests",
       href: "/dashboard/admin/placement-requests",
       icon: Handshake,
-      group: "Opportunities",
+      group: "Directory",
     },
     {
-      label: "Service Hours",
+      label: "Service hours",
       href: "/dashboard/admin/service-hours",
       icon: Medal,
       group: "Operations",
@@ -341,85 +310,100 @@ export const roleNavigation: Record<DashboardRole, DashboardNavItem[]> = {
       group: "Operations",
     },
     {
-      label: "Analytics",
-      href: "/dashboard/admin/analytics",
-      icon: BarChart3,
-      group: "Analytics",
-    },
-    {
-      label: "Advanced Analytics",
+      label: "Advanced analytics",
       href: "/dashboard/admin/advanced-analytics",
-      icon: BarChart3,
-      group: "Analytics",
+      icon: ChartColumnIncreasing,
+      group: "Reports",
     },
     {
       label: "Impact",
       href: "/dashboard/admin/impact",
       icon: Target,
-      group: "Analytics",
+      group: "Reports",
     },
     {
-      label: "Recommendation Evaluation",
+      label: "Recommendation quality",
       href: "/dashboard/admin/recommendation-evaluation",
-      icon: Target,
-      group: "Analytics",
+      icon: Sparkles,
+      group: "Reports",
     },
     {
       label: "Feedback",
       href: "/dashboard/admin/feedback",
       icon: MessageSquareText,
-      group: "Analytics",
+      group: "Reports",
     },
     {
-      label: "Data Quality",
+      label: "Data quality",
       href: "/dashboard/admin/data-quality",
       icon: DatabaseZap,
       group: "System",
     },
     {
-      label: "Audit Logs",
+      label: "Audit logs",
       href: "/dashboard/admin/audit-logs",
       icon: LockKeyhole,
       group: "System",
     },
     {
-      label: "Data Imports",
+      label: "Data imports",
       href: "/dashboard/admin/data-imports",
       icon: FileUp,
       group: "System",
     },
     {
-      label: "Moderation",
-      href: "/dashboard/admin/moderation",
-      icon: ShieldCheck,
+      label: "Launch",
+      href: "/dashboard/admin/launch",
+      icon: Rocket,
       group: "System",
     },
+    { ...notifications, group: "Account" },
     {
       label: "Settings",
       href: "/dashboard/admin/settings",
       icon: Settings,
-      group: "System",
+      group: "Account",
     },
+    { ...support, group: "Account" },
   ],
 };
 
-export const sharedComingSoon: ComingSoonItem[] = [
-  {
-    title: "Live analytics",
-    description:
-      "Platform metrics and activity summaries will appear here as data grows.",
-    icon: BarChart3,
-  },
-  {
-    title: "Workflow tools",
-    description:
-      "Application management, review tools, and approval workflows are in development.",
-    icon: Sparkles,
-  },
-  {
-    title: "Notifications",
-    description:
-      "Personalized alerts for new opportunities, application updates, and team activity.",
-    icon: BellRing,
-  },
-];
+// Navigation is presentational. Each page and server action still checks its own access.
+export function dashboardRoleForPath(
+  sessionRole: AppRole,
+  pathname: string,
+): DashboardRole {
+  switch (sessionRole) {
+    case "ADMIN":
+    case "SUPER_ADMIN":
+      return pathname === "/dashboard/staff" ||
+        pathname.startsWith("/dashboard/staff/")
+        ? "staff"
+        : "admin";
+    case "STAFF":
+      return "staff";
+    case "PARTNER":
+      return "partner";
+    default:
+      return "student";
+  }
+}
+
+export function activeDashboardItem(role: DashboardRole, pathname: string) {
+  const path =
+    pathname === "/dashboard/student/onboarding"
+      ? "/dashboard/student/profile"
+      : pathname;
+
+  // A specific destination (e.g. Verification) wins over its parent.
+  return roleNavigation[role].reduce<DashboardNavItem | undefined>(
+    (current, item) => {
+      if (path !== item.href && !path.startsWith(item.href + "/"))
+        return current;
+      return !current || item.href.length > current.href.length
+        ? item
+        : current;
+    },
+    undefined,
+  );
+}

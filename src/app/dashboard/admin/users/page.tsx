@@ -1,15 +1,15 @@
+import { RecordTable } from "@/components/dashboard/record-table";
+import { statusLabel } from "@/components/dashboard/overview";
+import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 import { Users } from "lucide-react";
 import Link from "next/link";
 
-import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { PaginationControls } from "@/components/dashboard/pagination-controls";
-import { RoleBadge } from "@/components/dashboard/role-badge";
-import { StatCard } from "@/components/dashboard/stat-card";
+import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
 import { Prisma } from "@/generated/prisma/client";
 import type { UserRole } from "@/generated/prisma/enums";
 import { assertAdminAccess } from "@/lib/admin/authorization";
-import { getAdminNavItems } from "@/lib/admin/navigation";
 import { prisma } from "@/lib/db/prisma";
 import { getPageParam, getPagination, getTotalPages } from "@/lib/pagination";
 
@@ -76,9 +76,9 @@ export default async function AdminUsersPage({
   if (query) {
     andFilters.push({
       OR: [
-        { email: { contains: query } },
-        { firstName: { contains: query } },
-        { lastName: { contains: query } },
+        { email: { contains: query, mode: "insensitive" } },
+        { firstName: { contains: query, mode: "insensitive" } },
+        { lastName: { contains: query, mode: "insensitive" } },
       ],
     });
   }
@@ -148,173 +148,147 @@ export default async function AdminUsersPage({
   const totalPages = getTotalPages(filteredCount, pagination.pageSize);
 
   return (
-    <DashboardShell
-      navItems={getAdminNavItems("/dashboard/admin/users")}
-      role="admin"
-    >
-      <div className="space-y-8">
-        <header className="rounded-xl border border-border bg-background p-6 shadow-sm">
-          <RoleBadge className="mb-5" role="admin" />
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-            Account directory
-          </p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-normal text-foreground">
-            Users
-          </h1>
-          <p className="mt-4 max-w-3xl text-base leading-7 text-muted-foreground">
-            Review app users, roles, and basic profile or partner linking status
-            without exposing private records.
-          </p>
-        </header>
+    <div className="space-y-5 sm:space-y-6">
+      <DashboardHeading
+        eyebrow="Account directory"
+        title="Users"
+        description="Find an account and check its role, student profile and organization links."
+      />
 
-        <section className="grid gap-4 md:grid-cols-3">
-          <StatCard
-            helper="All local app user rows."
-            label="Users"
-            value={totalCount.toString()}
-          />
-          <StatCard
-            helper="Users matching the current filters."
-            label="Filtered"
-            value={filteredCount.toString()}
-          />
-          <StatCard
-            helper="Partner accounts waiting for organization linking."
-            label="Pending partners"
-            value={partnerUsersWithoutOrg.toString()}
-          />
-        </section>
-
-        <section className="rounded-xl border border-border bg-background p-5 shadow-sm">
-          <form className="grid gap-4 md:grid-cols-[minmax(0,1fr)_180px_180px_auto] md:items-end">
-            <label className="text-sm font-medium text-foreground">
-              Search
-              <input
-                className="mt-2 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-primary"
-                defaultValue={query}
-                name="q"
-                placeholder="Search name or email"
-              />
-            </label>
-            <label className="text-sm font-medium text-foreground">
-              Role
-              <select
-                className="mt-2 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-primary"
-                defaultValue={role}
-                name="role"
-              >
-                <option value="">All roles</option>
-                {roleOptions.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="text-sm font-medium text-foreground">
-              Status
-              <select
-                className="mt-2 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-primary"
-                defaultValue={status}
-                name="status"
-              >
-                <option value="">Any status</option>
-                <option value="linked">Linked/profiled</option>
-                <option value="unlinked">Unlinked</option>
-              </select>
-            </label>
-            <div className="flex flex-wrap gap-3">
-              <button
-                className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border px-4 text-sm font-medium text-foreground transition hover:bg-muted"
-                type="submit"
-              >
-                Apply
-              </button>
-              <Link
-                className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border px-4 text-sm font-medium text-foreground transition hover:bg-muted"
-                href="/dashboard/admin/users"
-              >
-                Clear
-              </Link>
-            </div>
-          </form>
-        </section>
-
-        {users.length > 0 ? (
-          <section className="grid gap-4">
-            {users.map((user) => (
-              <article
-                className="rounded-xl border border-border bg-background p-5 shadow-sm"
-                key={user.id}
-              >
-                <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                  <div>
-                    <h2 className="text-lg font-semibold text-foreground">
-                      {formatName(user)}
-                    </h2>
-                    <p className="mt-1 text-sm font-medium text-muted-foreground">
-                      {user.email}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <span className="rounded-md border border-border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
-                      {user.role}
-                    </span>
-                    <span className="rounded-md border border-border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
-                      Created {formatDate(user.createdAt)}
-                    </span>
-                  </div>
-                </div>
-                <div className="mt-4 grid gap-3 md:grid-cols-2">
-                  <UserDetail
-                    label="Student profile"
-                    value={user.studentProfile ? "Created" : "Not created"}
-                  />
-                  <UserDetail
-                    label="Partner organizations"
-                    value={
-                      user.partnerMemberships.length > 0
-                        ? user.partnerMemberships
-                            .map((membership) => membership.organization.name)
-                            .join(", ")
-                        : "Not linked"
-                    }
-                  />
-                </div>
-              </article>
-            ))}
-          </section>
-        ) : (
-          <EmptyState
-            description="No users match the current filters."
-            icon={Users}
-            title="No users found"
-          />
-        )}
-
-        <PaginationControls
-          page={page}
-          pathname="/dashboard/admin/users"
-          searchParams={{
-            ...(query ? { q: query } : {}),
-            ...(role ? { role } : {}),
-            ...(status ? { status } : {}),
-          }}
-          totalCount={filteredCount}
-          totalPages={totalPages}
+      <StatGroup>
+        <StatCard
+          helper="All platform accounts"
+          label="Users"
+          value={totalCount.toString()}
         />
-      </div>
-    </DashboardShell>
-  );
-}
+        <StatCard
+          helper="Matching your filters"
+          label="Filtered"
+          value={filteredCount.toString()}
+        />
+        <StatCard
+          helper="Awaiting an organization link"
+          label="Pending partners"
+          value={partnerUsersWithoutOrg.toString()}
+        />
+      </StatGroup>
 
-function UserDetail({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-lg border border-border bg-muted/35 p-4">
-      <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
-        {label}
-      </p>
-      <p className="mt-2 text-sm font-semibold text-foreground">{value}</p>
+      <section className="workspace-panel">
+        <form className="workspace-filters">
+          <label className="text-sm font-medium text-foreground">
+            Search
+            <input
+              className="workspace-field mt-2"
+              defaultValue={query}
+              name="q"
+              placeholder="Search name or email"
+            />
+          </label>
+          <label className="text-sm font-medium text-foreground">
+            Role
+            <select
+              className="workspace-field mt-2"
+              defaultValue={role}
+              name="role"
+            >
+              <option value="">All roles</option>
+              {roleOptions.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm font-medium text-foreground">
+            Status
+            <select
+              className="workspace-field mt-2"
+              defaultValue={status}
+              name="status"
+            >
+              <option value="">Any status</option>
+              <option value="linked">Linked/profiled</option>
+              <option value="unlinked">Unlinked</option>
+            </select>
+          </label>
+          <div className="flex flex-wrap gap-3">
+            <button className="workspace-action" type="submit">
+              Apply
+            </button>
+            <Link
+              prefetch={false}
+              className="workspace-secondary"
+              href="/dashboard/admin/users"
+            >
+              Clear
+            </Link>
+          </div>
+        </form>
+      </section>
+
+      {users.length > 0 ? (
+        <RecordTable
+          label="Accounts"
+          rows={users}
+          columns={[
+            {
+              label: "Name and email",
+              width: "29%",
+              render: (user) => (
+                <>
+                  <strong>{formatName(user)}</strong>
+                  {(user.firstName || user.lastName) && <p>{user.email}</p>}
+                </>
+              ),
+            },
+            {
+              label: "Role",
+              width: "8.4rem",
+              render: (user) => (
+                <span className="workspace-badge workspace-info">
+                  {statusLabel(user.role)}
+                </span>
+              ),
+            },
+            {
+              label: "Student profile",
+              width: "9rem",
+              render: (user) =>
+                user.studentProfile ? "Created" : "Not created",
+            },
+            {
+              label: "Organizations",
+              render: (user) =>
+                user.partnerMemberships
+                  .map(({ organization }) => organization.name)
+                  .join(", ") || "Not linked",
+            },
+            {
+              label: "Created",
+              width: "8.5rem",
+              render: (user) => formatDate(user.createdAt),
+            },
+          ]}
+        />
+      ) : (
+        <EmptyState
+          description="No users match the current filters."
+          icon={Users}
+          title="No users found"
+        />
+      )}
+
+      <PaginationControls
+        page={page}
+        pathname="/dashboard/admin/users"
+        searchParams={{
+          ...(query ? { q: query } : {}),
+          ...(role ? { role } : {}),
+          ...(status ? { status } : {}),
+        }}
+        totalCount={filteredCount}
+        totalPages={totalPages}
+      />
     </div>
   );
 }

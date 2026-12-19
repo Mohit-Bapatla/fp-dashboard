@@ -71,6 +71,7 @@ function addScore({
   gaps,
   matched,
   reason,
+  gap,
   reasons,
   total,
 }: {
@@ -78,6 +79,7 @@ function addScore({
   gaps: string[];
   matched: boolean;
   reason: string;
+  gap: string;
   reasons: string[];
   total: { value: number };
 }) {
@@ -85,7 +87,7 @@ function addScore({
     total.value += amount;
     reasons.push(reason);
   } else {
-    gaps.push(reason);
+    gaps.push(gap);
   }
 }
 
@@ -132,6 +134,9 @@ export function getOpportunityMatchScore({
     amount: 30,
     gaps,
     matched: hasOverlap(profile.interestedSpecialties, opportunity.specialty),
+    gap: opportunity.specialty
+      ? `Check whether ${opportunity.specialty} fits your interests.`
+      : "Opportunity specialty is not specified.",
     reason: opportunity.specialty
       ? `Specialty aligns with ${opportunity.specialty}.`
       : "Opportunity specialty is not specified.",
@@ -142,6 +147,7 @@ export function getOpportunityMatchScore({
     amount: 20,
     gaps,
     matched: profile.opportunityTypes.includes(opportunity.type),
+    gap: `${opportunity.type[0] + opportunity.type.slice(1).toLowerCase()} is outside your preferred opportunity types.`,
     reason: `Opportunity type matches ${opportunity.type.toLowerCase().replaceAll("_", " ")} preference.`,
     reasons,
     total,
@@ -150,6 +156,9 @@ export function getOpportunityMatchScore({
     amount: 15,
     gaps,
     matched: includesEither(locationText, normalize(opportunity.location)),
+    gap: opportunity.location
+      ? `Check whether ${opportunity.location} works for you.`
+      : "Opportunity location is not specified.",
     reason: opportunity.location
       ? `Location aligns with ${opportunity.location}.`
       : "Opportunity location is not specified.",
@@ -160,6 +169,9 @@ export function getOpportunityMatchScore({
     amount: 15,
     gaps,
     matched: includesEither(profile.remotePreference, opportunity.remoteType),
+    gap: opportunity.remoteType
+      ? `Check whether the format (${opportunity.remoteType}) works for you.`
+      : "Opportunity format is not specified.",
     reason: opportunity.remoteType
       ? `Format aligns with ${opportunity.remoteType}.`
       : "Opportunity format is not specified.",
@@ -172,6 +184,7 @@ export function getOpportunityMatchScore({
     matched:
       profile.availability.length > 0 &&
       textHasOverlap(profile.availability, opportunityText),
+    gap: "Compare the host’s schedule with your availability.",
     reason: "Availability appears to align with the opportunity details.",
     reasons,
     total,
@@ -182,6 +195,7 @@ export function getOpportunityMatchScore({
     matched:
       Boolean(resume?.extractedSkills.length) &&
       textHasOverlap(resume?.extractedSkills ?? [], opportunityText),
+    gap: "We couldn’t confirm an overlap with your resume skills.",
     reason: "Resume skills overlap with the opportunity description.",
     reasons,
     total,

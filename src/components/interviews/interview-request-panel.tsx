@@ -114,10 +114,7 @@ export function InterviewRequestPanel({
                   <input name="redirectTo" type="hidden" value={redirectTo} />
                   <label className="text-sm font-medium text-foreground">
                     Select proposed time
-                    <select
-                      className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
-                      name="slotId"
-                    >
+                    <select className="workspace-field mt-2" name="slotId">
                       <option value="">No slot selected</option>
                       {request.proposedSlots.map((slot) => (
                         <option key={slot.id} value={slot.id}>
@@ -130,13 +127,13 @@ export function InterviewRequestPanel({
                   <label className="text-sm font-medium text-foreground">
                     Response notes
                     <textarea
-                      className="mt-2 min-h-20 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+                      className="workspace-field mt-2 min-h-20"
                       name="studentResponseNotes"
                     />
                   </label>
                   <div className="flex flex-wrap gap-2">
                     <button
-                      className="inline-flex min-h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90"
+                      className="workspace-action"
                       name="response"
                       type="submit"
                       value="accept"
@@ -144,7 +141,7 @@ export function InterviewRequestPanel({
                       Accept / select
                     </button>
                     <button
-                      className="inline-flex min-h-10 items-center justify-center rounded-md border border-border px-4 text-sm font-medium text-foreground transition hover:bg-muted"
+                      className="workspace-secondary"
                       name="response"
                       type="submit"
                       value="decline"
@@ -164,10 +161,7 @@ export function InterviewRequestPanel({
                       value={request.id}
                     />
                     <input name="redirectTo" type="hidden" value={redirectTo} />
-                    <button
-                      className="inline-flex min-h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90"
-                      type="submit"
-                    >
+                    <button className="workspace-action" type="submit">
                       Mark complete
                     </button>
                   </form>
@@ -178,10 +172,7 @@ export function InterviewRequestPanel({
                       value={request.id}
                     />
                     <input name="redirectTo" type="hidden" value={redirectTo} />
-                    <button
-                      className="inline-flex min-h-10 items-center justify-center rounded-md border border-border px-4 text-sm font-medium text-foreground transition hover:bg-muted"
-                      type="submit"
-                    >
+                    <button className="workspace-secondary" type="submit">
                       Cancel
                     </button>
                   </form>
@@ -209,38 +200,23 @@ export function InterviewRequestPanel({
               One per line: start | end. Example: 2026-06-01T09:00 |
               2026-06-01T09:30
             </span>
-            <textarea
-              className="mt-2 min-h-20 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
-              name="slots"
-            />
+            <textarea className="workspace-field mt-2 min-h-20" name="slots" />
           </label>
           <div className="grid gap-3 md:grid-cols-2">
             <label className="text-sm font-medium text-foreground">
               Meeting link
-              <input
-                className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
-                name="meetingLink"
-              />
+              <input className="workspace-field mt-2" name="meetingLink" />
             </label>
             <label className="text-sm font-medium text-foreground">
               Location
-              <input
-                className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
-                name="location"
-              />
+              <input className="workspace-field mt-2" name="location" />
             </label>
           </div>
           <label className="text-sm font-medium text-foreground">
             Notes
-            <textarea
-              className="mt-2 min-h-20 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
-              name="notes"
-            />
+            <textarea className="workspace-field mt-2 min-h-20" name="notes" />
           </label>
-          <button
-            className="inline-flex min-h-10 w-fit items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90"
-            type="submit"
-          >
+          <button className="workspace-action w-fit" type="submit">
             Request interview
           </button>
         </form>

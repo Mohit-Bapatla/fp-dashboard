@@ -34,7 +34,7 @@ function getSafeRedirect(formData: FormData) {
 }
 
 function revalidateServiceHourPaths(redirectTo: string) {
-  revalidatePath(redirectTo);
+  revalidatePath(redirectTo.split("?")[0]);
   revalidatePath("/dashboard/admin/service-hours");
   revalidatePath("/dashboard/partner");
   revalidatePath("/dashboard/partner/applicants");

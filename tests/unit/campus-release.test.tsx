@@ -1,6 +1,32 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { Portal } from "@/components/campus/portal";
+import { ViewerProvider } from "@/components/campus/viewer";
+import { vi } from "vitest";
+import { Home } from "@/components/campus/home";
+import { Contact } from "@/components/campus/contact";
+import { Chapters } from "@/components/campus/chapters";
+import { FAQ } from "@/components/campus/faq";
+import { About } from "@/components/campus/about";
+import { Students } from "@/components/campus/students";
+import { Programs } from "@/components/campus/programs";
+import { Support } from "@/components/campus/support";
+import { Partners } from "@/components/campus/partners";
+import { Impact } from "@/components/campus/impact";
+import { Seminar } from "@/components/campus/seminar";
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
+const routes = {
+  Home,
+  Contact,
+  Chapters,
+  FAQ,
+  About,
+  Students,
+  Programs,
+  Support,
+  Partners,
+  Impact,
+  Seminar,
+};
 
 describe("campus release", () => {
   it.each([
@@ -16,8 +42,11 @@ describe("campus release", () => {
     "Impact",
     "Seminar",
   ] as const)("renders %s without simulated workflows", (page) => {
+    const Content = routes[page];
     const html = renderToStaticMarkup(
-      <Portal page={page} year={2026} role={null} />,
+      <ViewerProvider role={null}>
+        <Content />
+      </ViewerProvider>,
     );
     expect(html).toContain("<h1");
     expect(html).not.toMatch(
@@ -27,7 +56,9 @@ describe("campus release", () => {
   it("links to the protected student deck", () => {
     expect(
       renderToStaticMarkup(
-        <Portal page="Students" year={2026} role="STUDENT" />,
+        <ViewerProvider role="STUDENT">
+          <Students />
+        </ViewerProvider>,
       ),
     ).toContain('href="/dashboard/student/discover"');
   });

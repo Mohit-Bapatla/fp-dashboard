@@ -4,6 +4,7 @@ import type { Locator, Page, TestInfo } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
 const mobileViewports = [
+  { height: 852, width: 393 },
   { height: 932, width: 430 },
   { height: 844, width: 390 },
   { height: 812, width: 375 },
@@ -234,213 +235,15 @@ async function assertNoPageOverflow(
   ).toBeLessThanOrEqual(layout.clientWidth + 1);
 }
 
-function rowSizes(boxes: VisibleBox[]) {
-  const rows: Array<{ count: number; top: number }> = [];
+const scenarios = {
+  "/students": ["#application-guide", "#application-kit"],
+  "/partners": ["#steps"],
+  "/chapters": ["#chapter-life", "#chapter-steps", "#exp-meet-title"],
+  "/support": ["#ways-to-help", "#grants"],
+  "/about": ["#pathways", "#commitments"],
+} as const;
 
-  for (const box of [...boxes].sort((a, b) => a.y - b.y || a.x - b.x)) {
-    const row = rows.find(({ top }) => Math.abs(top - box.y) <= 2);
-    if (row) {
-      row.count += 1;
-    } else {
-      rows.push({ count: 1, top: box.y });
-    }
-  }
-
-  return rows.map(({ count }) => count);
-}
-
-async function expectTwoByTwoControls(
-  page: Page,
-  controls: Locator,
-  label: string,
-) {
-  const boxes = await visibleBoxes(controls);
-  expect(boxes, `${label} should use a 2x2 layout`).toHaveLength(4);
-  expect(rowSizes(boxes), `${label} should use two rows of two`).toEqual([
-    2, 2,
-  ]);
-  await expectHorizontallyInViewport(page, controls, label);
-  await expectTouchTargets(controls, label);
-}
-
-async function expectSingleBoundedPreviewPanel(
-  preview: Locator,
-  label: string,
-) {
-  const panels = preview.locator("[data-preview-panel]");
-  const [boxes, previewBoxes] = await Promise.all([
-    visibleBoxes(panels),
-    visibleBoxes(preview),
-  ]);
-
-  expect(boxes, `${label} should render one active preview panel`).toHaveLength(
-    1,
-  );
-  expect(previewBoxes, `${label} should render one outer preview`).toHaveLength(
-    1,
-  );
-  expect(
-    boxes[0]?.height ?? Number.POSITIVE_INFINITY,
-    `${label} active panel should stay at or below 720px`,
-  ).toBeLessThanOrEqual(721);
-  expect(
-    previewBoxes[0]?.height ?? Number.POSITIVE_INFINITY,
-    `${label} complete preview should stay at or below 720px`,
-  ).toBeLessThanOrEqual(721);
-}
-
-async function expectPreviewGeometry(
-  page: Page,
-  route: "/students" | "/partners",
-) {
-  const isStudent = route === "/students";
-  const preview = page.getByRole("region", {
-    name: isStudent
-      ? "Interactive student workspace preview"
-      : "Interactive partner workspace preview",
-  });
-  const controls = preview
-    .getByRole("group", {
-      name: isStudent ? "Student preview views" : "Partner preview views",
-    })
-    .getByRole("button");
-
-  await expect(preview).toBeVisible();
-  await expect(preview).toHaveAttribute("data-active-view", /\S/);
-  await expectHorizontallyInViewport(page, preview, `${route} preview`);
-  await expectTwoByTwoControls(page, controls, `${route} preview controls`);
-  await expectSingleBoundedPreviewPanel(preview, `${route} preview`);
-}
-
-async function expectHomepageGeometry(
-  page: Page,
-  viewport: (typeof mobileViewports)[number],
-) {
-  const heading = page.getByRole("heading", {
-    level: 1,
-    name: "Build your path into healthcare.",
-  });
-  const intro = page.getByText(
-    "Discover verified healthcare opportunities, save what fits, and keep your next steps organized in one place.",
-    { exact: true },
-  );
-  const createProfile = page
-    .getByRole("link", { name: /Create Free Profile/ })
-    .first();
-  const explore = page
-    .getByRole("link", { name: "Explore Opportunities" })
-    .first();
-  const trustLine = page
-    .locator("ul")
-    .filter({ hasText: "Free for students" })
-    .filter({ hasText: "Verified listings" })
-    .filter({ hasText: "One organized profile" })
-    .first();
-  const dashboard = page.locator("[data-mobile-dashboard]");
-  const explorer = page.locator("[data-mobile-opportunity-explorer]");
-  const walkthrough = page.getByRole("region", {
-    name: "Guided opportunity walkthrough",
-  });
-  const walkthroughHeader = walkthrough.locator(
-    "[data-mobile-walkthrough-header]",
-  );
-  const walkthroughPanel = walkthrough.locator(
-    "[data-mobile-walkthrough-panel]",
-  );
-  const darkSectionHeading = page.getByRole("heading", {
-    name: "Find opportunities that actually fit.",
-  });
-
-  for (const [locator, label] of [
-    [heading, "hero heading"],
-    [intro, "hero introduction"],
-    [createProfile, "Create Free Profile CTA"],
-    [explore, "Explore Opportunities CTA"],
-    [trustLine, "hero trust line"],
-    [dashboard, "mobile dashboard"],
-    [darkSectionHeading, "opportunity section heading"],
-    [explorer, "mobile opportunity explorer"],
-    [walkthroughHeader, "mobile walkthrough header"],
-    [walkthroughPanel, "mobile walkthrough panel"],
-  ] as const) {
-    await expectHorizontallyInViewport(page, locator, label);
-  }
-
-  for (const [locator, label] of [
-    [heading, "hero heading"],
-    [intro, "hero introduction"],
-    [createProfile, "Create Free Profile CTA"],
-    [explore, "Explore Opportunities CTA"],
-    [trustLine, "hero trust line"],
-    [darkSectionHeading, "opportunity section heading"],
-  ] as const) {
-    await expectOwnContentFits(locator, label);
-  }
-
-  await expectTouchTargets(createProfile, "Create Free Profile CTA");
-  await expectTouchTargets(explore, "Explore Opportunities CTA");
-
-  for (const [cta, label] of [
-    [createProfile, "Create Free Profile CTA"],
-    [explore, "Explore Opportunities CTA"],
-  ] as const) {
-    const box = (await visibleBoxes(cta))[0];
-    expect(
-      box?.width ?? 0,
-      `${label} should span the mobile content width`,
-    ).toBeGreaterThanOrEqual(viewport.width - 49);
-  }
-
-  const dashboardBox = (await visibleBoxes(dashboard))[0];
-  expect(
-    dashboardBox?.height ?? Number.POSITIVE_INFINITY,
-    "mobile dashboard should remain compact",
-  ).toBeLessThanOrEqual(721);
-
-  const search = explorer.getByRole("searchbox", {
-    name: "Search illustrative opportunities",
-  });
-  const searchFontSize = await search.evaluate((element) =>
-    Number.parseFloat(getComputedStyle(element).fontSize),
-  );
-  expect(
-    searchFontSize,
-    "mobile search should not trigger iOS input zoom",
-  ).toBeGreaterThanOrEqual(16);
-
-  await expect(
-    walkthrough.locator("[data-desktop-walkthrough-rail]"),
-  ).toBeHidden();
-  const [headerBox, panelBox, walkthroughBox] = await Promise.all([
-    visibleBoxes(walkthroughHeader).then((boxes) => boxes[0]),
-    visibleBoxes(walkthroughPanel).then((boxes) => boxes[0]),
-    visibleBoxes(walkthrough).then((boxes) => boxes[0]),
-  ]);
-  expect(
-    (panelBox?.y ?? 0) - ((headerBox?.y ?? 0) + (headerBox?.height ?? 0)),
-    "walkthrough animation should sit immediately below its mobile header",
-  ).toBeLessThanOrEqual(33);
-  expect(
-    walkthroughBox?.height ?? Number.POSITIVE_INFINITY,
-    "walkthrough should fit within roughly one and a half phone screens",
-  ).toBeLessThanOrEqual(viewport.height * 1.5 + 1);
-
-  if (viewport.width === 320) {
-    const trustLineCount = await trustLine.evaluate((element) => {
-      const range = document.createRange();
-      range.selectNodeContents(element);
-      return new Set(
-        [...range.getClientRects()]
-          .filter((rect) => rect.width > 0 && rect.height > 0)
-          .map((rect) => Math.round(rect.top)),
-      ).size;
-    });
-    expect(
-      trustLineCount,
-      "trust content should wrap at 320px",
-    ).toBeGreaterThan(1);
-  }
-}
+test.use({ hasTouch: true });
 
 for (const route of affectedRoutes) {
   for (const viewport of mobileViewports) {
@@ -449,300 +252,186 @@ for (const route of affectedRoutes) {
     }, testInfo) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.setViewportSize(viewport);
-      const response = await page.goto(route, {
-        waitUntil: "domcontentloaded",
-      });
-      expect(response?.ok(), `${route} should load successfully`).toBe(true);
+      await page.goto(route);
       await waitForStableLayout(page);
-
-      if (route === "/") {
-        await expectHomepageGeometry(page, viewport);
-      } else {
-        await expectPreviewGeometry(page, route);
-      }
-
-      await assertNoPageOverflow(
-        page,
-        `${route} at ${viewport.width}x${viewport.height}`,
-        testInfo,
+      await assertNoPageOverflow(page, route, testInfo);
+      const controls = page.locator(
+        "header.fp-mast a:visible, header.fp-mast button:visible, main button:visible, main .fp-button, main .gate",
       );
+      await expectHorizontallyInViewport(page, controls, "Campus controls");
+      await expectTouchTargets(
+        page.locator(
+          "header.fp-mast button:visible, .fp-browse, main .fp-button, main .gate",
+        ),
+        "Navigation and calls to action",
+      );
+      await expectOwnContentFits(
+        page.locator("main h1, main h2"),
+        "Section headings",
+      );
+      const images = page.locator("main img:visible");
+      expect(await images.count()).toBeGreaterThan(0);
+      await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+      const missingSize = await images.evaluateAll((elements) =>
+        elements
+          .filter(
+            (el) => !el.hasAttribute("width") || !el.hasAttribute("height"),
+          )
+          .map((el) => el.getAttribute("src")),
+      );
+      expect(missingSize).toEqual([]);
     });
   }
 }
 
 for (const viewport of interactionViewports) {
-  test(`mobile dashboard states remain bounded at ${viewport.width}px`, async ({
+  test(`mobile campus, program and impact controls fit at ${viewport.width}px`, async ({
     page,
   }, testInfo) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize(viewport);
-    await page.goto("/", { waitUntil: "domcontentloaded" });
-    await waitForStableLayout(page);
-
-    const preview = page.locator(
-      'figure[aria-label="Interactive student dashboard preview"]',
-    );
-    const dashboard = preview.locator("[data-mobile-dashboard]");
-    const tabs = ["Overview", "Discover", "Saved", "Applications"] as const;
-    const heights: number[] = [];
-
-    await expect(dashboard).toBeVisible();
-    await preview.scrollIntoViewIfNeeded();
-    for (const tab of tabs) {
-      const control = dashboard.getByRole("button", { name: tab, exact: true });
-      await expect(control).toBeVisible();
-      await expectTouchTargets(control, `${tab} dashboard control`);
-      await expectHorizontallyInViewport(
-        page,
-        control,
-        `${tab} dashboard control`,
-      );
-      await control.click();
-      await expect
-        .poll(async () =>
-          (await preview.getAttribute("data-active-tab"))?.toLowerCase(),
-        )
-        .toBe(tab.toLowerCase());
-      heights.push((await visibleBoxes(dashboard))[0]?.height ?? 0);
-      await assertNoPageOverflow(
-        page,
-        `dashboard ${tab} at ${viewport.width}px`,
-        testInfo,
-      );
-    }
-
-    expect(
-      Math.max(...heights),
-      "dashboard states should remain compact",
-    ).toBeLessThanOrEqual(721);
-    expect(
-      Math.max(...heights) - Math.min(...heights),
-      "dashboard state changes should not cause a large height jump",
-    ).toBeLessThanOrEqual(101);
-  });
-
-  test(`mobile opportunity explorer remains usable at ${viewport.width}px`, async ({
-    page,
-  }, testInfo) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.setViewportSize(viewport);
-    await page.goto("/", { waitUntil: "domcontentloaded" });
-    await waitForStableLayout(page);
-
-    const explorer = page.locator("[data-mobile-opportunity-explorer]");
-    const categorySelect = explorer.getByLabel("Opportunity type");
-    const search = explorer.getByRole("searchbox", {
-      name: "Search illustrative opportunities",
-    });
-    const filters = explorer.getByRole("group", {
-      name: "Opportunity preview filters",
-    });
-
-    await explorer.scrollIntoViewIfNeeded();
-    await expect(explorer.locator("aside:visible")).toHaveCount(0);
-    await expect(categorySelect).toBeVisible();
-    await categorySelect.selectOption("Shadowing");
-    await search.fill("clinic physician");
-    await expect(explorer).toHaveAttribute(
-      "data-opportunity-result-count",
-      "1",
-    );
-    await explorer
-      .getByRole("button", { name: "Clear opportunity search" })
-      .click();
-    await categorySelect.selectOption("All");
-
-    for (const filterName of [
-      "Remote option",
-      "High school",
-      "Verified only",
+    await page.goto("/");
+    await page.locator(".campus-link").tap();
+    await expect(page.locator("#campus-title")).toBeInViewport();
+    for (const [id, button, panel] of [
+      ["campus", "Next campus location", "#destination"],
+      ["programs", "Next program", "#program-info"],
     ]) {
-      await filters.getByRole("button", { name: filterName }).click();
+      const section = page.locator("#" + id);
+      const next = section.getByRole("button", { name: button, exact: true });
+      await expectTouchTargets(next, button);
+      for (let index = 1; index <= 4; index++) {
+        await next.tap();
+        await expect(section).toHaveAttribute("data-index", String(index % 4));
+        const heading = section.locator(panel).getByRole("heading");
+        await expect(heading).toHaveCount(1);
+        await expectHorizontallyInViewport(page, heading, button);
+        await assertNoPageOverflow(page, button, testInfo);
+      }
     }
-
-    const details = explorer.locator(
-      'button[aria-expanded][aria-controls$="-details"]',
-    );
-    const save = explorer.getByRole("button", { name: "Save", exact: true });
-    await expectTouchTargets(categorySelect, "opportunity category selector");
-    await expectTouchTargets(details, "opportunity details control");
-    await expectTouchTargets(save, "opportunity save control");
-    await expectHorizontallyInViewport(
-      page,
-      categorySelect,
-      "opportunity category selector",
-    );
-    await expectHorizontallyInViewport(page, search, "opportunity search");
-    await expectHorizontallyInViewport(
-      page,
-      explorer.locator("article").first(),
-      "opportunity result card",
-    );
-
-    if (viewport.width === 320) {
-      expect(
-        rowSizes(await visibleBoxes(filters.getByRole("button"))).length,
-        "opportunity filters should wrap at 320px",
-      ).toBeGreaterThan(1);
-    }
-
-    await details.click();
-    await expect(details).toHaveAttribute("aria-expanded", "true");
-    const detailsId = await details.getAttribute("aria-controls");
-    expect(detailsId).toBeTruthy();
-    await expect(
-      explorer.locator(`[id=${JSON.stringify(detailsId)}]`),
-    ).toBeVisible();
-    await assertNoPageOverflow(
-      page,
-      `expanded opportunity details at ${viewport.width}px`,
-      testInfo,
-    );
-
-    await save.click();
-    await expect(
-      explorer.getByRole("button", { name: "Saved", exact: true }),
-    ).toHaveAttribute("aria-pressed", "true");
-    await assertNoPageOverflow(
-      page,
-      `saved opportunity state at ${viewport.width}px`,
-      testInfo,
-    );
+    await page.getByRole("button", { name: "All figures" }).tap();
+    await expect(page.locator("#metrics").getByRole("heading")).toHaveCount(4);
+    await expectOwnContentFits(page.locator(".metric-story"), "Impact report");
+    await page.getByRole("button", { name: "Show mural" }).tap();
+    await expect(page.locator("#metrics").getByRole("heading")).toHaveCount(1);
   });
 
-  test(`mobile walkthrough keeps step context with its animation at ${viewport.width}px`, async ({
+  test(`mobile opportunity search, filters and recovery at ${viewport.width}px`, async ({
     page,
   }, testInfo) => {
-    test.setTimeout(45_000);
-    await page.clock.install();
     await page.setViewportSize(viewport);
-    await page.goto("/", { waitUntil: "domcontentloaded" });
-
-    const walkthrough = page.getByRole("region", {
-      name: "Guided opportunity walkthrough",
+    await page.goto("/opportunities");
+    const search = page.getByRole("searchbox", {
+      name: "Search opportunities",
+      exact: true,
     });
-    const header = walkthrough.locator("[data-mobile-walkthrough-header]");
-    const panel = walkthrough.locator("[data-mobile-walkthrough-panel]");
-    const pause = walkthrough.getByRole("button", { name: "Pause animation" });
-
-    await walkthrough.scrollIntoViewIfNeeded();
-    await expect(walkthrough).toHaveAttribute(
-      "data-walkthrough-status",
-      "running",
+    await expect(search).toBeVisible();
+    await expectHorizontallyInViewport(page, search, "Opportunity search");
+    const open = page.getByRole("button", { name: /^Filters/ });
+    await expectTouchTargets(open, "Filter drawer");
+    await open.tap();
+    const sheet = page.getByRole("dialog", { name: "Search and filters" });
+    await expect(sheet).toBeVisible();
+    await expectHorizontallyInViewport(page, sheet, "Filter drawer");
+    await sheet.getByRole("searchbox").fill("unmatched-campus-query-9cfd");
+    await sheet.getByLabel("Opportunity type").selectOption("RESEARCH");
+    await sheet.getByRole("button", { name: "Apply filters" }).tap();
+    await expect(sheet).toBeHidden();
+    await expect(search).toHaveValue("unmatched-campus-query-9cfd");
+    const results = page.getByRole("region", {
+      name: /^0 verified opportunities/,
+    });
+    await expect(results).toBeVisible();
+    await expect(results.getByRole("status")).toHaveText(
+      "0 opportunities found.",
     );
-    await expect(header).toBeVisible();
-    await expect(panel).toBeVisible();
-    await expect(
-      walkthrough.locator("[data-desktop-walkthrough-rail]"),
-    ).toBeHidden();
-    await expectTouchTargets(pause, "walkthrough pause control");
-    await expectHorizontallyInViewport(
-      page,
-      pause,
-      "walkthrough pause control",
-    );
-
-    const [headerBox, panelBox, walkthroughBox] = await Promise.all([
-      visibleBoxes(header).then((boxes) => boxes[0]),
-      visibleBoxes(panel).then((boxes) => boxes[0]),
-      visibleBoxes(walkthrough).then((boxes) => boxes[0]),
-    ]);
-    expect(
-      (panelBox?.y ?? 0) - ((headerBox?.y ?? 0) + (headerBox?.height ?? 0)),
-    ).toBeLessThanOrEqual(33);
-    expect(
-      walkthroughBox?.height ?? Number.POSITIVE_INFINITY,
-    ).toBeLessThanOrEqual(viewport.height * 1.5 + 1);
-
-    const states = [await walkthrough.getAttribute("data-walkthrough-step")];
-    for (let index = 0; index < 5; index += 1) {
-      await page.clock.fastForward(3_000);
-      states.push(await walkthrough.getAttribute("data-walkthrough-step"));
-      await assertNoPageOverflow(
-        page,
-        `walkthrough state ${index + 1} at ${viewport.width}px`,
-        testInfo,
-      );
-    }
-    expect(
-      new Set(states.filter(Boolean)).size,
-      "walkthrough should expose all five states",
-    ).toBe(5);
-
-    await pause.click();
-    await expect(walkthrough).toHaveAttribute(
-      "data-walkthrough-status",
-      "paused",
-    );
-    const pausedStep = await walkthrough.getAttribute("data-walkthrough-step");
-    await page.clock.fastForward(6_000);
-    await expect(walkthrough).toHaveAttribute(
-      "data-walkthrough-step",
-      String(pausedStep),
-    );
-    await walkthrough.getByRole("button", { name: "Resume animation" }).click();
-    await expect(walkthrough).toHaveAttribute(
-      "data-walkthrough-status",
-      "running",
-    );
+    const reset = results.getByText(/Reset filters|Clear all filters/i).first();
+    await reset.tap();
+    await expect(search).toHaveValue("");
+    await expect(page).toHaveURL(/\/opportunities$/);
+    await assertNoPageOverflow(page, "Directory", testInfo);
   });
-}
 
-for (const route of ["/students", "/partners"] as const) {
-  for (const viewport of interactionViewports) {
-    test(`${route} mobile preview switches one bounded state at a time at ${viewport.width}px`, async ({
+  for (const [route, sections] of Object.entries(scenarios)) {
+    test(`${route} shows one bounded guide at a time at ${viewport.width}px`, async ({
       page,
     }, testInfo) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.setViewportSize(viewport);
-      await page.goto(route, { waitUntil: "domcontentloaded" });
+      await page.goto(route);
       await waitForStableLayout(page);
-
-      const isStudent = route === "/students";
-      const preview = page.getByRole("region", {
-        name: isStudent
-          ? "Interactive student workspace preview"
-          : "Interactive partner workspace preview",
-      });
-      const group = preview.getByRole("group", {
-        name: isStudent ? "Student preview views" : "Partner preview views",
-      });
-      const views = isStudent
-        ? (["Discover", "Saved", "Applications", "Profile"] as const)
-        : (["Overview", "Opportunities", "Applicants", "Placements"] as const);
-
-      await preview.scrollIntoViewIfNeeded();
-      await expectTwoByTwoControls(
-        page,
-        group.getByRole("button"),
-        `${route} preview controls`,
-      );
-
-      for (const view of views) {
-        await group.getByRole("button", { name: view, exact: true }).click();
-        await expect
-          .poll(async () =>
-            (await preview.getAttribute("data-active-view"))?.toLowerCase(),
-          )
-          .toBe(view.toLowerCase());
-        await expectSingleBoundedPreviewPanel(
-          preview,
-          `${route} ${view} preview`,
-        );
-        await assertNoPageOverflow(
-          page,
-          `${route} ${view} at ${viewport.width}px`,
-          testInfo,
-        );
+      for (const selector of sections) {
+        const section = page
+          .locator(selector)
+          .locator("xpath=ancestor-or-self::section[1]");
+        const buttons = section.locator("button[data-preview]");
+        const count = await buttons.count();
+        expect(count, selector).toBeGreaterThanOrEqual(3);
+        await expectHorizontallyInViewport(page, buttons, selector);
+        for (const button of await buttons.all()) {
+          const target = await button.getAttribute("aria-controls");
+          const panel = page.locator("#" + target);
+          const original = await panel.boundingBox();
+          await button.tap();
+          await expect(button).toHaveAttribute("aria-pressed", "true");
+          await expect(panel.locator("[data-shown=true]")).toHaveCount(1);
+          await expect(
+            panel.locator("[data-shown=false]:not([inert])"),
+          ).toHaveCount(0);
+          await expectHorizontallyInViewport(page, panel, selector);
+          expect((await panel.boundingBox())!.height).toBeCloseTo(
+            original!.height,
+            0,
+          );
+          await assertNoPageOverflow(page, selector, testInfo);
+        }
       }
     });
   }
 }
 
+test("on a short phone the activated chapter entry comes into view", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/chapters");
+  await page.getByRole("button", { name: "Stop 2 · Service" }).tap();
+  const entry = page
+    .locator("#gd-reader")
+    .getByRole("heading", { name: "Plan a supply drive." });
+  await expect(entry).toBeInViewport({ ratio: 1 });
+  const bounds = await entry.boundingBox();
+  expect(bounds!.y).toBeGreaterThanOrEqual(63);
+});
+
+test("short landscape screens can scroll from Explore to account links and dismiss the menu", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.goto("/");
+  const open = page.getByRole("button", { name: "Open navigation menu" });
+  await open.tap();
+  const dialog = page.getByRole("dialog");
+  await dialog.locator("summary").tap();
+  const opportunities = dialog.getByRole("link", {
+    name: "Opportunities",
+    exact: true,
+  });
+  await expect(opportunities).toBeInViewport();
+  const account = dialog.getByRole("link", { name: "Sign In", exact: true });
+  await account.scrollIntoViewIfNeeded();
+  await expect(account).toBeInViewport({ ratio: 1 });
+  const close = dialog.getByRole("button", { name: "Close navigation menu" });
+  await expect(close).toBeInViewport();
+  await close.tap();
+  await expect(dialog).toBeHidden();
+});
+
 for (const viewport of mobileViewports.filter(({ width }) =>
   [430, 320].includes(width),
 )) {
-  test(`footer exposes icon-only social links at ${viewport.width}px`, async ({
+  test(`footer exposes social icons and newsletter action at ${viewport.width}px`, async ({
     page,
   }, testInfo) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -766,8 +455,8 @@ for (const viewport of mobileViewports.filter(({ width }) =>
         await exactLink.evaluate((element) =>
           (element as HTMLElement).innerText.trim(),
         ),
-        `${label} should not expose a visible text label`,
-      ).toBe("");
+        `${label} visible label`,
+      ).toBe(label.includes("Substack") ? "Read on Substack" : "");
       const icon = exactLink.locator("svg");
       await expect(icon).toHaveCount(1);
       const iconBox = (await visibleBoxes(icon))[0];
@@ -845,32 +534,17 @@ test("affected routes have no detectable Axe violations in active mobile states"
     await waitForStableLayout(page);
 
     if (route === "/") {
-      const dashboard = page.locator("[data-mobile-dashboard]");
-      await dashboard
-        .getByRole("button", { name: "Saved", exact: true })
-        .click();
-      const explorer = page.locator("[data-mobile-opportunity-explorer]");
-      await explorer
-        .locator('button[aria-expanded][aria-controls$="-details"]')
-        .click();
+      await page.getByRole("button", { name: "List", exact: true }).tap();
+      await page.getByRole("button", { name: "All figures" }).tap();
+      await page.getByRole("button", { name: "Next program" }).tap();
     } else {
-      const isStudent = route === "/students";
-      const preview = page.getByRole("region", {
-        name: isStudent
-          ? "Interactive student workspace preview"
-          : "Interactive partner workspace preview",
-      });
-      await preview
-        .getByRole("group", {
-          name: isStudent ? "Student preview views" : "Partner preview views",
-        })
+      await page
         .getByRole("button", {
-          name: isStudent ? "Profile" : "Applicants",
+          name: route === "/students" ? "Documents" : "Service",
           exact: true,
         })
-        .click();
+        .tap();
     }
-
     const { violations } = await new AxeBuilder({ page })
       .withTags([...accessibilityTags])
       .analyze();

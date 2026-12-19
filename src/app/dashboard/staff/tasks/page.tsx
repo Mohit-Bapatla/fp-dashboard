@@ -1,9 +1,9 @@
-import { ListChecks } from "lucide-react";
+import { visibleOutreachTaskScope } from "../task-scope";
+import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
+
 import Link from "next/link";
 
-import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { PaginationControls } from "@/components/dashboard/pagination-controls";
-import { RoleBadge } from "@/components/dashboard/role-badge";
 import {
   NewOutreachTaskForm,
   StaffOutreachTaskList,
@@ -23,7 +23,6 @@ import {
   outreachTaskPriorityOptions,
   outreachTaskStatusOptions,
 } from "@/lib/staff/crm-validation";
-import { getStaffNavItems } from "@/lib/staff/navigation";
 
 type StaffTasksPageProps = {
   searchParams: Promise<{
@@ -33,23 +32,6 @@ type StaffTasksPageProps = {
     status?: string;
     view?: string;
   }>;
-};
-
-const visibleOutreachTaskScope: Prisma.OutreachTaskWhereInput = {
-  AND: [
-    {
-      OR: [
-        { partnerOrganizationId: null },
-        { partnerOrganization: { isSystemPlaceholder: false } },
-      ],
-    },
-    {
-      OR: [
-        { contactId: null },
-        { contact: { organization: { isSystemPlaceholder: false } } },
-      ],
-    },
-  ],
 };
 
 const taskViews = [
@@ -394,173 +376,156 @@ export default async function StaffTasksPage({
   );
 
   return (
-    <DashboardShell
-      navItems={getStaffNavItems("/dashboard/staff/tasks")}
-      role="staff"
-    >
-      <div className="space-y-8">
-        <header className="flex flex-col gap-5 rounded-lg border border-border bg-background p-6 shadow-sm lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <RoleBadge className="mb-5" role="staff" />
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-              Staff workspace
-            </p>
-            <h1 className="mt-3 text-3xl font-semibold tracking-normal text-foreground sm:text-4xl">
-              Tasks
-            </h1>
-            <p className="mt-4 max-w-3xl text-base leading-7 text-muted-foreground">
-              Manage assigned work, due dates, priorities, partner outreach,
-              placement request links, and blocked follow-ups.
-            </p>
+    <div className="space-y-5 sm:space-y-6">
+      <DashboardHeading
+        eyebrow="Staff workspace"
+        title="Tasks"
+        description="Check your assignments, adjust due dates and follow up on blocked tasks."
+      />
+
+      <nav
+        aria-label="Task views"
+        className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6"
+      >
+        <TaskViewCard
+          active={view === "all"}
+          helper="Every staff-visible task."
+          href={buildViewHref({ priority, status, view: "all" })}
+          label="All"
+          value={totalCount}
+        />
+        <TaskViewCard
+          active={view === "mine"}
+          helper="Open tasks assigned to you."
+          href={buildViewHref({ priority, status, view: "mine" })}
+          label="My tasks"
+          value={myCount}
+        />
+        <TaskViewCard
+          active={view === "due-soon"}
+          helper="Open tasks due in the next 7 days."
+          href={buildViewHref({ priority, status, view: "due-soon" })}
+          label="Next 7 days"
+          value={dueSoonCount}
+        />
+        <TaskViewCard
+          active={view === "overdue"}
+          helper="Open tasks past their due date."
+          href={buildViewHref({ priority, status, view: "overdue" })}
+          label="Overdue"
+          value={overdueCount}
+        />
+        <TaskViewCard
+          active={view === "blocked"}
+          helper="Tasks currently blocked."
+          href={buildViewHref({ priority, status, view: "blocked" })}
+          label="Blocked"
+          value={blockedCount}
+        />
+        <TaskViewCard
+          active={view === "completed"}
+          helper="Finished task records."
+          href={buildViewHref({ priority, status, view: "completed" })}
+          label="Completed"
+          value={completedCount}
+        />
+      </nav>
+
+      <section className="workspace-panel">
+        <form className="workspace-filters">
+          <input name="view" type="hidden" value={view} />
+          <label className="text-sm font-medium text-foreground">
+            Status
+            <select
+              className="workspace-field mt-2"
+              defaultValue={status}
+              name="status"
+            >
+              <option value="">Any status</option>
+              {outreachTaskStatusOptions.map((option) => (
+                <option key={option} value={option}>
+                  {formatEnumLabel(option)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm font-medium text-foreground">
+            Priority
+            <select
+              className="workspace-field mt-2"
+              defaultValue={priority}
+              name="priority"
+            >
+              <option value="">Any priority</option>
+              {outreachTaskPriorityOptions.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm font-medium text-foreground">
+            Assignee
+            <select
+              className="workspace-field mt-2"
+              defaultValue={view === "mine" ? "" : assignedToId}
+              disabled={view === "mine"}
+              name="assignedToId"
+            >
+              <option value="">Anyone</option>
+              {staffUsers.map((staffUser) => (
+                <option key={staffUser.id} value={staffUser.id}>
+                  {getUserName(staffUser)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="flex flex-wrap gap-3">
+            <button className="workspace-secondary" type="submit">
+              Apply
+            </button>
+            <Link
+              prefetch={false}
+              className="workspace-secondary"
+              href="/dashboard/staff/tasks"
+            >
+              Clear
+            </Link>
           </div>
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-primary">
-            <ListChecks aria-hidden="true" className="h-6 w-6" />
-          </div>
-        </header>
+        </form>
+      </section>
 
-        <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
-          <TaskViewCard
-            active={view === "all"}
-            helper="Every staff-visible task."
-            href={buildViewHref({ priority, status, view: "all" })}
-            label="All"
-            value={totalCount}
-          />
-          <TaskViewCard
-            active={view === "mine"}
-            helper="Open tasks assigned to you."
-            href={buildViewHref({ priority, status, view: "mine" })}
-            label="My tasks"
-            value={myCount}
-          />
-          <TaskViewCard
-            active={view === "due-soon"}
-            helper="Open tasks due in the next 7 days."
-            href={buildViewHref({ priority, status, view: "due-soon" })}
-            label="Due soon"
-            value={dueSoonCount}
-          />
-          <TaskViewCard
-            active={view === "overdue"}
-            helper="Open tasks past their due date."
-            href={buildViewHref({ priority, status, view: "overdue" })}
-            label="Overdue"
-            value={overdueCount}
-          />
-          <TaskViewCard
-            active={view === "blocked"}
-            helper="Tasks currently blocked."
-            href={buildViewHref({ priority, status, view: "blocked" })}
-            label="Blocked"
-            value={blockedCount}
-          />
-          <TaskViewCard
-            active={view === "completed"}
-            helper="Finished task records."
-            href={buildViewHref({ priority, status, view: "completed" })}
-            label="Completed"
-            value={completedCount}
-          />
-        </section>
+      <NewOutreachTaskForm
+        contacts={contacts}
+        createDescription="Create a staff task with an owner, due date, priority, notes, and optional partner or placement request links."
+        createTitle="Create staff task"
+        organizations={organizations}
+        placementRequests={placementRequests}
+        redirectTo={redirectTo}
+        staffUsers={staffUsers}
+      />
 
-        <section className="rounded-lg border border-border bg-background p-5 shadow-sm">
-          <form className="grid gap-4 lg:grid-cols-[180px_180px_220px_auto] lg:items-end">
-            <input name="view" type="hidden" value={view} />
-            <label className="text-sm font-medium text-foreground">
-              Status
-              <select
-                className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
-                defaultValue={status}
-                name="status"
-              >
-                <option value="">Any status</option>
-                {outreachTaskStatusOptions.map((option) => (
-                  <option key={option} value={option}>
-                    {formatEnumLabel(option)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="text-sm font-medium text-foreground">
-              Priority
-              <select
-                className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
-                defaultValue={priority}
-                name="priority"
-              >
-                <option value="">Any priority</option>
-                {outreachTaskPriorityOptions.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="text-sm font-medium text-foreground">
-              Assignee
-              <select
-                className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
-                defaultValue={view === "mine" ? "" : assignedToId}
-                disabled={view === "mine"}
-                name="assignedToId"
-              >
-                <option value="">Anyone</option>
-                {staffUsers.map((staffUser) => (
-                  <option key={staffUser.id} value={staffUser.id}>
-                    {getUserName(staffUser)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="flex flex-wrap gap-3">
-              <button
-                className="inline-flex min-h-10 items-center justify-center rounded-md border border-border px-4 text-sm font-medium text-foreground transition hover:bg-muted"
-                type="submit"
-              >
-                Apply
-              </button>
-              <Link
-                className="inline-flex min-h-10 items-center justify-center rounded-md border border-border px-4 text-sm font-medium text-foreground transition hover:bg-muted"
-                href="/dashboard/staff/tasks"
-              >
-                Clear
-              </Link>
-            </div>
-          </form>
-        </section>
-
-        <NewOutreachTaskForm
-          contacts={contacts}
-          createDescription="Create a staff task with an owner, due date, priority, notes, and optional partner or placement request links."
-          createTitle="Create staff task"
-          organizations={organizations}
-          placementRequests={placementRequests}
-          redirectTo={redirectTo}
-          staffUsers={staffUsers}
-        />
-
-        <StaffOutreachTaskList
-          contacts={contacts}
-          organizations={organizations}
-          placementRequests={placementRequests}
-          redirectTo={redirectTo}
-          staffUsers={staffUsers}
-          tasks={tasksWithThreads as StaffOutreachTaskItem[]}
-        />
-        <PaginationControls
-          page={page}
-          pathname="/dashboard/staff/tasks"
-          searchParams={{
-            ...(view !== "all" ? { view } : {}),
-            ...(status ? { status } : {}),
-            ...(priority ? { priority } : {}),
-            ...(assignedToId && view !== "mine" ? { assignedToId } : {}),
-          }}
-          totalCount={filteredCount}
-          totalPages={totalPages}
-        />
-      </div>
-    </DashboardShell>
+      <StaffOutreachTaskList
+        contacts={contacts}
+        organizations={organizations}
+        placementRequests={placementRequests}
+        redirectTo={redirectTo}
+        staffUsers={staffUsers}
+        tasks={tasksWithThreads as StaffOutreachTaskItem[]}
+      />
+      <PaginationControls
+        page={page}
+        pathname="/dashboard/staff/tasks"
+        searchParams={{
+          ...(view !== "all" ? { view } : {}),
+          ...(status ? { status } : {}),
+          ...(priority ? { priority } : {}),
+          ...(assignedToId && view !== "mine" ? { assignedToId } : {}),
+        }}
+        totalCount={filteredCount}
+        totalPages={totalPages}
+      />
+    </div>
   );
 }
 
@@ -579,17 +544,18 @@ function TaskViewCard({
 }) {
   return (
     <Link
-      className={[
-        "block rounded-lg border bg-background p-4 shadow-sm transition hover:bg-muted/50",
-        active ? "border-primary" : "border-border",
-      ].join(" ")}
+      className={
+        active
+          ? "workspace-action justify-between px-3"
+          : "workspace-secondary justify-between px-3"
+      }
+      aria-current={active ? "page" : undefined}
+      title={helper}
       href={href}
+      prefetch={false}
     >
-      <p className="text-sm font-medium text-muted-foreground">{label}</p>
-      <p className="mt-3 text-2xl font-semibold tracking-normal text-foreground">
-        {value}
-      </p>
-      <p className="mt-2 text-xs leading-5 text-muted-foreground">{helper}</p>
+      {label} <strong>{value}</strong>
+      <span className="sr-only">{helper}</span>
     </Link>
   );
 }

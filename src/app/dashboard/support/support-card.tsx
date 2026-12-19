@@ -16,25 +16,22 @@ export function SupportCard({
   title: string;
 }) {
   return (
-    <article className="rounded-lg border border-border bg-background p-5 shadow-sm">
+    <article className="workspace-panel flex flex-col items-start">
       <Icon aria-hidden="true" className="h-5 w-5 text-primary" />
-      <h2 className="mt-4 text-base font-semibold text-foreground">{title}</h2>
-      <p className="mt-2 text-sm leading-6 text-muted-foreground">
+      <h2 className="workspace-title mt-4">{title}</h2>
+      <p className="mt-2 grow text-sm leading-6 text-muted-foreground">
         {description}
       </p>
       {href.startsWith("mailto:") ? (
         <a
           aria-label={`${actionLabel} at ${SUPPORT_EMAIL}`}
-          className="mt-5 inline-flex min-h-10 items-center justify-center rounded-md border border-border px-4 text-sm font-medium text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          className="workspace-secondary mt-5"
           href={href}
         >
           {actionLabel}
         </a>
       ) : (
-        <Link
-          className="mt-5 inline-flex min-h-10 items-center justify-center rounded-md border border-border px-4 text-sm font-medium text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-          href={href}
-        >
+        <Link className="workspace-secondary mt-5" href={href}>
           {actionLabel}
         </Link>
       )}

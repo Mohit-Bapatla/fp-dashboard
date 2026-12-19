@@ -1,5 +1,4 @@
 import Link from "next/link";
-
 import { cn } from "@/lib/utils";
 
 export function BrandMark({
@@ -14,28 +13,23 @@ export function BrandMark({
   return (
     <Link
       aria-label="Future Physicians home"
-      className={cn(
-        "group inline-flex min-w-0 max-w-full items-center gap-2.5 rounded-xl text-brand-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-        className,
-      )}
+      className={cn("fp-wordmark", className)}
       href={href}
     >
-      <span
+      <svg
         aria-hidden="true"
-        className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary text-sm font-black tracking-[-0.06em] text-primary-foreground shadow-[0_8px_24px_rgba(47,111,237,0.24)] transition-transform duration-200 group-hover:-translate-y-0.5"
+        width="34"
+        height="33"
+        viewBox="0 0 48 46"
+        fill="#0c5940"
       >
-        FP
-      </span>
-      {!compact ? (
-        <span className="min-w-0 leading-none">
-          <span className="block whitespace-nowrap text-[15px] font-bold tracking-[-0.02em]">
-            Future Physicians
-          </span>
-          <span className="mt-1 block whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            Opportunity platform
-          </span>
-        </span>
-      ) : null}
+        <path
+          fill="var(--wordmark-color, #0c5940)"
+          d="M24 5C8-6 0 7 1 18c1 11 13 20 23 26C35 37 47 28 47 17 47 6 38-5 24 5Z"
+        />
+        <path d="m8 13 14 6v15L8 27Zm32 0-14 6v15l14-7Z" fill="#fffdf6" />
+      </svg>
+      {!compact && <span>Future Physicians</span>}
     </Link>
   );
 }

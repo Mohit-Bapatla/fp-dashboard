@@ -134,10 +134,7 @@ function TaskCard({
   const dueAtValue = task.dueAt?.toISOString().slice(0, 10) ?? null;
 
   return (
-    <article
-      className="rounded-xl border border-border bg-background p-5 shadow-sm"
-      id={`task-${task.id}`}
-    >
+    <article className="workspace-panel" id={`task-${task.id}`}>
       <div className="flex flex-wrap items-center gap-2">
         <span
           className={cn(
@@ -192,10 +189,7 @@ function TaskCard({
         </div>
       </div>
 
-      <Link
-        className="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border px-4 text-sm font-medium text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-        href={href}
-      >
+      <Link className="workspace-secondary mt-4" href={href}>
         Open action
         <ArrowRight aria-hidden="true" className="h-4 w-4" />
       </Link>
@@ -232,13 +226,13 @@ function formatDueDate(value: Date | null) {
 function getStatusClassName(status: ApplicationTaskStatus) {
   switch (status) {
     case "COMPLETE":
-      return "border-emerald-200 bg-emerald-50 text-emerald-700";
+      return "workspace-positive";
     case "BLOCKED":
-      return "border-red-200 bg-red-50 text-red-700";
+      return "workspace-caution";
     case "IN_PROGRESS":
-      return "border-blue-200 bg-blue-50 text-blue-700";
+      return "workspace-info";
     case "SKIPPED":
-      return "border-slate-200 bg-slate-50 text-slate-600";
+      return "workspace-neutral";
     default:
       return "border-border bg-muted/40 text-muted-foreground";
   }

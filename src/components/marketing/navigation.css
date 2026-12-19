@@ -1,0 +1,230 @@
+.fp-mast {
+  z-index: 40;
+  padding-top: env(safe-area-inset-top);
+  color: var(--brand-navy);
+  background: var(--brand-apricot);
+  position: sticky;
+  inset-block-start: 0;
+}
+.fp-mast-row {
+  max-width: calc(1460px + 6vw);
+  min-height: 63px;
+  padding-inline: max(12px, env(safe-area-inset-left))
+    max(6px, env(safe-area-inset-right));
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.38rem;
+  margin: auto;
+  display: flex;
+  position: relative;
+}
+.fp-mast-row:after {
+  content: "";
+  bottom: 0;
+  left: inherit;
+  right: inherit;
+  background: #113d3238;
+  width: calc(100% - 1.45rem);
+  height: 1px;
+  position: absolute;
+}
+.fp-tools,
+.fp-browse {
+  flex: none;
+  align-items: center;
+  gap: 0.2rem;
+  display: flex;
+}
+.fp-browse,
+.fp-newsletter {
+  color: #fff;
+  background: var(--primary);
+  letter-spacing: -0.023em;
+  min-height: 44px;
+  transition:
+    background-color 0.2s,
+    transform 0.25s var(--ease-out-model);
+  border-radius: 999px;
+  justify-content: center;
+  padding: 0.6rem 0.88rem;
+  font-size: 0.84rem;
+  font-weight: 760;
+  line-height: 1.2;
+}
+.fp-newsletter {
+  gap: 0.8rem;
+  display: inline-flex;
+}
+.fp-browse svg,
+.fp-find {
+  display: none;
+}
+.fp-browse:hover,
+.fp-newsletter:hover {
+  background: var(--primary-hover);
+}
+.fp-browse:active,
+.fp-newsletter:active {
+  transform: scale(0.975);
+}
+.fp-browse svg {
+  transition: transform 0.25s var(--ease-out-model);
+}
+.fp-browse:hover svg {
+  transform: translate(3px);
+}
+.fp-mast .fp-wordmark span {
+  width: 4.6em;
+}
+@media (max-width: 360px) {
+  .fp-mast .fp-wordmark {
+    font-size: 1.09rem;
+  }
+  .fp-browse {
+    padding-inline: 0.68rem;
+    font-size: 0.79rem;
+  }
+}
+@media (min-width: 488px) {
+  .fp-mast .fp-wordmark span {
+    width: auto;
+  }
+  .fp-tools {
+    gap: 0.45rem;
+  }
+}
+@media (min-width: 560px) {
+  .fp-short {
+    display: none;
+  }
+  .fp-find {
+    display: inline;
+  }
+  .fp-browse {
+    gap: 1rem;
+    padding: 0.78rem 1.2rem;
+    font-size: 0.91rem;
+  }
+  .fp-browse svg {
+    display: block;
+  }
+}
+@media (min-width: 700px) {
+  .fp-mast-row {
+    min-height: 74px;
+    padding-inline: 3.5vw;
+  }
+  .fp-mast-row:after {
+    width: calc(100% - 7vw);
+  }
+}
+@media (min-width: 1280px) {
+  .fp-mast-row {
+    min-height: 84px;
+  }
+  .fp-tools {
+    gap: 0.6rem;
+  }
+  .fp-browse {
+    min-height: 48px;
+    font-size: 0.95rem;
+  }
+}
+.fp-portal
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible,
+.fp-wordmark:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px var(--brand-paper);
+}
+.fp-portal :where(a, button):active {
+  transition-duration: 60ms;
+}
+.fp-portal :where([id]) {
+  scroll-margin-block-start: 0.3rem;
+}
+.fp-portal .fp-home * {
+  scroll-margin-block-start: 0;
+}
+@media (max-width: 639px) {
+  .fp-portal
+    :is(input, select, textarea):not([type="radio"], [type="checkbox"]) {
+    font-size: 1rem;
+  }
+}
+.fp-kicker {
+  font: 760 0.77rem/1.37 var(--reading);
+  letter-spacing: 0.135em;
+  color: var(--brand-clay);
+  text-transform: uppercase;
+}
+:is(.fp-mast, [aria-label="Mobile navigation"]) nav a[aria-current],
+[aria-label="Mobile navigation"] a[aria-current] {
+  color: var(--primary-hover);
+  box-shadow: inset 0 -2px var(--brand-moss);
+  background: #dcecd4;
+}
+.fp-mast nav a {
+  transition:
+    background-color 0.14s,
+    color 0.14s,
+    box-shadow 0.14s;
+}
+.fp-mast .fp-wordmark {
+  font-size: clamp(1.22rem, 1.8vw, 1.62rem);
+}
+@media (max-width: 360px) {
+  .fp-mast .fp-wordmark {
+    font-size: 1.09rem;
+  }
+}
+.fp-portal a:has(.nav-pending) {
+  opacity: 0.75;
+  cursor: progress;
+}
+.nav-pending {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 100;
+  width: 100%;
+  height: 3px;
+  background: var(--primary);
+  pointer-events: none;
+  transform-origin: left;
+  animation: route-start 1.5s var(--ease-out-model) forwards;
+}
+@keyframes route-start {
+  from {
+    transform: scaleX(0.12);
+  }
+  to {
+    transform: scaleX(0.9);
+  }
+}
+
+/* A short landscape viewport needs one scroll area for links and actions.
+   Keep dismissal available even after the Explore group expands. */
+@media (max-height: 580px) {
+  .fp-menu-panel {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-top: 4.75rem;
+    padding-block-start: 0;
+  }
+  .fp-menu-panel > * {
+    flex: none;
+  }
+  .fp-menu-panel nav {
+    overflow: visible;
+  }
+  .fp-menu-title {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding-block: 0.5rem;
+    background: var(--page);
+  }
+  .fp-menu-title p {
+    display: none;
+  }
+}

@@ -55,9 +55,7 @@ describe("Clerk authentication pages", () => {
     expect(markup).toContain('data-routing="path"');
     expect(markup).toContain('data-fallback-redirect="/dashboard"');
     expect(markup).toContain('data-force-redirect="/dashboard"');
-    expect(markup).toContain(
-      'data-sign-up-url="/sign-up?redirect_url=%2Fdashboard"',
-    );
+    expect(markup).toContain('data-sign-up-url="/sign-up"');
   });
 
   it("renders the Clerk SignUp component with the student onboarding fallback", async () => {
@@ -73,5 +71,36 @@ describe("Clerk authentication pages", () => {
     expect(markup).toContain(
       'data-force-redirect="/dashboard/student/onboarding"',
     );
+    expect(markup).toContain('data-sign-in-url="/sign-in"');
   });
+
+  it.each([SignInPage, SignUpPage])(
+    "preserves only explicit, local deep links across both forms (%s)",
+    async (Page) => {
+      const listing =
+        "/dashboard/student/discover?card=research&page=2#details";
+      const { props } = await Page({
+        searchParams: Promise.resolve({
+          redirect_url: ["http://localhost:3000" + listing, "/ignored"],
+        }),
+      });
+      const form = props.children.props;
+      expect(form.forceRedirectUrl).toBe(listing);
+      expect(form.signUpUrl ?? form.signInUrl).toBe(
+        (Page === SignInPage ? "/sign-up" : "/sign-in") +
+          "?redirect_url=" +
+          encodeURIComponent(listing),
+      );
+      const invalid = await Page({
+        searchParams: Promise.resolve({
+          redirect_url: "https://example.com/path",
+        }),
+      });
+      const fallback = invalid.props.children.props;
+      expect(fallback.forceRedirectUrl).toBe(fallback.fallbackRedirectUrl);
+      expect(fallback.signUpUrl ?? fallback.signInUrl).toBe(
+        Page === SignInPage ? "/sign-up" : "/sign-in",
+      );
+    },
+  );
 });

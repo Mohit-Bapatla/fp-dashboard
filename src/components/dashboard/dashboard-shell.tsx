@@ -1,39 +1,99 @@
-import type { ReactNode } from "react";
+"use client";
 
+import { ChevronRight, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState, type ReactNode } from "react";
+
+import type { AppRole } from "@/lib/auth/roles";
+import { DashboardMobileNavigation } from "./dashboard-mobile-navigation";
 import { DashboardSidebar } from "./dashboard-sidebar";
-import { DashboardTopNav } from "./dashboard-top-nav";
-import type { DashboardNavItem, DashboardRole } from "./role-config";
+import {
+  activeDashboardItem,
+  dashboardRoleForPath,
+  roleMeta,
+} from "./role-config";
+import styles from "./dashboard.module.css";
 
 type DashboardShellProps = {
-  role: DashboardRole;
-  navItems: DashboardNavItem[];
+  sessionRole: AppRole;
+  account: ReactNode;
   children: ReactNode;
 };
 
-export function DashboardShell({
-  role,
-  navItems,
+export function DashboardShell(props: DashboardShellProps) {
+  return <DashboardFrame {...props} pathname={usePathname()} />;
+}
+
+export function DashboardFrame({
+  sessionRole,
+  account,
   children,
-}: DashboardShellProps) {
+  pathname,
+}: DashboardShellProps & { pathname: string }) {
+  const role = dashboardRoleForPath(sessionRole, pathname);
+  const activeItem = activeDashboardItem(role, pathname);
+  const [collapsed, setCollapsed] = useState(false);
+  const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
+  const elevated = sessionRole === "ADMIN" || sessionRole === "SUPER_ADMIN";
+  const roleLabel =
+    sessionRole === "SUPER_ADMIN" && role === "admin"
+      ? "Super admin"
+      : roleMeta[role].label;
+  const navProps = { activeHref: activeItem?.href, elevated, role, roleLabel };
+  const toggleLabel = collapsed
+    ? "Show dashboard navigation"
+    : "Hide dashboard navigation";
+
   return (
-    <div className="min-h-screen bg-page text-foreground">
-      <a
-        className="fixed left-4 top-4 z-[100] -translate-y-24 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-lg transition-transform focus:translate-y-0 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-        href="#dashboard-content"
-      >
+    <div className={styles.workspace}>
+      <a className={styles.skip} href="#dashboard-content">
         Skip to dashboard content
       </a>
-      <div className="flex min-h-screen">
-        <DashboardSidebar navItems={navItems} role={role} />
-        <div className="flex min-w-0 flex-1 flex-col bg-page">
-          <DashboardTopNav navItems={navItems} role={role} />
-          <main
-            className="flex-1 px-3 py-4 sm:px-5 sm:py-5 lg:px-7 lg:py-6 xl:px-8"
-            id="dashboard-content"
-          >
-            <div className="mx-auto w-full max-w-[1280px]">{children}</div>
-          </main>
-        </div>
+      <aside
+        id="workspace-sidebar"
+        className={styles.sidebar}
+        hidden={collapsed}
+      >
+        <DashboardSidebar {...navProps} />
+      </aside>
+      <div className={styles.page}>
+        <header className={styles.toolbar}>
+          <div className={styles.barInner}>
+            <button
+              aria-controls="workspace-sidebar"
+              aria-expanded={!collapsed}
+              aria-label={toggleLabel}
+              title={toggleLabel}
+              className={styles.sidebarToggle}
+              type="button"
+              onClick={() => setCollapsed((value) => !value)}
+            >
+              <ToggleIcon aria-hidden size={20} />
+            </button>
+            <DashboardMobileNavigation
+              key={pathname}
+              workspaceLabel={roleLabel}
+            >
+              <DashboardSidebar {...navProps} mobile />
+            </DashboardMobileNavigation>
+            <div className={styles.breadcrumb}>
+              <Link href={`/dashboard/${role}`} prefetch={false}>
+                {roleLabel}
+              </Link>
+              <ChevronRight aria-hidden size={14} />
+              <span>
+                {pathname === "/dashboard/student/onboarding"
+                  ? "Your profile"
+                  : (activeItem?.label ?? "Dashboard")}
+              </span>
+            </div>
+            {account}
+          </div>
+        </header>
+        <main className={styles.content} id="dashboard-content" tabIndex={-1}>
+          {children}
+        </main>
       </div>
     </div>
   );

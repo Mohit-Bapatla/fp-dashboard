@@ -1,14 +1,16 @@
-import { BriefcaseBusiness } from "lucide-react";
-import Link from "next/link";
-
-import { DashboardShell } from "@/components/dashboard/dashboard-shell";
-import { RoleBadge } from "@/components/dashboard/role-badge";
-import { StatCard } from "@/components/dashboard/stat-card";
-import { StudentOpportunityFilters } from "@/components/student/student-opportunity-filters";
-import { StudentOpportunityList } from "@/components/student/student-opportunity-list";
+import { OpportunityDirectory } from "@/components/opportunities/public-opportunity-filters";
+import {
+  DirectoryEmpty,
+  DirectoryPagination,
+} from "@/components/opportunities/directory-sections";
+import {
+  StudentDirectoryHeader,
+  StudentOpportunityList,
+} from "@/components/student/student-opportunity-list";
 import { RecommendationEventTracker } from "@/components/student/recommendation-event-tracker";
-import { Prisma } from "@/generated/prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
 import { createEmbeddingForText } from "@/lib/ai/embeddings";
+import { prisma } from "@/lib/db/prisma";
 import { getOpportunityMatchScore } from "@/lib/matching/match-score";
 import { evaluateOpportunityEligibility } from "@/lib/matching/opportunity-eligibility";
 import {
@@ -16,376 +18,218 @@ import {
   parseEmbedding,
   similarityToBoost,
 } from "@/lib/matching/vector-similarity";
+import { getPageParam, getPagination, getTotalPages } from "@/lib/pagination";
+import {
+  buildPublicOpportunityWhere,
+  getPublicOpportunityFilterOptions,
+  publicOpportunityPageSize,
+} from "@/lib/public/opportunities";
+import { assertStudentAccess } from "@/lib/student/authorization";
+import {
+  directoryParams,
+  getDirectoryFilters,
+  getDirectoryQuery,
+  type DirectorySearchParams,
+} from "@/lib/student/opportunity-filters";
+import { directorySelect } from "@/lib/student/opportunity-directory";
+import { getCurrentStudentProfile } from "@/lib/student/profile";
+import { getCompletedStudentProfile } from "@/lib/student/profile-completion";
 import {
   buildSemanticOpportunityWhere,
   getSemanticOpportunityScore,
 } from "@/lib/student/semantic-opportunity-search";
-import { assertStudentAccess } from "@/lib/student/authorization";
-import { getStudentNavItems } from "@/lib/student/navigation";
 import {
-  getStudentOpportunityFilters,
-  type StudentOpportunityFilters as StudentOpportunityFiltersType,
-} from "@/lib/student/opportunity-filters";
-import { getCurrentStudentProfile } from "@/lib/student/profile";
-import { getCompletedStudentProfile } from "@/lib/student/profile-completion";
-import { prisma } from "@/lib/db/prisma";
-import { studentDirectoryOpportunityWhere } from "@/lib/opportunities/student-visibility";
+  studentDirectoryOpportunityWhere,
+  savedDirectoryOpportunityWhere,
+} from "@/lib/opportunities/student-visibility";
 
-type StudentOpportunitiesPageProps = {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-};
+const rank = { STRONG_MATCH: 0, POSSIBLE_MATCH: 1, NOT_ELIGIBLE: 2 } as const;
 
-function uniqueValues(values: Array<string | null>) {
-  return Array.from(
-    new Set(values.map((value) => value?.trim()).filter(Boolean) as string[]),
-  ).sort((first, second) => first.localeCompare(second));
-}
-
-function getEffectiveFilters(
-  filters: StudentOpportunityFiltersType,
-  options: {
-    specialties: string[];
-    remoteTypes: string[];
-    paidStatuses: string[];
-    locations: string[];
-  },
-): StudentOpportunityFiltersType {
-  return {
-    ...filters,
-    specialty: options.specialties.includes(filters.specialty)
-      ? filters.specialty
-      : "",
-    remoteType: options.remoteTypes.includes(filters.remoteType)
-      ? filters.remoteType
-      : "",
-    paidStatus: options.paidStatuses.includes(filters.paidStatus)
-      ? filters.paidStatus
-      : "",
-    location: options.locations.includes(filters.location)
-      ? filters.location
-      : "",
-  };
-}
-
-function buildWhere(filters: StudentOpportunityFiltersType) {
-  const where: Prisma.OpportunityWhereInput = {
-    AND: [studentDirectoryOpportunityWhere()],
-  };
-
-  if (filters.q) {
-    Object.assign(where, buildSemanticOpportunityWhere(filters.q));
+async function similarities(query: string, ids: string[]) {
+  const byId = new Map<string, number>();
+  if (!query || !ids.length) return byId;
+  const vector = await createEmbeddingForText(query);
+  if (!vector.available) return byId;
+  const records = await prisma.embeddingRecord.findMany({
+    where: { entityType: "OPPORTUNITY", entityId: { in: ids } },
+    select: { embedding: true, entityId: true },
+  });
+  for (const record of records) {
+    byId.set(
+      record.entityId,
+      cosineSimilarity(vector.embedding, parseEmbedding(record.embedding)),
+    );
   }
-
-  if (filters.type) {
-    where.type = filters.type;
-  }
-
-  if (filters.specialty) {
-    where.specialty = filters.specialty;
-  }
-
-  if (filters.remoteType) {
-    where.remoteType = filters.remoteType;
-  }
-
-  if (filters.paidStatus) {
-    where.paidStatus = filters.paidStatus;
-  }
-
-  if (filters.location) {
-    where.location = filters.location;
-  }
-
-  return where;
-}
-
-function buildOrderBy(filters: StudentOpportunityFiltersType) {
-  if (filters.sort === "deadline") {
-    return [
-      {
-        deadline: "asc" as const,
-      },
-      {
-        publishedAt: "desc" as const,
-      },
-      {
-        createdAt: "desc" as const,
-      },
-    ];
-  }
-
-  return [
-    {
-      publishedAt: "desc" as const,
-    },
-    {
-      createdAt: "desc" as const,
-    },
-  ];
+  return byId;
 }
 
 export default async function StudentOpportunitiesPage({
   searchParams,
-}: StudentOpportunitiesPageProps) {
+}: {
+  searchParams: Promise<DirectorySearchParams>;
+}) {
   const { userId } = await assertStudentAccess();
-
-  const params = await searchParams;
-  const filters = getStudentOpportunityFilters(params);
-  const user = await getCurrentStudentProfile(userId);
+  const [params, user, options] = await Promise.all([
+    searchParams,
+    getCurrentStudentProfile(userId),
+    getPublicOpportunityFilterOptions(),
+  ]);
   const profile = getCompletedStudentProfile(user.studentProfile);
-  const filterSource = await prisma.opportunity.findMany({
-    where: {
-      ...studentDirectoryOpportunityWhere(),
-    },
-    select: {
-      specialty: true,
-      remoteType: true,
-      paidStatus: true,
-      location: true,
-    },
-  });
-  const options = {
-    specialties: uniqueValues(filterSource.map((item) => item.specialty)),
-    remoteTypes: uniqueValues(filterSource.map((item) => item.remoteType)),
-    paidStatuses: uniqueValues(filterSource.map((item) => item.paidStatus)),
-    locations: uniqueValues(filterSource.map((item) => item.location)),
+  const filters = getDirectoryFilters(params, options, "student");
+  if (!profile) filters.eligibility = "";
+  const now = new Date();
+  const query = getDirectoryQuery(filters);
+  const where: Prisma.OpportunityWhereInput = {
+    ...buildPublicOpportunityWhere(
+      { ...query, q: undefined, location: undefined },
+      now,
+    ),
+    ...buildSemanticOpportunityWhere(filters.q),
+    location: filters.location || undefined,
   };
-  const effectiveFilters = getEffectiveFilters(filters, options);
-  const where = buildWhere(effectiveFilters);
-  const [opportunities, publishedCount, resume] = await Promise.all([
-    prisma.opportunity.findMany({
-      where,
-      orderBy: buildOrderBy(effectiveFilters),
-      select: {
-        id: true,
-        title: true,
-        description: true,
-        type: true,
-        specialty: true,
-        location: true,
-        remoteType: true,
-        paidStatus: true,
-        opensAt: true,
-        deadline: true,
-        capacity: true,
-        eligibilityRequirements: true,
-        applicationInstructions: true,
-        publishedAt: true,
-        createdAt: true,
-        relationshipType: true,
-        availabilityStatus: true,
-        minimumAge: true,
-        maximumAge: true,
-        acceptedGradeLevels: true,
-        requiredCertifications: true,
-        city: true,
-        state: true,
-        country: true,
-        geographicScope: true,
-        scheduleRequirements: true,
-        organization: {
-          select: {
-            name: true,
-          },
-        },
-      },
-    }),
-    prisma.opportunity.count({
-      where: {
-        ...studentDirectoryOpportunityWhere(),
-      },
-    }),
+  const orderBy: Prisma.OpportunityOrderByWithRelationInput[] = [
+    ...(filters.sort === "deadline"
+      ? [{ deadline: { sort: "asc" as const, nulls: "last" as const } }]
+      : []),
+    { publishedAt: "desc" },
+    { createdAt: "desc" },
+    { id: "asc" },
+  ];
+  const requestedPage = getPageParam(params.page);
+  const matchingSort =
+    filters.sort === "best-fit" || filters.sort === "relevance";
+  // Only profile-derived ranking and eligibility need all matching candidates.
+  // Date-sorted browsing uses a bounded database page and skips vector lookup.
+  const rankAll = matchingSort || Boolean(filters.eligibility);
+  const filterParams = directoryParams(filters);
+  const filtered = Array.from(filterParams.keys()).some(
+    (key) => key !== "sort",
+  );
+  const published = prisma.opportunity.count({
+    where: studentDirectoryOpportunityWhere(now),
+  });
+  const count = rankAll
+    ? null
+    : filtered
+      ? prisma.opportunity.count({ where })
+      : published;
+  const [publishedCount, dbCount, resume, saved] = await Promise.all([
+    published,
+    count,
     profile
       ? prisma.resume.findFirst({
+          where: { studentProfileId: profile.id },
+          orderBy: { updatedAt: "desc" },
+          select: { extractedSkills: true },
+        })
+      : null,
+    profile
+      ? prisma.savedOpportunity.findMany({
           where: {
             studentProfileId: profile.id,
+            dismissedAt: null,
+            opportunity: savedDirectoryOpportunityWhere(),
           },
-          orderBy: {
-            updatedAt: "desc",
-          },
-          select: {
-            extractedSkills: true,
-          },
+          select: { opportunityId: true },
         })
-      : Promise.resolve(null),
+      : [],
   ]);
-  const [queryEmbedding, opportunityEmbeddings] = await Promise.all([
-    effectiveFilters.q
-      ? createEmbeddingForText(effectiveFilters.q)
-      : Promise.resolve(null),
-    prisma.embeddingRecord.findMany({
-      where: {
-        entityId: {
-          in: opportunities.map((opportunity) => opportunity.id),
-        },
-        entityType: "OPPORTUNITY",
-      },
-      select: {
-        embedding: true,
-        entityId: true,
-      },
-    }),
-  ]);
-  const savedRecords = profile
-    ? await prisma.savedOpportunity.findMany({
-        where: { studentProfileId: profile.id, dismissedAt: null },
-        select: { opportunityId: true },
-      })
-    : [];
-  const savedOpportunityIds = new Set(
-    savedRecords.map((item) => item.opportunityId),
+  const pageSize = publicOpportunityPageSize;
+  const bounds = getPagination(
+    Math.min(requestedPage, getTotalPages(dbCount ?? 0, pageSize)),
+    pageSize,
   );
-  const queryVector =
-    queryEmbedding?.available === true ? queryEmbedding.embedding : [];
-  const opportunityEmbeddingById = new Map(
-    opportunityEmbeddings.map((record) => [
-      record.entityId,
-      parseEmbedding(record.embedding),
-    ]),
+  const candidates = await prisma.opportunity.findMany({
+    where,
+    orderBy,
+    select: directorySelect,
+    ...(rankAll ? {} : { skip: bounds.skip, take: bounds.take }),
+  });
+  const scores = await similarities(
+    matchingSort ? filters.q : "",
+    candidates.map((item) => item.id),
   );
-  const availabilityCheckAt = new Date();
-  const opportunitiesWithMatches = opportunities.map((opportunity) => ({
-    ...opportunity,
-    preparationOnly:
-      opportunity.availabilityStatus === "OPENING_SOON" ||
-      Boolean(opportunity.opensAt && opportunity.opensAt > availabilityCheckAt),
-    match: getOpportunityMatchScore({
-      opportunity,
-      profile,
-      resume,
-    }),
-    semanticScore: getSemanticOpportunityScore(opportunity, effectiveFilters.q),
-    vectorSimilarity: cosineSimilarity(
-      queryVector,
-      opportunityEmbeddingById.get(opportunity.id) ?? [],
-    ),
-    eligibility: evaluateOpportunityEligibility({
-      opportunity,
-      student: profile,
-    }),
-    isSaved: savedOpportunityIds.has(opportunity.id),
-  }));
-  const visibleOpportunities =
-    effectiveFilters.sort === "best-fit"
-      ? [...opportunitiesWithMatches].sort((first, second) => {
-          const eligibilityOrder = {
-            STRONG_MATCH: 0,
-            POSSIBLE_MATCH: 1,
-            NOT_ELIGIBLE: 2,
-          } as const;
-          const categoryDifference =
-            eligibilityOrder[first.eligibility.category] -
-            eligibilityOrder[second.eligibility.category];
-          if (categoryDifference !== 0) return categoryDifference;
-          return (
-            second.match.score +
-            second.semanticScore +
-            similarityToBoost(second.vectorSimilarity, 8) -
-            (first.match.score +
-              first.semanticScore +
-              similarityToBoost(first.vectorSimilarity, 8))
-          );
-        })
-      : effectiveFilters.q
-        ? [...opportunitiesWithMatches].sort(
-            (first, second) =>
-              second.semanticScore +
-              similarityToBoost(second.vectorSimilarity, 8) -
-              (first.semanticScore +
-                similarityToBoost(first.vectorSimilarity, 8)),
-          )
-        : opportunitiesWithMatches;
+  const savedIds = new Set(saved.map((record) => record.opportunityId));
+  const matches = candidates
+    .map((opportunity) => {
+      const vectorSimilarity = scores.get(opportunity.id) ?? 0;
+      const relevance = matchingSort
+        ? getSemanticOpportunityScore(opportunity, filters.q) +
+          similarityToBoost(vectorSimilarity, 8)
+        : 0;
+      return {
+        opportunity,
+        vectorSimilarity,
+        relevance,
+        match: getOpportunityMatchScore({ opportunity, profile, resume }),
+        eligibility: evaluateOpportunityEligibility({
+          opportunity,
+          student: profile,
+          now,
+        }),
+        saved: profile ? savedIds.has(opportunity.id) : undefined,
+      };
+    })
+    .filter(
+      ({ eligibility }) =>
+        !filters.eligibility || eligibility.category === filters.eligibility,
+    );
+  if (filters.sort === "best-fit") {
+    matches.sort(
+      (a, b) =>
+        rank[a.eligibility.category] - rank[b.eligibility.category] ||
+        b.match.score + b.relevance - (a.match.score + a.relevance),
+    );
+  } else if (filters.sort === "relevance") {
+    matches.sort((a, b) => b.relevance - a.relevance);
+  }
+
+  const totalCount = dbCount ?? matches.length;
+  const totalPages = getTotalPages(totalCount, pageSize);
+  const page = Math.min(requestedPage, totalPages);
+  const { skip, take } = getPagination(page, pageSize);
+  const listings = rankAll ? matches.slice(skip, skip + take) : matches;
 
   return (
-    <DashboardShell
-      navItems={getStudentNavItems("/dashboard/student/opportunities")}
-      role="student"
-    >
-      <div className="space-y-8">
-        <header className="flex flex-col gap-5 rounded-xl border border-border bg-background p-6 shadow-sm lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <RoleBadge className="mb-5" role="student" />
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-              Opportunity board
-            </p>
-            <h1 className="mt-3 text-3xl font-semibold tracking-normal text-foreground sm:text-4xl">
-              Browse Opportunities
-            </h1>
-            <p className="mt-4 max-w-3xl text-base leading-7 text-muted-foreground">
-              Browse verified healthcare opportunities, save promising programs,
-              and start preparing before applications open. Filter by specialty,
-              location, format, and more.
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-col items-stretch gap-3 sm:items-end">
-            <div className="flex h-12 w-12 items-center justify-center self-end rounded-lg border border-border bg-muted text-primary">
-              <BriefcaseBusiness aria-hidden="true" className="h-6 w-6" />
-            </div>
-            <Link
-              className="inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground"
-              href="/dashboard/student/opportunities/add-external"
-            >
-              Add external application
-            </Link>
-          </div>
-        </header>
-
-        <section
-          aria-label="Opportunity board stats"
-          className="grid gap-4 md:grid-cols-3"
-        >
-          <StatCard
-            helper="Published listings currently visible to students."
-            label="Published opportunities"
-            value={publishedCount.toString()}
-          />
-          <StatCard
-            helper="Listings matching the current search and filters."
-            label="Current results"
-            value={opportunities.length.toString()}
-          />
-          <StatCard
-            helper={
-              effectiveFilters.sort === "best-fit"
-                ? "Sorted by strongest deterministic fit."
-                : effectiveFilters.sort === "deadline"
-                  ? "Sorted by earliest deadline."
-                  : "Sorted by recently published listings."
-            }
-            label="Sort"
-            value={
-              effectiveFilters.sort === "best-fit"
-                ? "Best fit"
-                : effectiveFilters.sort === "deadline"
-                  ? "Deadline"
-                  : "Recent"
-            }
-          />
-        </section>
-
-        <StudentOpportunityFilters
-          filters={effectiveFilters}
-          options={options}
+    <>
+      <StudentDirectoryHeader
+        publishedCount={publishedCount}
+        savedCount={saved.length}
+      />
+      {filters.q ? (
+        <RecommendationEventTracker
+          events={[
+            {
+              eventType: "SEARCH_RESULTS",
+              resultCount: totalCount,
+              searchQuery: filters.q,
+              source: "student_opportunity_board",
+            },
+          ]}
         />
-
-        {effectiveFilters.q ? (
-          <RecommendationEventTracker
-            events={[
-              {
-                eventType: "SEARCH_RESULTS",
-                resultCount: visibleOpportunities.length,
-                searchQuery: effectiveFilters.q,
-                source: "student_opportunity_board",
-              },
-            ]}
+      ) : null}
+      <OpportunityDirectory
+        filters={filters}
+        options={options}
+        resultCount={totalCount}
+        scope="student"
+        showEligibility={Boolean(profile)}
+      >
+        {listings.length ? (
+          <StudentOpportunityList
+            listings={listings}
+            params={directoryParams(filters, page)}
           />
-        ) : null}
-
-        <StudentOpportunityList
-          hasPublishedOpportunities={publishedCount > 0}
-          opportunities={visibleOpportunities}
+        ) : (
+          <DirectoryEmpty scope="student" filtered={filtered} />
+        )}
+        <DirectoryPagination
+          filters={filters}
+          scope="student"
+          page={page}
+          totalPages={totalPages}
         />
-      </div>
-    </DashboardShell>
+      </OpportunityDirectory>
+    </>
   );
 }

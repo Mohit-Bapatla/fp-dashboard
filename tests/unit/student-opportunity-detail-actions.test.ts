@@ -66,6 +66,24 @@ describe("student opportunity profile-required actions", () => {
     );
   });
 
+  it("preserves the originating card for both onboarding paths", () => {
+    const markup = renderToStaticMarkup(
+      createElement(StudentOpportunityPrimaryActions, {
+        applyState: { kind: "needsProfile" },
+        canSave: true,
+        isSaved: false,
+        opportunityId: "opp-1",
+        returnParams: new URLSearchParams("from=discover&card=opp-1"),
+      }),
+    );
+    for (const suffix of ["", "/apply"]) {
+      const target = `/dashboard/student/opportunities/opp-1${suffix}?from=discover&card=opp-1`;
+      expect(markup).toContain(
+        `/dashboard/student/onboarding?returnTo=${encodeURIComponent(target)}`,
+      );
+    }
+  });
+
   it("does not render save controls for a private student opportunity", () => {
     const markup = renderToStaticMarkup(
       createElement(StudentOpportunityPrimaryActions, {

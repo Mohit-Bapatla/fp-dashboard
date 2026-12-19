@@ -55,7 +55,7 @@ export function FeedbackForm({
         <label className="text-sm font-medium text-foreground">
           Rating
           <select
-            className="mt-2 h-11 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none transition focus:border-primary"
+            className="workspace-field mt-2"
             defaultValue={existingFeedback?.rating?.toString() ?? ""}
             name="rating"
             required
@@ -77,10 +77,7 @@ export function FeedbackForm({
             placeholder="Optional context"
           />
         </label>
-        <button
-          className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90 lg:w-auto"
-          type="submit"
-        >
+        <button className="workspace-action w-full lg:w-auto" type="submit">
           {existingFeedback ? "Update feedback" : "Submit feedback"}
         </button>
       </div>

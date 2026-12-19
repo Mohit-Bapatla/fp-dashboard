@@ -1,6 +1,22 @@
 import { chromium, devices } from "@playwright/test";
 
-const allowedRoutes = new Set(["/", "/opportunities", "/sign-in", "/sign-up"]);
+const allowedRoutes = new Set([
+  "/",
+  "/opportunities",
+  "/students",
+  "/partners",
+  "/chapters",
+  "/programs",
+  "/events",
+  "/events/global-healthcare-seminar-2025",
+  "/impact",
+  "/support",
+  "/faq",
+  "/about",
+  "/contact",
+  "/sign-in",
+  "/sign-up",
+]);
 const args = new Map(
   process.argv.slice(2).map((argument) => {
     const [key, ...value] = argument.split("=");
@@ -8,6 +24,18 @@ const args = new Map(
   }),
 );
 const baseUrl = args.get("--base-url") ?? "http://127.0.0.1:3000";
+const target = new URL(baseUrl);
+if (
+  target.search ||
+  target.hash ||
+  target.username ||
+  target.password ||
+  target.pathname !== "/"
+) {
+  throw new Error(
+    "Provide an origin without access tokens. Use --storage-state for a protected preview.",
+  );
+}
 const profile = args.get("--profile") ?? "desktop";
 const requestedRoutes = (args.get("--routes") ?? "/").split(",");
 const runs = Number(args.get("--runs") ?? "3");
@@ -24,7 +52,7 @@ if (
   requestedRoutes.some((route) => !allowedRoutes.has(route))
 ) {
   throw new Error(
-    "Use 1-10 runs and only public routes: /, /opportunities, /sign-in, /sign-up.",
+    `Use 1-10 runs and public routes only (${[...allowedRoutes].join(", ")}).`,
   );
 }
 
@@ -44,6 +72,10 @@ function summarize(samples) {
     "fcpMs",
     "firstPartyTransferBytes",
     "jsTransferBytes",
+    "cssTransferBytes",
+    "imageTransferBytes",
+    "fontTransferBytes",
+    "documentTransferBytes",
     "lcpMs",
     "loadMs",
     "longTaskDurationMs",
@@ -157,11 +189,27 @@ for (const route of requestedRoutes) {
         }
       }).observe({ buffered: true, type: "largest-contentful-paint" });
 
+      // CLS is the largest session window of unexpected layout shifts.
+      let firstShift = 0;
+      let lastShift = 0;
+      let score = 0;
       new PerformanceObserver((list) => {
         for (const entry of list.getEntries()) {
-          if (!entry.hadRecentInput) {
-            window.__PUBLIC_PERFORMANCE_AUDIT__.cls += entry.value;
+          if (entry.hadRecentInput) continue;
+          if (
+            !score ||
+            entry.startTime - lastShift >= 1000 ||
+            entry.startTime - firstShift >= 5000
+          ) {
+            score = 0;
+            firstShift = entry.startTime;
           }
+          score += entry.value;
+          lastShift = entry.startTime;
+          window.__PUBLIC_PERFORMANCE_AUDIT__.cls = Math.max(
+            window.__PUBLIC_PERFORMANCE_AUDIT__.cls,
+            score,
+          );
         }
       }).observe({ buffered: true, type: "layout-shift" });
 
@@ -173,9 +221,20 @@ for (const route of requestedRoutes) {
       }).observe({ buffered: true, type: "longtask" });
     });
 
-    await page.goto(new URL(route, baseUrl).toString(), {
+    const response = await page.goto(new URL(route, baseUrl).toString(), {
       waitUntil: "load",
+      timeout: 60_000,
     });
+    if (
+      !response?.ok() ||
+      new URL(page.url()).origin !== target.origin ||
+      new URL(page.url()).pathname !== route
+    ) {
+      await browser.close();
+      throw new Error(
+        `Unexpected response while measuring ${route} (HTTP ${response?.status()}). Check preview access.`,
+      );
+    }
     await page.waitForTimeout(4_000);
 
     const metrics = await page.evaluate(() => {
@@ -189,21 +248,27 @@ for (const route of requestedRoutes) {
       const firstPartyResources = resources.filter(
         (entry) => new URL(entry.name).origin === origin,
       );
-      const scripts = firstPartyResources.filter(
-        (entry) => entry.initiatorType === "script",
-      );
+      const bytesMatching = (extension) =>
+        firstPartyResources
+          .filter((entry) => extension.test(new URL(entry.name).pathname))
+          .reduce((total, entry) => total + entry.transferSize, 0);
 
       return {
         cls: audit.cls,
         domContentLoadedMs: navigation.domContentLoadedEventEnd,
         fcpMs: fcp?.startTime ?? null,
-        firstPartyTransferBytes: firstPartyResources.reduce(
-          (total, entry) => total + entry.transferSize,
-          0,
-        ),
-        jsTransferBytes: scripts.reduce(
-          (total, entry) => total + entry.transferSize,
-          0,
+        firstPartyTransferBytes:
+          navigation.transferSize +
+          firstPartyResources.reduce(
+            (total, entry) => total + entry.transferSize,
+            0,
+          ),
+        documentTransferBytes: navigation.transferSize,
+        jsTransferBytes: bytesMatching(/\.m?js$/i),
+        cssTransferBytes: bytesMatching(/\.css$/i),
+        fontTransferBytes: bytesMatching(/\.woff2?$/i),
+        imageTransferBytes: bytesMatching(
+          /\.(?:webp|png|jpe?g|avif|svg|ico)$/i,
         ),
         lcpElement: audit.lcp
           ? [audit.lcp.tagName, audit.lcp.id, audit.lcp.className]

@@ -3,13 +3,6 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
 const faqQuestion = "Is Future Physicians free for students?";
-const walkthroughStepLabels = [
-  "Select a type",
-  "Open a verified opportunity",
-  "Review eligibility",
-  "Save or apply",
-  "Track the next step",
-] as const;
 const homepageViewports = [
   { width: 1440, height: 900 },
   { width: 1024, height: 768 },
@@ -107,506 +100,307 @@ test("FAQ content is immediately readable with reduced motion", async ({
   expect(maximumTransitionMs).toBeLessThanOrEqual(1);
 });
 
-test("homepage opportunity explorer searches, filters, opens details, and saves only in local state", async ({
+test("FAQ search announces matches, recovers after no results and returns focus", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
-  const mutationRequests = trackUnexpectedMutationRequests(page);
-
-  const explorer = page.getByRole("region", {
-    name: "Interactive opportunity explorer demo",
+  await page.goto("/faq");
+  const search = page.getByRole("searchbox", {
+    name: "Find a question or answer",
   });
-  await explorer.scrollIntoViewIfNeeded();
-  await expect(explorer).toHaveAttribute(
-    "data-opportunity-category",
-    "research",
-  );
-  await expect(explorer).toHaveAttribute("data-opportunity-result-count", "1");
-
-  const categories = explorer.getByRole("group", {
-    name: "Opportunity categories",
-  });
-  const shadowing = categories.getByRole("button", { name: "Shadowing" });
-  await shadowing.click();
-  await expect(shadowing).toHaveAttribute("aria-pressed", "true");
-  await expect(explorer).toHaveAttribute(
-    "data-opportunity-category",
-    "shadowing",
-  );
-
-  const search = explorer.getByRole("searchbox", {
-    name: "Search illustrative opportunities",
-  });
-  await search.fill("clinic physician");
-  await expect(explorer).toHaveAttribute("data-opportunity-result-count", "1");
+  const results = page.getByRole("status");
+  await search.fill("waitlisted");
+  await expect(results).toHaveText("1 matching question");
   await expect(
-    explorer.getByText("Prepare for a supervised shadowing experience"),
+    page.getByRole("button", { name: "What does waitlisted mean?" }),
   ).toBeVisible();
-  await explorer
-    .getByRole("button", { name: "Clear opportunity search" })
-    .click();
-
-  await categories.getByRole("button", { name: "All opportunities" }).click();
-  const filters = explorer.getByRole("group", {
-    name: "Opportunity preview filters",
-  });
-  for (const filterName of ["Remote option", "High school", "Verified only"]) {
-    const filter = filters.getByRole("button", { name: filterName });
-    await filter.click();
-    await expect(filter).toHaveAttribute("aria-pressed", "true");
-  }
-  await expect(explorer).toHaveAttribute("data-opportunity-result-count", "1");
-  await expect(
-    explorer.getByText("Explore a guided research experience"),
-  ).toBeVisible();
-
-  await search.fill("biology");
-  await expect(explorer).toHaveAttribute("data-opportunity-result-count", "1");
-
-  const details = explorer.locator(
-    'button[aria-expanded][aria-controls$="-details"]',
-  );
-  await expect(details).toHaveText(/View details/);
-  await details.click();
-  await expect(details).toHaveAttribute("aria-expanded", "true");
-  await expect(details).toHaveText(/Hide details/);
-  await expect(explorer.getByText("Illustrative detail view")).toBeVisible();
-
-  const save = explorer.getByRole("button", { name: "Save", exact: true });
-  await save.click();
-  const saved = explorer.getByRole("button", { name: "Saved", exact: true });
-  await expect(saved).toHaveAttribute("aria-pressed", "true");
-  await expect(
-    explorer.getByText(/saved locally for this demo/i),
-  ).toBeAttached();
-  await expect(
-    explorer.getByText(
-      /Searching, saving, and opening details do not send data/i,
-    ),
-  ).toBeVisible();
-
-  expect(mutationRequests).toEqual([]);
+  await expect(page.getByRole("button", { name: faqQuestion })).toHaveCount(0);
+  await search.fill("not-a-question-xyz");
+  await expect(results).toContainText("No matching questions");
+  await page.getByRole("button", { name: "Clear search" }).click();
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue("");
+  await expect(page.getByRole("button", { name: faqQuestion })).toBeVisible();
 });
 
-for (const { name, viewport } of [
-  { name: "desktop", viewport: { width: 1440, height: 900 } },
-  { name: "mobile", viewport: { width: 390, height: 844 } },
-] as const) {
-  test(`hero dashboard preview completes one automatic sequence and manual input ends autoplay (${name})`, async ({
+for (const reducedMotion of ["reduce", "no-preference"] as const) {
+  test(`campus map supports keyboard, list, history and reload (${reducedMotion})`, async ({
     page,
   }) => {
-    test.setTimeout(45_000);
-    const testTime = new Date("2026-01-01T00:00:00.000Z");
-    await page.clock.install({ time: testTime });
-    // Clock installation alone lets time advance naturally.
-    await page.clock.pauseAt(testTime);
-    await page.setViewportSize(viewport);
+    await page.emulateMedia({ reducedMotion });
+    const mutations = trackUnexpectedMutationRequests(page);
     await page.goto("/");
-
-    const preview = page.locator(
-      'figure[aria-label="Interactive student dashboard preview"]',
+    await page.getByRole("link", { name: "Explore the campus" }).click();
+    await expect(page).toHaveURL(/\/#campus$/);
+    await expect(page.locator("#campus-title")).toBeFocused();
+    const map = page.getByRole("group", { name: "Campus buildings" });
+    const school = map.getByRole("link", { name: /^School/ });
+    const lab = map.getByRole("link", { name: /^Lab/ });
+    await school.focus();
+    await school.press("ArrowDown");
+    await expect(lab).toBeFocused();
+    await expect(lab).toHaveAttribute("aria-current", "true");
+    const destination = page.locator("#destination");
+    await expect(destination.getByRole("heading")).toHaveText(
+      "Research programs",
     );
-    await preview.scrollIntoViewIfNeeded();
-    await expect(preview).toHaveAttribute("data-active-tab", "overview");
-    await expect(preview).toHaveAttribute("data-autoplay-status", "running");
-
-    const pause = preview.getByRole("button", {
-      name: "Pause dashboard preview",
+    const list = page.getByRole("group", {
+      name: "Campus locations in list view",
     });
-    await pause.click();
-    await expect(preview).toHaveAttribute("data-autoplay-status", "paused");
-    await page.clock.fastForward(3_000);
-    await expect(preview).toHaveAttribute("data-active-tab", "overview");
-    await preview
-      .getByRole("button", { name: "Resume dashboard preview" })
-      .click();
-    await expect(preview).toHaveAttribute("data-autoplay-status", "running");
-
-    const automaticSequence = [
-      { delay: 850, tab: "discover" },
-      { delay: 1_600, tab: "saved" },
-      { delay: 1_600, tab: "applications" },
-      { delay: 1_600, tab: "events" },
-      { delay: 1_600, tab: "profile" },
-      { delay: 1_600, tab: "overview" },
-    ] as const;
-
-    for (const { delay, tab } of automaticSequence) {
-      await page.clock.fastForward(delay);
-      await expect(preview).toHaveAttribute("data-active-tab", tab);
-    }
-    await expect(preview).toHaveAttribute("data-autoplay-status", "complete");
-    await expect(
-      preview.getByRole("button", { name: "Replay dashboard preview" }),
-    ).toBeVisible();
-    await expect(preview.locator('[aria-live="polite"]')).not.toContainText(
-      "Showing Profile",
+    await page.getByRole("button", { name: "List", exact: true }).click();
+    await expect(map).toBeHidden();
+    await expect(list.getByRole("link", { name: /Lab/ })).toHaveAttribute(
+      "aria-current",
+      "true",
     );
-    await page.clock.fastForward(5_000);
-    await expect(preview).toHaveAttribute("data-active-tab", "overview");
-
     await page.reload();
-    await preview.scrollIntoViewIfNeeded();
-    await expect(preview).toHaveAttribute("data-autoplay-status", "running");
-    const saved = preview.getByRole("button", { name: "Saved", exact: true });
-    await saved.click();
-    await expect(saved).toHaveAttribute("aria-pressed", "true");
-    await expect(preview).toHaveAttribute("data-active-tab", "saved");
-    await expect(preview).toHaveAttribute("data-autoplay-status", "manual");
-    await expect(preview.locator('[aria-live="polite"]')).toContainText(
-      "Showing Saved",
+    await expect(list).toBeVisible();
+    await expect(destination.getByRole("heading")).toHaveText(
+      "Research programs",
     );
-
-    await saved.focus();
-    await page.keyboard.press("ArrowRight");
-    await expect(preview).toHaveAttribute("data-active-tab", "applications");
-    await page.clock.fastForward(10_000);
-    await expect(preview).toHaveAttribute("data-active-tab", "applications");
+    await destination.getByRole("link", { name: /Discover research/ }).click();
+    await expect(page).toHaveURL(/\/opportunities\?type=RESEARCH$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/#campus$/);
+    await expect(list).toBeVisible();
+    await page.getByRole("button", { name: "Map", exact: true }).click();
+    await expect(map).toBeVisible();
+    await page.getByRole("button", { name: "Next campus location" }).click();
+    await expect(destination.getByRole("heading")).toHaveText("Volunteering");
+    await page
+      .getByRole("button", { name: "Previous campus location" })
+      .click();
+    await expect(destination.getByRole("heading")).toHaveText(
+      "Research programs",
+    );
+    expect(mutations).toEqual([]);
   });
 }
 
-test("hero dashboard preview disables autoplay for reduced motion while keeping controls usable", async ({
+test("shared program and impact links select the matching scene", async ({
   page,
 }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
-
-  const preview = page.locator(
-    'figure[aria-label="Interactive student dashboard preview"]',
+  await page.goto("/#program-event");
+  const programs = page.locator("#programs");
+  const story = programs.locator("#program-info");
+  await expect(story.getByRole("heading")).toHaveText(
+    "Global Healthcare Seminar",
   );
-  await preview.scrollIntoViewIfNeeded();
-  await expect(preview).toHaveAttribute(
-    "data-autoplay-status",
-    "reduced-motion",
+  await expect(story.getByRole("link")).toHaveAttribute(
+    "href",
+    "/events/global-healthcare-seminar-2025",
   );
-  await expect(preview).toHaveAttribute("data-active-tab", "overview");
-  await expect(
-    preview.getByRole("button", {
-      name: "Automatic dashboard preview disabled by reduced-motion preference",
-    }),
-  ).toBeDisabled();
-  await page.waitForTimeout(1_700);
-  await expect(preview).toHaveAttribute("data-active-tab", "overview");
-
-  const profile = preview.getByRole("button", { name: "Profile", exact: true });
-  await profile.click();
-  await expect(profile).toHaveAttribute("aria-pressed", "true");
-  await expect(preview).toHaveAttribute("data-active-tab", "profile");
+  await programs.getByRole("button", { name: "Next program" }).click();
+  await expect(story.getByRole("heading")).toHaveText("Youth internships");
+  await programs.getByRole("button", { name: /Directory/ }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(story.getByRole("heading")).toHaveText("School chapters");
+  await page.goto("/#impact-funding");
+  const impact = page.locator("#impact");
+  await expect(impact.getByRole("heading", { level: 3 })).toHaveText(
+    "Youth-intern wage funding",
+  );
+  await impact.getByRole("button", { name: "All figures" }).click();
+  await expect(impact.getByRole("heading", { level: 3 })).toHaveCount(4);
+  await impact.getByRole("button", { name: "Show mural" }).click();
+  await expect(impact.getByRole("heading", { level: 3 })).toHaveCount(1);
 });
 
-test("marketing reveals finish quickly and remain visible with reduced motion", async ({
+test("chapter hotspots keep the journal stable, synchronized and keyboard accessible", async ({
   page,
 }) => {
-  await page.goto("/");
-
-  const hero = page
-    .getByRole("heading", { name: "Build your path into healthcare." })
-    .locator("xpath=ancestor::section");
-  const firstBelowFoldReveal = page.locator('[data-reveal="section"]').first();
-  await expect(page.locator("html")).toHaveAttribute(
-    "data-marketing-motion",
-    "enabled",
-  );
-  await expect(hero.locator('[data-reveal="section"]')).toHaveCount(0);
-  await expect(
-    hero.getByRole("heading", { name: "Build your path into healthcare." }),
-  ).toBeVisible();
-  await firstBelowFoldReveal.scrollIntoViewIfNeeded();
-  await expect(firstBelowFoldReveal).toHaveAttribute("data-revealed", "true");
-  const revealConfiguration = await firstBelowFoldReveal.evaluate(
-    (element) => ({
-      distance: element.style.getPropertyValue("--marketing-reveal-distance"),
-      duration: element.style.getPropertyValue("--marketing-reveal-duration"),
-    }),
-  );
-  expect(revealConfiguration).toEqual({ distance: "10px", duration: "320ms" });
-
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.reload();
-  const reducedBelowFoldReveal = page
-    .locator('[data-reveal="section"]')
-    .first();
-  await expect(page.locator("html")).not.toHaveAttribute(
-    "data-marketing-motion",
-    "enabled",
-  );
-  await expect(reducedBelowFoldReveal).toHaveAttribute("data-revealed", "true");
-  await expect(reducedBelowFoldReveal).not.toHaveClass(
-    /marketing-reveal--pending/,
-  );
-  await expect(
-    reducedBelowFoldReveal.locator("[data-marketing-reveal-item]").first(),
-  ).toBeVisible();
-});
-
-test("homepage marketing content is visible in the server-rendered no-JavaScript experience", async ({
-  browser,
-}, testInfo) => {
-  const context = await browser.newContext({
-    baseURL: String(testInfo.project.use.baseURL ?? "http://127.0.0.1:3000"),
-    javaScriptEnabled: false,
-  });
-  const noJavaScriptPage = await context.newPage();
-
-  try {
-    const response = await noJavaScriptPage.goto("/", {
-      waitUntil: "domcontentloaded",
-    });
-    expect(response?.ok()).toBe(true);
-    await expect(
-      noJavaScriptPage.getByRole("heading", {
-        name: "Build your path into healthcare.",
-      }),
-    ).toBeVisible();
-    const firstRevealItem = noJavaScriptPage
-      .locator('[data-reveal="section"] [data-marketing-reveal-item]')
-      .first();
-    await expect(noJavaScriptPage.locator("html")).not.toHaveAttribute(
-      "data-marketing-motion",
-      "enabled",
+  await page.goto("/chapters");
+  await page.evaluate(() => document.fonts.ready);
+  const model = page.getByRole("group", { name: "Explore the chapter model" });
+  const topics = page.getByRole("group", { name: "Chapter activities" });
+  const journal = page.locator("#gd-reader");
+  const initial = await journal.boundingBox();
+  await model.getByRole("button").first().focus();
+  for (const [index, [label, title]] of [
+    ["Research", "Find a lab together."],
+    ["Service", "Plan a supply drive."],
+    ["Speakers", "Ask about a day in medicine."],
+    ["Workshop", "Practice an application."],
+  ].entries()) {
+    if (index) await page.keyboard.press("ArrowRight");
+    const stop = model.getByRole("button").nth(index);
+    await expect(stop).toBeFocused();
+    await expect(stop).toHaveAttribute("aria-pressed", "true");
+    await expect(topics.getByRole("button", { name: label })).toHaveAttribute(
+      "aria-pressed",
+      "true",
     );
-    await expect(firstRevealItem).toBeVisible();
+    await expect(journal.getByRole("heading")).toHaveText(title);
+    await expect(journal.getByRole("link")).toHaveCount(1);
+    await expect(journal.locator("[inert]")).toHaveCount(3);
+    const bounds = await journal.boundingBox();
+    expect(bounds!.height).toBeCloseTo(initial!.height, 0);
+    expect(bounds!.width).toBeCloseTo(initial!.width, 0);
+  }
+  await topics.getByRole("button", { name: "Research" }).click();
+  await expect(model.getByRole("button").first()).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.keyboard.press("End");
+  await expect(journal.getByRole("heading")).toHaveText(
+    "Practice an application.",
+  );
+});
+
+test("student and partner guides expose the next action without writing to an account", async ({
+  page,
+}) => {
+  const mutations = trackUnexpectedMutationRequests(page);
+  await page.goto("/students");
+  await page.getByRole("button", { name: "FP introduction" }).click();
+  await expect(page.locator("#method-note [data-shown=true]")).toContainText(
+    /Request an introduction/i,
+  );
+  await page.getByRole("button", { name: "Documents" }).click();
+  await expect(page.locator("#kit-guide [data-shown=true]")).toContainText(
+    /resume|résumé|document/i,
+  );
+  await expect(
+    page.getByRole("link", { name: "Create Free Profile" }).first(),
+  ).toHaveAttribute(
+    "href",
+    "/sign-up?redirect_url=%2Fdashboard%2Fstudent%2Fonboarding",
+  );
+  await page.goto("/partners");
+  await page.getByRole("button", { name: "Clinical", exact: true }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(
+    page.getByRole("button", { name: "Research", exact: true }),
+  ).toBeFocused();
+  await expect(page.locator("#host-example [data-shown=true]")).toContainText(
+    /research/i,
+  );
+  await page.getByRole("button", { name: "Service", exact: true }).click();
+  await expect(page.locator("#host-example [data-shown=true]")).toContainText(
+    /service/i,
+  );
+  await expect(
+    page.getByRole("link", { name: "Partner sign in" }),
+  ).toHaveAttribute("href", "/sign-in?redirect_url=%2Fdashboard%2Fpartner");
+  expect(mutations).toEqual([]);
+});
+
+test("sponsorship drafts match the selected contribution and donations lead to HCB", async ({
+  page,
+}) => {
+  const mutations = trackUnexpectedMutationRequests(page);
+  await page.goto("/support");
+  const draft = page.locator('#ways-to-help a[href^="mailto:fundraising"]');
+  const links = new Set<string>();
+  for (const label of ["Grant", "Sponsorship", "In-kind gift"]) {
+    await page.getByRole("button", { name: label, exact: true }).click();
+    const target = new URL((await draft.getAttribute("href"))!);
+    expect(target.pathname).toBe("fundraising@futurephysicians.org");
+    expect(target.searchParams.get("body")).toBeTruthy();
+    links.add(target.searchParams.get("subject")!);
+  }
+  expect(links.size).toBe(3);
+  for (const name of ["Donate via HCB", "Open the donation page"]) {
+    await expect(page.getByRole("link", { name })).toHaveAttribute(
+      "href",
+      "https://hcb.hackclub.com/donations/start/future-physicians",
+    );
+  }
+  expect(mutations).toEqual([]);
+});
+
+test("homepage content and links are usable without client JavaScript", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    baseURL,
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "From classroom to clinic.",
+    );
+    await expect(page.locator(".gate")).toHaveCount(3);
+    for (const section of ["#campus", "#impact", "#programs"]) {
+      await expect(
+        page.locator(section).getByRole("heading", { level: 3 }),
+      ).toHaveCount(4);
+    }
+    await page.locator('.gate[href="/opportunities"]').click();
+    await expect(page).toHaveURL(/\/opportunities$/);
+    await page.goto("/chapters");
+    await expect(page.locator("#gd-reader").getByRole("heading")).toHaveCount(
+      4,
+    );
+    await page.goto("/faq");
+    await page.locator("summary").filter({ hasText: faqQuestion }).click();
     await expect(
-      noJavaScriptPage.getByText("Find opportunities that actually fit."),
-    ).toBeVisible();
-    expect(
-      await firstRevealItem.evaluate(
-        (element) => getComputedStyle(element).opacity,
+      page.getByText(
+        /Creating a student profile and using the FP Dashboard is free/,
       ),
-    ).toBe("1");
+    ).toBeVisible();
   } finally {
     await context.close();
   }
 });
 
-test("guided walkthrough loops automatically and its compact control pauses and resumes", async ({
-  page,
-}) => {
-  test.setTimeout(45_000);
-  await page.clock.install();
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
-
-  const walkthrough = page.getByRole("region", {
-    name: "Guided opportunity walkthrough",
-  });
-  await walkthrough.scrollIntoViewIfNeeded();
-  await expect(walkthrough).toHaveAttribute(
-    "aria-describedby",
-    "walkthrough-status",
-  );
-  await expect(walkthrough).toHaveAttribute(
-    "data-walkthrough-status",
-    "running",
-  );
-  await expect(walkthrough).toHaveAttribute("data-walkthrough-step", "filters");
-
-  for (const label of walkthroughStepLabels) {
-    await expect(
-      walkthrough.getByRole("listitem").filter({ hasText: label }),
-    ).toBeVisible();
-    await expect(walkthrough.getByRole("button", { name: label })).toHaveCount(
-      0,
-    );
-  }
-
-  await page.clock.fastForward(2_850);
-  await expect(walkthrough).toHaveAttribute("data-walkthrough-step", "listing");
-  for (const step of ["eligibility", "action", "tracking", "filters"]) {
-    await page.clock.fastForward(2_850);
-    await expect(walkthrough).toHaveAttribute("data-walkthrough-step", step);
-  }
-
-  const pause = walkthrough.getByRole("button", { name: "Pause animation" });
-  await expect(pause).toHaveCSS("width", "44px");
-  await expect(pause).toHaveCSS("height", "44px");
-  await pause.click();
-  await expect(walkthrough).toHaveAttribute(
-    "data-walkthrough-status",
-    "paused",
-  );
-  await expect(
-    walkthrough.getByText(
-      "Animation paused. Use Resume animation to continue.",
-    ),
-  ).toBeVisible();
-  await page.clock.fastForward(8_500);
-  await expect(walkthrough).toHaveAttribute("data-walkthrough-step", "filters");
-
-  const resume = walkthrough.getByRole("button", { name: "Resume animation" });
-  await resume.click();
-  await expect(walkthrough).toHaveAttribute(
-    "data-walkthrough-status",
-    "running",
-  );
-  await page.clock.fastForward(2_850);
-  await expect(walkthrough).toHaveAttribute("data-walkthrough-step", "listing");
-});
-
-test("guided walkthrough remains static and readable with reduced motion", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
-
-  const walkthrough = page.getByRole("region", {
-    name: "Guided opportunity walkthrough",
-  });
-  await walkthrough.scrollIntoViewIfNeeded();
-  await expect(walkthrough).toHaveAttribute(
-    "data-walkthrough-status",
-    "reduced-motion",
-  );
-  await expect(walkthrough).toHaveAttribute(
-    "data-walkthrough-step",
-    "eligibility",
-  );
-  await expect(
-    walkthrough.getByRole("button", {
-      name: "Animation disabled by reduced-motion preference",
-    }),
-  ).toBeDisabled();
-  await expect(
-    walkthrough.getByText("Static preview shown for reduced motion."),
-  ).toBeVisible();
-  await page.waitForTimeout(3_000);
-  await expect(walkthrough).toHaveAttribute(
-    "data-walkthrough-step",
-    "eligibility",
-  );
-});
-
 test("homepage interactions avoid document-level horizontal overflow at target widths", async ({
   page,
 }) => {
-  test.setTimeout(60_000);
   await page.goto("/");
-
   for (const viewport of homepageViewports) {
     await page.setViewportSize(viewport);
-    await page.evaluate(() => document.fonts.ready);
-    const dimensions = await page.evaluate(() => ({
-      clientWidth: document.documentElement.clientWidth,
-      scrollWidth: document.documentElement.scrollWidth,
-    }));
-    expect(
-      dimensions.scrollWidth,
-      `Homepage overflowed at ${viewport.width} x ${viewport.height}`,
-    ).toBeLessThanOrEqual(dimensions.clientWidth + 1);
+    for (const name of [
+      "List",
+      "Map",
+      "All figures",
+      "Show mural",
+      "Next program",
+    ]) {
+      await page.getByRole("button", { name, exact: true }).click();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - innerWidth,
+        ),
+      ).toBeLessThanOrEqual(1);
+    }
   }
 });
 
-test("partner preview uses keyboard controls and local applicant state", async ({
+test("public navigation keeps its masthead, theme and intrinsically sized logo as routes change", async ({
   page,
 }) => {
-  await page.goto("/partners");
-  const mutationRequests: string[] = [];
-  page.on("request", (request) => {
-    const url = new URL(request.url());
-    if (request.method() !== "GET" && !isClerkBootstrapRequest(url)) {
-      mutationRequests.push(`${request.method()} ${request.url()}`);
-    }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/opportunities");
+  await expect(page.locator('link[href$="/campus.css"]')).toHaveCount(0);
+  const mast = page.locator("header.fp-mast");
+  const initial = await mast.elementHandle();
+  const docs: string[] = [];
+  page.on("request", (r) => {
+    if (r.resourceType() === "document" && r.frame() === page.mainFrame())
+      docs.push(new URL(r.url()).pathname);
   });
-  const preview = page.getByRole("region", {
-    name: "Interactive partner workspace preview",
-  });
-  const applicants = preview.getByRole("button", { name: "Applicants" });
-  await applicants.focus();
-  await page.keyboard.press("Enter");
-  await expect(applicants).toHaveAttribute("aria-pressed", "true");
-
-  await preview.getByRole("button", { name: "Student 01" }).click();
-  await preview
-    .getByRole("group", { name: "Update Student 01 status" })
-    .getByRole("button", { name: "Reviewing" })
-    .click();
-  await expect(
-    preview.getByText("Student 01 moved to Reviewing in this demonstration.", {
-      exact: true,
-    }),
-  ).toBeVisible();
-
-  await preview
-    .getByRole("group", { name: "Applicant status filters" })
-    .getByRole("button", { name: "New", exact: true })
-    .click();
-  await expect(
-    preview.getByText("No illustrative applicants are in this status."),
-  ).toBeVisible();
-  await expect(
-    preview.getByRole("group", { name: "Update Student 01 status" }),
-  ).toHaveCount(0);
-
-  await preview.getByRole("button", { name: "Opportunities" }).click();
-  await preview.getByRole("button", { name: /Research skills cohort/ }).click();
-  const placements = preview.getByRole("button", { name: "Placements" });
-  await placements.click();
-  await expect(placements).toHaveAttribute("aria-pressed", "true");
-  await expect(preview.getByText("Confirmed placements")).toBeVisible();
-  await expect(
-    preview.getByRole("progressbar", {
-      name: "Research skills cohort placement progress",
-    }),
-  ).toHaveAttribute("aria-valuenow", "0");
-  await expect(
-    preview.getByText(
-      "0 confirmed of 12 available places for research skills cohort.",
-      { exact: true },
-    ),
-  ).toBeVisible();
-  expect(mutationRequests).toEqual([]);
-});
-
-test("student preview saves an opportunity and reflects an application locally", async ({
-  page,
-}) => {
-  await page.goto("/students");
-  const mutationRequests: string[] = [];
-  page.on("request", (request) => {
-    const url = new URL(request.url());
-    if (request.method() !== "GET" && !isClerkBootstrapRequest(url)) {
-      mutationRequests.push(`${request.method()} ${request.url()}`);
-    }
-  });
-  const preview = page.getByRole("region", {
-    name: "Interactive student workspace preview",
-  });
-  const research = preview
-    .getByRole("group", { name: "Opportunity categories" })
-    .getByRole("button", { name: "Research" });
-  await research.focus();
-  await page.keyboard.press("Enter");
-  await expect(research).toHaveAttribute("aria-pressed", "true");
-
-  await preview.getByRole("button", { name: "Save opportunity" }).click();
-  await expect(
-    preview.getByRole("button", { name: "Unsave opportunity" }),
-  ).toBeVisible();
-
-  await preview
-    .getByRole("button", { name: "Start illustrative application" })
-    .click();
-  await expect(
-    preview.getByRole("button", { name: "Applications" }),
-  ).toHaveAttribute("aria-pressed", "true");
-  await expect(
-    preview.getByText("Guided research experience", { exact: true }),
-  ).toBeVisible();
-  await expect(preview.getByText("Preparing", { exact: true })).toBeVisible();
-
-  await preview.getByRole("button", { name: "Discover" }).click();
-  await preview
-    .getByRole("button", { name: "Start illustrative application" })
-    .click();
-  await expect(
-    preview.getByText(
-      "This illustrative application is already in your workspace. Nothing was submitted or sent.",
-      { exact: true },
-    ),
-  ).toBeVisible();
-  await expect(
-    preview.getByText("Guided research experience", { exact: true }),
-  ).toHaveCount(1);
-  expect(mutationRequests).toEqual([]);
+  const logo = mast.locator(".fp-wordmark svg");
+  await expect(logo).toHaveAttribute("width", "34");
+  await expect(logo).toHaveAttribute("height", "33");
+  await expect(logo).toHaveAttribute("fill", "#0c5940");
+  for (const route of [
+    "/chapters",
+    "/students",
+    "/opportunities",
+    "/support",
+    "/about",
+  ]) {
+    await mast.locator(`a[href="${route}"]:visible`).first().click();
+    await page.waitForURL(`**${route}`);
+    await expect(page.locator("main h1")).toBeVisible();
+    expect(await initial!.evaluate((el) => el.isConnected)).toBe(true);
+    const box = await logo.boundingBox();
+    expect(box!.width).toBeGreaterThan(20);
+    expect(box!.width).toBeLessThan(45);
+  }
+  expect(docs).toEqual([]);
 });

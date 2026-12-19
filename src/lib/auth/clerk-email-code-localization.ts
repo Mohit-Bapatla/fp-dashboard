@@ -10,6 +10,7 @@ export const clerkEmailCodeLocalization = {
     },
   },
   signIn: {
+    start: { title: "Welcome back", subtitle: "Sign in to Future Physicians." },
     emailCode: {
       subtitle: EMAIL_CODE_DELIVERY_HELP,
     },
@@ -21,6 +22,10 @@ export const clerkEmailCodeLocalization = {
     },
   },
   signUp: {
+    start: {
+      title: "Create your account",
+      subtitle: "Join Future Physicians for free.",
+    },
     emailCode: {
       formSubtitle: EMAIL_CODE_DELIVERY_HELP,
     },

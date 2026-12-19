@@ -135,7 +135,7 @@ for (const roleCase of roleCases) {
       await expect(
         page.getByRole("heading", {
           level: 1,
-          name: "Start with the team closest to your question.",
+          name: "Who can help?",
         }),
       ).toBeVisible();
     });

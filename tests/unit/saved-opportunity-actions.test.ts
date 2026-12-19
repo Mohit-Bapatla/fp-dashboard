@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   rate: vi.fn(),
   revalidate: vi.fn(),
   updateMany: vi.fn(),
+  upsert: vi.fn(),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidate }));
 vi.mock("@/lib/audit/audit-log", () => ({ createAuditLog: mocks.audit }));
@@ -18,7 +19,7 @@ vi.mock("@/lib/db/prisma", () => ({
       deleteMany: mocks.deleteMany,
       findFirst: mocks.findFirstSaved,
       updateMany: mocks.updateMany,
-      upsert: vi.fn(),
+      upsert: mocks.upsert,
     },
   },
 }));
@@ -47,6 +48,7 @@ vi.mock("@/lib/student/profile", () => ({
 import {
   setFollowReopening,
   unsaveOpportunity,
+  updateDiscoverSave,
 } from "@/app/dashboard/student/saved/actions";
 
 describe("saved closed-program mutations", () => {
@@ -74,5 +76,56 @@ describe("saved closed-program mutations", () => {
     expect(mocks.deleteMany).toHaveBeenCalledWith({
       where: { studentProfileId: "profile-1", opportunityId: "archived-1" },
     });
+  });
+  it("persists the current student’s save, clears dismissal and refreshes all directory surfaces", async () => {
+    mocks.findFirstOpportunity.mockResolvedValue({ id: "opp-1" });
+    mocks.upsert.mockResolvedValue({ id: "saved-1" });
+    await expect(updateDiscoverSave("opp-1", true)).resolves.toBe(true);
+    expect(mocks.findFirstOpportunity).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          status: "PUBLISHED",
+          visibility: "PUBLIC_DIRECTORY",
+          verificationStatus: "VERIFIED",
+          id: "opp-1",
+        }),
+      }),
+    );
+    expect(mocks.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: { studentProfileId: "profile-1", opportunityId: "opp-1" },
+        update: { dismissedAt: null },
+      }),
+    );
+    expect(mocks.audit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "OPPORTUNITY_SAVED",
+        actorId: "user-1",
+      }),
+    );
+    for (const path of [
+      "/opportunities",
+      "/opportunities/opp-1",
+      "/dashboard/student/discover",
+      "/dashboard/student/saved",
+      "/dashboard/student/opportunities",
+      "/dashboard/student/opportunities/opp-1",
+    ]) {
+      expect(mocks.revalidate).toHaveBeenCalledWith(path);
+    }
+  });
+  it("shows no success when a request is invalid, unavailable or rate limited", async () => {
+    await expect(updateDiscoverSave("", true)).resolves.toBe(false);
+    await expect(updateDiscoverSave("a".repeat(129), true)).resolves.toBe(
+      false,
+    );
+    expect(mocks.rate).not.toHaveBeenCalled();
+    mocks.findFirstOpportunity.mockResolvedValueOnce(null);
+    await expect(updateDiscoverSave("closed", true)).resolves.toBe(false);
+    mocks.rate.mockResolvedValue({ allowed: false });
+    await expect(updateDiscoverSave("opp-1", false)).resolves.toBe(false);
+    expect(mocks.upsert).not.toHaveBeenCalled();
+    expect(mocks.deleteMany).not.toHaveBeenCalled();
+    expect(mocks.audit).not.toHaveBeenCalled();
   });
 });

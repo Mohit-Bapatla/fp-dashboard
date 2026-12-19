@@ -43,11 +43,7 @@ function SubmitButton({ label }: { label: string }) {
   const { pending } = useFormStatus();
 
   return (
-    <button
-      className="inline-flex min-h-11 items-center justify-center rounded-lg bg-foreground px-4 text-sm font-medium text-background shadow-sm transition hover:bg-foreground/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
-      disabled={pending}
-      type="submit"
-    >
+    <button className="workspace-action" disabled={pending} type="submit">
       {pending ? "Saving..." : label}
     </button>
   );
@@ -59,19 +55,16 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   }
 
   return (
-    <p className="mt-2 text-sm text-destructive" id={id}>
+    <p className="mt-2 text-sm text-error" id={id}>
       {message}
     </p>
   );
 }
 
 function inputClassName(hasError?: boolean) {
-  return [
-    "mt-2 w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none transition placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1",
-    hasError
-      ? "border-destructive focus:border-destructive"
-      : "border-border focus:border-primary",
-  ].join(" ");
+  return hasError
+    ? "workspace-field mt-2 border-error"
+    : "workspace-field mt-2";
 }
 
 export function OpportunityForm({
@@ -130,10 +123,10 @@ export function OpportunityForm({
   }, [partnerState.fieldErrors, partnerState.formError]);
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
       <form
         action={opportunityAction}
-        className="rounded-xl border border-border bg-background p-5 shadow-sm"
+        className="workspace-panel"
         ref={opportunityFormRef}
       >
         <input
@@ -142,15 +135,13 @@ export function OpportunityForm({
           value={values.opportunityId}
         />
         <div className="border-b border-border pb-5">
-          <h2 className="text-lg font-semibold text-foreground">
-            Opportunity details
-          </h2>
+          <h2 className="workspace-title">Opportunity details</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Create a clear admin-managed listing before publishing it.
           </p>
           {opportunityState.formError ? (
             <p
-              className="mt-4 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive focus-visible:ring-offset-2"
+              className="mt-4 rounded-lg border border-error/40 bg-error/10 px-3 py-2 text-sm text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error focus-visible:ring-offset-2"
               ref={opportunityFormErrorRef}
               role="alert"
               tabIndex={-1}
@@ -814,7 +805,7 @@ export function OpportunityForm({
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <SubmitButton label="Save opportunity" />
           <a
-            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border px-4 text-sm font-medium text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            className="workspace-secondary"
             href="/dashboard/admin/opportunities"
           >
             Back to opportunities
@@ -823,7 +814,7 @@ export function OpportunityForm({
       </form>
 
       <aside className="space-y-6">
-        <section className="rounded-xl border border-border bg-background p-5 shadow-sm">
+        <section className="workspace-panel">
           <h2 className="text-base font-semibold text-foreground">
             Host organization record
           </h2>
@@ -839,7 +830,7 @@ export function OpportunityForm({
             <input name="redirectTo" type="hidden" value={currentPath} />
             {partnerState.formError ? (
               <p
-                className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive focus-visible:ring-offset-2"
+                className="rounded-lg border border-error/40 bg-error/10 px-3 py-2 text-sm text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error focus-visible:ring-offset-2"
                 ref={partnerFormErrorRef}
                 role="alert"
                 tabIndex={-1}

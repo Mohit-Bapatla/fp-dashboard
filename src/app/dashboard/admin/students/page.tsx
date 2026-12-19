@@ -1,17 +1,15 @@
-import { GraduationCap } from "lucide-react";
+import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
+
 import Link from "next/link";
 
 import {
   AdminStudentList,
   type AdminStudentListItem,
 } from "@/components/admin/admin-student-list";
-import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { PaginationControls } from "@/components/dashboard/pagination-controls";
-import { RoleBadge } from "@/components/dashboard/role-badge";
-import { StatCard } from "@/components/dashboard/stat-card";
+import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
 import { Prisma } from "@/generated/prisma/client";
 import { assertAdminAccess } from "@/lib/admin/authorization";
-import { getAdminNavItems } from "@/lib/admin/navigation";
 import { prisma } from "@/lib/db/prisma";
 import { getPageParam, getPagination, getTotalPages } from "@/lib/pagination";
 import { getStudentProfileCompletion } from "@/lib/student/profile-completion";
@@ -171,88 +169,65 @@ export default async function AdminStudentsPage({
   }));
 
   return (
-    <DashboardShell
-      navItems={getAdminNavItems("/dashboard/admin/students")}
-      role="admin"
-    >
-      <div className="space-y-8">
-        <header className="flex flex-col gap-5 rounded-lg border border-border bg-background p-6 shadow-sm lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <RoleBadge className="mb-5" role="admin" />
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-              Student records
-            </p>
-            <h1 className="mt-3 text-3xl font-semibold tracking-normal text-foreground sm:text-4xl">
-              Students
-            </h1>
-            <p className="mt-4 max-w-3xl text-base leading-7 text-muted-foreground">
-              Review student account, profile, resume, and application summary
-              information from one internal admin view.
-            </p>
-          </div>
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-primary">
-            <GraduationCap aria-hidden="true" className="h-6 w-6" />
-          </div>
-        </header>
+    <div className="space-y-5 sm:space-y-6">
+      <DashboardHeading
+        eyebrow="Student records"
+        title="Students"
+        description="Find students by name, school or location and check their application progress."
+      />
 
-        <section
-          aria-label="Admin student stats"
-          className="grid gap-4 md:grid-cols-3"
-        >
-          <StatCard
-            helper="User records with the STUDENT role."
-            label="Students"
-            value={totalCount.toString()}
-          />
-          <StatCard
-            helper="Students who have completed at least one profile record."
-            label="Profiles"
-            value={profileCount.toString()}
-          />
-          <StatCard
-            helper="Private resume metadata records linked to student profiles."
-            label="Resumes"
-            value={resumeCount.toString()}
-          />
-        </section>
-
-        <section className="rounded-lg border border-border bg-background p-5 shadow-sm">
-          <form className="grid gap-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
-            <label className="text-sm font-medium text-foreground">
-              Search
-              <input
-                className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition placeholder:text-muted-foreground focus:border-foreground"
-                defaultValue={query}
-                name="q"
-                placeholder="Search name, email, school, grade, or location"
-              />
-            </label>
-            <div className="flex flex-wrap gap-3">
-              <button
-                className="inline-flex min-h-10 items-center justify-center rounded-md border border-border px-4 text-sm font-medium text-foreground transition hover:bg-muted"
-                type="submit"
-              >
-                Search
-              </button>
-              <Link
-                className="inline-flex min-h-10 items-center justify-center rounded-md border border-border px-4 text-sm font-medium text-foreground transition hover:bg-muted"
-                href="/dashboard/admin/students"
-              >
-                Clear
-              </Link>
-            </div>
-          </form>
-        </section>
-
-        <AdminStudentList students={studentItems} />
-        <PaginationControls
-          page={page}
-          pathname="/dashboard/admin/students"
-          searchParams={query ? { q: query } : {}}
-          totalCount={filteredCount}
-          totalPages={totalPages}
+      <StatGroup label="Admin student stats">
+        <StatCard
+          helper="User records with the STUDENT role."
+          label="Students"
+          value={totalCount.toString()}
         />
-      </div>
-    </DashboardShell>
+        <StatCard
+          helper="Students who have completed at least one profile record."
+          label="Profiles"
+          value={profileCount.toString()}
+        />
+        <StatCard
+          helper="Private resume metadata records linked to student profiles."
+          label="Resumes"
+          value={resumeCount.toString()}
+        />
+      </StatGroup>
+
+      <section className="workspace-panel">
+        <form className="workspace-filters">
+          <label className="text-sm font-medium text-foreground">
+            Search
+            <input
+              className="workspace-field mt-2"
+              defaultValue={query}
+              name="q"
+              placeholder="Search name, email, school, grade, or location"
+            />
+          </label>
+          <div className="flex flex-wrap gap-3">
+            <button className="workspace-secondary" type="submit">
+              Search
+            </button>
+            <Link
+              prefetch={false}
+              className="workspace-secondary"
+              href="/dashboard/admin/students"
+            >
+              Clear
+            </Link>
+          </div>
+        </form>
+      </section>
+
+      <AdminStudentList students={studentItems} />
+      <PaginationControls
+        page={page}
+        pathname="/dashboard/admin/students"
+        searchParams={query ? { q: query } : {}}
+        totalCount={filteredCount}
+        totalPages={totalPages}
+      />
+    </div>
   );
 }

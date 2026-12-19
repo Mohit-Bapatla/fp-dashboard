@@ -57,10 +57,8 @@ export function DataImportPanel() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-lg border border-border bg-background p-5 shadow-sm">
-        <h2 className="text-lg font-semibold text-foreground">
-          Preview CSV import
-        </h2>
+      <section className="workspace-panel">
+        <h2 className="workspace-title">Preview CSV import</h2>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
           Paste CSV content or upload a CSV file. Uploaded files are parsed from
           the request and are not stored.
@@ -70,10 +68,7 @@ export function DataImportPanel() {
           <div className="grid gap-4 lg:grid-cols-[220px_220px_minmax(0,1fr)]">
             <label className="text-sm font-medium text-foreground">
               Import type
-              <select
-                className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
-                name="importType"
-              >
+              <select className="workspace-field mt-2" name="importType">
                 {importTypeOptions.map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
@@ -84,7 +79,7 @@ export function DataImportPanel() {
             <label className="text-sm font-medium text-foreground">
               Opportunity status
               <select
-                className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+                className="workspace-field mt-2"
                 name="defaultOpportunityStatus"
               >
                 <option value="DRAFT">Draft</option>
@@ -95,7 +90,7 @@ export function DataImportPanel() {
               Upload CSV
               <input
                 accept=".csv,text/csv"
-                className="mt-2 block w-full rounded-md border border-border bg-background px-3 py-2 text-sm file:mr-4 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-2 file:text-sm file:font-medium file:text-primary-foreground"
+                className="workspace-field mt-2 file:mr-4 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-2 file:text-sm file:font-medium file:text-primary-foreground"
                 name="csvFile"
                 type="file"
               />
@@ -105,7 +100,7 @@ export function DataImportPanel() {
           <label className="text-sm font-medium text-foreground">
             Paste CSV
             <textarea
-              className="mt-2 min-h-56 w-full rounded-md border border-border bg-background px-3 py-2 font-mono text-sm outline-none transition placeholder:text-muted-foreground focus:border-foreground"
+              className="workspace-field mt-2 min-h-56"
               name="csvText"
               placeholder="Paste CSV content with a header row"
             />
@@ -121,7 +116,7 @@ export function DataImportPanel() {
           </div>
 
           <button
-            className="inline-flex min-h-10 w-fit items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+            className="workspace-action w-fit"
             disabled={previewPending}
             type="submit"
           >
@@ -131,13 +126,13 @@ export function DataImportPanel() {
       </section>
 
       {error ? (
-        <p className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <p className="rounded-md border border-error/30 bg-error/10 px-3 py-2 text-sm text-error">
           {error}
         </p>
       ) : null}
 
       {preview ? (
-        <section className="rounded-lg border border-border bg-background p-5 shadow-sm">
+        <section className="workspace-panel">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <h2
@@ -158,7 +153,7 @@ export function DataImportPanel() {
                 value={JSON.stringify(preview)}
               />
               <button
-                className="inline-flex min-h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                className="workspace-action"
                 disabled={importPending || importableCount === 0}
                 type="submit"
               >
@@ -173,7 +168,7 @@ export function DataImportPanel() {
             role="region"
             tabIndex={0}
           >
-            <table className="w-full min-w-[48rem] divide-y divide-border text-sm">
+            <table className="workspace-table min-w-[48rem]">
               <thead className="bg-muted/40">
                 <tr className="text-left text-muted-foreground">
                   <th className="px-3 py-2 font-medium">Row</th>
@@ -193,10 +188,8 @@ export function DataImportPanel() {
       ) : null}
 
       {summary ? (
-        <section className="rounded-lg border border-border bg-background p-5 shadow-sm">
-          <h2 className="text-lg font-semibold text-foreground">
-            Import summary
-          </h2>
+        <section className="workspace-panel">
+          <h2 className="workspace-title">Import summary</h2>
           <div className="mt-4 grid gap-3 md:grid-cols-4">
             <SummaryMetric label="Created" value={summary.created} />
             <SummaryMetric label="Updated" value={summary.updated} />
@@ -210,7 +203,7 @@ export function DataImportPanel() {
             />
           </div>
           {summary.errors.length > 0 ? (
-            <ul className="mt-4 space-y-2 text-sm text-destructive">
+            <ul className="mt-4 space-y-2 text-sm text-error">
               {summary.errors.map((item) => (
                 <li key={item}>{item}</li>
               ))}
@@ -242,8 +235,8 @@ function PreviewRow({ row }: { row: ImportPreviewRow }) {
           className={[
             "rounded-md border px-2 py-1 text-xs font-medium",
             row.importable && row.errors.length === 0
-              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-              : "border-amber-200 bg-amber-50 text-amber-700",
+              ? "workspace-positive"
+              : "workspace-flag",
           ].join(" ")}
         >
           {row.importable && row.errors.length === 0 ? "Importable" : "Skipped"}

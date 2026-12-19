@@ -2,27 +2,10 @@
   "name": "fp-dashboard",
   "version": "0.1.0",
   "private": true,
-  "overrides": {
-    "@clerk/shared": "4.13.1",
-    "@hono/node-server": "1.19.14",
-    "ajv": {
-      "fast-uri": "3.1.4"
-    },
-    "hono": "4.12.25",
-    "minimatch@^3.1.0": {
-      "brace-expansion": "5.0.8"
-    },
-    "minimatch@^10.0.0": {
-      "brace-expansion": "5.0.8"
-    },
-    "postcss": "8.5.19",
-    "sharp": "0.35.3",
-    "vite": "8.0.16"
-  },
   "scripts": {
     "dev": "next dev",
     "build": "npm run db:runtime:validate && next build",
-    "postinstall": "node scripts/patch-minimatch-brace-expansion.mjs && prisma generate",
+    "postinstall": "prisma generate",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
@@ -46,9 +29,9 @@
   "dependencies": {
     "@base-ui/react": "^1.4.1",
     "@clerk/nextjs": "^7.3.5",
-    "@prisma/adapter-pg": "7.8.0",
-    "@prisma/client": "7.8.0",
-    "@sentry/nextjs": "^10.53.1",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "@sentry/nextjs": "^11.28.0",
     "@supabase/supabase-js": "^2.105.4",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.0.0",
@@ -57,14 +40,13 @@
     "dotenv": "^17.4.2",
     "lucide-react": "^1.16.0",
     "mammoth": "^1.12.0",
-    "next": "16.2.11",
+    "next": "16.5.3",
     "openai": "^6.48.0",
     "pdf-parse": "^2.4.5",
     "pg": "^8.22.0",
-    "react": "19.2.4",
-    "react-dom": "19.2.4",
+    "react": "19.2.9",
+    "react-dom": "19.2.9",
     "resend": "^6.12.3",
-    "shadcn": "4.7.0",
     "tailwind-merge": "^3.6.0",
     "tw-animate-css": "^1.4.0"
   },
@@ -76,14 +58,20 @@
     "@types/pg": "^8.20.0",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@vitest/coverage-v8": "^4.1.7",
+    "@vitest/coverage-v8": "^4.1.12",
     "eslint": "^9",
-    "eslint-config-next": "16.2.12",
+    "eslint-config-next": "16.5.3",
     "prettier": "^3.9.6",
-    "prisma": "7.8.0",
+    "prisma": "7.10.1",
     "tailwindcss": "^4",
     "tsx": "^4.23.1",
     "typescript": "^5",
-    "vitest": "^4.1.7"
+    "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "effect": "3.22.6"
+    },
+    "@clerk/shared": "4.13.1"
   }
 }

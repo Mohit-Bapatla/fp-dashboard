@@ -1,15 +1,15 @@
-import { ClipboardCheck, UserRound } from "lucide-react";
+import { getApplicationTaskProgress } from "@/lib/student/application-tasks";
+import { countRows } from "@/components/dashboard/overview";
+import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
+import { UserRound } from "lucide-react";
 import Link from "next/link";
 
-import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { EmptyState } from "@/components/dashboard/empty-state";
-import { RoleBadge } from "@/components/dashboard/role-badge";
-import { StatCard } from "@/components/dashboard/stat-card";
+import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
 import { StudentApplicationList } from "@/components/student/student-application-list";
 import type { ApplicationStatus } from "@/generated/prisma/enums";
 import { getRecordCommentThread } from "@/lib/comments/record-comments";
 import { assertStudentAccess } from "@/lib/student/authorization";
-import { getStudentNavItems } from "@/lib/student/navigation";
 import { getCurrentStudentProfile } from "@/lib/student/profile";
 import { getCompletedStudentProfile } from "@/lib/student/profile-completion";
 import { prisma } from "@/lib/db/prisma";
@@ -97,39 +97,27 @@ export default async function StudentApplicationsPage({
 
   if (!profile) {
     return (
-      <DashboardShell
-        navItems={getStudentNavItems("/dashboard/student/applications")}
-        role="student"
-      >
-        <div className="space-y-8">
-          <header className="rounded-xl border border-border bg-background p-6 shadow-sm">
-            <RoleBadge className="mb-5" role="student" />
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-              Application tracker
-            </p>
-            <h1 className="mt-3 text-3xl font-semibold tracking-normal text-foreground sm:text-4xl">
-              Applications
-            </h1>
-            <p className="mt-4 max-w-3xl text-base leading-7 text-muted-foreground">
-              Complete your student profile to start applying for healthcare
-              opportunities.
-            </p>
-          </header>
-          <div className="space-y-4">
-            <EmptyState
-              description="Complete student onboarding before applying to opportunities or tracking application progress."
-              icon={UserRound}
-              title="Complete your profile first"
-            />
-            <Link
-              className="inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-              href="/dashboard/student/onboarding"
-            >
-              Go to onboarding
-            </Link>
-          </div>
+      <div className="space-y-5 sm:space-y-6">
+        <DashboardHeading
+          eyebrow="Application tracker"
+          title="Applications"
+          description="Complete your student profile to start applying for healthcare opportunities."
+        />
+        <div className="space-y-4">
+          <EmptyState
+            description="Complete student onboarding before applying to opportunities or tracking application progress."
+            icon={UserRound}
+            title="Complete your profile first"
+          />
+          <Link
+            prefetch={false}
+            className="workspace-action"
+            href="/dashboard/student/onboarding"
+          >
+            Go to onboarding
+          </Link>
         </div>
-      </DashboardShell>
+      </div>
     );
   }
 
@@ -145,123 +133,112 @@ export default async function StudentApplicationsPage({
       : {}),
   };
 
-  const [applications, totalCount, activeCount, historyCount] =
-    await Promise.all([
-      prisma.application.findMany({
-        where,
-        orderBy: [
-          {
-            submittedAt: "desc",
+  const [applications, statuses] = await Promise.all([
+    prisma.application.findMany({
+      where,
+      orderBy: [
+        {
+          submittedAt: "desc",
+        },
+        {
+          createdAt: "desc",
+        },
+      ],
+      select: {
+        id: true,
+        status: true,
+        statement: true,
+        completionPercent: true,
+        tasks: { select: { required: true, status: true } },
+        submittedAt: true,
+        createdAt: true,
+        resume: {
+          select: {
+            fileName: true,
           },
-          {
+        },
+        onboardingItems: {
+          orderBy: {
+            createdAt: "asc",
+          },
+          select: {
+            completedAt: true,
+            description: true,
+            id: true,
+            required: true,
+            reviewedAt: true,
+            reviewerNotes: true,
+            status: true,
+            studentNotes: true,
+            submittedAt: true,
+            title: true,
+          },
+        },
+        interviewRequests: {
+          orderBy: {
             createdAt: "desc",
           },
-        ],
-        select: {
-          id: true,
-          status: true,
-          statement: true,
-          submittedAt: true,
-          createdAt: true,
-          resume: {
-            select: {
-              fileName: true,
-            },
-          },
-          onboardingItems: {
-            orderBy: {
-              createdAt: "asc",
-            },
-            select: {
-              completedAt: true,
-              description: true,
-              id: true,
-              required: true,
-              reviewedAt: true,
-              reviewerNotes: true,
-              status: true,
-              studentNotes: true,
-              submittedAt: true,
-              title: true,
-            },
-          },
-          interviewRequests: {
-            orderBy: {
-              createdAt: "desc",
-            },
-            select: {
-              id: true,
-              location: true,
-              meetingLink: true,
-              notes: true,
-              selectedSlotId: true,
-              status: true,
-              studentResponseNotes: true,
-              proposedSlots: {
-                orderBy: {
-                  startsAt: "asc",
-                },
-                select: {
-                  endsAt: true,
-                  id: true,
-                  selected: true,
-                  startsAt: true,
-                },
+          select: {
+            id: true,
+            location: true,
+            meetingLink: true,
+            notes: true,
+            selectedSlotId: true,
+            status: true,
+            studentResponseNotes: true,
+            proposedSlots: {
+              orderBy: {
+                startsAt: "asc",
               },
-            },
-          },
-          serviceHourRecords: {
-            orderBy: {
-              updatedAt: "desc",
-            },
-            select: {
-              certificateNotes: true,
-              certificateStatus: true,
-              description: true,
-              hours: true,
-              id: true,
-              verificationNotes: true,
-              verificationStatus: true,
-              verifiedAt: true,
-            },
-          },
-          opportunity: {
-            select: {
-              id: true,
-              studentOrganizationName: true,
-              title: true,
-              visibility: true,
-              organization: {
-                select: {
-                  name: true,
-                },
+              select: {
+                endsAt: true,
+                id: true,
+                selected: true,
+                startsAt: true,
               },
             },
           },
         },
-      }),
-      prisma.application.count({
-        where: {
-          studentProfileId: profile.id,
-        },
-      }),
-      prisma.application.count({
-        where: {
-          studentProfileId: profile.id,
-          status: {
-            in: activeStatuses,
+        serviceHourRecords: {
+          orderBy: {
+            updatedAt: "desc",
+          },
+          select: {
+            certificateNotes: true,
+            certificateStatus: true,
+            description: true,
+            hours: true,
+            id: true,
+            verificationNotes: true,
+            verificationStatus: true,
+            verifiedAt: true,
           },
         },
-      }),
-      prisma.application.count({
-        where: {
-          studentProfileId: profile.id,
-          status: {
-            in: historyStatuses,
+        opportunity: {
+          select: {
+            id: true,
+            studentOrganizationName: true,
+            deadline: true,
+            title: true,
+            visibility: true,
+            organization: {
+              select: {
+                name: true,
+              },
+            },
           },
         },
-      }),
-    ]);
+      },
+    }),
+    prisma.application.groupBy({
+      by: ["status"],
+      where: { studentProfileId: profile.id },
+      _count: { _all: true },
+    }),
+  ]);
+  const totalCount = countRows(statuses);
+  const activeCount = countRows(statuses, ...activeStatuses);
+  const historyCount = countRows(statuses, ...historyStatuses);
   const feedbackByApplicationId = new Map(
     (
       await prisma.feedback.findMany({
@@ -284,6 +261,10 @@ export default async function StudentApplicationsPage({
   const applicationsWithThreads = await Promise.all(
     applications.map(async (application) => ({
       ...application,
+      progress: getApplicationTaskProgress(
+        application.tasks,
+        application.completionPercent,
+      ),
       feedback: feedbackByApplicationId.get(application.id) ?? null,
       commentThread: await getRecordCommentThread({
         entityId: application.id,
@@ -293,102 +274,97 @@ export default async function StudentApplicationsPage({
   );
 
   return (
-    <DashboardShell
-      navItems={getStudentNavItems("/dashboard/student/applications")}
-      role="student"
-    >
-      <div className="space-y-8">
-        <header className="flex flex-col gap-5 rounded-lg border border-border bg-background p-6 shadow-sm lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <RoleBadge className="mb-5" role="student" />
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-              Application tracker
-            </p>
-            <h1 className="mt-3 text-3xl font-semibold tracking-normal text-foreground sm:text-4xl">
-              Applications
-            </h1>
-            <p className="mt-4 max-w-3xl text-base leading-7 text-muted-foreground">
-              Track preparation workspaces and submitted applications, along
-              with their materials and current status.
-            </p>
-          </div>
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-primary">
-            <ClipboardCheck aria-hidden="true" className="h-6 w-6" />
-          </div>
-        </header>
-
-        <section
-          aria-label="Application tracker stats"
-          className="grid gap-4 md:grid-cols-3"
+    <div className="space-y-5 sm:space-y-6">
+      <DashboardHeading
+        eyebrow="Application tracker"
+        title="Applications"
+        description="Continue a draft, review an interview or log hours for an accepted placement."
+      >
+        <Link
+          href="/dashboard/student/tasks"
+          prefetch={false}
+          className="workspace-secondary"
         >
-          <StatCard
-            helper="All preparation and submitted application records."
-            label="Total applications"
-            value={totalCount.toString()}
-          />
-          <StatCard
-            helper="Applications still in process or accepted."
-            label="Active"
-            value={activeCount.toString()}
-          />
-          <StatCard
-            helper="Withdrawn or rejected applications."
-            label="History"
-            value={historyCount.toString()}
-          />
-        </section>
+          View tasks
+        </Link>
+        <Link
+          href="/dashboard/student/opportunities/add-external"
+          prefetch={false}
+          className="workspace-action"
+        >
+          Add external application
+        </Link>
+      </DashboardHeading>
 
-        <section className="rounded-xl border border-border bg-background p-5 shadow-sm">
-          <form className="grid gap-4 md:grid-cols-[180px_220px_auto] md:items-end">
-            <label className="text-sm font-medium text-foreground">
-              View
-              <select
-                className="mt-2 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-primary"
-                defaultValue={view}
-                name="view"
-              >
-                <option value="active">Active</option>
-                <option value="history">History</option>
-                <option value="all">All</option>
-              </select>
-            </label>
-            <label className="text-sm font-medium text-foreground">
-              Status
-              <select
-                className="mt-2 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-primary"
-                defaultValue={status}
-                name="status"
-              >
-                <option value="">Any status</option>
-                {statusOptions.map((option) => (
-                  <option key={option} value={option}>
-                    {formatStatus(option)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="flex flex-wrap gap-3">
-              <button
-                className="inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                type="submit"
-              >
-                Apply filters
-              </button>
-              <Link
-                className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border px-4 text-sm font-medium text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                href="/dashboard/student/applications"
-              >
-                Clear
-              </Link>
-            </div>
-          </form>
-        </section>
-
-        <StudentApplicationList
-          applications={applicationsWithThreads}
-          hasAnyApplications={totalCount > 0}
+      <StatGroup label="Application tracker stats">
+        <StatCard
+          href="/dashboard/student/applications?view=all"
+          helper="Including drafts and submissions"
+          label="Total applications"
+          value={totalCount.toString()}
         />
-      </div>
-    </DashboardShell>
+        <StatCard
+          href="/dashboard/student/applications?view=active"
+          helper="In progress or accepted"
+          label="Active"
+          value={activeCount.toString()}
+        />
+        <StatCard
+          href="/dashboard/student/applications?view=history"
+          helper="Withdrawn or rejected"
+          label="History"
+          value={historyCount.toString()}
+        />
+      </StatGroup>
+
+      <section className="workspace-panel">
+        <form className="workspace-filters">
+          <label className="text-sm font-medium text-foreground">
+            View
+            <select
+              className="workspace-field mt-2"
+              defaultValue={view}
+              name="view"
+            >
+              <option value="active">Active</option>
+              <option value="history">History</option>
+              <option value="all">All</option>
+            </select>
+          </label>
+          <label className="text-sm font-medium text-foreground">
+            Status
+            <select
+              className="workspace-field mt-2"
+              defaultValue={status}
+              name="status"
+            >
+              <option value="">Any status</option>
+              {statusOptions.map((option) => (
+                <option key={option} value={option}>
+                  {formatStatus(option)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="flex flex-wrap gap-3">
+            <button className="workspace-action" type="submit">
+              Apply filters
+            </button>
+            <Link
+              prefetch={false}
+              className="workspace-secondary"
+              href="/dashboard/student/applications"
+            >
+              Clear
+            </Link>
+          </div>
+        </form>
+      </section>
+
+      <StudentApplicationList
+        applications={applicationsWithThreads}
+        hasAnyApplications={totalCount > 0}
+      />
+    </div>
   );
 }

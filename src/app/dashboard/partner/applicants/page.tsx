@@ -1,11 +1,10 @@
-import { Building2, ClipboardCheck } from "lucide-react";
+import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
+import { Building2 } from "lucide-react";
 import Link from "next/link";
 
-import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { PaginationControls } from "@/components/dashboard/pagination-controls";
-import { RoleBadge } from "@/components/dashboard/role-badge";
-import { StatCard } from "@/components/dashboard/stat-card";
+import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
 import { PartnerApplicantList } from "@/components/partner/partner-applicant-list";
 import type { ApplicationStatus } from "@/generated/prisma/enums";
 import { getRecordCommentThread } from "@/lib/comments/record-comments";
@@ -13,7 +12,6 @@ import { prisma } from "@/lib/db/prisma";
 import { getApplicantSummary } from "@/lib/matching/applicant-summary";
 import { getPageParam, getPagination, getTotalPages } from "@/lib/pagination";
 import { getCurrentPartnerContext } from "@/lib/partner/context";
-import { getPartnerNavItems } from "@/lib/partner/navigation";
 import {
   loadOptionalWorkflowData,
   logWorkflowFailure,
@@ -83,24 +81,15 @@ export default async function PartnerApplicantsPage({
 
   if (organizationIds.length === 0) {
     return (
-      <DashboardShell
-        navItems={getPartnerNavItems("/dashboard/partner/applicants")}
-        role="partner"
-      >
-        <div className="space-y-8">
-          <header>
-            <RoleBadge role="partner" />
-            <h1 className="mt-4 text-3xl font-semibold tracking-normal text-foreground">
-              Applicants
-            </h1>
-          </header>
-          <EmptyState
-            description="Your account is not linked to a partner organization yet. A Future Physicians administrator must connect your account before applicant review is available."
-            icon={Building2}
-            title="Organization not connected"
-          />
-        </div>
-      </DashboardShell>
+      <div className="space-y-5 sm:space-y-6">
+        <DashboardHeading title="Applicants" />
+        <EmptyState
+          description="Your account is not linked to a partner organization yet. A Future Physicians administrator must connect your account before applicant review is available."
+          icon={Building2}
+          title="Organization not connected"
+          action={{ label: "Contact support", href: "/dashboard/support" }}
+        />
+      </div>
     );
   }
 
@@ -567,169 +556,144 @@ export default async function PartnerApplicantsPage({
   ).sort((first, second) => second.aiReview.fitScore - first.aiReview.fitScore);
 
   return (
-    <DashboardShell
-      navItems={getPartnerNavItems("/dashboard/partner/applicants")}
-      role="partner"
-    >
-      <div className="space-y-8">
-        <header className="flex flex-col gap-5 rounded-lg border border-border bg-background p-6 shadow-sm lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <RoleBadge className="mb-5" role="partner" />
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-              Applicant review
-            </p>
-            <h1 className="mt-3 text-3xl font-semibold tracking-normal text-foreground sm:text-4xl">
-              Applicants
-            </h1>
-            <p className="mt-4 max-w-3xl text-base leading-7 text-muted-foreground">
-              Review submitted student applications for opportunities owned by
-              your linked organization records.
-            </p>
-          </div>
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-primary">
-            <ClipboardCheck aria-hidden="true" className="h-6 w-6" />
-          </div>
-        </header>
+    <div className="space-y-5 sm:space-y-6">
+      <DashboardHeading
+        eyebrow="Applicant review"
+        title="Applicants"
+        description="Review submitted student applications for opportunities owned by your linked organization records."
+      />
 
-        {params.error === "rate_limited" ? (
-          <p
-            className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
-            role="alert"
-          >
-            Too many updates were attempted. Wait a moment and try again.
-          </p>
-        ) : null}
-        {params.notice ? (
-          <p
-            className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900"
-            role="status"
-          >
-            {params.notice === "status_updated"
-              ? "Application status updated."
-              : params.notice === "already_updated"
-                ? "That application already has the selected status."
-                : "The application changed in another session. The latest status is shown below."}
-          </p>
-        ) : null}
-        {!allStatsAvailable ? (
-          <p
-            className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
-            role="status"
-          >
-            Applicants are available, but one or more summary counts could not
-            be loaded. Try again for refreshed totals.
-          </p>
-        ) : null}
-
-        <section
-          aria-label="Partner applicant stats"
-          className="grid gap-4 md:grid-cols-2 xl:grid-cols-4"
+      {params.error === "rate_limited" ? (
+        <p
+          className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
+          role="alert"
         >
-          <StatCard
-            helper="All applications submitted to your organization opportunities."
-            label="Total applicants"
-            value={
-              totalCountResult.available ? totalCount.toString() : "Unavailable"
-            }
-          />
-          <StatCard
-            helper="Submitted or under-review applications awaiting decisions."
-            label="In review"
-            value={
-              pendingCountResult.available
-                ? pendingCount.toString()
-                : "Unavailable"
-            }
-          />
-          <StatCard
-            helper="Applicants currently marked for interview."
-            label="Interview"
-            value={
-              interviewCountResult.available
-                ? interviewCount.toString()
-                : "Unavailable"
-            }
-          />
-          <StatCard
-            helper="Applications accepted by your organization."
-            label="Accepted"
-            value={
-              acceptedCountResult.available
-                ? acceptedCount.toString()
-                : "Unavailable"
-            }
-          />
-        </section>
+          Too many updates were attempted. Wait a moment and try again.
+        </p>
+      ) : null}
+      {params.notice ? (
+        <p
+          className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900"
+          role="status"
+        >
+          {params.notice === "status_updated"
+            ? "Application status updated."
+            : params.notice === "already_updated"
+              ? "That application already has the selected status."
+              : "The application changed in another session. The latest status is shown below."}
+        </p>
+      ) : null}
+      {!allStatsAvailable ? (
+        <p
+          className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
+          role="status"
+        >
+          Applicants are available, but one or more summary counts could not be
+          loaded. Try again for refreshed totals.
+        </p>
+      ) : null}
 
-        <section className="rounded-lg border border-border bg-background p-5 shadow-sm">
-          <form className="grid gap-4 lg:grid-cols-[minmax(220px,1fr)_220px_auto] lg:items-end">
-            <label className="text-sm font-medium text-foreground">
-              Opportunity
-              <select
-                className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
-                defaultValue={opportunityId}
-                name="opportunityId"
-              >
-                <option value="">All opportunities</option>
-                {opportunities.map((opportunity) => (
-                  <option key={opportunity.id} value={opportunity.id}>
-                    {opportunity.title} - {opportunity.organization.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="text-sm font-medium text-foreground">
-              Status
-              <select
-                className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
-                defaultValue={status}
-                name="status"
-              >
-                <option value="">Any status</option>
-                {statusOptions.map((option) => (
-                  <option key={option} value={option}>
-                    {formatEnumLabel(option)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="flex flex-wrap gap-3">
-              <button
-                className="inline-flex min-h-10 items-center justify-center rounded-md border border-border px-4 text-sm font-medium text-foreground transition hover:bg-muted"
-                type="submit"
-              >
-                Apply filters
-              </button>
-              <Link
-                className="inline-flex min-h-10 items-center justify-center rounded-md border border-border px-4 text-sm font-medium text-foreground transition hover:bg-muted"
-                href="/dashboard/partner/applicants"
-              >
-                Clear
-              </Link>
-            </div>
-          </form>
-        </section>
-
-        <PartnerApplicantList
-          applications={applicationsWithSummaries}
-          hasAnyApplicants={
-            totalCountResult.available
-              ? totalCount > 0
-              : applications.length > 0
+      <StatGroup label="Partner applicant stats">
+        <StatCard
+          helper="All applications submitted to your organization opportunities."
+          label="Total applicants"
+          value={
+            totalCountResult.available ? totalCount.toString() : "Unavailable"
           }
-          redirectTo={redirectTo}
         />
-        <PaginationControls
-          page={page}
-          pathname="/dashboard/partner/applicants"
-          searchParams={{
-            ...(status ? { status } : {}),
-            ...(opportunityId ? { opportunityId } : {}),
-          }}
-          totalCount={filteredCount}
-          totalPages={totalPages}
+        <StatCard
+          helper="Submitted or under-review applications awaiting decisions."
+          label="In review"
+          value={
+            pendingCountResult.available
+              ? pendingCount.toString()
+              : "Unavailable"
+          }
         />
-      </div>
-    </DashboardShell>
+        <StatCard
+          helper="Applicants currently marked for interview."
+          label="Interview"
+          value={
+            interviewCountResult.available
+              ? interviewCount.toString()
+              : "Unavailable"
+          }
+        />
+        <StatCard
+          helper="Applications accepted by your organization."
+          label="Accepted"
+          value={
+            acceptedCountResult.available
+              ? acceptedCount.toString()
+              : "Unavailable"
+          }
+        />
+      </StatGroup>
+
+      <section className="workspace-panel">
+        <form className="workspace-filters">
+          <label className="text-sm font-medium text-foreground">
+            Opportunity
+            <select
+              className="workspace-field mt-2"
+              defaultValue={opportunityId}
+              name="opportunityId"
+            >
+              <option value="">All opportunities</option>
+              {opportunities.map((opportunity) => (
+                <option key={opportunity.id} value={opportunity.id}>
+                  {opportunity.title} - {opportunity.organization.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm font-medium text-foreground">
+            Status
+            <select
+              className="workspace-field mt-2"
+              defaultValue={status}
+              name="status"
+            >
+              <option value="">Any status</option>
+              {statusOptions.map((option) => (
+                <option key={option} value={option}>
+                  {formatEnumLabel(option)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="flex flex-wrap gap-3">
+            <button className="workspace-action" type="submit">
+              Apply filters
+            </button>
+            <Link
+              prefetch={false}
+              className="workspace-secondary"
+              href="/dashboard/partner/applicants"
+            >
+              Clear
+            </Link>
+          </div>
+        </form>
+      </section>
+
+      <PartnerApplicantList
+        applications={applicationsWithSummaries}
+        hasAnyApplicants={
+          totalCountResult.available ? totalCount > 0 : applications.length > 0
+        }
+        redirectTo={redirectTo}
+      />
+      <PaginationControls
+        page={page}
+        pathname="/dashboard/partner/applicants"
+        searchParams={{
+          ...(status ? { status } : {}),
+          ...(opportunityId ? { opportunityId } : {}),
+        }}
+        totalCount={filteredCount}
+        totalPages={totalPages}
+      />
+    </div>
   );
 }

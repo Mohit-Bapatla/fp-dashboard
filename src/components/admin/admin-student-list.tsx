@@ -1,4 +1,5 @@
-import { GraduationCap, Search } from "lucide-react";
+import { RecordTable } from "@/components/dashboard/record-table";
+import { Search } from "lucide-react";
 
 import { EmptyState } from "@/components/dashboard/empty-state";
 
@@ -49,17 +50,6 @@ function getLocation(student: AdminStudentListItem) {
   );
 }
 
-function Detail({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div className="rounded-lg border border-border bg-muted/30 p-3">
-      <p className="text-xs font-medium uppercase tracking-normal text-muted-foreground">
-        {label}
-      </p>
-      <p className="mt-2 text-sm font-semibold text-foreground">{value}</p>
-    </div>
-  );
-}
-
 export function AdminStudentList({ students }: AdminStudentListProps) {
   if (students.length === 0) {
     return (
@@ -72,62 +62,65 @@ export function AdminStudentList({ students }: AdminStudentListProps) {
   }
 
   return (
-    <div className="grid gap-4">
-      {students.map((student) => (
-        <article
-          className="rounded-lg border border-border bg-background p-5 shadow-sm"
-          key={student.id}
-        >
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-            <div className="min-w-0">
-              <div className="flex h-10 w-10 items-center justify-center rounded-md border border-border bg-muted text-primary">
-                <GraduationCap aria-hidden="true" className="h-5 w-5" />
-              </div>
-              <h2 className="mt-4 text-xl font-semibold tracking-normal text-foreground">
-                {getStudentName(student)}
-              </h2>
-              <p className="mt-2 text-sm font-medium text-muted-foreground">
-                {student.email}
-              </p>
-            </div>
-            <div className="rounded-full border border-border bg-muted/50 px-3 py-1 text-sm font-medium text-muted-foreground">
-              Created {formatDate(student.createdAt)}
-            </div>
-          </div>
-
-          <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <Detail
-              label="School"
-              value={student.studentProfile?.school ?? "Not provided"}
-            />
-            <Detail
-              label="Grade year"
-              value={student.studentProfile?.gradeYear ?? "Not provided"}
-            />
-            <Detail label="Location" value={getLocation(student)} />
-            <Detail
-              label="Profile completion"
-              value={
-                student.studentProfile
-                  ? `${student.studentProfile.completionPercent}%`
-                  : "0%"
-              }
-            />
-            <Detail
-              label="Resume status"
-              value={
-                student.studentProfile?.resumeCount
-                  ? `${student.studentProfile.resumeCount} uploaded`
-                  : "Missing"
-              }
-            />
-            <Detail
-              label="Applications"
-              value={student.studentProfile?.applicationCount ?? 0}
-            />
-          </div>
-        </article>
-      ))}
-    </div>
+    <RecordTable
+      label="Student accounts"
+      rows={students}
+      columns={[
+        {
+          label: "Student",
+          width: "27%",
+          render: (student) => (
+            <>
+              <strong>{getStudentName(student)}</strong>
+              {(student.firstName || student.lastName) && (
+                <p>{student.email}</p>
+              )}
+              <p>Joined {formatDate(student.createdAt)}</p>
+            </>
+          ),
+        },
+        {
+          label: "School and grade",
+          render: ({ studentProfile }) => (
+            <>
+              {studentProfile?.school || "School not provided"}
+              <p>{studentProfile?.gradeYear || "Grade not provided"}</p>
+            </>
+          ),
+        },
+        { label: "Location", render: getLocation },
+        {
+          label: "Profile",
+          width: "8rem",
+          render: ({ studentProfile }) =>
+            studentProfile ? (
+              <>
+                {studentProfile.completionPercent}%
+                <progress
+                  className="workspace-progress mt-1.5"
+                  value={studentProfile.completionPercent}
+                  max="100"
+                  aria-label="Profile completion"
+                />
+              </>
+            ) : (
+              "Not started"
+            ),
+        },
+        {
+          label: "Resume",
+          width: "7rem",
+          render: ({ studentProfile }) =>
+            studentProfile?.resumeCount
+              ? studentProfile.resumeCount + " uploaded"
+              : "Missing",
+        },
+        {
+          label: "Applications",
+          width: "7.8rem",
+          render: ({ studentProfile }) => studentProfile?.applicationCount ?? 0,
+        },
+      ]}
+    />
   );
 }

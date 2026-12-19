@@ -1,15 +1,13 @@
-import { ClipboardCheck } from "lucide-react";
+import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
+
 import Link from "next/link";
 
 import { AdminApplicationList } from "@/components/admin/admin-application-list";
-import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { PaginationControls } from "@/components/dashboard/pagination-controls";
-import { RoleBadge } from "@/components/dashboard/role-badge";
-import { StatCard } from "@/components/dashboard/stat-card";
+import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
 import { Prisma } from "@/generated/prisma/client";
 import type { ApplicationStatus } from "@/generated/prisma/enums";
 import { assertAdminAccess } from "@/lib/admin/authorization";
-import { getAdminNavItems } from "@/lib/admin/navigation";
 import { getRecordCommentThread } from "@/lib/comments/record-comments";
 import { prisma } from "@/lib/db/prisma";
 import { getPageParam, getPagination, getTotalPages } from "@/lib/pagination";
@@ -354,141 +352,118 @@ export default async function AdminApplicationsPage({
   });
 
   return (
-    <DashboardShell
-      navItems={getAdminNavItems("/dashboard/admin/applications")}
-      role="admin"
-    >
-      <div className="space-y-8">
-        <header className="flex flex-col gap-5 rounded-lg border border-border bg-background p-6 shadow-sm lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <RoleBadge className="mb-5" role="admin" />
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-              Application operations
-            </p>
-            <h1 className="mt-3 text-3xl font-semibold tracking-normal text-foreground sm:text-4xl">
-              Applications
-            </h1>
-            <p className="mt-4 max-w-3xl text-base leading-7 text-muted-foreground">
-              Review submitted applications, selected resume filenames,
-              statements, and safe status transitions across the platform.
-            </p>
-          </div>
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-primary">
-            <ClipboardCheck aria-hidden="true" className="h-6 w-6" />
-          </div>
-        </header>
+    <div className="space-y-5 sm:space-y-6">
+      <DashboardHeading
+        eyebrow="Application operations"
+        title="Applications"
+        description="Review submitted applications, selected resume filenames, statements, and safe status transitions across the platform."
+      />
 
-        <section
-          aria-label="Admin application stats"
-          className="grid gap-4 md:grid-cols-3"
-        >
-          <StatCard
-            helper="All application records in the database."
-            label="Applications"
-            value={platformApplicationCount.toString()}
-          />
-          <StatCard
-            helper="Submitted or under-review applications."
-            label="Needs review"
-            value={needsReviewCount.toString()}
-          />
-          <StatCard
-            helper="Applications currently marked for interview."
-            label="Interview"
-            value={interviewCount.toString()}
-          />
-        </section>
-
-        <section className="rounded-lg border border-border bg-background p-5 shadow-sm">
-          <form className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_180px_minmax(180px,0.8fr)_minmax(180px,0.8fr)_auto] lg:items-end">
-            <label className="text-sm font-medium text-foreground">
-              Search
-              <input
-                className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition placeholder:text-muted-foreground focus:border-foreground"
-                defaultValue={query}
-                name="q"
-                placeholder="Search student, opportunity, or partner"
-              />
-            </label>
-            <label className="text-sm font-medium text-foreground">
-              Status
-              <select
-                className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
-                defaultValue={status}
-                name="status"
-              >
-                <option value="">Any status</option>
-                {statusOptions.map((option) => (
-                  <option key={option} value={option}>
-                    {formatEnumLabel(option)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="text-sm font-medium text-foreground">
-              Partner
-              <select
-                className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
-                defaultValue={organizationId}
-                name="organizationId"
-              >
-                <option value="">All partners</option>
-                {organizations.map((organization) => (
-                  <option key={organization.id} value={organization.id}>
-                    {organization.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="text-sm font-medium text-foreground">
-              Opportunity
-              <select
-                className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
-                defaultValue={opportunityId}
-                name="opportunityId"
-              >
-                <option value="">All opportunities</option>
-                {opportunities.map((opportunity) => (
-                  <option key={opportunity.id} value={opportunity.id}>
-                    {opportunity.title} - {opportunity.organization.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="flex flex-wrap gap-3">
-              <button
-                className="inline-flex min-h-10 items-center justify-center rounded-md border border-border px-4 text-sm font-medium text-foreground transition hover:bg-muted"
-                type="submit"
-              >
-                Apply
-              </button>
-              <Link
-                className="inline-flex min-h-10 items-center justify-center rounded-md border border-border px-4 text-sm font-medium text-foreground transition hover:bg-muted"
-                href="/dashboard/admin/applications"
-              >
-                Clear
-              </Link>
-            </div>
-          </form>
-        </section>
-
-        <AdminApplicationList
-          applications={applicationsWithThreads}
-          redirectTo={redirectTo}
+      <StatGroup label="Admin application stats">
+        <StatCard
+          helper="All application records in the database."
+          label="Applications"
+          value={platformApplicationCount.toString()}
         />
-        <PaginationControls
-          page={page}
-          pathname="/dashboard/admin/applications"
-          searchParams={{
-            ...(query ? { q: query } : {}),
-            ...(status ? { status } : {}),
-            ...(organizationId ? { organizationId } : {}),
-            ...(opportunityId ? { opportunityId } : {}),
-          }}
-          totalCount={filteredCount}
-          totalPages={totalPages}
+        <StatCard
+          helper="Submitted or under-review applications."
+          label="Needs review"
+          value={needsReviewCount.toString()}
         />
-      </div>
-    </DashboardShell>
+        <StatCard
+          helper="Applications currently marked for interview."
+          label="Interview"
+          value={interviewCount.toString()}
+        />
+      </StatGroup>
+
+      <section className="workspace-panel">
+        <form className="workspace-filters">
+          <label className="text-sm font-medium text-foreground">
+            Search
+            <input
+              className="workspace-field mt-2"
+              defaultValue={query}
+              name="q"
+              placeholder="Search student, opportunity, or partner"
+            />
+          </label>
+          <label className="text-sm font-medium text-foreground">
+            Status
+            <select
+              className="workspace-field mt-2"
+              defaultValue={status}
+              name="status"
+            >
+              <option value="">Any status</option>
+              {statusOptions.map((option) => (
+                <option key={option} value={option}>
+                  {formatEnumLabel(option)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm font-medium text-foreground">
+            Partner
+            <select
+              className="workspace-field mt-2"
+              defaultValue={organizationId}
+              name="organizationId"
+            >
+              <option value="">All partners</option>
+              {organizations.map((organization) => (
+                <option key={organization.id} value={organization.id}>
+                  {organization.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm font-medium text-foreground">
+            Opportunity
+            <select
+              className="workspace-field mt-2"
+              defaultValue={opportunityId}
+              name="opportunityId"
+            >
+              <option value="">All opportunities</option>
+              {opportunities.map((opportunity) => (
+                <option key={opportunity.id} value={opportunity.id}>
+                  {opportunity.title} - {opportunity.organization.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="flex flex-wrap gap-3">
+            <button className="workspace-action" type="submit">
+              Apply
+            </button>
+            <Link
+              prefetch={false}
+              className="workspace-secondary"
+              href="/dashboard/admin/applications"
+            >
+              Clear
+            </Link>
+          </div>
+        </form>
+      </section>
+
+      <AdminApplicationList
+        applications={applicationsWithThreads}
+        redirectTo={redirectTo}
+      />
+      <PaginationControls
+        page={page}
+        pathname="/dashboard/admin/applications"
+        searchParams={{
+          ...(query ? { q: query } : {}),
+          ...(status ? { status } : {}),
+          ...(organizationId ? { organizationId } : {}),
+          ...(opportunityId ? { opportunityId } : {}),
+        }}
+        totalCount={filteredCount}
+        totalPages={totalPages}
+      />
+    </div>
   );
 }

@@ -1,0 +1,287 @@
+import {
+  ArrowUpRight,
+  BadgeCheck,
+  Bookmark,
+  BookmarkCheck,
+  CalendarDays,
+  GraduationCap,
+  MapPin,
+  Wallet,
+} from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import type { GradeLevelCode } from "@/generated/prisma/enums";
+import {
+  formatGradeLevelCode,
+  gradeLevelCodes,
+} from "@/lib/matching/grade-levels";
+import type { DiscoverListing } from "../listing";
+import { DeckDialog } from "./dialog";
+import { matchLabels, methodLabels, typeName } from "./filters";
+import styles from "./deck.module.css";
+
+const calendar = new Intl.DateTimeFormat("en-US", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+function levels(grades: GradeLevelCode[]) {
+  const all = new Set(grades);
+  const labels: string[] = [];
+  const highSchool = gradeLevelCodes.filter(
+    (grade) => grade.startsWith("HS_") && all.has(grade),
+  );
+  const college = gradeLevelCodes.filter((grade) =>
+    grade.startsWith("COLLEGE_"),
+  );
+  const start = Number(highSchool[0]?.slice(3));
+  const end = Number(highSchool.at(-1)?.slice(3));
+  if (highSchool.length > 1 && end - start + 1 === highSchool.length) {
+    labels.push(
+      highSchool.length === 4 ? "High school" : `Grades ${start}–${end}`,
+    );
+  } else {
+    labels.push(...highSchool.map(formatGradeLevelCode));
+  }
+  highSchool.forEach((grade) => all.delete(grade));
+  if (college.every((grade) => all.has(grade))) {
+    labels.push("College");
+    college.forEach((grade) => all.delete(grade));
+  }
+  for (const grade of gradeLevelCodes) {
+    if (!all.has(grade)) continue;
+    labels.push(
+      grade === "GAP_YEAR_POST_BACC"
+        ? "Gap year or post‑bacc"
+        : formatGradeLevelCode(grade),
+    );
+  }
+  return labels.join(", ");
+}
+
+function age({ minimumAge: min, maximumAge: max }: DiscoverListing) {
+  if (min !== null) return max === null ? `Age ${min}+` : `Ages ${min}–${max}`;
+  return max !== null ? `Age ${max} or younger` : "";
+}
+
+function facts(item: DiscoverListing) {
+  const deadline = item.deadline !== null ? calendar.format(item.deadline) : "";
+  return [
+    {
+      icon: MapPin,
+      label: "Location",
+      value:
+        [...new Set([item.location, item.remoteType])]
+          .filter(Boolean)
+          .join(" · ") || "Check with host",
+    },
+    {
+      icon: GraduationCap,
+      label: "Who can apply",
+      value:
+        [age(item), levels(item.grades)].filter(Boolean).join(" · ") ||
+        "Review requirements",
+    },
+    {
+      icon: CalendarDays,
+      label: !deadline && !item.accepting ? "Applications" : "Deadline",
+      value:
+        [deadline, item.rolling && "Rolling", !item.accepting && "Opening soon"]
+          .filter(Boolean)
+          .join(" · ") || "Check with host",
+    },
+    {
+      icon: Wallet,
+      label: "Compensation",
+      value: item.paidStatus || "Not listed",
+    },
+  ];
+}
+
+function Facts({ item }: { item: DiscoverListing }) {
+  return (
+    <dl className={styles.facts}>
+      {facts(item).map(({ label, icon: Icon, value }) => (
+        <div key={label}>
+          <dt>
+            <Icon aria-hidden size={16} />
+            <span>{label}</span>
+          </dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function OpportunityCard({
+  item,
+  href,
+}: {
+  item: DiscoverListing;
+  href?: string;
+}) {
+  return (
+    <article className={styles.card} aria-label={item.title}>
+      <div className={styles.topline}>
+        <span>{typeName(item.type)}</span>
+        {item.verified && (
+          <span>
+            <BadgeCheck size={16} aria-hidden /> FP verified
+          </span>
+        )}
+      </div>
+      <div className={styles.byline}>
+        <div>
+          <h2 data-long={item.title.length > 53}>
+            {href ? (
+              <Link
+                href={href}
+                prefetch={false}
+                draggable={false}
+                data-card-title
+              >
+                {item.title}
+              </Link>
+            ) : (
+              item.title
+            )}
+          </h2>
+          <p>{item.organization}</p>
+        </div>
+        <Image
+          src={`/model/guide/${item.type.toLowerCase()}.webp`}
+          width={196}
+          height={177}
+          alt=""
+          draggable={false}
+          unoptimized
+          loading="eager"
+        />
+      </div>
+      <p className={styles.summary}>{item.summary || item.description}</p>
+      <Facts item={item} />
+    </article>
+  );
+}
+
+export function ListingDialog({
+  item,
+  saved,
+  toggle,
+  href,
+  applyHref,
+  dismiss,
+  pending,
+  failed,
+  retry,
+}: {
+  item: DiscoverListing;
+  saved: boolean;
+  toggle: () => void;
+  href: string;
+  applyHref: string;
+  dismiss: () => void;
+  pending: boolean;
+  failed: boolean;
+  retry: () => void;
+}) {
+  return (
+    <DeckDialog
+      title="Opportunity details"
+      dismiss={dismiss}
+      notice={
+        failed && (
+          <div role="alert" className={styles.notice}>
+            Couldn’t update Saved.
+            <button type="button" className={styles.link} onClick={retry}>
+              Retry
+            </button>
+          </div>
+        )
+      }
+      actions={
+        <>
+          <button
+            type="button"
+            aria-pressed={saved}
+            aria-busy={pending}
+            className={styles.secondary}
+            onClick={toggle}
+          >
+            {saved ? (
+              <BookmarkCheck size={17} aria-hidden />
+            ) : (
+              <Bookmark size={17} aria-hidden />
+            )}
+            {pending ? "Updating…" : saved ? "Saved" : "Save"}
+          </button>
+          {item.external ? (
+            <a
+              target="_blank"
+              rel="noopener noreferrer"
+              href={item.external}
+              className={styles.primary}
+            >
+              {item.officialApplication
+                ? "Apply on host site"
+                : "View host site"}
+              <ArrowUpRight size={17} aria-hidden />
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          ) : (
+            <Link href={applyHref} prefetch={false} className={styles.primary}>
+              {!item.accepting
+                ? "Prepare to apply"
+                : item.applicationMethod === "FP_INTERNAL"
+                  ? "Apply through FP"
+                  : "Application steps"}
+            </Link>
+          )}
+        </>
+      }
+    >
+      <div className={styles.details}>
+        <p className={styles.type}>{typeName(item.type)}</p>
+        <h3>{item.title}</h3>
+        <p>{item.organization}</p>
+        <p>{item.description || item.summary}</p>
+        <Facts item={item} />
+        <h4>Eligibility</h4>
+        <p>
+          {item.requirements ||
+            "Check the host’s current requirements before applying."}
+        </p>
+        <p className={styles.match}>
+          <strong>{matchLabels[item.eligibility]}.</strong> This check uses your
+          profile. The host decides eligibility.
+        </p>
+        <h4>{methodLabels[item.applicationMethod]}</h4>
+        {!item.accepting && (
+          <p>
+            {item.opensAt
+              ? `Applications open ${calendar.format(item.opensAt)}.`
+              : "Applications are opening soon."}
+          </p>
+        )}
+        {item.instructions && <p>{item.instructions}</p>}
+        <Link className={styles.link} href={href} prefetch={false}>
+          Full listing
+          <ArrowUpRight size={17} aria-hidden />
+        </Link>
+        {item.verified && (
+          <p className={styles.finePrint}>
+            FP verified
+            {item.reviewedAt ? ` on ${calendar.format(item.reviewedAt)}` : ""}.
+            Confirm dates with the host before applying.
+          </p>
+        )}
+        <p role="status" className="sr-only">
+          {pending ? "Updating Saved…" : saved ? "Saved" : ""}
+        </p>
+      </div>
+    </DeckDialog>
+  );
+}

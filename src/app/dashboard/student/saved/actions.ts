@@ -15,6 +15,8 @@ function value(formData: FormData, key: string) {
   return typeof item === "string" ? item.trim() : "";
 }
 function revalidate(opportunityId: string) {
+  revalidatePath("/opportunities");
+  revalidatePath(`/opportunities/${opportunityId}`);
   revalidatePath("/dashboard/student");
   revalidatePath("/dashboard/student/discover");
   revalidatePath("/dashboard/student/saved");
@@ -93,12 +95,13 @@ async function removeRecord(formData: FormData) {
 }
 export async function setFollowReopening(formData: FormData) {
   const ctx = await savedRecordContext(formData);
-  if (!ctx) return;
-  await prisma.savedOpportunity.updateMany({
+  if (!ctx) return false;
+  const result = await prisma.savedOpportunity.updateMany({
     where: savedOpportunityOwnership(ctx.profileId, ctx.opportunityId),
     data: { followReopening: value(formData, "followReopening") === "true" },
   });
   revalidate(ctx.opportunityId);
+  return Boolean(result?.count);
 }
 export async function dismissRecommendation(formData: FormData) {
   const ctx = await visibleOpportunityContext(formData);

@@ -71,7 +71,7 @@ export async function updateAccountDisplayName(
     },
   });
 
-  revalidatePath("/dashboard");
+  revalidatePath("/dashboard", "layout");
 
   return {
     error: null,

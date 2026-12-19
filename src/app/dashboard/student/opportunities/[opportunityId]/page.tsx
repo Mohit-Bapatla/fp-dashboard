@@ -1,9 +1,9 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 
-import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import {
   StudentOpportunityDetail,
-  type SimilarOpportunityData,
+  SimilarOpportunities,
 } from "@/components/student/student-opportunity-detail";
 import { getOpportunityMatchExplanation } from "@/lib/matching/explanations";
 import { getOpportunityMatchScore } from "@/lib/matching/match-score";
@@ -15,7 +15,12 @@ import {
   parseEmbedding,
 } from "@/lib/matching/vector-similarity";
 import { assertStudentAccess } from "@/lib/student/authorization";
-import { getStudentNavItems } from "@/lib/student/navigation";
+import { canSubmitExistingApplication } from "@/lib/student/application-workspace";
+import {
+  directoryBackLink,
+  directoryReturnParams,
+  type DirectorySearchParams,
+} from "@/lib/student/opportunity-filters";
 import { getCurrentStudentProfile } from "@/lib/student/profile";
 import { getCompletedStudentProfile } from "@/lib/student/profile-completion";
 import { prisma } from "@/lib/db/prisma";
@@ -27,6 +32,7 @@ import {
 } from "@/lib/opportunities/student-visibility";
 
 type StudentOpportunityDetailPageProps = {
+  searchParams: Promise<DirectorySearchParams>;
   params: Promise<{
     opportunityId: string;
   }>;
@@ -34,10 +40,11 @@ type StudentOpportunityDetailPageProps = {
 
 export default async function StudentOpportunityDetailPage({
   params,
+  searchParams,
 }: StudentOpportunityDetailPageProps) {
   const { userId } = await assertStudentAccess();
 
-  const { opportunityId } = await params;
+  const [{ opportunityId }, query] = await Promise.all([params, searchParams]);
   const user = await getCurrentStudentProfile(userId);
   const profile = getCompletedStudentProfile(user.studentProfile);
   const opportunity = await prisma.opportunity.findFirst({
@@ -50,6 +57,15 @@ export default async function StudentOpportunityDetailPage({
       id: true,
       title: true,
       description: true,
+      shortDescription: true,
+      isRolling: true,
+      minimumGpa: true,
+      residencyRequirement: true,
+      citizenshipRequirement: true,
+      requiredExperience: true,
+      parentPermissionRequired: true,
+      workAuthorizationRequired: true,
+      transportationNotes: true,
       type: true,
       specialty: true,
       location: true,
@@ -104,7 +120,7 @@ export default async function StudentOpportunityDetailPage({
     notFound();
   }
 
-  const applicationState = profile
+  const [application, resume, saved] = profile
     ? await Promise.all([
         prisma.application.findUnique({
           where: {
@@ -130,8 +146,20 @@ export default async function StudentOpportunityDetailPage({
             extractedSkills: true,
           },
         }),
+        opportunity.visibility === "PUBLIC_DIRECTORY"
+          ? prisma.savedOpportunity.findUnique({
+              where: {
+                studentProfileId_opportunityId: {
+                  studentProfileId: profile.id,
+                  opportunityId,
+                },
+                dismissedAt: null,
+              },
+              select: { followReopening: true },
+            })
+          : null,
       ])
-    : null;
+    : [null, null, null];
   const now = new Date();
   const preparationAllowed = isStudentOpportunityPreparable(
     opportunity,
@@ -144,6 +172,7 @@ export default async function StudentOpportunityDetailPage({
     now,
   );
   const awaitingOpening =
+    preparationAllowed &&
     !submissionAllowed &&
     (opportunity.availabilityStatus === "OPENING_SOON" ||
       Boolean(opportunity.opensAt && opportunity.opensAt > now));
@@ -151,59 +180,45 @@ export default async function StudentOpportunityDetailPage({
     ? ({ kind: "unavailable" } as const)
     : !profile
       ? ({ kind: "needsProfile" } as const)
-      : applicationState?.[0] &&
-          [
-            "DRAFT",
-            "SAVED",
-            "PLANNING",
-            "PREPARING",
-            "WAITING_FOR_RECOMMENDATION",
-            "READY_TO_SUBMIT",
-          ].includes(applicationState[0].status)
+      : application && canSubmitExistingApplication(application.status)
         ? ({
             kind: "workspace",
-            applicationId: applicationState[0].id,
+            applicationId: application.id,
             submissionAllowed,
           } as const)
-        : applicationState?.[0]
+        : application
           ? ({
               kind: "alreadyApplied",
-              status: applicationState[0].status,
-              submittedAt: applicationState[0].submittedAt,
+              status: application.status,
+              submittedAt: application.submittedAt,
             } as const)
           : ({ kind: "canPrepare", submissionAllowed } as const);
   const match = profile
     ? getOpportunityMatchScore({
         opportunity,
         profile,
-        resume: applicationState?.[1] ?? null,
+        resume: resume,
       })
     : null;
   const explanation = match
     ? getOpportunityMatchExplanation({
         match,
         opportunitySkills: opportunity.specialty ? [opportunity.specialty] : [],
-        resumeSkills: applicationState?.[1]?.extractedSkills ?? [],
+        resumeSkills: resume?.extractedSkills ?? [],
       })
     : null;
   const eligibility = evaluateOpportunityEligibility({
     opportunity,
     student: profile,
   });
-  const saved =
-    profile && opportunity.visibility === "PUBLIC_DIRECTORY"
-      ? await prisma.savedOpportunity.findUnique({
-          where: {
-            studentProfileId_opportunityId: {
-              studentProfileId: profile.id,
-              opportunityId,
-            },
-          },
-          select: { followReopening: true },
-        })
-      : null;
   const safeOpportunity = {
     ...opportunity,
+    organization: {
+      ...opportunity.organization,
+      website: isSafeExternalUrl(opportunity.organization.website)
+        ? opportunity.organization.website
+        : null,
+    },
     officialSourceUrl: isSafeExternalUrl(opportunity.officialSourceUrl)
       ? opportunity.officialSourceUrl
       : null,
@@ -213,95 +228,68 @@ export default async function StudentOpportunityDetailPage({
       ? opportunity.officialApplicationUrl
       : null,
   };
-  const currentOpportunityVector =
-    opportunity.visibility === "PUBLIC_DIRECTORY"
-      ? await getEmbeddingVectorForEntity({
-          entityId: opportunity.id,
-          entityType: "OPPORTUNITY",
-        })
-      : [];
-  const similarOpportunities =
-    currentOpportunityVector.length > 0
-      ? (
-          await Promise.all(
-            (
-              await prisma.embeddingRecord.findMany({
-                where: {
-                  entityId: {
-                    not: opportunity.id,
-                  },
-                  entityType: "OPPORTUNITY",
-                },
-                select: {
-                  embedding: true,
-                  entityId: true,
-                },
-              })
-            ).map(async (record) => {
-              const similarity = cosineSimilarity(
-                currentOpportunityVector,
-                parseEmbedding(record.embedding),
-              );
-
-              if (similarity <= 0) {
-                return null;
-              }
-
-              const similarOpportunity = await prisma.opportunity.findFirst({
-                where: {
-                  id: record.entityId,
-                  ...studentDirectoryOpportunityWhere(),
-                },
-                select: {
-                  id: true,
-                  organization: {
-                    select: {
-                      name: true,
-                    },
-                  },
-                  specialty: true,
-                  title: true,
-                  type: true,
-                },
-              });
-
-              return similarOpportunity
-                ? {
-                    id: similarOpportunity.id,
-                    organizationName: similarOpportunity.organization.name,
-                    similarity,
-                    specialty: similarOpportunity.specialty,
-                    title: similarOpportunity.title,
-                    type: similarOpportunity.type,
-                  }
-                : null;
-            }),
-          )
-        )
-          .filter((item): item is SimilarOpportunityData => Boolean(item))
-          .sort((first, second) => second.similarity - first.similarity)
-          .slice(0, 3)
-      : [];
-
   return (
-    <DashboardShell
-      navItems={getStudentNavItems("/dashboard/student/opportunities")}
-      role="student"
-    >
-      <div className="space-y-8">
-        <StudentOpportunityDetail
-          applyState={applyState}
-          awaitingOpening={awaitingOpening}
-          explanation={explanation}
-          match={match}
-          opportunity={safeOpportunity}
-          eligibility={eligibility}
-          isSaved={Boolean(saved)}
-          followReopening={saved?.followReopening ?? false}
-          submissionAllowed={submissionAllowed}
-          similarOpportunities={similarOpportunities}
-        />
-      </div>
-    </DashboardShell>
+    <>
+      <StudentOpportunityDetail
+        back={directoryBackLink("student", query, opportunityId)}
+        returnParams={directoryReturnParams(query, "student")}
+        applyState={applyState}
+        awaitingOpening={awaitingOpening}
+        explanation={explanation}
+        match={match}
+        opportunity={safeOpportunity}
+        eligibility={eligibility}
+        isSaved={Boolean(saved)}
+        followReopening={saved?.followReopening ?? false}
+        submissionAllowed={submissionAllowed}
+        canPrepare={preparationAllowed}
+        hasProfile={Boolean(profile)}
+      />
+      {opportunity.visibility === "PUBLIC_DIRECTORY" ? (
+        <Suspense fallback={null}>
+          <SimilarMatches id={opportunity.id} />
+        </Suspense>
+      ) : null}
+    </>
   );
+}
+
+// Filter candidates before loading vectors, and never run a separate database
+// lookup for each positive similarity. This section can stream after the listing.
+async function SimilarMatches({ id }: { id: string }) {
+  const vector = await getEmbeddingVectorForEntity({
+    entityId: id,
+    entityType: "OPPORTUNITY",
+  });
+  if (!vector.length) return null;
+  const listings = await prisma.opportunity.findMany({
+    where: { ...studentDirectoryOpportunityWhere(), id: { not: id } },
+    select: {
+      id: true,
+      organization: { select: { name: true } },
+      specialty: true,
+      title: true,
+      type: true,
+    },
+  });
+  if (!listings.length) return null;
+  const records = await prisma.embeddingRecord.findMany({
+    where: {
+      entityType: "OPPORTUNITY",
+      entityId: { in: listings.map((item) => item.id) },
+    },
+    select: { embedding: true, entityId: true },
+  });
+  const scores = new Map(
+    records.map((record) => [
+      record.entityId,
+      cosineSimilarity(vector, parseEmbedding(record.embedding)),
+    ]),
+  );
+  const matches = listings
+    .map((listing) => ({ ...listing, similarity: scores.get(listing.id) ?? 0 }))
+    .filter((item) => item.similarity > 0)
+    .sort((a, b) => b.similarity - a.similarity)
+    .slice(0, 3);
+  return matches.length ? <SimilarOpportunities listings={matches} /> : null;
 }

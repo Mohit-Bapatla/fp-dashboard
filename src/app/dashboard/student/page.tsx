@@ -1,12 +1,13 @@
+import { StudentPlanner } from "@/components/dashboard/student-planner";
+import { StudentWelcome } from "@/components/dashboard/welcome";
+import type { ApplicationStatus } from "@/generated/prisma/enums";
 import {
   ArrowRight,
   CalendarClock,
   ClipboardCheck,
   FileText,
   ListChecks,
-  Plus,
   Sparkles,
-  UserRound,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -15,8 +16,6 @@ import {
   dismissRecommendation,
   saveOpportunity,
 } from "@/app/dashboard/student/saved/actions";
-import { DashboardShell } from "@/components/dashboard/dashboard-shell";
-import { RoleBadge } from "@/components/dashboard/role-badge";
 import { EligibilityBadge } from "@/components/opportunities/eligibility-badge";
 import { OpportunityRelationshipBadge } from "@/components/opportunities/opportunity-relationship-badge";
 import {
@@ -40,7 +39,6 @@ import {
 } from "@/lib/student/application-tasks";
 import { canSubmitExistingApplication } from "@/lib/student/application-workspace";
 import { assertStudentAccess } from "@/lib/student/authorization";
-import { getStudentNavItems } from "@/lib/student/navigation";
 import { getStudentNotificationPreference } from "@/lib/student/notification-preferences";
 import { getCurrentStudentProfile } from "@/lib/student/profile";
 import { getStudentProfileCompletion } from "@/lib/student/profile-completion";
@@ -49,7 +47,7 @@ import { getResumeAlignmentOpportunities } from "@/lib/student/resume-review-dat
 
 export const runtime = "nodejs";
 
-const workspaceStatuses = new Set([
+const workspaceStatuses = new Set<ApplicationStatus>([
   "DRAFT",
   "SAVED",
   "PLANNING",
@@ -79,128 +77,194 @@ export default async function StudentDashboardPage() {
   const user = await getCurrentStudentProfile(userId);
   const profileCompletion = getStudentProfileCompletion(user.studentProfile);
   const profile = profileCompletion.isComplete ? user.studentProfile : null;
+  if (!profile)
+    return <StudentWelcome hasProfile={Boolean(user.studentProfile)} />;
   const now = new Date();
 
-  const data = profile
-    ? await Promise.all([
-        prisma.resume.findFirst({
-          where: { studentProfileId: profile.id },
-          orderBy: { updatedAt: "desc" },
-        }),
-        getRecommendedOpportunities(profile.id),
-        prisma.application.findMany({
-          where: {
-            studentProfileId: profile.id,
-            status: { notIn: ["REJECTED", "WITHDRAWN"] },
-          },
-          orderBy: { lastActivityAt: "desc" },
-          take: 12,
+  const [
+    resume,
+    matches,
+    applications,
+    openingSoon,
+    preferences,
+    alignmentOpportunities,
+    savedDeadlines,
+    activeDeadlines,
+  ] = await Promise.all([
+    prisma.resume.findFirst({
+      where: { studentProfileId: profile.id },
+      orderBy: { updatedAt: "desc" },
+    }),
+    getRecommendedOpportunities(profile.id),
+    prisma.application.findMany({
+      where: {
+        studentProfileId: profile.id,
+        status: { notIn: ["REJECTED", "WITHDRAWN"] },
+      },
+      orderBy: { lastActivityAt: "desc" },
+      take: 12,
+      select: {
+        completionPercent: true,
+        id: true,
+        lastActivityAt: true,
+        opportunityId: true,
+        status: true,
+        tasks: {
+          orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
           select: {
-            completionPercent: true,
+            applicationId: true,
+            completedAt: true,
+            createdAt: true,
+            description: true,
+            dueAt: true,
             id: true,
-            lastActivityAt: true,
-            opportunityId: true,
+            required: true,
+            sortOrder: true,
+            source: true,
             status: true,
-            tasks: {
-              orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-              select: {
-                applicationId: true,
-                completedAt: true,
-                createdAt: true,
-                description: true,
-                dueAt: true,
-                id: true,
-                required: true,
-                sortOrder: true,
-                source: true,
-                status: true,
-                studentControlled: true,
-                taskKey: true,
-                title: true,
-                type: true,
-                updatedAt: true,
-              },
-            },
-            opportunity: {
-              select: {
-                applicationMethod: true,
-                availabilityStatus: true,
-                deadline: true,
-                id: true,
-                opensAt: true,
-                organization: { select: { name: true } },
-                sourceType: true,
-                status: true,
-                studentOrganizationName: true,
-                studentOwnerProfileId: true,
-                title: true,
-                verificationStatus: true,
-                visibility: true,
-              },
-            },
+            studentControlled: true,
+            taskKey: true,
+            title: true,
+            type: true,
+            updatedAt: true,
           },
-        }),
-        prisma.opportunity.findMany({
-          where: {
-            ...studentDirectoryOpportunityWhere(now),
-            availabilityStatus: "OPENING_SOON",
-            OR: [
-              {
-                savedByStudents: {
-                  some: { studentProfileId: profile.id, dismissedAt: null },
-                },
-              },
-              ...(profile.interestedSpecialties.length > 0
-                ? [{ specialty: { in: profile.interestedSpecialties } }]
-                : []),
-              ...(profile.opportunityTypes.length > 0
-                ? [{ type: { in: profile.opportunityTypes } }]
-                : []),
-            ],
-          },
-          orderBy: [{ opensAt: "asc" }, { deadline: "asc" }],
-          take: 4,
+        },
+        opportunity: {
           select: {
+            applicationMethod: true,
+            availabilityStatus: true,
             deadline: true,
             id: true,
             opensAt: true,
             organization: { select: { name: true } },
-            savedByStudents: {
-              where: { studentProfileId: profile.id, dismissedAt: null },
-              select: { followReopening: true },
-            },
-            applications: {
-              where: {
-                studentProfileId: profile.id,
-                status: {
-                  in: [
-                    "DRAFT",
-                    "SAVED",
-                    "PLANNING",
-                    "PREPARING",
-                    "WAITING_FOR_RECOMMENDATION",
-                    "READY_TO_SUBMIT",
-                  ],
-                },
-              },
-              select: { id: true },
-              take: 1,
-            },
-            specialty: true,
+            sourceType: true,
+            status: true,
+            studentOrganizationName: true,
+            studentOwnerProfileId: true,
             title: true,
+            verificationStatus: true,
+            visibility: true,
           },
-        }),
-        getStudentNotificationPreference(profile.id),
-        getResumeAlignmentOpportunities(profile.id),
-      ])
-    : null;
+        },
+      },
+    }),
+    prisma.opportunity.findMany({
+      where: {
+        AND: [studentDirectoryOpportunityWhere(now)],
+        availabilityStatus: "OPENING_SOON",
+        OR: [
+          {
+            savedByStudents: {
+              some: { studentProfileId: profile.id, dismissedAt: null },
+            },
+          },
+          ...(profile.interestedSpecialties.length > 0
+            ? [{ specialty: { in: profile.interestedSpecialties } }]
+            : []),
+          ...(profile.opportunityTypes.length > 0
+            ? [{ type: { in: profile.opportunityTypes } }]
+            : []),
+        ],
+      },
+      orderBy: [{ opensAt: "asc" }, { deadline: "asc" }],
+      take: 4,
+      select: {
+        deadline: true,
+        id: true,
+        opensAt: true,
+        organization: { select: { name: true } },
+        savedByStudents: {
+          where: { studentProfileId: profile.id, dismissedAt: null },
+          select: { followReopening: true },
+        },
+        applications: {
+          where: {
+            studentProfileId: profile.id,
+            status: {
+              in: [
+                "DRAFT",
+                "SAVED",
+                "PLANNING",
+                "PREPARING",
+                "WAITING_FOR_RECOMMENDATION",
+                "READY_TO_SUBMIT",
+              ],
+            },
+          },
+          select: { id: true },
+          take: 1,
+        },
+        specialty: true,
+        title: true,
+      },
+    }),
+    getStudentNotificationPreference(profile.id),
+    getResumeAlignmentOpportunities(profile.id),
+    prisma.savedOpportunity.findMany({
+      where: {
+        studentProfileId: profile.id,
+        dismissedAt: null,
+        opportunity: {
+          AND: [studentDirectoryOpportunityWhere(now)],
+          deadline: { gte: now },
+        },
+      },
+      orderBy: { opportunity: { deadline: "asc" } },
+      take: 5,
+      select: {
+        opportunity: { select: { id: true, title: true, deadline: true } },
+      },
+    }),
+    prisma.application.findMany({
+      where: {
+        studentProfileId: profile.id,
+        status: { in: [...workspaceStatuses] },
+        opportunity: { deadline: { gte: now } },
+      },
+      orderBy: { opportunity: { deadline: "asc" } },
+      take: 5,
+      select: {
+        id: true,
+        opportunity: { select: { id: true, title: true, deadline: true } },
+      },
+    }),
+  ]);
+  const recommendations = matches.slice(0, 6);
+  const timezone = preferences.timezone ?? "America/Chicago";
+  const deadlines = [
+    ...activeDeadlines.flatMap(({ id, opportunity }) =>
+      opportunity.deadline
+        ? [
+            {
+              id: opportunity.id,
+              title: opportunity.title,
+              href: `/dashboard/student/applications/${id}`,
+              date: opportunity.deadline,
+              source: "Application" as const,
+            },
+          ]
+        : [],
+    ),
+    ...savedDeadlines.flatMap(({ opportunity }) =>
+      opportunity.deadline &&
+      !activeDeadlines.some(
+        (active) => active.opportunity.id === opportunity.id,
+      )
+        ? [
+            {
+              id: opportunity.id,
+              title: opportunity.title,
+              href: `/dashboard/student/opportunities/${opportunity.id}`,
+              date: opportunity.deadline,
+              source: "Saved" as const,
+            },
+          ]
+        : [],
+    ),
+  ]
+    .sort((a, b) => a.date.getTime() - b.date.getTime())
+    .slice(0, 5);
 
-  const resume = data?.[0] ?? null;
-  const recommendations = (data?.[1] ?? []).slice(0, 6);
-  const applications = data?.[2] ?? [];
-  const openingSoon = data?.[3] ?? [];
-  const timezone = data?.[4]?.timezone ?? "America/Chicago";
-  const alignmentOpportunities = data?.[5] ?? [];
   const resumePresentation = resume
     ? buildResumePresentation({
         alignmentOpportunities,
@@ -211,14 +275,13 @@ export default async function StudentDashboardPage() {
       })
     : null;
   const applicationSummaries = applications.map((application) => {
-    const submissionAllowed =
-      profile && canSubmitExistingApplication(application.status)
-        ? isStudentOpportunitySubmittable(
-            application.opportunity,
-            profile.id,
-            now,
-          )
-        : false;
+    const submissionAllowed = canSubmitExistingApplication(application.status)
+      ? isStudentOpportunitySubmittable(
+          application.opportunity,
+          profile.id,
+          now,
+        )
+      : false;
     return {
       ...application,
       nextAction: getApplicationNextAction(
@@ -266,465 +329,357 @@ export default async function StudentDashboardPage() {
   ].slice(0, 5);
 
   return (
-    <DashboardShell
-      navItems={getStudentNavItems("/dashboard/student")}
-      role="student"
-    >
-      <div className="space-y-8">
-        <header className="flex flex-col justify-between gap-5 rounded-xl border border-border bg-background p-6 shadow-sm lg:flex-row lg:items-start">
-          <div className="max-w-3xl">
-            <RoleBadge className="mb-5" role="student" />
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-              Application copilot
-            </p>
-            <h1 className="mt-3 text-3xl font-semibold tracking-normal text-foreground sm:text-4xl">
-              What needs your attention
-            </h1>
-            <p className="mt-4 max-w-2xl text-base leading-7 text-muted-foreground">
-              Move applications forward, prepare before openings, and keep each
-              required action in one private workspace.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <Link
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border px-4 text-sm font-medium"
-              href="/dashboard/student/opportunities/add-external"
-            >
-              <Plus aria-hidden="true" className="h-4 w-4" />
-              Add external application
-            </Link>
-            <Link
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground"
-              href="/dashboard/student/opportunities"
-            >
-              Browse opportunities
-              <ArrowRight aria-hidden="true" className="h-4 w-4" />
-            </Link>
-          </div>
-        </header>
+    <div className="space-y-5 sm:space-y-6">
+      <StudentPlanner
+        firstName={user.firstName}
+        deadlines={deadlines}
+        tasks={urgentTasks.map((task) => ({
+          id: task.id,
+          title: task.title,
+          href: getApplicationTaskHref(task, task.opportunityId),
+          due: task.dueAt ? formatDate(task.dueAt) : "Plan next",
+          required: task.required,
+          opportunity: task.opportunityTitle + " · " + task.organizationName,
+          reason: getTaskWhyItMatters(task, now, timezone),
+        }))}
+      />
 
-        {!profile ? (
-          <section className="rounded-xl border border-dashed border-border bg-background p-8">
-            <UserRound aria-hidden="true" className="h-6 w-6 text-primary" />
-            <h2 className="mt-4 text-xl font-semibold">
-              {user.studentProfile
-                ? "Continue your application profile"
-                : "Complete your application profile first"}
+      {recentWorkspace && (
+        <section className="workspace-panel flex flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0 max-w-xl grow">
+            <p className="mb-2 text-xs font-semibold text-muted-foreground">
+              Continue where you left off · {recentWorkspace.organizationName}
+            </p>
+            <h2 className="workspace-title">
+              {recentWorkspace.opportunity.title}
             </h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-              Add your school, location, interests, and goals to unlock private
-              workspaces, task planning, and recommendations.
+            {recentWorkspace.opportunity.visibility === "STUDENT_PRIVATE" ? (
+              <PrivateOpportunityLabels />
+            ) : null}
+            <progress
+              className="workspace-progress mt-3"
+              value={recentWorkspace.progress.percent}
+              max="100"
+              aria-label="Application readiness"
+            />
+            <p className="mt-2 text-sm">
+              {recentWorkspace.progress.percent}% ready
+              {recentWorkspace.nextAction
+                ? " · Next up — " + recentWorkspace.nextAction.task.title
+                : " · All required tasks complete"}
             </p>
-            <Link
-              className="mt-5 inline-flex min-h-10 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground"
-              href="/dashboard/student/onboarding"
-            >
-              {user.studentProfile ? "Continue onboarding" : "Start onboarding"}
-            </Link>
-          </section>
-        ) : (
-          <>
-            <DashboardSection
-              actionHref="/dashboard/student/tasks"
-              actionLabel="View all tasks"
-              description="The most time-sensitive open actions across your applications."
-              icon={ListChecks}
-              title="Urgent actions"
-            >
-              {urgentTasks.length > 0 ? (
-                <div className="grid gap-3 lg:grid-cols-2">
-                  {urgentTasks.map((task) => (
-                    <article
-                      className="rounded-lg border border-border bg-muted/20 p-4"
-                      key={task.id}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-primary">
-                          {task.dueAt ? formatDate(task.dueAt) : "Plan next"}
-                        </p>
-                        <span className="text-xs text-muted-foreground">
-                          {task.required ? "Required" : "Optional"}
-                        </span>
-                      </div>
-                      <h3 className="mt-2 font-semibold">{task.title}</h3>
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        {task.opportunityTitle} {" · "} {task.organizationName}
-                      </p>
-                      <p className="mt-3 text-sm text-muted-foreground">
-                        {getTaskWhyItMatters(task, now, timezone)}
-                      </p>
-                      <Link
-                        className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg border border-border px-3 text-sm font-medium"
-                        href={getApplicationTaskHref(task, task.opportunityId)}
-                      >
-                        Open action
-                        <ArrowRight aria-hidden="true" className="h-4 w-4" />
-                      </Link>
-                    </article>
-                  ))}
-                </div>
-              ) : (
-                <SectionEmpty message="No open application tasks yet. Start an application or add an external one to build a plan." />
-              )}
-            </DashboardSection>
-
-            <DashboardSection
-              description="Resume the workspace you touched most recently."
-              icon={ClipboardCheck}
-              title="Continue where you left off"
-            >
-              {recentWorkspace ? (
-                <article className="rounded-lg border border-border bg-muted/20 p-5">
-                  <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
-                    <div>
-                      <p className="text-sm font-medium text-muted-foreground">
-                        {recentWorkspace.organizationName}
-                      </p>
-                      <h3 className="mt-1 text-lg font-semibold">
-                        {recentWorkspace.opportunity.title}
-                      </h3>
-                      {recentWorkspace.opportunity.visibility ===
-                      "STUDENT_PRIVATE" ? (
-                        <PrivateOpportunityLabels />
-                      ) : null}
-                      <p className="mt-2 text-sm text-muted-foreground">
-                        {recentWorkspace.progress.percent}% ready
-                        {recentWorkspace.nextAction
-                          ? ` · Next: ${recentWorkspace.nextAction.task.title}`
-                          : " · All required tasks complete"}
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {formatStatus(recentWorkspace.status)} · Deadline{" "}
-                        {formatDate(recentWorkspace.opportunity.deadline)}
-                      </p>
-                    </div>
-                    <Link
-                      className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground"
-                      href={`/dashboard/student/applications/${recentWorkspace.id}`}
-                    >
-                      Continue workspace
-                    </Link>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {formatStatus(recentWorkspace.status)} · Deadline{" "}
+              {formatDate(recentWorkspace.opportunity.deadline)}
+            </p>
+          </div>
+          <Link
+            className="workspace-action"
+            href={`/dashboard/student/applications/${recentWorkspace.id}`}
+            prefetch={false}
+          >
+            Continue workspace <ArrowRight aria-hidden size={16} />
+          </Link>
+        </section>
+      )}
+      <DashboardSection
+        actionHref="/dashboard/student/opportunities"
+        actionLabel="Browse all"
+        description="Suggestions based on your profile and any resume you’ve added."
+        icon={Sparkles}
+        title="Recommended opportunities"
+      >
+        {recommendations.length > 0 ? (
+          <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+            <RecommendationEventTracker
+              events={recommendations.map(({ match, opportunity }) => ({
+                eventType: "IMPRESSION",
+                matchScore: match.score,
+                opportunityId: opportunity.id,
+                source: "student_dashboard_recommendation",
+              }))}
+            />
+            {recommendations.map(({ eligibility, match, opportunity }) => {
+              const explanation = getRecommendationExplanation(match);
+              return (
+                <article
+                  className="flex flex-col items-start rounded-xl border border-border p-4"
+                  key={opportunity.id}
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <EligibilityBadge category={eligibility.category} />
+                    <OpportunityRelationshipBadge
+                      relationshipType={opportunity.relationshipType}
+                    />
+                  </div>
+                  <p className="mt-4 text-xs font-medium text-muted-foreground">
+                    {opportunity.organization.name}
+                  </p>
+                  <h3 className="mt-1 font-semibold">{opportunity.title}</h3>
+                  <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
+                    {(explanation.whyRecommended.length > 0
+                      ? explanation.whyRecommended.slice(0, 2)
+                      : ["Matches details in your application profile."]
+                    ).map((reason) => (
+                      <li key={reason}>{reason}</li>
+                    ))}
+                  </ul>
+                  <p className="mt-auto pt-3 text-xs font-medium text-muted-foreground">
+                    {opportunity.opensAt
+                      ? `Opens ${formatDate(opportunity.opensAt)}`
+                      : opportunity.deadline
+                        ? `Deadline ${formatDate(opportunity.deadline)}`
+                        : "Rolling or date not published"}
+                  </p>
+                  <TrackedRecommendationLink
+                    className="workspace-secondary mt-4"
+                    href={`/dashboard/student/opportunities/${opportunity.id}?source=recommendation`}
+                    matchScore={match.score}
+                    opportunityId={opportunity.id}
+                    source="student_dashboard_recommendation"
+                  >
+                    View details
+                    <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                  </TrackedRecommendationLink>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <form action={saveOpportunity}>
+                      <input
+                        name="opportunityId"
+                        type="hidden"
+                        value={opportunity.id}
+                      />
+                      <button className="workspace-secondary" type="submit">
+                        Save
+                      </button>
+                    </form>
+                    <form action={dismissRecommendation}>
+                      <input
+                        name="opportunityId"
+                        type="hidden"
+                        value={opportunity.id}
+                      />
+                      <button className="workspace-secondary" type="submit">
+                        Dismiss
+                      </button>
+                    </form>
+                    <form action={startApplicationWorkspace}>
+                      <input
+                        name="opportunityId"
+                        type="hidden"
+                        value={opportunity.id}
+                      />
+                      <button className="workspace-action" type="submit">
+                        Start preparation
+                      </button>
+                    </form>
                   </div>
                 </article>
-              ) : (
-                <SectionEmpty message="No preparation workspace yet. Browse opportunities or add an external application." />
-              )}
-            </DashboardSection>
+              );
+            })}
+          </div>
+        ) : (
+          <SectionEmpty message="Recommendations will appear as verified opportunities match your profile." />
+        )}
+      </DashboardSection>
 
-            <DashboardSection
-              actionHref="/dashboard/student/opportunities"
-              actionLabel="Browse all"
-              description="Up to six verified opportunities ranked from your profile and resume."
-              icon={Sparkles}
-              title="Recommended opportunities"
-            >
-              {recommendations.length > 0 ? (
-                <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
-                  <RecommendationEventTracker
-                    events={recommendations.map(({ match, opportunity }) => ({
-                      eventType: "IMPRESSION",
-                      matchScore: match.score,
-                      opportunityId: opportunity.id,
-                      source: "student_dashboard_recommendation",
-                    }))}
-                  />
-                  {recommendations.map(
-                    ({ eligibility, match, opportunity }) => {
-                      const explanation = getRecommendationExplanation(match);
-                      return (
-                        <article
-                          className="rounded-lg border border-border bg-background p-5"
-                          key={opportunity.id}
-                        >
-                          <div className="flex flex-wrap items-center gap-2">
-                            <EligibilityBadge category={eligibility.category} />
-                            <OpportunityRelationshipBadge
-                              relationshipType={opportunity.relationshipType}
-                            />
-                          </div>
-                          <p className="mt-4 text-xs font-medium text-muted-foreground">
-                            {opportunity.organization.name}
-                          </p>
-                          <h3 className="mt-1 font-semibold">
-                            {opportunity.title}
-                          </h3>
-                          <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
-                            {(explanation.whyRecommended.length > 0
-                              ? explanation.whyRecommended.slice(0, 2)
-                              : ["Matches details in your application profile."]
-                            ).map((reason) => (
-                              <li key={reason}>{reason}</li>
-                            ))}
-                          </ul>
-                          <p className="mt-3 text-xs font-medium text-muted-foreground">
-                            {opportunity.opensAt
-                              ? `Opens ${formatDate(opportunity.opensAt)}`
-                              : opportunity.deadline
-                                ? `Deadline ${formatDate(opportunity.deadline)}`
-                                : "Rolling or date not published"}
-                          </p>
-                          <TrackedRecommendationLink
-                            className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg border border-border px-3 text-sm font-medium"
-                            href={`/dashboard/student/opportunities/${opportunity.id}?source=recommendation`}
-                            matchScore={match.score}
-                            opportunityId={opportunity.id}
-                            source="student_dashboard_recommendation"
-                          >
-                            View details
-                            <ArrowRight
-                              aria-hidden="true"
-                              className="h-4 w-4"
-                            />
-                          </TrackedRecommendationLink>
-                          <div className="mt-3 flex flex-wrap gap-2">
-                            <form action={saveOpportunity}>
-                              <input
-                                name="opportunityId"
-                                type="hidden"
-                                value={opportunity.id}
-                              />
-                              <button
-                                className="rounded-lg border border-border px-3 py-2 text-sm"
-                                type="submit"
-                              >
-                                Save
-                              </button>
-                            </form>
-                            <form action={dismissRecommendation}>
-                              <input
-                                name="opportunityId"
-                                type="hidden"
-                                value={opportunity.id}
-                              />
-                              <button
-                                className="rounded-lg border border-border px-3 py-2 text-sm"
-                                type="submit"
-                              >
-                                Dismiss
-                              </button>
-                            </form>
-                            <form action={startApplicationWorkspace}>
-                              <input
-                                name="opportunityId"
-                                type="hidden"
-                                value={opportunity.id}
-                              />
-                              <button
-                                className="rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground"
-                                type="submit"
-                              >
-                                Start preparation
-                              </button>
-                            </form>
-                          </div>
-                        </article>
-                      );
-                    },
+      <DashboardSection
+        actionHref="/dashboard/student/saved"
+        actionLabel="View saved"
+        description="Followed or relevant opportunities that are not accepting submissions yet."
+        icon={CalendarClock}
+        title="Opening soon"
+      >
+        {openingSoon.length > 0 ? (
+          <div className="grid gap-3 md:grid-cols-2">
+            {openingSoon.map((opportunity) => (
+              <article
+                className="rounded-lg border border-border bg-muted/20 p-4"
+                key={opportunity.id}
+              >
+                <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+                  {opportunity.opensAt
+                    ? `Opens ${formatDate(opportunity.opensAt)}`
+                    : "Opening date pending"}
+                </p>
+                <h3 className="mt-2 font-semibold">{opportunity.title}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {opportunity.organization.name}
+                </p>
+                <p className="mt-3 text-xs text-muted-foreground">
+                  {opportunity.savedByStudents[0]?.followReopening
+                    ? "Following for an opening alert"
+                    : opportunity.savedByStudents.length > 0
+                      ? "Saved by you"
+                      : opportunity.specialty
+                        ? `Relevant to ${opportunity.specialty}`
+                        : "Relevant to your profile"}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Preparation:{" "}
+                  {opportunity.applications.length > 0
+                    ? "workspace started"
+                    : "not started"}
+                </p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <Link
+                    prefetch={false}
+                    className="workspace-secondary"
+                    href={`/dashboard/student/opportunities/${opportunity.id}`}
+                  >
+                    View details
+                  </Link>
+                  {opportunity.applications[0] ? (
+                    <Link
+                      prefetch={false}
+                      className="workspace-action"
+                      href={`/dashboard/student/applications/${opportunity.applications[0].id}`}
+                    >
+                      Continue preparation
+                    </Link>
+                  ) : (
+                    <form action={startApplicationWorkspace}>
+                      <input
+                        name="opportunityId"
+                        type="hidden"
+                        value={opportunity.id}
+                      />
+                      <button className="workspace-action" type="submit">
+                        Start preparation
+                      </button>
+                    </form>
                   )}
                 </div>
-              ) : (
-                <SectionEmpty message="Recommendations will appear as verified opportunities match your profile." />
-              )}
-            </DashboardSection>
-
-            <DashboardSection
-              actionHref="/dashboard/student/saved"
-              actionLabel="View saved"
-              description="Followed or relevant opportunities that are not accepting submissions yet."
-              icon={CalendarClock}
-              title="Opening soon"
-            >
-              {openingSoon.length > 0 ? (
-                <div className="grid gap-3 md:grid-cols-2">
-                  {openingSoon.map((opportunity) => (
-                    <article
-                      className="rounded-lg border border-border bg-muted/20 p-4"
-                      key={opportunity.id}
-                    >
-                      <p className="text-xs font-semibold uppercase tracking-wide text-primary">
-                        {opportunity.opensAt
-                          ? `Opens ${formatDate(opportunity.opensAt)}`
-                          : "Opening date pending"}
-                      </p>
-                      <h3 className="mt-2 font-semibold">
-                        {opportunity.title}
-                      </h3>
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        {opportunity.organization.name}
-                      </p>
-                      <p className="mt-3 text-xs text-muted-foreground">
-                        {opportunity.savedByStudents[0]?.followReopening
-                          ? "Following for an opening alert"
-                          : opportunity.savedByStudents.length > 0
-                            ? "Saved by you"
-                            : opportunity.specialty
-                              ? `Relevant to ${opportunity.specialty}`
-                              : "Relevant to your profile"}
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        Preparation:{" "}
-                        {opportunity.applications.length > 0
-                          ? "workspace started"
-                          : "not started"}
-                      </p>
-                      <div className="mt-4 flex flex-wrap gap-2">
-                        <Link
-                          className="inline-flex min-h-10 items-center rounded-lg border border-border px-3 text-sm font-medium"
-                          href={`/dashboard/student/opportunities/${opportunity.id}`}
-                        >
-                          View details
-                        </Link>
-                        {opportunity.applications[0] ? (
-                          <Link
-                            className="inline-flex min-h-10 items-center rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground"
-                            href={`/dashboard/student/applications/${opportunity.applications[0].id}`}
-                          >
-                            Continue preparation
-                          </Link>
-                        ) : (
-                          <form action={startApplicationWorkspace}>
-                            <input
-                              name="opportunityId"
-                              type="hidden"
-                              value={opportunity.id}
-                            />
-                            <button
-                              className="min-h-10 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground"
-                              type="submit"
-                            >
-                              Start preparation
-                            </button>
-                          </form>
-                        )}
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              ) : (
-                <SectionEmpty message="No followed or relevant opportunities are opening soon." />
-              )}
-            </DashboardSection>
-
-            <DashboardSection
-              actionHref="/dashboard/student/applications"
-              actionLabel="View all applications"
-              description="Active applications with their calculated next action."
-              icon={ClipboardCheck}
-              title="Your applications"
-            >
-              {applicationSummaries.length > 0 ? (
-                <div className="grid gap-3 md:grid-cols-2">
-                  {applicationSummaries.slice(0, 6).map((application) => (
-                    <article
-                      className="rounded-lg border border-border bg-background p-4"
-                      key={application.id}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="rounded-full border border-border bg-muted px-2.5 py-1 text-xs font-medium">
-                          {formatStatus(application.status)}
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                          {application.progress.percent}% complete
-                        </span>
-                      </div>
-                      <h3 className="mt-3 font-semibold">
-                        {application.opportunity.title}
-                      </h3>
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        {application.organizationName}
-                      </p>
-                      {application.opportunity.visibility ===
-                      "STUDENT_PRIVATE" ? (
-                        <PrivateOpportunityLabels />
-                      ) : null}
-                      <p className="mt-3 text-sm text-muted-foreground">
-                        {application.nextAction
-                          ? `Next: ${application.nextAction.task.title}`
-                          : "No required preparation task is currently open."}
-                      </p>
-                      <Link
-                        className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg border border-border px-3 text-sm font-medium"
-                        href={`/dashboard/student/applications/${application.id}`}
-                      >
-                        Open workspace
-                        <ArrowRight aria-hidden="true" className="h-4 w-4" />
-                      </Link>
-                    </article>
-                  ))}
-                </div>
-              ) : (
-                <SectionEmpty message="You do not have an active application yet." />
-              )}
-            </DashboardSection>
-
-            <DashboardSection
-              description="Finish the reusable pieces that make every application faster."
-              icon={FileText}
-              title="Application readiness"
-            >
-              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-                <ReadinessCard
-                  complete={Boolean(profile.school && profile.gradeYear)}
-                  detail={
-                    profile.school && profile.gradeYear
-                      ? "School and education level saved"
-                      : "Add school and education level"
-                  }
-                  href="/dashboard/student/profile"
-                  label="Basic profile"
-                />
-                <ReadinessCard
-                  complete={
-                    profile.interestedSpecialties.length > 0 &&
-                    profile.opportunityTypes.length > 0
-                  }
-                  detail="Healthcare interests and opportunity types"
-                  href="/dashboard/student/profile"
-                  label="Opportunity preferences"
-                />
-                <ReadinessCard
-                  complete={Boolean(resume)}
-                  detail={resume ? resume.fileName : "Upload a PDF or DOCX"}
-                  href="/dashboard/student#resume"
-                  label="Resume"
-                />
-                <ReadinessCard
-                  complete={profile.availability.length > 0}
-                  detail={
-                    profile.availability.length > 0
-                      ? "General availability saved"
-                      : "Add reusable availability"
-                  }
-                  href="/dashboard/student/profile"
-                  label="General availability"
-                />
-              </div>
-              <div className="mt-5" id="resume">
-                <StudentResumeManager
-                  hasProfile
-                  resume={
-                    resume
-                      ? {
-                          alignments: resumePresentation?.alignments ?? [],
-                          extractedSections:
-                            resumePresentation?.extractedSections ?? null,
-                          fileName: resume.fileName,
-                          id: resume.id,
-                          parseFailureReason: resume.parseFailureReason,
-                          parseStatus: resume.parseStatus,
-                          review: resumePresentation?.review ?? null,
-                          uploadedAt: resume.uploadedAt,
-                          updatedAt: resume.updatedAt,
-                        }
-                      : null
-                  }
-                />
-              </div>
-            </DashboardSection>
-          </>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <SectionEmpty message="No followed or relevant opportunities are opening soon." />
         )}
-      </div>
-    </DashboardShell>
+      </DashboardSection>
+
+      <DashboardSection
+        actionHref="/dashboard/student/applications"
+        actionLabel="View all applications"
+        description="Your most recent applications and what to do next."
+        icon={ClipboardCheck}
+        title="Your applications"
+      >
+        {applicationSummaries.length > 0 ? (
+          <div className="grid gap-3 md:grid-cols-2">
+            {applicationSummaries.slice(0, 6).map((application) => (
+              <article
+                className="rounded-lg border border-border bg-background p-4"
+                key={application.id}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="rounded-full border border-border bg-muted px-2.5 py-1 text-xs font-medium">
+                    {formatStatus(application.status)}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {application.progress.percent}% complete
+                  </span>
+                </div>
+                <progress
+                  className="workspace-progress mt-3"
+                  value={application.progress.percent}
+                  max="100"
+                  aria-label={application.opportunity.title + " progress"}
+                />
+                <h3 className="mt-3 font-semibold">
+                  {application.opportunity.title}
+                </h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {application.organizationName}
+                </p>
+                {application.opportunity.visibility === "STUDENT_PRIVATE" ? (
+                  <PrivateOpportunityLabels />
+                ) : null}
+                <p className="mt-3 text-sm text-muted-foreground">
+                  {application.nextAction
+                    ? `Next: ${application.nextAction.task.title}`
+                    : "No required preparation task is currently open."}
+                </p>
+                <Link
+                  prefetch={false}
+                  className="workspace-secondary mt-4"
+                  href={`/dashboard/student/applications/${application.id}`}
+                >
+                  Open workspace
+                  <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                </Link>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <SectionEmpty message="You do not have an active application yet." />
+        )}
+      </DashboardSection>
+
+      <DashboardSection
+        description="Finish the reusable pieces that make every application faster."
+        icon={FileText}
+        title="Application readiness"
+      >
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          <ReadinessCard
+            complete={Boolean(profile.school && profile.gradeYear)}
+            detail={
+              profile.school && profile.gradeYear
+                ? "School and education level saved"
+                : "Add school and education level"
+            }
+            href="/dashboard/student/profile"
+            label="Basic profile"
+          />
+          <ReadinessCard
+            complete={
+              profile.interestedSpecialties.length > 0 &&
+              profile.opportunityTypes.length > 0
+            }
+            detail="Healthcare interests and opportunity types"
+            href="/dashboard/student/profile"
+            label="Opportunity preferences"
+          />
+          <ReadinessCard
+            complete={Boolean(resume)}
+            detail={resume ? resume.fileName : "Upload a PDF or DOCX"}
+            href="/dashboard/student#resume"
+            label="Resume"
+          />
+          <ReadinessCard
+            complete={profile.availability.length > 0}
+            detail={
+              profile.availability.length > 0
+                ? "General availability saved"
+                : "Add reusable availability"
+            }
+            href="/dashboard/student/profile"
+            label="General availability"
+          />
+        </div>
+        <div className="mt-5">
+          <StudentResumeManager
+            hasProfile
+            resume={
+              resume
+                ? {
+                    alignments: resumePresentation?.alignments ?? [],
+                    extractedSections:
+                      resumePresentation?.extractedSections ?? null,
+                    fileName: resume.fileName,
+                    id: resume.id,
+                    parseFailureReason: resume.parseFailureReason,
+                    parseStatus: resume.parseStatus,
+                    review: resumePresentation?.review ?? null,
+                    uploadedAt: resume.uploadedAt,
+                    updatedAt: resume.updatedAt,
+                  }
+                : null
+            }
+          />
+        </div>
+      </DashboardSection>
+    </div>
   );
 }
 
@@ -744,20 +699,20 @@ function DashboardSection({
   title: string;
 }) {
   return (
-    <section className="rounded-xl border border-border bg-background p-6 shadow-sm">
+    <section className="workspace-panel">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
         <div className="flex items-start gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-muted text-primary">
             <Icon aria-hidden="true" className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="text-xl font-semibold">{title}</h2>
+            <h2 className="workspace-title">{title}</h2>
             <p className="mt-1 text-sm text-muted-foreground">{description}</p>
           </div>
         </div>
         {actionHref && actionLabel ? (
           <Link
-            className="text-sm font-medium text-primary hover:underline"
+            className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-primary hover:underline"
             href={actionHref}
           >
             {actionLabel}
@@ -780,12 +735,8 @@ function SectionEmpty({ message }: { message: string }) {
 function PrivateOpportunityLabels() {
   return (
     <div className="mt-2 flex flex-wrap gap-2">
-      <span className="rounded-full border border-violet-200 bg-violet-50 px-2.5 py-0.5 text-xs font-medium text-violet-700">
-        Private
-      </span>
-      <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800">
-        Not verified
-      </span>
+      <span className="workspace-badge workspace-info">Private</span>
+      <span className="workspace-badge workspace-flag">Not verified</span>
     </div>
   );
 }

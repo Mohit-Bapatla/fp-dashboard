@@ -32,7 +32,7 @@ export function StudentResumeReviewPanel({
 
   return (
     <div className="mt-6 space-y-5">
-      <section className="rounded-xl border border-border bg-background p-5">
+      <section className="workspace-panel">
         <p className="text-sm font-semibold uppercase tracking-[0.14em] text-primary">
           Review overview
         </p>
@@ -57,7 +57,7 @@ export function StudentResumeReviewPanel({
       </section>
 
       <div className="grid gap-5 xl:grid-cols-2">
-        <section className="rounded-xl border border-border bg-background p-5">
+        <section className="workspace-panel">
           <div className="flex items-center gap-2">
             <CheckCircle2
               aria-hidden="true"
@@ -80,7 +80,7 @@ export function StudentResumeReviewPanel({
           </ul>
         </section>
 
-        <section className="rounded-xl border border-border bg-background p-5">
+        <section className="workspace-panel">
           <div className="flex items-center gap-2">
             <Lightbulb aria-hidden="true" className="h-5 w-5 text-amber-600" />
             <h3 className="text-base font-semibold text-foreground">
@@ -114,7 +114,7 @@ export function StudentResumeReviewPanel({
         </section>
       </div>
 
-      <section className="rounded-xl border border-border bg-background p-5">
+      <section className="workspace-panel">
         <h3 className="text-base font-semibold text-foreground">
           Review categories
         </h3>
@@ -149,7 +149,7 @@ export function StudentResumeReviewPanel({
       </section>
 
       {review.sectionFeedback.length > 0 ? (
-        <section className="rounded-xl border border-border bg-background p-5">
+        <section className="workspace-panel">
           <h3 className="text-base font-semibold text-foreground">
             Section review
           </h3>
@@ -182,7 +182,7 @@ export function StudentResumeReviewPanel({
       ) : null}
 
       {alignments.length > 0 ? (
-        <section className="rounded-xl border border-border bg-background p-5">
+        <section className="workspace-panel">
           <div className="flex items-center gap-2">
             <Target aria-hidden="true" className="h-5 w-5 text-primary" />
             <h3 className="text-base font-semibold text-foreground">
@@ -197,7 +197,7 @@ export function StudentResumeReviewPanel({
           <label className="mt-4 block max-w-xl text-sm font-medium text-foreground">
             Opportunity
             <select
-              className="mt-2 min-h-11 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              className="workspace-field mt-2"
               onChange={(event) => setSelectedAlignmentId(event.target.value)}
               value={selectedAlignment?.id ?? ""}
             >
@@ -214,7 +214,7 @@ export function StudentResumeReviewPanel({
         </section>
       ) : null}
 
-      <details className="group rounded-xl border border-border bg-background p-5">
+      <details className="group workspace-panel">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
           <span>Automatically extracted details — review for accuracy.</span>
           <ChevronDown
@@ -375,10 +375,10 @@ function formatLabel(value: string) {
 function categoryStatusClass(status: ResumeReviewCategoryStatus) {
   switch (status) {
     case "STRONG":
-      return "border-emerald-200 bg-emerald-50 text-emerald-700";
+      return "workspace-positive";
     case "MISSING":
-      return "border-red-200 bg-red-50 text-red-700";
+      return "workspace-caution";
     default:
-      return "border-amber-200 bg-amber-50 text-amber-800";
+      return "workspace-flag";
   }
 }
