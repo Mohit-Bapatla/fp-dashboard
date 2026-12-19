@@ -4,7 +4,7 @@ import { AccountFormLoading } from "@/components/auth/form-loading";
 export default function Loading() {
   return (
     <AccountPage signup>
-      <AccountFormLoading />
+      <AccountFormLoading signup />
     </AccountPage>
   );
 }

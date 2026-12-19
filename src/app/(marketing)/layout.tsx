@@ -5,6 +5,7 @@ import { MarketingHeader } from "@/components/marketing/marketing-header";
 import { getMarketingViewer } from "@/lib/auth/marketing-viewer";
 import { ViewerProvider } from "@/components/campus/viewer";
 import "@/components/marketing/navigation.css";
+import "@/components/campus/editorial.css";
 import "@/components/campus/scenes.css";
 
 export default async function MarketingLayout({

@@ -20,6 +20,7 @@ export const clerkAppearance = {
     colorInputForeground: "#113d32",
     colorNeutral: "#113d32",
     colorMutedForeground: "#4e655b",
+    colorWarning: "#984209",
     colorDanger: "#ab3234",
     colorSuccess: "#22653f",
     colorRing: "#993908",
@@ -51,7 +52,11 @@ export const clerkAppearance = {
       boxShadow: "none",
       ":hover": { background: "#eaf2e3" },
     },
-    socialButtonsBlockButtonText: { fontSize: ".93rem", fontWeight: 760 },
+    socialButtonsBlockButtonText: {
+      color: "#113d32",
+      fontSize: ".93rem",
+      fontWeight: 760,
+    },
     footerActionLink: {
       fontWeight: 760,
       textDecoration: "underline",
@@ -99,6 +104,9 @@ export const accountPageAppearance = {
       background: "transparent",
       marginTop: "1rem",
       paddingInline: "0",
+      // Preserve the full vendor notice. Clerk gives the development label
+      // a fixed orange independent of the theme's warning color.
+      "& [data-clerk-dev-mode-notice]": { color: "#984209" },
     },
   },
 } satisfies NonNullable<ComponentProps<typeof ClerkProvider>["appearance"]>;

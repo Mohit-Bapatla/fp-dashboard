@@ -59,6 +59,7 @@ export function MarketingFooter() {
             src="/model/atelier/postbox-sm.webp"
             width={446}
             height={335}
+            fetchPriority="low"
             loading="lazy"
             decoding="async"
             alt=""

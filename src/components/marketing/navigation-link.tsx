@@ -15,9 +15,9 @@ function PendingMark() {
 
 type Props = Omit<ComponentProps<typeof Link>, "href"> & { href: string };
 
-// The marketing layout reads the viewer per request. Only warm a public
-// destination when someone points at it, taps it or focuses its link.
-// This avoids fetching the entire directory or private workspaces on mount.
+// Only warm editorial destinations after deliberate pointer movement or
+// keyboard focus. Scroll, hydration and route changes can put a new link
+// under a stationary pointer, firing pointerenter without any user intent.
 const editorialPath =
   /^\/(?:about|chapters|contact|events(?:\/global-healthcare-seminar-2025)?|faq|impact|opportunities|partners|programs|students|support)?(?:#.*)?$/;
 
@@ -26,7 +26,9 @@ export function PublicLink({
   href,
   prefetch,
   onFocus,
-  onPointerEnter,
+  onBlur,
+  onPointerMove,
+  onPointerLeave,
   ...props
 }: Props) {
   const [interested, setInterested] = useState(false);
@@ -35,14 +37,29 @@ export function PublicLink({
     <Link
       {...props}
       href={href}
-      prefetch={canWarm ? interested : prefetch}
-      onPointerEnter={(event) => {
-        if (canWarm) setInterested(true);
-        onPointerEnter?.(event);
+      prefetch={canWarm ? interested : (prefetch ?? false)}
+      onPointerMove={(event) => {
+        if (
+          canWarm &&
+          !interested &&
+          event.pointerType !== "touch" &&
+          (event.movementX || event.movementY)
+        )
+          setInterested(true);
+        onPointerMove?.(event);
+      }}
+      onPointerLeave={(event) => {
+        if (interested) setInterested(false);
+        onPointerLeave?.(event);
       }}
       onFocus={(event) => {
-        if (canWarm) setInterested(true);
+        if (canWarm && event.currentTarget.matches(":focus-visible"))
+          setInterested(true);
         onFocus?.(event);
+      }}
+      onBlur={(event) => {
+        if (interested) setInterested(false);
+        onBlur?.(event);
       }}
     >
       {children}

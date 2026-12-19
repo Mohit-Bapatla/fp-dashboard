@@ -153,24 +153,33 @@ function LegacyLinks() {
       if (target) router.replace(target[1]);
     }
     followLegacyLink();
-    // WebKit can reset to the top when a fragment visit is refreshed before
-    // its first paint. Keep native scroll restoration everywhere else.
+    // On WebKit a fragment can be resolved before the streamed section
+    // exists, or reset to zero on pageshow. Only recover an unmoved visit.
+    // Leave history restoration and the reader's own scrolling alone.
     const navigation = performance.getEntriesByType("navigation")[0] as
       PerformanceNavigationTiming | undefined;
+    const fragment = location.hash;
     let frame: number | undefined;
-    if (navigation?.type === "reload" && location.hash) {
-      const section = document
-        .getElementById(location.hash.slice(1))
-        ?.closest(".exhibit");
-      if (section)
-        frame = requestAnimationFrame(() => {
-          if (window.scrollY === 0)
-            section.scrollIntoView({ block: "start", behavior: "instant" });
-        });
+    const restore = () => {
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (window.scrollY !== 0 || location.hash !== fragment) return;
+        const target = document.getElementById(fragment.slice(1));
+        if (target?.matches(".scene-anchor, .exhibit")) {
+          target
+            .closest(".exhibit")
+            ?.scrollIntoView({ block: "start", behavior: "instant" });
+        }
+      });
+    };
+    if (fragment && navigation?.type !== "back_forward") {
+      restore();
+      window.addEventListener("pageshow", restore, { once: true });
     }
     window.addEventListener("hashchange", followLegacyLink);
     return () => {
       if (frame !== undefined) cancelAnimationFrame(frame);
+      window.removeEventListener("pageshow", restore);
       window.removeEventListener("hashchange", followLegacyLink);
     };
   }, [router]);
@@ -259,6 +268,7 @@ function Horizon() {
               />
               <ModelImage
                 alt=""
+                fetchPriority="low"
                 className={"photo " + audience.photo}
                 width={860}
                 height={500}

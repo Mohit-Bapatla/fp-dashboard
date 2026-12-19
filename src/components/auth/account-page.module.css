@@ -55,7 +55,7 @@
   );
   border-right: 1px solid var(--border);
 }
-.intro h1 {
+.headline {
   font: 550 clamp(3.65rem, 5.7vw, 6.6rem)/0.98 var(--display);
   letter-spacing: -0.057em;
   text-wrap: balance;
@@ -93,7 +93,14 @@
 }
 .form {
   width: min(100%, 25rem);
-  min-height: 28rem;
+}
+/* Reserve the initial Clerk form before its script loads. Follow-up steps,
+   errors and larger text can grow naturally. */
+.signinSlot {
+  min-height: 30rem;
+}
+.signupSlot {
+  min-height: 36rem;
 }
 .age {
   text-wrap: pretty;
@@ -141,8 +148,11 @@
     padding: 2rem max(1.25rem, env(safe-area-inset-right)) 1rem
       max(1.25rem, env(safe-area-inset-left));
   }
-  .form {
-    min-height: 31rem;
+  .signinSlot {
+    min-height: 29rem;
+  }
+  .signupSlot {
+    min-height: 35.125rem;
   }
   .back {
     font-size: 0.82rem;
@@ -162,7 +172,7 @@
   .scene img {
     max-height: 40svh;
   }
-  .intro h1 {
+  .headline {
     font-size: 3.7rem;
   }
 }

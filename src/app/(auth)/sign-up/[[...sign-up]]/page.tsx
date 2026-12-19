@@ -18,7 +18,7 @@ export default async function SignUpPage({
   return (
     <AccountPage signup>
       <SignUp
-        fallback={<AccountFormLoading />}
+        fallback={<AccountFormLoading signup />}
         fallbackRedirectUrl="/dashboard/student/onboarding"
         forceRedirectUrl={destination || "/dashboard/student/onboarding"}
         path="/sign-up"

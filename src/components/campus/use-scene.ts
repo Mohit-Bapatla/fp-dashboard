@@ -4,17 +4,14 @@ import {
   useEffect,
   useRef,
   useState,
-  useSyncExternalStore,
   type KeyboardEvent,
   type PointerEvent,
 } from "react";
+import { useHydrated } from "@/hooks/use-hydrated";
 
 type Scene = "campus" | "programs" | "impact";
 type Entry = { id: string; title: string };
 type Point = { x: number; y: number };
-const subscribe = () => () => {};
-const onClient = () => true;
-const onServer = () => false;
 
 function readSelection(key: string, length: number) {
   if (typeof window === "undefined") return 0;
@@ -54,7 +51,7 @@ function movingToLink(from: Point, to: Point, link?: DOMRect) {
 export function useScene(name: Scene, entries: readonly Entry[]) {
   // Render all descriptions on the server. After hydration the user's last
   // selection (or a shared fragment) determines which one is visible.
-  const hydrated = useSyncExternalStore(subscribe, onClient, onServer);
+  const hydrated = useHydrated();
   const key = "fp.model." + name;
   const count = entries.length;
   const [selection, setSelection] = useState(() => readSelection(key, count));

@@ -1,3 +1,4 @@
+import "@/components/campus/contact.css";
 import { Contact } from "@/components/campus/contact";
 import { createPublicMetadata } from "@/lib/public-metadata";
 

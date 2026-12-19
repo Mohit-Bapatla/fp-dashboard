@@ -25,7 +25,7 @@ export function AccountPage({
       </header>
       <section className={styles.scene} aria-label="Future Physicians">
         <div className={styles.intro}>
-          <h1>
+          <div className={styles.headline}>
             {signup ? (
               <>
                 Your first step <em>into healthcare.</em>
@@ -35,7 +35,7 @@ export function AccountPage({
                 Back to <em>campus.</em>
               </>
             )}
-          </h1>
+          </div>
           <p>
             {signup
               ? "Find a place to volunteer, join a research team or shadow a clinician."
@@ -58,7 +58,9 @@ export function AccountPage({
         aria-label={signup ? "Create your account" : "Sign in"}
       >
         <div className={styles.form}>
-          {children}
+          <div className={signup ? styles.signupSlot : styles.signinSlot}>
+            {children}
+          </div>
           {signup && (
             <p className={styles.age}>
               Student profiles are for ages 13 and up. You’ll confirm your

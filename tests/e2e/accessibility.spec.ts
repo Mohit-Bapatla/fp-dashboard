@@ -35,6 +35,11 @@ test("public routes have no detectable WCAG A/AA axe violations", async ({
     await page.goto(route, { waitUntil: "domcontentloaded" });
     await page.evaluate(() => document.fonts.ready);
 
+    if (route === "/sign-in" || route === "/sign-up") {
+      await expect(page.getByLabel("Email address")).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    }
+
     const axe = new AxeBuilder({ page }).withTags([
       "wcag2a",
       "wcag2aa",

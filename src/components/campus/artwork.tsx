@@ -49,6 +49,7 @@ export function Miniature({
       alt=""
       width={width}
       height={height}
+      fetchPriority={eager ? "high" : "low"}
       loading={eager ? "eager" : "lazy"}
       decoding="async"
     />
@@ -67,6 +68,9 @@ export function ExperienceArt({
     <ModelImage
       className="exp-art"
       src={`/model/experience/${name}.webp`}
+      srcSet={thumbnailSource("experience/" + name, 434)}
+      sizes="auto, 112px"
+      fetchPriority={eager ? "high" : "low"}
       loading={eager ? "eager" : "lazy"}
       decoding="async"
       width={name === "lab" ? 908 : wide ? 768 : 434}
@@ -83,6 +87,7 @@ export function ObjectArt({ name }: { name: string }) {
   return (
     <ModelImage
       className="gd-object"
+      fetchPriority="low"
       src={`/model/${name}.webp`}
       loading="lazy"
       decoding="async"
@@ -144,6 +149,7 @@ function Illustration({
       sizes={sizes}
       width={width}
       height={height}
+      fetchPriority={eager ? "high" : "low"}
       loading={eager ? "eager" : "lazy"}
       decoding="async"
     />
@@ -154,7 +160,7 @@ export function GardenArt({
   name,
   ...props
 }: Illustration<keyof typeof gardenSizes>) {
-  return (
+  const image = (
     <Illustration
       {...props}
       path={"/model/garden/" + name}
@@ -162,6 +168,19 @@ export function GardenArt({
       className="gd-art"
     />
   );
+  // The smaller book already provides about two physical pixels per CSS
+  // pixel on phones. Avoid downloading the desktop panorama on 3x devices.
+  if (name === "chapter-book")
+    return (
+      <picture>
+        <source
+          media="(max-width: 480px)"
+          srcSet="/model/garden/chapter-book-sm.webp"
+        />
+        {image}
+      </picture>
+    );
+  return image;
 }
 export function SceneArt({
   name,

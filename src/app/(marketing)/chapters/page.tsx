@@ -1,3 +1,4 @@
+import "@/components/campus/chapters.css";
 import { Chapters } from "@/components/campus/chapters";
 import { createPublicMetadata } from "@/lib/public-metadata";
 

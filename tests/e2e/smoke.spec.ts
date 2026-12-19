@@ -410,13 +410,20 @@ test("general support navigation lands on the visible contact section", async ({
   page,
 }) => {
   await page.goto("/faq");
+  // Jumping to the fragment can place the chapters link under a stationary
+  // pointer. That should never start a second route or warm its layout.
+  const unrelated: string[] = [];
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (path === "/chapters") unrelated.push(path);
+  });
   const contactSupport = page.getByRole("link", { name: "Contact support" });
   await expect(contactSupport).toHaveAttribute("href", generalSupportContact);
   await contactSupport.click();
 
   await expect(page).toHaveURL(/\/contact#general-support$/);
   const supportSection = page.locator("#general-support");
-  await expect(supportSection).toBeVisible();
+  await expect(supportSection).toBeInViewport();
   await expect(
     supportSection.getByRole("link", {
       name: "support@futurephysicians.org",
@@ -441,6 +448,8 @@ test("general support navigation lands on the visible contact section", async ({
   await expect(samePageSupport).toHaveAttribute("href", "#general-support");
   await samePageSupport.click();
   await expect(page).toHaveURL(/\/contact#general-support$/);
+  await expect(supportSection).toBeInViewport();
+  expect(unrelated).toEqual([]);
 });
 
 test("partners page uses approval-based outreach and preserves sign-in", async ({
@@ -649,7 +658,7 @@ test("sign-in page loads", async ({ page }) => {
 
   await expect(page).toHaveURL(/sign-in/);
   await expect(
-    page.getByRole("heading", { name: /Sign in to Future Physicians/i }),
+    page.getByRole("heading", { level: 1, name: "Welcome back" }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Continue with Google" }),

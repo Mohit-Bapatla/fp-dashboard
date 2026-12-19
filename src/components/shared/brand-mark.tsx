@@ -15,6 +15,7 @@ export function BrandMark({
       aria-label="Future Physicians home"
       className={cn("fp-wordmark", className)}
       href={href}
+      prefetch={false}
     >
       <svg
         aria-hidden="true"

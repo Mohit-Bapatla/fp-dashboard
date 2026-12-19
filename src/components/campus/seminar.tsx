@@ -3,6 +3,7 @@
 import { ArrowRight, CalendarDays, CirclePlay, Users } from "lucide-react";
 import { Intro, Section, Closing, audienceMetrics } from "./shared";
 import * as React from "react";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { siteConfig, seminar } from "@/lib/site-config";
 import { SubstackNewsletterLink } from "@/components/marketing/substack-newsletter-link";
 import { CampusLink } from "./campus-link";
@@ -38,6 +39,7 @@ function Metric({
 }
 
 function Recording({ embed, title }: { embed: string; title: string }) {
+  const interactive = useHydrated();
   const [loaded, load] = React.useState(false);
   return (
     <React.Fragment>
@@ -54,6 +56,7 @@ function Recording({ embed, title }: { embed: string; title: string }) {
         ) : (
           <button
             type="button"
+            disabled={!interactive}
             onClick={() => load(true)}
             className="fp-event-image"
           >
