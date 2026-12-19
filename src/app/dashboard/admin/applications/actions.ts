@@ -1,5 +1,10 @@
 "use server";
 
+import {
+  listingReturnPath,
+  listingErrorPath,
+} from "@/app/dashboard/listing-feedback";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -32,14 +37,6 @@ function getString(formData: FormData, key: string) {
   return typeof value === "string" ? value.trim() : "";
 }
 
-function getSafeRedirectTo(formData: FormData) {
-  const redirectTo = getString(formData, "redirectTo");
-
-  return redirectTo.startsWith("/dashboard/admin/applications")
-    ? redirectTo
-    : "/dashboard/admin/applications";
-}
-
 function revalidateApplicationStatusPaths() {
   revalidatePath("/dashboard/admin");
   revalidatePath("/dashboard/admin/applications");
@@ -55,7 +52,11 @@ export async function updateAdminApplicationStatus(formData: FormData) {
 
   const applicationId = getString(formData, "applicationId");
   const status = getString(formData, "status") as ApplicationStatus;
-  const redirectTo = getSafeRedirectTo(formData);
+  const redirectTo = listingReturnPath(
+    getString(formData, "redirectTo"),
+    "/dashboard/admin/applications",
+    ["q", "status", "organizationId", "opportunityId"],
+  );
   const rateLimit = await enforceRateLimit({
     action: "admin_mutation",
     identifier: `user:${userId}`,
@@ -64,9 +65,7 @@ export async function updateAdminApplicationStatus(formData: FormData) {
   });
 
   if (!rateLimit.allowed) {
-    redirect(
-      `${redirectTo}?error=${encodeURIComponent(formatRateLimitMessage(rateLimit))}`,
-    );
+    redirect(listingErrorPath(redirectTo, formatRateLimitMessage(rateLimit)));
   }
 
   if (!applicationId || !adminUpdateStatuses.includes(status)) {

@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 
 import Link from "next/link";
@@ -11,13 +12,19 @@ import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
 import { Prisma } from "@/generated/prisma/client";
 import { assertAdminAccess } from "@/lib/admin/authorization";
 import { prisma } from "@/lib/db/prisma";
-import { getPageParam, getPagination, getTotalPages } from "@/lib/pagination";
+import {
+  getPageParam,
+  getPagination,
+  getTotalPages,
+  buildPageHref,
+  getSearchTerm,
+} from "@/lib/pagination";
 import { getStudentProfileCompletion } from "@/lib/student/profile-completion";
 
 type AdminStudentsPageProps = {
   searchParams: Promise<{
-    page?: string;
-    q?: string;
+    page?: string | string[];
+    q?: string | string[];
   }>;
 };
 
@@ -27,7 +34,7 @@ export default async function AdminStudentsPage({
   await assertAdminAccess();
 
   const params = await searchParams;
-  const query = params.q?.trim() ?? "";
+  const query = getSearchTerm(params.q);
   const page = getPageParam(params.page);
   const pagination = getPagination(page);
   const where: Prisma.UserWhereInput = {
@@ -103,11 +110,7 @@ export default async function AdminStudentsPage({
     await Promise.all([
       prisma.user.findMany({
         where,
-        orderBy: [
-          {
-            createdAt: "desc",
-          },
-        ],
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
         skip: pagination.skip,
         take: pagination.take,
         select: {
@@ -150,6 +153,13 @@ export default async function AdminStudentsPage({
       prisma.resume.count(),
     ]);
   const totalPages = getTotalPages(filteredCount, pagination.pageSize);
+  const pathname = "/dashboard/admin/students";
+  const filters: Record<string, string> = query ? { q: query } : {};
+  if (page > totalPages) {
+    redirect(
+      buildPageHref({ page: totalPages, pathname, searchParams: filters }),
+    );
+  }
 
   const studentItems: AdminStudentListItem[] = students.map((student) => ({
     ...student,
@@ -223,8 +233,8 @@ export default async function AdminStudentsPage({
       <AdminStudentList students={studentItems} />
       <PaginationControls
         page={page}
-        pathname="/dashboard/admin/students"
-        searchParams={query ? { q: query } : {}}
+        pathname={pathname}
+        searchParams={filters}
         totalCount={filteredCount}
         totalPages={totalPages}
       />

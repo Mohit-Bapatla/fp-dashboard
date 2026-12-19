@@ -2,7 +2,10 @@ import Link from "next/link";
 import { Bookmark, Layers, Plus, ChevronDown } from "lucide-react";
 import type { ComponentProps } from "react";
 import { PublicOpportunityCard } from "@/components/opportunities/public-opportunity-card";
-import { formatOpportunityDate } from "@/components/opportunities/opportunity-presentation";
+import {
+  formatOpportunityDate,
+  getOpportunityOpening,
+} from "@/components/opportunities/opportunity-presentation";
 import { OpportunityRelationshipBadge } from "@/components/opportunities/opportunity-relationship-badge";
 import styles from "@/components/opportunities/directory.module.css";
 import type { EligibilityResult } from "@/lib/matching/opportunity-eligibility";
@@ -71,9 +74,11 @@ type StudentListing = {
 
 export function StudentOpportunityList({
   listings,
+  now,
   params,
 }: {
   listings: StudentListing[];
+  now: Date;
   params: URLSearchParams;
 }) {
   return (
@@ -82,6 +87,7 @@ export function StudentOpportunityList({
         ({ opportunity, eligibility, match, saved, vectorSimilarity }) => (
           <PublicOpportunityCard
             key={opportunity.id}
+            now={now}
             opportunity={opportunity}
             eligibility={saved === undefined ? null : eligibility}
             params={params}
@@ -133,9 +139,7 @@ export function StudentOpportunityList({
                   </>
                 ) : null}
                 <p className="border-t border-border pt-2 text-xs leading-relaxed text-muted-foreground">
-                  {opportunity.opensAt
-                    ? `Applications open ${formatOpportunityDate(opportunity.opensAt)}. `
-                    : ""}
+                  {getOpportunityOpening(opportunity, now)?.message}{" "}
                   {opportunity.capacity != null
                     ? `Capacity for ${opportunity.capacity} students. `
                     : ""}

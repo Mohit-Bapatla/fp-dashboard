@@ -2,7 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { listingErrorPath } from "@/app/dashboard/listing-feedback";
+import {
+  listingErrorPath,
+  listingResultPath,
+} from "@/app/dashboard/listing-feedback";
 import { safeInternalPath } from "@/lib/security/safe-url";
 
 import {
@@ -277,7 +280,7 @@ export async function createPartnerOrganization(
   });
 
   revalidateAdminOpportunityPaths();
-  redirect(`${redirectTo}?partnerCreated=1`);
+  redirect(listingResultPath(redirectTo, "partnerCreated", "1"));
 }
 
 async function updateOpportunityStatus(

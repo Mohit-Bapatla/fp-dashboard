@@ -1,4 +1,5 @@
 import type { Prisma } from "@/generated/prisma/client";
+import { getOpportunityOpening } from "@/components/opportunities/opportunity-presentation";
 import {
   evaluateOpportunityEligibility,
   type EligibilityStudent,
@@ -99,8 +100,7 @@ export function toListing(
     reviewedAt: record.lastVerifiedAt?.getTime() ?? null,
     deadline: record.deadline?.getTime() ?? null,
     rolling: record.isRolling || record.availabilityStatus === "ROLLING",
-    opensAt:
-      record.opensAt && record.opensAt > now ? record.opensAt.getTime() : null,
+    opening: getOpportunityOpening(record, now),
     accepting,
     instructions: record.applicationInstructions,
     external:

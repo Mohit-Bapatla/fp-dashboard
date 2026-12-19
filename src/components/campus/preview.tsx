@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type MouseEvent,
   type PointerEvent,
   type ReactNode,
 } from "react";
@@ -150,9 +151,11 @@ export function usePreview(initial = 0) {
           pointer.current = null;
       },
       onFocus: () => show(position),
-      onClick: () => {
+      onClick: (event: MouseEvent<HTMLButtonElement>) => {
         show(position);
-        revealExplanation(panelId);
+        // Keyboard and assistive activations have no click count. The live
+        // region announces the change without scrolling focus out of view.
+        if (event.detail > 0) revealExplanation(panelId);
       },
       onKeyDown: moveFocus,
     };

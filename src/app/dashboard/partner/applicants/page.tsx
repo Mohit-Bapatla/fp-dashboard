@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 import { Building2 } from "lucide-react";
 import Link from "next/link";
@@ -10,7 +11,12 @@ import type { ApplicationStatus } from "@/generated/prisma/enums";
 import { getRecordCommentThread } from "@/lib/comments/record-comments";
 import { prisma } from "@/lib/db/prisma";
 import { getApplicantSummary } from "@/lib/matching/applicant-summary";
-import { getPageParam, getPagination, getTotalPages } from "@/lib/pagination";
+import {
+  getPageParam,
+  getPagination,
+  getTotalPages,
+  buildPageHref,
+} from "@/lib/pagination";
 import { getCurrentPartnerContext } from "@/lib/partner/context";
 import {
   loadOptionalWorkflowData,
@@ -22,7 +28,7 @@ type PartnerApplicantsPageProps = {
     opportunityId?: string;
     error?: string;
     notice?: string;
-    page?: string;
+    page?: string | string[];
     reference?: string;
     status?: string;
   }>;
@@ -49,24 +55,6 @@ function getStatusFilter(value: string | undefined) {
   return value && statusOptions.includes(value as ApplicationStatus)
     ? (value as ApplicationStatus)
     : "";
-}
-
-function buildRedirectTo(status: string, opportunityId: string) {
-  const params = new URLSearchParams();
-
-  if (opportunityId) {
-    params.set("opportunityId", opportunityId);
-  }
-
-  if (status) {
-    params.set("status", status);
-  }
-
-  const query = params.toString();
-
-  return query
-    ? `/dashboard/partner/applicants?${query}`
-    : "/dashboard/partner/applicants";
 }
 
 export default async function PartnerApplicantsPage({
@@ -162,12 +150,9 @@ export default async function PartnerApplicantsPage({
         prisma.application.findMany({
           where,
           orderBy: [
-            {
-              submittedAt: "desc",
-            },
-            {
-              createdAt: "desc",
-            },
+            { submittedAt: "desc" },
+            { createdAt: "desc" },
+            { id: "asc" },
           ],
           skip: pagination.skip,
           take: pagination.take,
@@ -396,7 +381,11 @@ export default async function PartnerApplicantsPage({
     try {
       const coreApplications = await prisma.application.findMany({
         where,
-        orderBy: [{ submittedAt: "desc" }, { createdAt: "desc" }],
+        orderBy: [
+          { submittedAt: "desc" },
+          { createdAt: "desc" },
+          { id: "asc" },
+        ],
         skip: pagination.skip,
         take: pagination.take,
         select: {
@@ -479,7 +468,31 @@ export default async function PartnerApplicantsPage({
     acceptedCountResult,
   ].every((result) => result.available);
   const totalPages = getTotalPages(filteredCount, pagination.pageSize);
-  const redirectTo = buildRedirectTo(status, opportunityId);
+  const notice =
+    params.notice === "status_updated" ||
+    params.notice === "already_updated" ||
+    params.notice === "changed_elsewhere"
+      ? params.notice
+      : null;
+  const pathname = "/dashboard/partner/applicants";
+  const filters: Record<string, string> = {
+    ...(status ? { status } : {}),
+    ...(opportunityId ? { opportunityId } : {}),
+  };
+  if (filteredCountResult.available && page > totalPages) {
+    redirect(
+      buildPageHref({
+        page: totalPages,
+        pathname,
+        searchParams: {
+          ...filters,
+          ...(notice ? { notice } : {}),
+          ...(params.error === "rate_limited" ? { error: params.error } : {}),
+        },
+      }),
+    );
+  }
+  const redirectTo = buildPageHref({ page, pathname, searchParams: filters });
   const feedbackResult = await loadOptionalWorkflowData({
     action: "load_partner_applicant_feedback",
     fallback: [],
@@ -571,14 +584,14 @@ export default async function PartnerApplicantsPage({
           Too many updates were attempted. Wait a moment and try again.
         </p>
       ) : null}
-      {params.notice ? (
+      {notice ? (
         <p
           className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900"
           role="status"
         >
-          {params.notice === "status_updated"
+          {notice === "status_updated"
             ? "Application status updated."
-            : params.notice === "already_updated"
+            : notice === "already_updated"
               ? "That application already has the selected status."
               : "The application changed in another session. The latest status is shown below."}
         </p>
@@ -686,11 +699,8 @@ export default async function PartnerApplicantsPage({
       />
       <PaginationControls
         page={page}
-        pathname="/dashboard/partner/applicants"
-        searchParams={{
-          ...(status ? { status } : {}),
-          ...(opportunityId ? { opportunityId } : {}),
-        }}
+        pathname={pathname}
+        searchParams={filters}
         totalCount={filteredCount}
         totalPages={totalPages}
       />

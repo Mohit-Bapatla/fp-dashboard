@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 
 import Link from "next/link";
@@ -10,14 +11,21 @@ import type { ApplicationStatus } from "@/generated/prisma/enums";
 import { assertAdminAccess } from "@/lib/admin/authorization";
 import { getRecordCommentThread } from "@/lib/comments/record-comments";
 import { prisma } from "@/lib/db/prisma";
-import { getPageParam, getPagination, getTotalPages } from "@/lib/pagination";
+import {
+  getPageParam,
+  getPagination,
+  getTotalPages,
+  buildPageHref,
+  getSearchTerm,
+} from "@/lib/pagination";
 
 type AdminApplicationsPageProps = {
   searchParams: Promise<{
-    q?: string;
+    q?: string | string[];
     organizationId?: string;
     opportunityId?: string;
-    page?: string;
+    error?: string;
+    page?: string | string[];
     status?: string;
   }>;
 };
@@ -45,49 +53,13 @@ function getStatusFilter(value: string | undefined) {
     : "";
 }
 
-function buildRedirectTo({
-  organizationId,
-  opportunityId,
-  query,
-  status,
-}: {
-  organizationId: string;
-  opportunityId: string;
-  query: string;
-  status: string;
-}) {
-  const params = new URLSearchParams();
-
-  if (query) {
-    params.set("q", query);
-  }
-
-  if (status) {
-    params.set("status", status);
-  }
-
-  if (organizationId) {
-    params.set("organizationId", organizationId);
-  }
-
-  if (opportunityId) {
-    params.set("opportunityId", opportunityId);
-  }
-
-  const search = params.toString();
-
-  return search
-    ? `/dashboard/admin/applications?${search}`
-    : "/dashboard/admin/applications";
-}
-
 export default async function AdminApplicationsPage({
   searchParams,
 }: AdminApplicationsPageProps) {
   await assertAdminAccess();
 
   const params = await searchParams;
-  const query = params.q?.trim() ?? "";
+  const query = getSearchTerm(params.q);
   const status = getStatusFilter(params.status);
   const page = getPageParam(params.page);
   const pagination = getPagination(page);
@@ -213,14 +185,7 @@ export default async function AdminApplicationsPage({
   ] = await Promise.all([
     prisma.application.findMany({
       where,
-      orderBy: [
-        {
-          submittedAt: "desc",
-        },
-        {
-          createdAt: "desc",
-        },
-      ],
+      orderBy: [{ submittedAt: "desc" }, { createdAt: "desc" }, { id: "asc" }],
       skip: pagination.skip,
       take: pagination.take,
       select: {
@@ -335,6 +300,19 @@ export default async function AdminApplicationsPage({
     }),
   ]);
   const totalPages = getTotalPages(filteredCount, pagination.pageSize);
+  const pathname = "/dashboard/admin/applications";
+  const filters: Record<string, string> = {
+    ...(query ? { q: query } : {}),
+    ...(status ? { status } : {}),
+    ...(organizationId ? { organizationId } : {}),
+    ...(opportunityId ? { opportunityId } : {}),
+  };
+  if (page > totalPages) {
+    redirect(
+      buildPageHref({ page: totalPages, pathname, searchParams: filters }),
+    );
+  }
+  const redirectTo = buildPageHref({ page, pathname, searchParams: filters });
   const applicationsWithThreads = await Promise.all(
     applications.map(async (application) => ({
       ...application,
@@ -344,12 +322,6 @@ export default async function AdminApplicationsPage({
       }),
     })),
   );
-  const redirectTo = buildRedirectTo({
-    organizationId,
-    opportunityId,
-    query,
-    status,
-  });
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -358,6 +330,15 @@ export default async function AdminApplicationsPage({
         title="Applications"
         description="Review submitted applications, selected resume filenames, statements, and safe status transitions across the platform."
       />
+
+      {typeof params.error === "string" && params.error && (
+        <p
+          className="workspace-caution rounded-lg border p-4 text-sm"
+          role="alert"
+        >
+          {params.error}
+        </p>
+      )}
 
       <StatGroup label="Admin application stats">
         <StatCard
@@ -454,13 +435,8 @@ export default async function AdminApplicationsPage({
       />
       <PaginationControls
         page={page}
-        pathname="/dashboard/admin/applications"
-        searchParams={{
-          ...(query ? { q: query } : {}),
-          ...(status ? { status } : {}),
-          ...(organizationId ? { organizationId } : {}),
-          ...(opportunityId ? { opportunityId } : {}),
-        }}
+        pathname={pathname}
+        searchParams={filters}
         totalCount={filteredCount}
         totalPages={totalPages}
       />

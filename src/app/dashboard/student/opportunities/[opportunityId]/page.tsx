@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { getOpportunityOpening } from "@/components/opportunities/opportunity-presentation";
 
 import {
   StudentOpportunityDetail,
@@ -171,11 +172,10 @@ export default async function StudentOpportunityDetailPage({
     profile?.id ?? "",
     now,
   );
-  const awaitingOpening =
-    preparationAllowed &&
-    !submissionAllowed &&
-    (opportunity.availabilityStatus === "OPENING_SOON" ||
-      Boolean(opportunity.opensAt && opportunity.opensAt > now));
+  const opening =
+    preparationAllowed && !submissionAllowed
+      ? getOpportunityOpening(opportunity, now)
+      : null;
   const applyState = !preparationAllowed
     ? ({ kind: "unavailable" } as const)
     : !profile
@@ -208,6 +208,7 @@ export default async function StudentOpportunityDetailPage({
       })
     : null;
   const eligibility = evaluateOpportunityEligibility({
+    now,
     opportunity,
     student: profile,
   });
@@ -234,7 +235,7 @@ export default async function StudentOpportunityDetailPage({
         back={directoryBackLink("student", query, opportunityId)}
         returnParams={directoryReturnParams(query, "student")}
         applyState={applyState}
-        awaitingOpening={awaitingOpening}
+        opening={opening}
         explanation={explanation}
         match={match}
         opportunity={safeOpportunity}

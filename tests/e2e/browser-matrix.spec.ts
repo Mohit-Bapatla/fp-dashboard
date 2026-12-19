@@ -97,6 +97,33 @@ test("anonymous opportunity navigation survives back and forward history", async
   ).toBeVisible();
 });
 
+test("Back restores the chapter idea that opened the directory", async ({
+  page,
+}) => {
+  await page.goto("/chapters");
+  const topics = page.getByRole("group", { name: "Chapter activities" });
+  const service = topics.getByRole("button", { name: "Service" });
+  const journal = page.locator("#gd-reader");
+  await service.click();
+  await journal.getByRole("link", { name: "Explore volunteer roles" }).click();
+  await expect(page).toHaveURL(/\/opportunities\?type=VOLUNTEERING$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Find your next healthcare experience.",
+  );
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/chapters$/);
+  await expect(service).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page.getByRole("button", { name: "Stop 2 · Service" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(journal.getByRole("heading")).toHaveText("Plan a supply drive.");
+  await expect(journal.getByRole("link")).toHaveAttribute(
+    "href",
+    "/opportunities?type=VOLUNTEERING",
+  );
+});
+
 test("opportunity filters stay synchronized with browser history", async ({
   page,
 }) => {
@@ -175,4 +202,100 @@ test("a small-screen chapter tap keeps the intended topic after scrolling", asyn
   await expect(
     page.getByRole("button", { name: "Service", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
+});
+
+test("keyboard activation keeps chapter controls visible in a short viewport", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/chapters");
+  await page.evaluate(() => document.fonts.ready);
+  const stops = page
+    .getByRole("group", { name: "Explore the chapter model" })
+    .getByRole("button");
+  await stops.first().focus();
+  await page.keyboard.press("End");
+  const workshop = stops.last();
+  await expect(workshop).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#gd-reader").getByRole("heading")).toHaveText(
+    "Practice an application.",
+  );
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
+  await expect(workshop).toBeFocused();
+  // WebKit rounds the transformed hotspot to device pixels when computing
+  // intersection ratios. Check each edge to within a single CSS pixel.
+  const mast = await page.getByRole("banner").boundingBox();
+  const bounds = await workshop.boundingBox();
+  expect(bounds!.y).toBeGreaterThanOrEqual(mast!.y + mast!.height - 1);
+  expect(bounds!.x).toBeGreaterThanOrEqual(-1);
+  expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(361);
+  expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(641);
+});
+
+test("application choices keep a readable label column beside responsive art", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/students");
+  const methods = page.getByRole("group", { name: "Application method" });
+  const choices = methods.getByRole("button");
+  await expect(choices).toHaveCount(3);
+  await methods.scrollIntoViewIfNeeded();
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 740 });
+    await expect
+      .poll(() =>
+        choices.evaluateAll((nodes) =>
+          nodes.every((node) => {
+            const label = node.querySelector("span:not([aria-hidden])");
+            const image = node.querySelector("img");
+            const box = label?.getBoundingClientRect();
+            return (
+              !!box &&
+              !!image &&
+              image.naturalWidth > 0 &&
+              box.width > 120 &&
+              box.height < 55 &&
+              box.left >= image.getBoundingClientRect().right
+            );
+          }),
+        ),
+      )
+      .toBe(true);
+  }
+});
+
+test("Back returns to the reading position inside a homepage section", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  await page.goto("/#program-event");
+  const link = page.locator(
+    '.program-story:not([hidden]) a[href="/events/global-healthcare-seminar-2025"]',
+  );
+  await expect(link).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const at = await link.evaluate((element) => {
+    element.scrollIntoView({ block: "center", behavior: "instant" });
+    return window.scrollY;
+  });
+  await link.click();
+  await expect(page).toHaveURL(/\/events\/global-healthcare-seminar-2025$/);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/#program-event$/);
+  await expect(link).toBeVisible();
+  await expect
+    .poll(async () =>
+      Math.abs(at - (await page.evaluate(() => window.scrollY))),
+    )
+    .toBeLessThan(12);
+  await expect(link).toBeInViewport();
 });

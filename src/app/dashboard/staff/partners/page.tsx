@@ -1,3 +1,14 @@
+import { redirect } from "next/navigation";
+import {
+  buildPageHref,
+  getPageParam,
+  getPagination,
+  getSearchTerm,
+  getTotalPages,
+} from "@/lib/pagination";
+import { staffListNavigation } from "../list-navigation";
+import { visibleOutreachTaskScope } from "../task-scope";
+import { PaginationControls } from "@/components/dashboard/pagination-controls";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 
 import Link from "next/link";
@@ -7,7 +18,7 @@ import {
   type StaffPartnerCrmItem,
 } from "@/components/staff/staff-partner-crm-list";
 import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
-import { Prisma } from "@/generated/prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
 import type { PartnerStatus } from "@/generated/prisma/enums";
 import { prisma } from "@/lib/db/prisma";
 import { assertPlacementQueueAccess } from "@/lib/placement-requests/authorization";
@@ -19,7 +30,8 @@ import {
 
 type StaffPartnersPageProps = {
   searchParams: Promise<{
-    q?: string;
+    page?: string | string[];
+    q?: string | string[];
     status?: string;
   }>;
 };
@@ -30,7 +42,9 @@ export default async function StaffPartnersPage({
   await assertPlacementQueueAccess();
 
   const params = await searchParams;
-  const query = params.q?.trim() ?? "";
+  const page = getPageParam(params.page);
+  const pagination = getPagination(page);
+  const query = getSearchTerm(params.q);
   const status =
     params.status && isPartnerStatus(params.status) ? params.status : "";
   const where: Prisma.PartnerOrganizationWhereInput = {
@@ -53,11 +67,17 @@ export default async function StaffPartnersPage({
     where.status = status as PartnerStatus;
   }
 
-  const [partners, totalCount, followUpCount, partneredCount] =
+  const [partners, filteredCount, totalCount, followUpCount, partneredCount] =
     await Promise.all([
       prisma.partnerOrganization.findMany({
         where,
-        orderBy: [{ nextFollowUpAt: "asc" }, { updatedAt: "desc" }],
+        orderBy: [
+          { nextFollowUpAt: "asc" },
+          { updatedAt: "desc" },
+          { id: "asc" },
+        ],
+        skip: pagination.skip,
+        take: pagination.take,
         select: {
           id: true,
           contactEmail: true,
@@ -73,11 +93,12 @@ export default async function StaffPartnersPage({
             select: {
               opportunities: true,
               outreachContacts: true,
-              outreachTasks: true,
+              outreachTasks: { where: visibleOutreachTaskScope },
             },
           },
         },
       }),
+      prisma.partnerOrganization.count({ where }),
       prisma.partnerOrganization.count({
         where: { isSystemPlaceholder: false },
       }),
@@ -96,19 +117,17 @@ export default async function StaffPartnersPage({
         },
       }),
     ]);
-  const redirectParams = new URLSearchParams();
-
-  if (query) {
-    redirectParams.set("q", query);
+  const { pathname, filters, redirectTo } = staffListNavigation(
+    "partners",
+    page,
+    { q: query, status },
+  );
+  const totalPages = getTotalPages(filteredCount, pagination.pageSize);
+  if (page > totalPages) {
+    redirect(
+      buildPageHref({ page: totalPages, pathname, searchParams: filters }),
+    );
   }
-
-  if (status) {
-    redirectParams.set("status", status);
-  }
-
-  const redirectTo = redirectParams.toString()
-    ? `/dashboard/staff/partners?${redirectParams}`
-    : "/dashboard/staff/partners";
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -137,14 +156,14 @@ export default async function StaffPartnersPage({
       </StatGroup>
 
       <section className="workspace-panel">
-        <form className="workspace-filters">
+        <form aria-label="Filter partners" className="workspace-filters">
           <label className="text-sm font-medium text-foreground">
             Search
             <input
               className="workspace-field mt-2"
               defaultValue={query}
               name="q"
-              placeholder="Search partner, contact email, type, or location"
+              placeholder="Name, email or location"
             />
           </label>
           <label className="text-sm font-medium text-foreground">
@@ -180,6 +199,13 @@ export default async function StaffPartnersPage({
       <StaffPartnerCrmList
         partners={partners as StaffPartnerCrmItem[]}
         redirectTo={redirectTo}
+      />
+      <PaginationControls
+        page={page}
+        pathname={pathname}
+        searchParams={filters}
+        totalCount={filteredCount}
+        totalPages={totalPages}
       />
     </div>
   );

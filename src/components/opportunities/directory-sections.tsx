@@ -25,6 +25,18 @@ export function DirectoryIntro() {
         </div>
         <picture>
           <source
+            type="image/avif"
+            media="(max-width: 740px)"
+            srcSet="/model/compact/cardfile.avif"
+            width={272}
+            height={179}
+          />
+          <source
+            type="image/avif"
+            media="(min-width: 741px)"
+            srcSet="/model/compact/atlas.avif"
+          />
+          <source
             media="(max-width: 740px)"
             srcSet="/model/guide/cardfile-sm.webp"
             width={440}

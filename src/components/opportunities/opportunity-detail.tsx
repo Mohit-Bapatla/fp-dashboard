@@ -14,10 +14,12 @@ import type { PublicOpportunity } from "@/lib/public/opportunities";
 import { formatGradeLevelCode } from "@/lib/matching/grade-levels";
 import {
   ageLabel,
+  applicationDateLabel,
   deadlineLabel,
   educationLabel,
   formatOpportunityDate,
   formatOpportunityEnum,
+  type OpportunityOpening,
   opportunityLocation,
   requirementLabel,
 } from "./opportunity-presentation";
@@ -57,12 +59,16 @@ export function DetailBackLink({
 
 export function OpportunityHeading({
   opportunity,
+  opening,
+  submissionAllowed,
   organizationName,
   summary,
   children,
   isPrivate = false,
 }: {
   opportunity: Overview;
+  opening: OpportunityOpening;
+  submissionAllowed: boolean;
   organizationName: string;
   summary?: string | null;
   children?: ReactNode;
@@ -91,7 +97,12 @@ export function OpportunityHeading({
                 {formatOpportunityEnum(opportunity.verificationStatus)}
               </span>
             )}
-            <span>{formatOpportunityEnum(opportunity.availabilityStatus)}</span>
+            <span>
+              {opening?.label ??
+                (submissionAllowed
+                  ? formatOpportunityEnum(opportunity.availabilityStatus)
+                  : "Applications unavailable")}
+            </span>
             {children}
           </div>
         </div>
@@ -288,9 +299,11 @@ type Materials = Pick<
 
 export function ApplicationMaterials({
   opportunity,
+  opening,
   submissionAllowed,
 }: {
   opportunity: Materials;
+  opening: OpportunityOpening;
   submissionAllowed: boolean;
 }) {
   return (
@@ -301,9 +314,12 @@ export function ApplicationMaterials({
       <DetailFacts
         facts={[
           [
-            "Applications open",
-            formatOpportunityDate(opportunity.opensAt) ??
-              (submissionAllowed ? "Open now" : "Date not listed"),
+            "Applications",
+            applicationDateLabel(
+              opportunity.opensAt,
+              opening,
+              submissionAllowed,
+            ),
           ],
           [
             "Estimated time",

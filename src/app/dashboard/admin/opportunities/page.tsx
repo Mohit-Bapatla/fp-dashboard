@@ -118,12 +118,6 @@ export default async function AdminOpportunitiesPage({
     ...(type ? { type } : {}),
     ...(query ? { q: query } : {}),
   };
-  if (
-    !Number.isSafeInteger(pagination.skip) ||
-    pagination.skip > 2_147_483_647
-  ) {
-    redirect(buildPageHref({ page: 1, pathname, searchParams: filters }));
-  }
   const [opportunities, statuses, filteredCount, partnerCount] =
     await Promise.all([
       prisma.opportunity.findMany({

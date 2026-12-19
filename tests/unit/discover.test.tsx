@@ -261,11 +261,48 @@ describe("Discover listings", () => {
         availabilityStatus: "OPENING_SOON",
         opensAt: new Date(now.getTime() - day),
       }),
-    ).toMatchObject({ accepting: false, external: null, opensAt: null });
+    ).toMatchObject({
+      accepting: false,
+      external: null,
+      opening: { label: "Opening date unconfirmed" },
+    });
     expect(
       convert({ deadline: new Date(now.getTime() - 1) }).external,
     ).toBeNull();
   });
+
+  it.each([null, now, new Date(now.getTime() - day)])(
+    "keeps pending cards and dialogs in preparation mode for opening time %s",
+    (opensAt) => {
+      const item = toListing(
+        { ...record, availabilityStatus: "OPENING_SOON", opensAt },
+        null,
+        now,
+      );
+      const card = renderToStaticMarkup(<OpportunityCard item={item} />);
+      const dialog = renderToStaticMarkup(
+        <ListingDialog
+          item={item}
+          href={listingHref(emptyFilters, item.id)}
+          applyHref={listingHref(emptyFilters, item.id, "apply")}
+          saved={false}
+          pending={false}
+          failed={false}
+          toggle={vi.fn()}
+          retry={vi.fn()}
+          dismiss={vi.fn()}
+        />,
+      );
+      expect(card).toContain("Opening date unconfirmed");
+      expect(dialog).toContain(
+        "Check with the host for the next opening date.",
+      );
+      expect(dialog).toContain("Prepare to apply");
+      expect(card + dialog).not.toMatch(
+        /opening soon|opened |applications open |host\.example\/apply/i,
+      );
+    },
+  );
 });
 
 describe("Discover filters and return links", () => {

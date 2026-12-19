@@ -378,8 +378,13 @@
   overflow-wrap: anywhere;
 }
 
-.results {
-  scroll-margin-top: var(--toolbar);
+/* Root scroll padding covers the masthead. Focus can land directly on a
+   card action or sort control, so allow for the sticky search row too. */
+@media (min-height: 571px) {
+  .results,
+  .results :is(a, button, input, select) {
+    scroll-margin-top: var(--toolbar);
+  }
 }
 
 .content {

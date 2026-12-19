@@ -1,5 +1,6 @@
 "use client";
 import { ArrowDown, BookOpen, NotebookPen } from "lucide-react";
+import { useEffectEvent, useLayoutEffect } from "react";
 import { siteConfig } from "@/lib/site-config";
 import {
   GardenArt,
@@ -41,7 +42,29 @@ const meetingIdeas = [
   },
 ];
 export function ChapterBook() {
-  const { choice, index } = usePreview();
+  const { choice, index, show } = usePreview();
+  const restore = useEffectEvent(show);
+  const remember = useEffectEvent((event: MouseEvent) => {
+    if (!(event.target instanceof Element) || !event.target.closest("a[href]"))
+      return;
+    const state = window.history.state;
+    const chapterIdea = meetingIdeas[index].name;
+    if (state?.chapterIdea === chapterIdea) return;
+    window.history.replaceState({ ...state, chapterIdea }, "");
+  });
+
+  useLayoutEffect(() => {
+    const position = meetingIdeas.findIndex(
+      (idea) => idea.name === window.history.state?.chapterIdea,
+    );
+    if (position !== -1) restore(position);
+
+    // Record this visit before a link navigates. Hovering or cycling the book
+    // should neither write history repeatedly nor create extra Back steps.
+    document.addEventListener("click", remember, true);
+    return () => document.removeEventListener("click", remember, true);
+  }, []);
+
   const entries = meetingIdeas.map((idea) => (
     <article key={idea.name}>
       <h2>{idea.title}</h2>

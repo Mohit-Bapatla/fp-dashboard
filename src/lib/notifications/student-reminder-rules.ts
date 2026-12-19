@@ -1,4 +1,5 @@
 import type { StudentNotificationType } from "@/generated/prisma/enums";
+import { getOpeningTiming } from "@/lib/opportunities/opening";
 import {
   databaseCalendarDateKey,
   differenceInStudentCalendarDays,
@@ -48,6 +49,7 @@ export type StudentReminderSavedOpportunity = {
   followReopening: boolean;
   opportunity: {
     availabilityStatus: string;
+    deadline: Date | null;
     id: string;
     opensAt: Date | null;
     title: string;
@@ -435,13 +437,14 @@ export function buildStudentReminderCandidates({
     for (const source of openingSources) {
       const opportunity = source.opportunity;
       if (!opportunity.opensAt) continue;
+      const timing = getOpeningTiming(opportunity, now);
 
       const days = differenceInStudentCalendarDays(
         opportunity.opensAt,
         now,
         timezone,
       );
-      if (openingAdvanceDays.has(days)) {
+      if (timing === "scheduled" && openingAdvanceDays.has(days)) {
         add({
           actionUrl: source.actionUrl,
           applicationId: source.applicationId,
@@ -460,11 +463,7 @@ export function buildStudentReminderCandidates({
         });
       }
 
-      if (
-        source.followed &&
-        days === 0 &&
-        ["OPEN", "ROLLING"].includes(opportunity.availabilityStatus)
-      ) {
+      if (source.followed && days === 0 && timing === "opened") {
         add({
           actionUrl: source.actionUrl,
           applicationId: source.applicationId,

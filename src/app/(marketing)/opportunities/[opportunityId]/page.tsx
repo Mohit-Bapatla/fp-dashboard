@@ -23,6 +23,7 @@ import {
 import {
   formatOpportunityDate,
   formatOpportunityEnum,
+  getOpportunityOpening,
 } from "@/components/opportunities/opportunity-presentation";
 import directory from "@/components/opportunities/directory.module.css";
 import styles from "@/components/opportunities/opportunity-detail.module.css";
@@ -112,9 +113,14 @@ export default async function PublicOpportunityPage({
     type: opportunity.type,
   });
   const profile = student?.profile;
+  const now = new Date();
   const eligibilityFor = (item: PublicOpportunity) =>
     profile
-      ? evaluateOpportunityEligibility({ opportunity: item, student: profile })
+      ? evaluateOpportunityEligibility({
+          opportunity: item,
+          student: profile,
+          now,
+        })
       : null;
   const eligibility = eligibilityFor(opportunity);
   const rank = { STRONG_MATCH: 0, POSSIBLE_MATCH: 1, NOT_ELIGIBLE: 2 } as const;
@@ -127,7 +133,8 @@ export default async function PublicOpportunityPage({
         rank[b.eligibility?.category ?? "POSSIBLE_MATCH"],
     )
     .slice(0, 3);
-  const submissionAllowed = isOpportunitySubmittable(opportunity);
+  const submissionAllowed = isOpportunitySubmittable(opportunity, now);
+  const opening = getOpportunityOpening(opportunity, now);
   const method = getPublicApplicationMethod(opportunity);
   const paramsToKeep = directoryReturnParams(query);
   const studentPath = `/dashboard/student/opportunities/${opportunity.id}`;
@@ -152,6 +159,8 @@ export default async function PublicOpportunityPage({
           <div className={`${styles.columns} ${styles.lead}`}>
             <OpportunityHeading
               opportunity={opportunity}
+              opening={opening}
+              submissionAllowed={submissionAllowed}
               organizationName={opportunity.organization.name}
               summary={opportunity.shortDescription}
             >
@@ -170,7 +179,9 @@ export default async function PublicOpportunityPage({
               </h2>
               <p>
                 {!submissionAllowed
-                  ? `Applications ${opportunity.opensAt ? "open " + formatOpportunityDate(opportunity.opensAt) : "are opening soon"}. Save this listing and prepare your materials now.`
+                  ? opening
+                    ? `${opening.message} Save this listing and prepare your materials now.`
+                    : "Applications are unavailable. Check with the host for updates."
                   : method === "EXTERNAL_PORTAL"
                     ? "Review the requirements in your dashboard, then apply on the host’s website. Return to FP to track your application."
                     : method === "FP_REFERRAL"
@@ -242,6 +253,7 @@ export default async function PublicOpportunityPage({
             <OpportunitySchedule opportunity={opportunity} />
             <ApplicationMaterials
               opportunity={opportunity}
+              opening={opening}
               submissionAllowed={submissionAllowed}
             />
           </div>
@@ -267,6 +279,7 @@ export default async function PublicOpportunityPage({
               {similar.map(({ item, eligibility }) => (
                 <PublicOpportunityCard
                   key={item.id}
+                  now={now}
                   opportunity={item}
                   eligibility={eligibility}
                   viewerRole={viewer.role}

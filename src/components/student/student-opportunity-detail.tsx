@@ -36,6 +36,7 @@ import { SaveOpportunity } from "@/components/opportunities/save-opportunity";
 import {
   formatOpportunityDate,
   formatOpportunityEnum,
+  type OpportunityOpening,
 } from "@/components/opportunities/opportunity-presentation";
 import styles from "@/components/opportunities/opportunity-detail.module.css";
 import type {
@@ -80,7 +81,7 @@ export function getStudentOpportunityOnboardingHref(returnTo: string) {
 export function StudentOpportunityDetail({
   returnParams,
   applyState,
-  awaitingOpening,
+  opening,
   back,
   canPrepare,
   explanation,
@@ -93,7 +94,7 @@ export function StudentOpportunityDetail({
   hasProfile,
 }: {
   applyState: StudentOpportunityApplyState;
-  awaitingOpening: boolean;
+  opening: OpportunityOpening;
   back: { href: string; label: string };
   returnParams?: URLSearchParams;
   canPrepare: boolean;
@@ -135,6 +136,8 @@ export function StudentOpportunityDetail({
       <div className={`${styles.columns} ${styles.lead}`}>
         <OpportunityHeading
           opportunity={opportunity}
+          opening={opening}
+          submissionAllowed={submissionAllowed}
           organizationName={organizationName}
           summary={opportunity.shortDescription}
           isPrivate={isPrivate}
@@ -154,13 +157,8 @@ export function StudentOpportunityDetail({
           <h2 id="application-path">
             {getApplicationMethodLabel(opportunity)}
           </h2>
-          {awaitingOpening ? (
-            <p>
-              {opportunity.opensAt
-                ? `Applications open ${formatOpportunityDate(opportunity.opensAt)}.`
-                : "Applications are opening soon."}{" "}
-              You can prepare now and submit after opening.
-            </p>
+          {opening ? (
+            <p>{opening.message} You can prepare your materials now.</p>
           ) : null}
           {isPrivate ? (
             <p>
@@ -183,7 +181,7 @@ export function StudentOpportunityDetail({
             {isSaved ? (
               <FollowOpportunity
                 id={opportunity.id}
-                awaitingOpening={awaitingOpening}
+                awaitingOpening={Boolean(opening)}
                 following={followReopening}
               />
             ) : null}
@@ -199,6 +197,7 @@ export function StudentOpportunityDetail({
           <OpportunitySchedule opportunity={opportunity} />
           <ApplicationMaterials
             opportunity={opportunity}
+            opening={opening}
             submissionAllowed={submissionAllowed}
           />
           {!isPrivate && hasProfile ? (

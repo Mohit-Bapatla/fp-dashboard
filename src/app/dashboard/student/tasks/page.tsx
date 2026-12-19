@@ -277,20 +277,15 @@ export default async function StudentTasksPage({
       ) : null}
 
       {applications.length === 0 ? (
-        <section className="space-y-4 workspace-panel">
-          <EmptyState
-            description="Save or start preparing for an opportunity to create an application workspace and its action plan."
-            icon={ListChecks}
-            title="No application tasks yet"
-          />
-          <Link
-            prefetch={false}
-            className="workspace-action"
-            href="/dashboard/student/opportunities"
-          >
-            Explore opportunities
-          </Link>
-        </section>
+        <EmptyState
+          action={{
+            href: "/dashboard/student/opportunities",
+            label: "Explore opportunities",
+          }}
+          description="Start an application from Opportunities or Saved to see your tasks here."
+          icon={ListChecks}
+          title="No application tasks yet"
+        />
       ) : filteredTasks.length === 0 ? (
         <section className="space-y-4 rounded-xl border border-dashed border-border bg-background p-6 text-center">
           <h2 className="workspace-title">No tasks match these filters</h2>

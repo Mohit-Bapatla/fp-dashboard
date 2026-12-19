@@ -1,3 +1,16 @@
+import { redirect } from "next/navigation";
+import {
+  buildPageHref,
+  getPageParam,
+  getPagination,
+  getSearchTerm,
+  getTotalPages,
+} from "@/lib/pagination";
+import {
+  PlacementChoiceNavigation,
+  placementChoices,
+  staffListNavigation,
+} from "../list-navigation";
 import { visibleOutreachTaskScope } from "../task-scope";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 
@@ -10,11 +23,10 @@ import {
   StaffOutreachTaskList,
   type StaffOutreachTaskItem,
 } from "@/components/staff/staff-outreach-task-list";
-import { Prisma } from "@/generated/prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
 import type { OutreachTaskStatus } from "@/generated/prisma/enums";
 import { getRecordCommentThread } from "@/lib/comments/record-comments";
 import { prisma } from "@/lib/db/prisma";
-import { getPageParam, getPagination, getTotalPages } from "@/lib/pagination";
 import { assertPlacementQueueAccess } from "@/lib/placement-requests/authorization";
 import {
   formatEnumLabel,
@@ -26,8 +38,9 @@ type StaffOutreachPageProps = {
   searchParams: Promise<{
     assignedToId?: string;
     organizationId?: string;
-    page?: string;
-    q?: string;
+    page?: string | string[];
+    placementPage?: string | string[];
+    q?: string | string[];
     status?: string;
   }>;
 };
@@ -38,21 +51,24 @@ export default async function StaffOutreachPage({
   await assertPlacementQueueAccess();
 
   const params = await searchParams;
-  const query = params.q?.trim() ?? "";
+  const query = getSearchTerm(params.q);
   const page = getPageParam(params.page);
   const pagination = getPagination(page);
   const status =
     params.status && isOutreachTaskStatus(params.status) ? params.status : "";
-  const [organizations, contacts, staffUsers, placementRequests] =
+  const placementScope: Prisma.PlacementRequestWhereInput = {
+    status: { notIn: ["PLACED", "CLOSED"] },
+  };
+  const [organizations, contacts, staffUsers, placementCount] =
     await Promise.all([
       prisma.partnerOrganization.findMany({
         where: { isSystemPlaceholder: false },
-        orderBy: { name: "asc" },
+        orderBy: [{ name: "asc" }, { id: "asc" }],
         select: { id: true, name: true },
       }),
       prisma.outreachContact.findMany({
         where: { organization: { isSystemPlaceholder: false } },
-        orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
+        orderBy: [{ firstName: "asc" }, { lastName: "asc" }, { id: "asc" }],
         select: {
           id: true,
           firstName: true,
@@ -63,31 +79,13 @@ export default async function StaffOutreachPage({
       }),
       prisma.user.findMany({
         where: { role: { in: ["STAFF", "ADMIN", "SUPER_ADMIN"] } },
-        orderBy: [{ firstName: "asc" }, { email: "asc" }],
+        orderBy: [{ firstName: "asc" }, { email: "asc" }, { id: "asc" }],
         select: { id: true, email: true, firstName: true, lastName: true },
       }),
-      prisma.placementRequest.findMany({
-        where: { status: { notIn: ["PLACED", "CLOSED"] } },
-        orderBy: { updatedAt: "desc" },
-        take: 100,
-        select: {
-          id: true,
-          title: true,
-          studentProfile: {
-            select: {
-              user: {
-                select: {
-                  email: true,
-                  firstName: true,
-                  lastName: true,
-                },
-              },
-            },
-          },
-        },
-      }),
+      prisma.placementRequest.count({ where: placementScope }),
     ]);
   const organizationIds = new Set(organizations.map((org) => org.id));
+  const choices = placementChoices(params.placementPage, placementCount);
   const staffIds = new Set(staffUsers.map((user) => user.id));
   const organizationId =
     params.organizationId && organizationIds.has(params.organizationId)
@@ -124,60 +122,93 @@ export default async function StaffOutreachPage({
     where.assignedToId = assignedToId;
   }
 
-  const [tasks, totalCount, filteredCount, dueCount, blockedCount] =
-    await Promise.all([
-      prisma.outreachTask.findMany({
-        where,
-        orderBy: [{ dueAt: "asc" }, { updatedAt: "desc" }],
-        skip: pagination.skip,
-        take: pagination.take,
-        select: {
-          id: true,
-          assignedToId: true,
-          assignedTo: {
-            select: { id: true, email: true, firstName: true, lastName: true },
+  const [
+    tasks,
+    totalCount,
+    filteredCount,
+    dueCount,
+    blockedCount,
+    placementRequests,
+  ] = await Promise.all([
+    prisma.outreachTask.findMany({
+      where,
+      orderBy: [{ dueAt: "asc" }, { updatedAt: "desc" }, { id: "asc" }],
+      skip: pagination.skip,
+      take: pagination.take,
+      select: {
+        id: true,
+        assignedToId: true,
+        assignedTo: {
+          select: { id: true, email: true, firstName: true, lastName: true },
+        },
+        completedAt: true,
+        contactId: true,
+        contact: { select: { firstName: true, lastName: true } },
+        description: true,
+        dueAt: true,
+        notes: true,
+        partnerOrganizationId: true,
+        partnerOrganization: { select: { name: true } },
+        placementRequestId: true,
+        placementRequest: { select: { title: true } },
+        priority: true,
+        status: true,
+        title: true,
+      },
+    }),
+    prisma.outreachTask.count({ where: visibleOutreachTaskScope }),
+    prisma.outreachTask.count({
+      where,
+    }),
+    prisma.outreachTask.count({
+      where: {
+        ...visibleOutreachTaskScope,
+        dueAt: { lte: new Date() },
+        status: { not: "COMPLETED" },
+      },
+    }),
+    prisma.outreachTask.count({
+      where: { ...visibleOutreachTaskScope, status: "BLOCKED" },
+    }),
+    prisma.placementRequest.findMany({
+      where: placementScope,
+      orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+      ...choices.range,
+      select: {
+        id: true,
+        title: true,
+        studentProfile: {
+          select: {
+            user: {
+              select: {
+                email: true,
+                firstName: true,
+                lastName: true,
+              },
+            },
           },
-          completedAt: true,
-          contactId: true,
-          contact: { select: { firstName: true, lastName: true } },
-          description: true,
-          dueAt: true,
-          notes: true,
-          partnerOrganizationId: true,
-          partnerOrganization: { select: { name: true } },
-          placementRequestId: true,
-          placementRequest: { select: { title: true } },
-          priority: true,
-          status: true,
-          title: true,
         },
-      }),
-      prisma.outreachTask.count({ where: visibleOutreachTaskScope }),
-      prisma.outreachTask.count({
-        where,
-      }),
-      prisma.outreachTask.count({
-        where: {
-          ...visibleOutreachTaskScope,
-          dueAt: { lte: new Date() },
-          status: { not: "COMPLETED" },
-        },
-      }),
-      prisma.outreachTask.count({
-        where: { ...visibleOutreachTaskScope, status: "BLOCKED" },
-      }),
-    ]);
+      },
+    }),
+  ]);
+  const { pathname, filters, redirectTo } = staffListNavigation(
+    "outreach",
+    page,
+    {
+      q: query,
+      status,
+      organizationId,
+      assignedToId,
+      placementPage: choices.param,
+    },
+  );
   const totalPages = getTotalPages(filteredCount, pagination.pageSize);
-  const redirectParams = new URLSearchParams();
+  if (page > totalPages) {
+    redirect(
+      buildPageHref({ page: totalPages, pathname, searchParams: filters }),
+    );
+  }
 
-  if (query) redirectParams.set("q", query);
-  if (status) redirectParams.set("status", status);
-  if (organizationId) redirectParams.set("organizationId", organizationId);
-  if (assignedToId) redirectParams.set("assignedToId", assignedToId);
-
-  const redirectTo = redirectParams.toString()
-    ? `/dashboard/staff/outreach?${redirectParams}`
-    : "/dashboard/staff/outreach";
   const tasksWithThreads = await Promise.all(
     tasks.map(async (task) => ({
       ...task,
@@ -223,14 +254,17 @@ export default async function StaffOutreachPage({
       </StatGroup>
 
       <section className="workspace-panel">
-        <form className="workspace-filters">
+        <form aria-label="Filter outreach tasks" className="workspace-filters">
+          {choices.param && (
+            <input type="hidden" name="placementPage" value={choices.param} />
+          )}
           <label className="text-sm font-medium text-foreground">
             Search
             <input
               className="workspace-field mt-2"
               defaultValue={query}
               name="q"
-              placeholder="Search title, notes, organization, or contact"
+              placeholder="Task or organization"
             />
           </label>
           <label className="text-sm font-medium text-foreground">
@@ -295,6 +329,12 @@ export default async function StaffOutreachPage({
         </form>
       </section>
 
+      <PlacementChoiceNavigation
+        choices={choices}
+        filters={filters}
+        pathname={pathname}
+        page={page}
+      />
       <NewOutreachTaskForm
         contacts={contacts}
         organizations={organizations}
@@ -312,13 +352,8 @@ export default async function StaffOutreachPage({
       />
       <PaginationControls
         page={page}
-        pathname="/dashboard/staff/outreach"
-        searchParams={{
-          ...(query ? { q: query } : {}),
-          ...(status ? { status } : {}),
-          ...(organizationId ? { organizationId } : {}),
-          ...(assignedToId ? { assignedToId } : {}),
-        }}
+        pathname={pathname}
+        searchParams={filters}
         totalCount={filteredCount}
         totalPages={totalPages}
       />

@@ -52,6 +52,15 @@
       box-shadow 160ms;
   }
 
+  /* macOS WebKit ignores min-height for native single-selects. An explicit
+     height keeps the system arrow and forced-colors appearance intact. */
+  select.workspace-field:not([multiple]):is(
+      :not([size]),
+      [size="1"],
+      [size="0"]
+    ) {
+    height: max(2.75rem, calc(1.45em + 1.2rem + 2px));
+  }
   .workspace-field::placeholder {
     color: #5a6e64;
   }

@@ -12,8 +12,13 @@ import {
   normalizeModerationToken,
 } from "@/lib/moderation/moderation-checks";
 
-export default async function AdminModerationPage() {
+export default async function AdminModerationPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string | string[] }>;
+}) {
   await assertAdminAccess();
+  const { error } = await searchParams;
 
   const [partners, opportunities] = await Promise.all([
     prisma.partnerOrganization.findMany({
@@ -116,6 +121,14 @@ export default async function AdminModerationPage() {
         description="Review partner verification state, opportunity quality checks, moderation flags, and safe publish/reject/archive actions."
       />
 
+      {typeof error === "string" && error && (
+        <p
+          className="workspace-caution rounded-lg border p-4 text-sm"
+          role="alert"
+        >
+          {error}
+        </p>
+      )}
       <StatGroup>
         <StatCard
           helper="Partners that are not currently verified."

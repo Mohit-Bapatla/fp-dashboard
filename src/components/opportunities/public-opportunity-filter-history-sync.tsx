@@ -33,15 +33,41 @@ export function RestoreListingPosition() {
   useEffect(() => {
     const id = window.location.hash.slice(1);
     if (!id.startsWith("listing-")) return;
-    const frame = requestAnimationFrame(() => {
+    const origin = window.location.href;
+    const listeners = new AbortController();
+    let frame: number | undefined;
+
+    function cancel() {
+      listeners.abort();
+      if (frame !== undefined) cancelAnimationFrame(frame);
+    }
+
+    function restore() {
+      listeners.abort();
+      if (window.location.href !== origin) return;
       const card = document.getElementById(id);
       if (!card) return;
+      const focus = document.activeElement;
+      if (focus && focus !== document.body && focus !== card) return;
       card.scrollIntoView({ block: "start", behavior: "instant" });
       card
         .querySelector<HTMLAnchorElement>("h2 a, h3 a")
         ?.focus({ preventScroll: true });
-    });
-    return () => cancelAnimationFrame(frame);
+    }
+
+    function schedule() {
+      frame = requestAnimationFrame(restore);
+    }
+
+    // Firefox can reset focus during native fragment navigation at load.
+    // A client-side return already has a loaded document and can run next frame.
+    const { signal } = listeners;
+    for (const event of ["pointerdown", "keydown", "wheel", "touchstart"]) {
+      window.addEventListener(event, cancel, { passive: true, signal });
+    }
+    if (document.readyState === "complete") schedule();
+    else window.addEventListener("load", schedule, { once: true, signal });
+    return cancel;
   }, []);
   return null;
 }

@@ -95,6 +95,21 @@ describe("partner application status reliability", () => {
     mocks.audit.mockResolvedValue(undefined);
   });
 
+  it("returns to the same page and approved filters after a rate limit", async () => {
+    mocks.rateLimit.mockResolvedValue({ allowed: false });
+    const form = statusForm();
+    form.set(
+      "redirectTo",
+      "/dashboard/partner/applicants?status=INTERVIEW&opportunityId=opp-a&page=3&notice=status_updated",
+    );
+    await expect(updatePartnerApplicationStatus(form)).rejects.toThrow(
+      "REDIRECT:/dashboard/partner/applicants?opportunityId=opp-a&status=INTERVIEW&page=3&error=rate_limited",
+    );
+    expect(mocks.applicationFindFirst).not.toHaveBeenCalled();
+    expect(mocks.applicationUpdateMany).not.toHaveBeenCalled();
+    expect(mocks.email).not.toHaveBeenCalled();
+  });
+
   it("treats a repeated same-status request as idempotent", async () => {
     mocks.applicationFindFirst.mockResolvedValue(application("ACCEPTED"));
 

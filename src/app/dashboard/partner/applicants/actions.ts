@@ -1,5 +1,10 @@
 "use server";
 
+import {
+  listingReturnPath,
+  listingResultPath,
+} from "@/app/dashboard/listing-feedback";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -44,30 +49,15 @@ function revalidateApplicantReviewPaths() {
   revalidatePath("/dashboard/notifications");
 }
 
-function getSafeRedirectTo(formData: FormData) {
-  const redirectTo = getString(formData, "redirectTo");
-
-  return redirectTo.startsWith("/dashboard/partner/applicants")
-    ? redirectTo
-    : "/dashboard/partner/applicants";
-}
-
-function withResult(
-  redirectTo: string,
-  key: "error" | "notice",
-  value: string,
-) {
-  const url = new URL(redirectTo, "https://dashboard.invalid");
-  url.searchParams.set(key, value);
-
-  return `${url.pathname}${url.search}`;
-}
-
 export async function updatePartnerApplicationStatus(formData: FormData) {
   const context = await getCurrentPartnerContext();
   const applicationId = getString(formData, "applicationId");
   const status = getString(formData, "status") as ApplicationStatus;
-  const redirectTo = getSafeRedirectTo(formData);
+  const redirectTo = listingReturnPath(
+    getString(formData, "redirectTo"),
+    "/dashboard/partner/applicants",
+    ["opportunityId", "status"],
+  );
   const rateLimit = await enforceRateLimit({
     action: "partner_mutation",
     identifier: `user:${context.user.id}`,
@@ -76,7 +66,7 @@ export async function updatePartnerApplicationStatus(formData: FormData) {
   });
 
   if (!rateLimit.allowed) {
-    redirect(withResult(redirectTo, "error", "rate_limited"));
+    redirect(listingResultPath(redirectTo, "error", "rate_limited"));
   }
 
   if (
@@ -127,7 +117,7 @@ export async function updatePartnerApplicationStatus(formData: FormData) {
   if (application) {
     if (application.status === status) {
       revalidateApplicantReviewPaths();
-      redirect(withResult(redirectTo, "notice", "already_updated"));
+      redirect(listingResultPath(redirectTo, "notice", "already_updated"));
     }
 
     const update = await prisma.application.updateMany({
@@ -142,7 +132,7 @@ export async function updatePartnerApplicationStatus(formData: FormData) {
     });
     if (update.count !== 1) {
       revalidateApplicantReviewPaths();
-      redirect(withResult(redirectTo, "notice", "changed_elsewhere"));
+      redirect(listingResultPath(redirectTo, "notice", "changed_elsewhere"));
     }
 
     const email = applicationStatusEmail({
@@ -225,7 +215,7 @@ export async function updatePartnerApplicationStatus(formData: FormData) {
   }
 
   revalidateApplicantReviewPaths();
-  redirect(withResult(redirectTo, "notice", "status_updated"));
+  redirect(listingResultPath(redirectTo, "notice", "status_updated"));
 }
 
 export async function createPartnerApplicantResumeSignedUrl(

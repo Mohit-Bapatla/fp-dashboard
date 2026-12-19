@@ -86,9 +86,13 @@ function facts(item: DiscoverListing) {
     },
     {
       icon: CalendarDays,
-      label: !deadline && !item.accepting ? "Applications" : "Deadline",
+      label: !item.accepting ? "Applications" : "Deadline",
       value:
-        [deadline, item.rolling && "Rolling", !item.accepting && "Opening soon"]
+        [
+          !item.accepting && (item.opening?.label ?? "Unavailable"),
+          deadline && (item.accepting ? deadline : `Due ${deadline}`),
+          item.rolling && "Rolling",
+        ]
           .filter(Boolean)
           .join(" · ") || "Check with host",
     },
@@ -259,13 +263,7 @@ export function ListingDialog({
           profile. The host decides eligibility.
         </p>
         <h4>{methodLabels[item.applicationMethod]}</h4>
-        {!item.accepting && (
-          <p>
-            {item.opensAt
-              ? `Applications open ${calendar.format(item.opensAt)}.`
-              : "Applications are opening soon."}
-          </p>
-        )}
+        {item.opening && <p>{item.opening.message}</p>}
         {item.instructions && <p>{item.instructions}</p>}
         <Link className={styles.link} href={href} prefetch={false}>
           Full listing

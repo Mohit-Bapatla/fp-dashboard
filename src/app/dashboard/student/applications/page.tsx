@@ -13,45 +13,19 @@ import { assertStudentAccess } from "@/lib/student/authorization";
 import { getCurrentStudentProfile } from "@/lib/student/profile";
 import { getCompletedStudentProfile } from "@/lib/student/profile-completion";
 import { prisma } from "@/lib/db/prisma";
+import {
+  activeStatuses,
+  getApplicationFilters,
+  historyStatuses,
+  statusOptions,
+} from "./filters";
 
 type StudentApplicationsPageProps = {
   searchParams: Promise<{
-    status?: string;
-    view?: string;
+    status?: string | string[];
+    view?: string | string[];
   }>;
 };
-
-const activeStatuses: ApplicationStatus[] = [
-  "SAVED",
-  "PLANNING",
-  "PREPARING",
-  "WAITING_FOR_RECOMMENDATION",
-  "READY_TO_SUBMIT",
-  "SUBMITTED",
-  "UNDER_REVIEW",
-  "INTERVIEW",
-  "WAITLISTED",
-  "ACCEPTED",
-];
-const historyStatuses: ApplicationStatus[] = ["REJECTED", "WITHDRAWN"];
-const statusOptions: ApplicationStatus[] = [
-  "SAVED",
-  "PLANNING",
-  "PREPARING",
-  "WAITING_FOR_RECOMMENDATION",
-  "READY_TO_SUBMIT",
-  "WAITLISTED",
-  "SUBMITTED",
-  "UNDER_REVIEW",
-  "INTERVIEW",
-  "ACCEPTED",
-  "REJECTED",
-  "WITHDRAWN",
-  "DRAFT",
-];
-const viewOptions = ["active", "history", "all"] as const;
-
-type ApplicationView = (typeof viewOptions)[number];
 
 function formatStatus(status: ApplicationStatus) {
   return status
@@ -61,37 +35,13 @@ function formatStatus(status: ApplicationStatus) {
     .join(" ");
 }
 
-function getStatusFilter(value: string | undefined) {
-  return value && statusOptions.includes(value as ApplicationStatus)
-    ? (value as ApplicationStatus)
-    : "";
-}
-
-function getViewFilter(value: string | undefined): ApplicationView {
-  return value && viewOptions.includes(value as ApplicationView)
-    ? (value as ApplicationView)
-    : "active";
-}
-
-function statusWhereForView(view: ApplicationView) {
-  if (view === "active") {
-    return activeStatuses;
-  }
-
-  if (view === "history") {
-    return historyStatuses;
-  }
-
-  return undefined;
-}
-
 export default async function StudentApplicationsPage({
   searchParams,
 }: StudentApplicationsPageProps) {
   const { userId } = await assertStudentAccess();
-  const params = await searchParams;
-  const view = getViewFilter(params.view);
-  const status = getStatusFilter(params.status);
+  const { status, view, statusScope } = getApplicationFilters(
+    await searchParams,
+  );
   const user = await getCurrentStudentProfile(userId);
   const profile = getCompletedStudentProfile(user.studentProfile);
 
@@ -121,7 +71,6 @@ export default async function StudentApplicationsPage({
     );
   }
 
-  const statusScope = status ? [status] : statusWhereForView(view);
   const where = {
     studentProfileId: profile.id,
     ...(statusScope

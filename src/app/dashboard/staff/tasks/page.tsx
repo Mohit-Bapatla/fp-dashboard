@@ -1,3 +1,15 @@
+import { redirect } from "next/navigation";
+import {
+  buildPageHref,
+  getPageParam,
+  getPagination,
+  getTotalPages,
+} from "@/lib/pagination";
+import {
+  PlacementChoiceNavigation,
+  placementChoices,
+  staffListNavigation,
+} from "../list-navigation";
 import { visibleOutreachTaskScope } from "../task-scope";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 
@@ -9,11 +21,9 @@ import {
   StaffOutreachTaskList,
   type StaffOutreachTaskItem,
 } from "@/components/staff/staff-outreach-task-list";
-import { Prisma } from "@/generated/prisma/client";
-import type { OutreachTaskStatus } from "@/generated/prisma/enums";
+import type { Prisma } from "@/generated/prisma/client";
 import { getRecordCommentThread } from "@/lib/comments/record-comments";
 import { prisma } from "@/lib/db/prisma";
-import { getPageParam, getPagination, getTotalPages } from "@/lib/pagination";
 import { assertPlacementQueueAccess } from "@/lib/placement-requests/authorization";
 import {
   formatEnumLabel,
@@ -27,7 +37,8 @@ import {
 type StaffTasksPageProps = {
   searchParams: Promise<{
     assignedToId?: string;
-    page?: string;
+    page?: string | string[];
+    placementPage?: string | string[];
     priority?: string;
     status?: string;
     view?: string;
@@ -76,57 +87,6 @@ function getUserName(user: {
   return name || user.email;
 }
 
-function buildRedirectTo({
-  assignedToId,
-  priority,
-  status,
-  view,
-}: {
-  assignedToId: string;
-  priority: string;
-  status: string;
-  view: TaskView;
-}) {
-  const params = new URLSearchParams();
-
-  if (view !== "all") {
-    params.set("view", view);
-  }
-
-  if (status) {
-    params.set("status", status);
-  }
-
-  if (priority) {
-    params.set("priority", priority);
-  }
-
-  if (assignedToId) {
-    params.set("assignedToId", assignedToId);
-  }
-
-  const search = params.toString();
-
-  return search ? `/dashboard/staff/tasks?${search}` : "/dashboard/staff/tasks";
-}
-
-function buildViewHref({
-  priority,
-  status,
-  view,
-}: {
-  priority: string;
-  status: string;
-  view: TaskView;
-}) {
-  return buildRedirectTo({
-    assignedToId: "",
-    priority,
-    status,
-    view,
-  });
-}
-
 function applyViewFilter({
   currentUserId,
   dueSoonEnd,
@@ -156,14 +116,6 @@ function applyViewFilter({
       lt: today,
     };
   }
-
-  if (view === "blocked") {
-    where.status = "BLOCKED";
-  }
-
-  if (view === "completed") {
-    where.status = "COMPLETED";
-  }
 }
 
 export default async function StaffTasksPage({
@@ -174,15 +126,27 @@ export default async function StaffTasksPage({
   const view = isTaskView(params.view) ? params.view : "all";
   const page = getPageParam(params.page);
   const pagination = getPagination(page);
+  const openOnly = view === "due-soon" || view === "overdue";
+  const fixedStatus =
+    view === "blocked" ? "BLOCKED" : view === "completed" ? "COMPLETED" : "";
   const status =
-    params.status && isOutreachTaskStatus(params.status) ? params.status : "";
+    !fixedStatus &&
+    params.status &&
+    isOutreachTaskStatus(params.status) &&
+    !(openOnly && params.status === "COMPLETED")
+      ? params.status
+      : "";
+  const effectiveStatus = fixedStatus || status;
   const priority =
     params.priority && isOutreachTaskPriority(params.priority)
       ? params.priority
       : "";
   const { dueSoonEnd, today } = getDateBounds();
 
-  const [currentUser, organizations, contacts, staffUsers, placementRequests] =
+  const placementScope: Prisma.PlacementRequestWhereInput = {
+    status: { notIn: ["PLACED", "CLOSED"] },
+  };
+  const [currentUser, organizations, contacts, staffUsers, placementCount] =
     await Promise.all([
       prisma.user.findUnique({
         where: {
@@ -194,12 +158,12 @@ export default async function StaffTasksPage({
       }),
       prisma.partnerOrganization.findMany({
         where: { isSystemPlaceholder: false },
-        orderBy: { name: "asc" },
+        orderBy: [{ name: "asc" }, { id: "asc" }],
         select: { id: true, name: true },
       }),
       prisma.outreachContact.findMany({
         where: { organization: { isSystemPlaceholder: false } },
-        orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
+        orderBy: [{ firstName: "asc" }, { lastName: "asc" }, { id: "asc" }],
         select: {
           id: true,
           firstName: true,
@@ -210,30 +174,12 @@ export default async function StaffTasksPage({
       }),
       prisma.user.findMany({
         where: { role: { in: ["STAFF", "ADMIN", "SUPER_ADMIN"] } },
-        orderBy: [{ firstName: "asc" }, { email: "asc" }],
+        orderBy: [{ firstName: "asc" }, { email: "asc" }, { id: "asc" }],
         select: { id: true, email: true, firstName: true, lastName: true },
       }),
-      prisma.placementRequest.findMany({
-        where: { status: { notIn: ["PLACED", "CLOSED"] } },
-        orderBy: { updatedAt: "desc" },
-        take: 100,
-        select: {
-          id: true,
-          title: true,
-          studentProfile: {
-            select: {
-              user: {
-                select: {
-                  email: true,
-                  firstName: true,
-                  lastName: true,
-                },
-              },
-            },
-          },
-        },
-      }),
+      prisma.placementRequest.count({ where: placementScope }),
     ]);
+  const choices = placementChoices(params.placementPage, placementCount);
   const staffIds = new Set(staffUsers.map((user) => user.id));
   const assignedToId =
     params.assignedToId && staffIds.has(params.assignedToId)
@@ -252,15 +198,10 @@ export default async function StaffTasksPage({
     where,
   });
 
-  if (view === "due-soon" || view === "overdue") {
-    where.status =
-      status && status !== "COMPLETED"
-        ? (status as OutreachTaskStatus)
-        : {
-            not: "COMPLETED",
-          };
-  } else if (status && view !== "blocked" && view !== "completed") {
-    where.status = status as OutreachTaskStatus;
+  if (effectiveStatus) {
+    where.status = effectiveStatus;
+  } else if (openOnly) {
+    where.status = { not: "COMPLETED" };
   }
 
   if (priority) {
@@ -280,10 +221,11 @@ export default async function StaffTasksPage({
     overdueCount,
     blockedCount,
     completedCount,
+    placementRequests,
   ] = await Promise.all([
     prisma.outreachTask.findMany({
       where,
-      orderBy: [{ dueAt: "asc" }, { updatedAt: "desc" }],
+      orderBy: [{ dueAt: "asc" }, { updatedAt: "desc" }, { id: "asc" }],
       skip: pagination.skip,
       take: pagination.take,
       select: {
@@ -316,9 +258,6 @@ export default async function StaffTasksPage({
           where: {
             ...visibleOutreachTaskScope,
             assignedToId: currentUserId,
-            status: {
-              not: "COMPLETED",
-            },
           },
         })
       : Promise.resolve(0),
@@ -357,14 +296,48 @@ export default async function StaffTasksPage({
         status: "COMPLETED",
       },
     }),
+    prisma.placementRequest.findMany({
+      where: placementScope,
+      orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+      ...choices.range,
+      select: {
+        id: true,
+        title: true,
+        studentProfile: {
+          select: {
+            user: {
+              select: {
+                email: true,
+                firstName: true,
+                lastName: true,
+              },
+            },
+          },
+        },
+      },
+    }),
   ]);
-  const totalPages = getTotalPages(filteredCount, pagination.pageSize);
-  const redirectTo = buildRedirectTo({
-    assignedToId: view === "mine" ? "" : assignedToId,
-    priority,
+  const { pathname, filters, redirectTo } = staffListNavigation("tasks", page, {
+    view: view === "all" ? "" : view,
     status,
-    view,
+    priority,
+    assignedToId: view === "mine" ? "" : assignedToId,
+    placementPage: choices.param,
   });
+  const totalPages = getTotalPages(filteredCount, pagination.pageSize);
+  if (page > totalPages) {
+    redirect(
+      buildPageHref({ page: totalPages, pathname, searchParams: filters }),
+    );
+  }
+  function viewHref(next: TaskView) {
+    return staffListNavigation("tasks", 1, {
+      ...filters,
+      view: next === "all" ? "" : next,
+      assignedToId: next === "mine" ? "" : assignedToId,
+    }).redirectTo;
+  }
+
   const tasksWithThreads = await Promise.all(
     tasks.map(async (task) => ({
       ...task,
@@ -390,63 +363,71 @@ export default async function StaffTasksPage({
         <TaskViewCard
           active={view === "all"}
           helper="Every staff-visible task."
-          href={buildViewHref({ priority, status, view: "all" })}
+          href={viewHref("all")}
           label="All"
           value={totalCount}
         />
         <TaskViewCard
           active={view === "mine"}
-          helper="Open tasks assigned to you."
-          href={buildViewHref({ priority, status, view: "mine" })}
+          helper="Tasks assigned to you."
+          href={viewHref("mine")}
           label="My tasks"
           value={myCount}
         />
         <TaskViewCard
           active={view === "due-soon"}
           helper="Open tasks due in the next 7 days."
-          href={buildViewHref({ priority, status, view: "due-soon" })}
+          href={viewHref("due-soon")}
           label="Next 7 days"
           value={dueSoonCount}
         />
         <TaskViewCard
           active={view === "overdue"}
           helper="Open tasks past their due date."
-          href={buildViewHref({ priority, status, view: "overdue" })}
+          href={viewHref("overdue")}
           label="Overdue"
           value={overdueCount}
         />
         <TaskViewCard
           active={view === "blocked"}
           helper="Tasks currently blocked."
-          href={buildViewHref({ priority, status, view: "blocked" })}
+          href={viewHref("blocked")}
           label="Blocked"
           value={blockedCount}
         />
         <TaskViewCard
           active={view === "completed"}
           helper="Finished task records."
-          href={buildViewHref({ priority, status, view: "completed" })}
+          href={viewHref("completed")}
           label="Completed"
           value={completedCount}
         />
       </nav>
 
       <section className="workspace-panel">
-        <form className="workspace-filters">
+        <form aria-label="Filter tasks" className="workspace-filters">
+          {choices.param && (
+            <input type="hidden" name="placementPage" value={choices.param} />
+          )}
           <input name="view" type="hidden" value={view} />
           <label className="text-sm font-medium text-foreground">
             Status
             <select
               className="workspace-field mt-2"
-              defaultValue={status}
+              defaultValue={effectiveStatus}
+              disabled={Boolean(fixedStatus)}
               name="status"
             >
-              <option value="">Any status</option>
-              {outreachTaskStatusOptions.map((option) => (
-                <option key={option} value={option}>
-                  {formatEnumLabel(option)}
-                </option>
-              ))}
+              <option value="">
+                {openOnly ? "Any open status" : "Any status"}
+              </option>
+              {outreachTaskStatusOptions
+                .filter((option) => !openOnly || option !== "COMPLETED")
+                .map((option) => (
+                  <option key={option} value={option}>
+                    {formatEnumLabel(option)}
+                  </option>
+                ))}
             </select>
           </label>
           <label className="text-sm font-medium text-foreground">
@@ -472,7 +453,9 @@ export default async function StaffTasksPage({
               disabled={view === "mine"}
               name="assignedToId"
             >
-              <option value="">Anyone</option>
+              <option value="">
+                {view === "mine" ? "Assigned to me" : "Anyone"}
+              </option>
               {staffUsers.map((staffUser) => (
                 <option key={staffUser.id} value={staffUser.id}>
                   {getUserName(staffUser)}
@@ -495,6 +478,12 @@ export default async function StaffTasksPage({
         </form>
       </section>
 
+      <PlacementChoiceNavigation
+        choices={choices}
+        filters={filters}
+        pathname={pathname}
+        page={page}
+      />
       <NewOutreachTaskForm
         contacts={contacts}
         createDescription="Create a staff task with an owner, due date, priority, notes, and optional partner or placement request links."
@@ -515,13 +504,8 @@ export default async function StaffTasksPage({
       />
       <PaginationControls
         page={page}
-        pathname="/dashboard/staff/tasks"
-        searchParams={{
-          ...(view !== "all" ? { view } : {}),
-          ...(status ? { status } : {}),
-          ...(priority ? { priority } : {}),
-          ...(assignedToId && view !== "mine" ? { assignedToId } : {}),
-        }}
+        pathname={pathname}
+        searchParams={filters}
         totalCount={filteredCount}
         totalPages={totalPages}
       />

@@ -218,6 +218,7 @@ export default async function StudentOpportunitiesPage({
         {listings.length ? (
           <StudentOpportunityList
             listings={listings}
+            now={now}
             params={directoryParams(filters, page)}
           />
         ) : (

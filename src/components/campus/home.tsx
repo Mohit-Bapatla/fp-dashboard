@@ -23,7 +23,7 @@ import {
   Radio,
 } from "lucide-react";
 import { destinations, impactSources, milestones, programs } from "./content";
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { useScene } from "./use-scene";
 import { CampusLink } from "./campus-link";
 import { ModelImage } from "./model-image";
@@ -143,7 +143,62 @@ const legacyHashRoutes = [
   ["homepage-faq", "/faq", "Read frequently asked questions"],
 ];
 
+// On a client-side Back navigation Chromium sometimes snaps to the hash
+// while the old page still occupies the viewport. Keep a position on that
+// history entry only. After a resize, let the section anchor win instead.
+function useSceneReadingPosition() {
+  useLayoutEffect(() => {
+    const saved = window.history.state?.fpReading;
+    let frame: number | undefined;
+    if (
+      saved?.hash &&
+      saved.hash === location.hash &&
+      saved.width === window.innerWidth &&
+      Number.isFinite(saved.y)
+    ) {
+      frame = requestAnimationFrame(() => {
+        if (location.pathname === "/" && saved.hash === location.hash)
+          window.scrollTo({ top: saved.y, behavior: "instant" });
+      });
+    }
+    function remember(event: MouseEvent) {
+      if (
+        event.button ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        !location.hash ||
+        !(event.target instanceof Element)
+      )
+        return;
+      const link = event.target.closest<HTMLAnchorElement>("a[href]");
+      if (
+        !link ||
+        link.target === "_blank" ||
+        link.origin !== location.origin ||
+        link.pathname === "/"
+      )
+        return;
+      const section = document.getElementById(location.hash.slice(1));
+      if (!section?.closest(".exhibit")) return;
+      const fpReading = {
+        hash: location.hash,
+        width: window.innerWidth,
+        y: window.scrollY,
+      };
+      window.history.replaceState({ ...window.history.state, fpReading }, "");
+    }
+    document.addEventListener("click", remember, true);
+    return () => {
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      document.removeEventListener("click", remember, true);
+    };
+  }, []);
+}
+
 function LegacyLinks() {
+  useSceneReadingPosition();
   const router = useRouter();
   useEffect(() => {
     function followLegacyLink() {
@@ -226,6 +281,13 @@ function Horizon() {
     <section className="horizon" aria-labelledby="welcome">
       <div className="vista">
         <picture>
+          <source
+            type="image/avif"
+            media="(max-width: 700px)"
+            srcSet="/model/compact/horizon-phone.avif"
+            width={784}
+            height={980}
+          />
           <source
             media="(max-width: 700px)"
             width={900}
@@ -480,11 +542,17 @@ function CampusMap() {
             <div className="campus-art" hidden={scene.expanded}>
               <picture>
                 <source
+                  type="image/avif"
+                  media="(max-width: 500px)"
+                  srcSet="/model/compact/campus.avif"
+                />
+                <source
                   media="(max-width: 500px)"
                   srcSet="/model/campus-sm.webp"
                 />
                 <ModelImage
                   src="/model/campus.webp"
+                  fetchPriority="low"
                   sizes="(max-width: 870px) 96vw, 58vw"
                   srcSet="/model/campus-sm.webp 720w, /model/campus.webp 1380w"
                   width={1380}
@@ -590,6 +658,11 @@ function ImpactMap() {
       </div>
       <div className="mural fp-contours" hidden={scene.expanded}>
         <picture>
+          <source
+            type="image/avif"
+            media="(max-width: 500px)"
+            srcSet="/model/compact/contours.avif"
+          />
           <source
             media="(max-width: 500px)"
             srcSet="/model/atelier/contours-sm.webp"
@@ -714,6 +787,11 @@ function ProgramGallery() {
         <div className="spotlight">
           <div className="studio">
             <picture>
+              <source
+                type="image/avif"
+                media="(max-width: 500px)"
+                srcSet="/model/compact/studio.avif"
+              />
               <source
                 media="(max-width: 500px)"
                 srcSet="/model/studio-sm.webp"

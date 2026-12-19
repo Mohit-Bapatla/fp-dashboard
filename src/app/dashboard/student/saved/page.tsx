@@ -4,8 +4,10 @@ import { startApplicationWorkspace } from "@/app/dashboard/student/applications/
 import { EligibilityBadge } from "@/components/opportunities/eligibility-badge";
 import { OpportunityRelationshipBadge } from "@/components/opportunities/opportunity-relationship-badge";
 import {
+  applicationDateLabel,
   formatOpportunityDate,
   formatOpportunityEnum,
+  getOpportunityOpening,
 } from "@/components/opportunities/opportunity-presentation";
 import { RestoreListingPosition } from "@/components/opportunities/public-opportunity-filter-history-sync";
 import {
@@ -116,7 +118,9 @@ export default async function StudentSavedPage() {
             const submittable = isOpportunitySubmittable(opportunity, now);
             const awaitingOpening = preparable && !submittable;
             const verified = formatOpportunityDate(opportunity.lastVerifiedAt);
-            const opens = formatOpportunityDate(opportunity.opensAt);
+            const opening = awaitingOpening
+              ? getOpportunityOpening(opportunity, now)
+              : null;
             return (
               <article
                 className="workspace-panel flex scroll-mt-24 flex-col gap-4 target:border-primary [overflow-wrap:anywhere]"
@@ -155,23 +159,23 @@ export default async function StudentSavedPage() {
                   />
                   <EligibilityBadge category={eligibility.category} />
                   <span className="text-xs font-bold text-primary">
-                    {preparable
-                      ? awaitingOpening
-                        ? "Opening soon"
-                        : formatOpportunityEnum(opportunity.availabilityStatus)
-                      : "Applications unavailable"}
+                    {opening?.label ??
+                      (submittable
+                        ? formatOpportunityEnum(opportunity.availabilityStatus)
+                        : "Applications unavailable")}
                   </span>
                 </div>
                 <ListingFacts opportunity={opportunity} />
                 {note ? <p className="text-sm leading-6">{note}</p> : null}
                 <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
-                  {opens ? (
+                  {submittable && opportunity.opensAt ? (
                     <span className="inline-flex items-center gap-1">
                       <CalendarClock size={15} aria-hidden="true" />
-                      {opportunity.opensAt && opportunity.opensAt > now
-                        ? "Opens"
-                        : "Opened"}{" "}
-                      {opens}
+                      {applicationDateLabel(
+                        opportunity.opensAt,
+                        opening,
+                        submittable,
+                      )}
                     </span>
                   ) : null}
                   <span>

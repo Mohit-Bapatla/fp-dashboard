@@ -17,6 +17,7 @@ import {
   saveOpportunity,
 } from "@/app/dashboard/student/saved/actions";
 import { EligibilityBadge } from "@/components/opportunities/eligibility-badge";
+import { getOpportunityOpening } from "@/components/opportunities/opportunity-presentation";
 import { OpportunityRelationshipBadge } from "@/components/opportunities/opportunity-relationship-badge";
 import {
   RecommendationEventTracker,
@@ -169,6 +170,7 @@ export default async function StudentDashboardPage() {
       orderBy: [{ opensAt: "asc" }, { deadline: "asc" }],
       take: 4,
       select: {
+        availabilityStatus: true,
         deadline: true,
         id: true,
         opensAt: true,
@@ -425,11 +427,10 @@ export default async function StudentDashboardPage() {
                     ))}
                   </ul>
                   <p className="mt-auto pt-3 text-xs font-medium text-muted-foreground">
-                    {opportunity.opensAt
-                      ? `Opens ${formatDate(opportunity.opensAt)}`
-                      : opportunity.deadline
+                    {getOpportunityOpening(opportunity, now)?.label ??
+                      (opportunity.deadline
                         ? `Deadline ${formatDate(opportunity.deadline)}`
-                        : "Rolling or date not published"}
+                        : "No published deadline")}
                   </p>
                   <TrackedRecommendationLink
                     className="workspace-secondary mt-4"
@@ -487,7 +488,7 @@ export default async function StudentDashboardPage() {
         actionLabel="View saved"
         description="Followed or relevant opportunities that are not accepting submissions yet."
         icon={CalendarClock}
-        title="Opening soon"
+        title="Not yet open"
       >
         {openingSoon.length > 0 ? (
           <div className="grid gap-3 md:grid-cols-2">
@@ -497,9 +498,7 @@ export default async function StudentDashboardPage() {
                 key={opportunity.id}
               >
                 <p className="text-xs font-semibold uppercase tracking-wide text-primary">
-                  {opportunity.opensAt
-                    ? `Opens ${formatDate(opportunity.opensAt)}`
-                    : "Opening date pending"}
+                  {getOpportunityOpening(opportunity, now)?.label}
                 </p>
                 <h3 className="mt-2 font-semibold">{opportunity.title}</h3>
                 <p className="mt-1 text-sm text-muted-foreground">
@@ -553,7 +552,7 @@ export default async function StudentDashboardPage() {
             ))}
           </div>
         ) : (
-          <SectionEmpty message="No followed or relevant opportunities are opening soon." />
+          <SectionEmpty message="Opportunities you follow or that match your interests will appear here before they open." />
         )}
       </DashboardSection>
 

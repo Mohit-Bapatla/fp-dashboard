@@ -235,6 +235,15 @@ function TaskForm({
           name="placementRequestId"
         >
           <option value="">No placement request</option>
+          {task?.placementRequestId &&
+            task.placementRequest &&
+            !placementRequests.some(
+              (request) => request.id === task.placementRequestId,
+            ) && (
+              <option value={task.placementRequestId}>
+                {task.placementRequest.title} (currently linked)
+              </option>
+            )}
           {placementRequests.map((request) => (
             <option key={request.id} value={request.id}>
               {request.title} - {getUserName(request.studentProfile.user)}
@@ -302,9 +311,9 @@ export function StaffOutreachTaskList({
   if (tasks.length === 0) {
     return (
       <EmptyState
-        description="No outreach tasks match the current filters. Create a new task or clear filters."
+        description="Create a task or adjust your filters."
         icon={Search}
-        title="No outreach tasks found"
+        title="No tasks found"
       />
     );
   }
@@ -350,7 +359,7 @@ export function StaffOutreachTaskList({
           </div>
 
           <section>
-            <h2 className="workspace-title mt-5">Edit outreach task</h2>
+            <h2 className="workspace-title mt-5">Edit task</h2>
             <div className="mt-4">
               <TaskForm
                 contacts={contacts}

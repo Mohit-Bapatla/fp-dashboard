@@ -159,3 +159,41 @@ test("opportunity card details keep valid definition-list semantics", async ({
 
   expect(violations).toEqual([]);
 });
+
+test("keyboard focus stays below sticky search and names the listing", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/opportunities");
+  const article = page.locator('article[id^="listing-"]').first();
+  const empty = page.getByRole("heading", {
+    name: /No public listings are open right now|Opportunities are temporarily unavailable/,
+  });
+  await expect(article.or(empty)).toBeVisible();
+  test.skip(await empty.isVisible(), "A visible listing is required.");
+  const title = (await article.getByRole("heading", { level: 3 }).innerText())
+    .trim()
+    .replace(/\s+/g, " ");
+  await expect(article).toHaveAccessibleName(title);
+  await expect(
+    article.getByRole("link", { name: /^View details/ }),
+  ).toHaveAccessibleName(`View details for ${title}`);
+  await expect(
+    article.getByRole("link", { name: /^Sign in to save/ }),
+  ).toHaveAccessibleName(`Sign in to save ${title}`);
+
+  const actions = page.locator("#directory-results article :is(a,button)");
+  const stops = Math.min(await actions.count(), 20);
+  const search = page.getByRole("search");
+  await actions.first().focus();
+  for (const key of ["Tab", "Shift+Tab"]) {
+    for (let i = 1; i < stops; i++) {
+      await page.keyboard.press(key);
+      const active = actions.nth(key === "Tab" ? i : stops - i - 1);
+      await expect(active).toBeFocused();
+      const bar = await search.boundingBox();
+      const link = await active.boundingBox();
+      expect(link!.y).toBeGreaterThanOrEqual(bar!.y + bar!.height - 1);
+    }
+  }
+});

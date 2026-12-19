@@ -87,12 +87,6 @@ export default async function PartnerOpportunitiesPage({
   const filters = {
     ...(status ? { status } : {}),
   };
-  if (
-    !Number.isSafeInteger(pagination.skip) ||
-    pagination.skip > 2_147_483_647
-  ) {
-    redirect(buildPageHref({ page: 1, pathname, searchParams: filters }));
-  }
   const [opportunities, statuses, filteredCount] = await Promise.all([
     prisma.opportunity.findMany({
       where,

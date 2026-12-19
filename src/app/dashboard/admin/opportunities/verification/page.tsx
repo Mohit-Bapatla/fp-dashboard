@@ -1,11 +1,179 @@
+import {
+  ArrowUpRight,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  History,
+} from "lucide-react";
+import Link from "next/link";
+import type { ReactNode } from "react";
+
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
+import { statusLabel } from "@/components/dashboard/overview";
+import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
+import type { Prisma } from "@/generated/prisma/client";
 import { assertAdminAccess } from "@/lib/admin/authorization";
 import { prisma } from "@/lib/db/prisma";
+import { isSafeExternalUrl } from "@/lib/security/safe-url";
 import {
   resolveCorrectionReport,
   resolveExternalOpportunityVerification,
   setOpportunityVerification,
 } from "./actions";
+import {
+  verificationPageHref,
+  verificationPages,
+  verificationQueues,
+  type VerificationPages,
+  type VerificationQueue,
+  type VerificationSearch,
+} from "./pagination";
+
+const sections = {
+  listings: {
+    label: "Listings to check",
+    heading: "Listings needing attention",
+    empty: "No public listings need a source or deadline check right now.",
+  },
+  sources: {
+    label: "Pending sources",
+    heading: "Student-added sources",
+    empty: "No student-added sources are waiting for review.",
+  },
+  reports: {
+    label: "Open corrections",
+    heading: "Student correction reports",
+    empty: "There are no open correction reports for public listings.",
+  },
+  runs: {
+    label: "Automated checks",
+    heading: "Automated freshness reports",
+    empty:
+      "No automated checks have run yet. Source check results will appear here.",
+  },
+};
+
+const verificationActions = {
+  VERIFIED: "Mark verified",
+  NEEDS_REVIEW: "Needs review",
+  STALE: "Mark stale",
+  BROKEN_LINK: "Broken link",
+  ARCHIVED: "Archive",
+};
+
+function QueueSection({
+  section,
+  pages,
+  description,
+  children,
+}: {
+  section: VerificationQueue;
+  pages: VerificationPages;
+  description?: string;
+  children: ReactNode;
+}) {
+  const { heading, empty } = sections[section];
+  const { page, total, totalPages, range } = pages[section];
+  const Icon = section === "runs" ? History : CheckCircle2;
+
+  return (
+    <section
+      id={section}
+      tabIndex={-1}
+      aria-labelledby={`${section}-heading`}
+      className="workspace-panel scroll-mt-4"
+    >
+      <h2 id={`${section}-heading`} className="workspace-title">
+        {heading}
+      </h2>
+      {description && (
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">
+          {description}
+        </p>
+      )}
+      {total === 0 ? (
+        <p className="mt-3 flex items-start gap-2 text-sm leading-6 text-muted-foreground">
+          <Icon aria-hidden className="mt-1 size-4 shrink-0 text-primary" />
+          {empty}
+        </p>
+      ) : (
+        <div className="mt-4 divide-y divide-border border-t border-border [&>article]:py-4">
+          {children}
+        </div>
+      )}
+      {totalPages > 1 && (
+        <nav
+          aria-label={`${heading} pages`}
+          className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-sm"
+        >
+          <span className="text-muted-foreground">
+            {range.skip + 1}–{Math.min(range.skip + range.take, total)} of{" "}
+            {total.toLocaleString("en-US")}
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {page > 1 && (
+              <Link
+                className="workspace-secondary"
+                href={verificationPageHref(pages, section, page - 1)}
+                prefetch={false}
+              >
+                <ChevronLeft aria-hidden size={16} />
+                Previous
+                <span className="sr-only">
+                  {" "}
+                  page of {heading.toLowerCase()}
+                </span>
+              </Link>
+            )}
+            {page < totalPages && (
+              <Link
+                className="workspace-secondary"
+                href={verificationPageHref(pages, section, page + 1)}
+                prefetch={false}
+              >
+                Next
+                <span className="sr-only">
+                  {" "}
+                  page of {heading.toLowerCase()}
+                </span>
+                <ChevronRight aria-hidden size={16} />
+              </Link>
+            )}
+          </div>
+        </nav>
+      )}
+    </section>
+  );
+}
+
+function SourceLink({ url, label }: { url: string | null; label: string }) {
+  if (!url || !isSafeExternalUrl(url)) {
+    return (
+      <span className="text-sm text-warning">
+        {url ? "Source link unavailable" : "No source provided"}
+      </span>
+    );
+  }
+  return (
+    <a
+      className="workspace-secondary"
+      href={url}
+      rel="noopener noreferrer"
+      target="_blank"
+    >
+      {label}
+      <span className="sr-only">
+        {" "}
+        on {new URL(url).hostname} (opens in a new tab)
+      </span>
+      <ArrowUpRight aria-hidden size={16} />
+    </a>
+  );
+}
+
+function editHref(id: string) {
+  return `/dashboard/admin/opportunities/${encodeURIComponent(id)}/edit`;
+}
 
 function getFlaggedMaintenanceChecks(metadata: unknown) {
   if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) {
@@ -21,6 +189,8 @@ function getFlaggedMaintenanceChecks(metadata: unknown) {
       status?: unknown;
     };
     return typeof opportunityId === "string" &&
+      opportunityId.trim().length > 0 &&
+      ![".", ".."].includes(opportunityId) &&
       typeof status === "string" &&
       !["HEALTHY", "REDIRECTED"].includes(status)
       ? [{ opportunityId, status }]
@@ -28,92 +198,328 @@ function getFlaggedMaintenanceChecks(metadata: unknown) {
   });
 }
 
-export default async function VerificationQueuePage() {
+const date = new Intl.DateTimeFormat("en-US", {
+  dateStyle: "medium",
+  timeZone: "UTC",
+});
+const timestamp = new Intl.DateTimeFormat("en-US", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "UTC",
+});
+
+export default async function VerificationQueuePage({
+  searchParams,
+}: {
+  searchParams: Promise<VerificationSearch>;
+}) {
   await assertAdminAccess();
-  const now = new Date(),
-    soon = new Date(now);
+
+  const params = await searchParams;
+  const now = new Date();
+  const soon = new Date(now);
   soon.setDate(now.getDate() + 14);
-  const [opportunities, reports, externalRequests, maintenanceRuns] =
+
+  // Use the same visibility and review predicates for totals and records.
+  const listingsWhere: Prisma.OpportunityWhereInput = {
+    visibility: "PUBLIC_DIRECTORY",
+    OR: [
+      {
+        verificationStatus: {
+          in: ["NEEDS_REVIEW", "STALE", "BROKEN_LINK", "ARCHIVED"],
+        },
+      },
+      { officialSourceUrl: null },
+      { nextVerificationAt: { lte: soon } },
+      {
+        deadline: { lt: now },
+        availabilityStatus: { in: ["OPEN", "ROLLING"] },
+      },
+    ],
+  };
+  const sourcesWhere: Prisma.ExternalOpportunityVerificationRequestWhereInput =
+    {
+      status: "PENDING",
+      opportunity: { visibility: "STUDENT_PRIVATE" },
+    };
+  const reportsWhere: Prisma.OpportunityCorrectionReportWhereInput = {
+    status: "OPEN",
+    opportunity: { visibility: "PUBLIC_DIRECTORY" },
+  };
+  const runsWhere = { action: "OPPORTUNITY_MAINTENANCE_RUN" };
+
+  const [listings, sources, corrections, runs] = await Promise.all([
+    prisma.opportunity.count({ where: listingsWhere }),
+    prisma.externalOpportunityVerificationRequest.count({
+      where: sourcesWhere,
+    }),
+    prisma.opportunityCorrectionReport.count({ where: reportsWhere }),
+    prisma.auditLog.count({ where: runsWhere }),
+  ]);
+  const pages = verificationPages(params, {
+    listings,
+    sources,
+    reports: corrections,
+    runs,
+  });
+  const [opportunities, externalRequests, reports, maintenanceRuns] =
     await Promise.all([
-      prisma.opportunity.findMany({
-        where: {
-          visibility: "PUBLIC_DIRECTORY",
-          AND: [
-            {
-              OR: [
-                {
-                  verificationStatus: {
-                    in: ["NEEDS_REVIEW", "STALE", "BROKEN_LINK", "ARCHIVED"],
-                  },
-                },
-                { officialSourceUrl: null },
-                { nextVerificationAt: { lte: soon } },
-                {
-                  deadline: { lt: now },
-                  availabilityStatus: { in: ["OPEN", "ROLLING"] },
-                },
-              ],
-            },
-          ],
-        },
-        orderBy: { updatedAt: "desc" },
-        take: 100,
-        include: {
-          organization: { select: { name: true } },
-          _count: {
-            select: { correctionReports: { where: { status: "OPEN" } } },
-          },
-        },
-      }),
-      prisma.opportunityCorrectionReport.findMany({
-        where: {
-          status: "OPEN",
-          opportunity: { visibility: "PUBLIC_DIRECTORY" },
-        },
-        orderBy: { createdAt: "asc" },
-        include: { opportunity: { select: { title: true } } },
-      }),
-      prisma.externalOpportunityVerificationRequest.findMany({
-        where: {
-          status: "PENDING",
-          opportunity: { visibility: "STUDENT_PRIVATE" },
-        },
-        orderBy: { createdAt: "asc" },
-        take: 100,
-        select: {
-          createdAt: true,
-          id: true,
-          opportunity: {
+      listings
+        ? prisma.opportunity.findMany({
+            where: listingsWhere,
+            orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+            ...pages.listings.range,
             select: {
-              officialSourceUrl: true,
-              studentOrganizationName: true,
+              id: true,
               title: true,
+              verificationStatus: true,
+              officialSourceUrl: true,
+              deadline: true,
+              availabilityStatus: true,
+              nextVerificationAt: true,
+              organization: { select: { name: true } },
+              _count: {
+                select: { correctionReports: { where: { status: "OPEN" } } },
+              },
             },
-          },
-        },
-      }),
-      prisma.auditLog.findMany({
-        orderBy: { createdAt: "desc" },
-        select: { createdAt: true, id: true, metadata: true },
-        take: 5,
-        where: { action: "OPPORTUNITY_MAINTENANCE_RUN" },
-      }),
+          })
+        : [],
+      sources
+        ? prisma.externalOpportunityVerificationRequest.findMany({
+            where: sourcesWhere,
+            orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+            ...pages.sources.range,
+            select: {
+              createdAt: true,
+              id: true,
+              opportunity: {
+                select: {
+                  officialSourceUrl: true,
+                  studentOrganizationName: true,
+                  title: true,
+                },
+              },
+            },
+          })
+        : [],
+      corrections
+        ? prisma.opportunityCorrectionReport.findMany({
+            where: reportsWhere,
+            orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+            ...pages.reports.range,
+            select: {
+              id: true,
+              category: true,
+              details: true,
+              opportunity: { select: { id: true, title: true } },
+            },
+          })
+        : [],
+      runs
+        ? prisma.auditLog.findMany({
+            where: runsWhere,
+            orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+            ...pages.runs.range,
+            select: { createdAt: true, id: true, metadata: true },
+          })
+        : [],
     ]);
+
   return (
     <div className="space-y-5 sm:space-y-6">
       <DashboardHeading
         eyebrow="Opportunity trust"
         title="Verification queue"
-        description="Review sources, stale records, passed deadlines, broken links, and student corrections before publishing."
+        description="Check official sources, review student submissions and correct public listings."
       />
-      <section className="space-y-4">
-        <div>
-          <h2 className="workspace-title">Automated freshness reports</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            The protected, bounded verifier reports source health for human
-            review. It never publishes, archives, or changes a listing.
-          </p>
-        </div>
+      <StatGroup label="Jump to a queue">
+        {verificationQueues.map((key) => (
+          <StatCard
+            key={key}
+            href={`#${key}`}
+            label={sections[key].label}
+            value={pages[key].total.toLocaleString("en-US")}
+          />
+        ))}
+      </StatGroup>
+
+      <QueueSection section="listings" pages={pages}>
+        {opportunities.map((item) => (
+          <article key={item.id}>
+            <h3 className="font-semibold">{item.title}</h3>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">
+              {item.organization.name} · {statusLabel(item.verificationStatus)}{" "}
+              · {item._count.correctionReports} open{" "}
+              {item._count.correctionReports === 1 ? "report" : "reports"}
+            </p>
+            {item.deadline &&
+              item.deadline < now &&
+              ["OPEN", "ROLLING"].includes(item.availabilityStatus) && (
+                <p className="mt-1 text-sm text-warning">
+                  Deadline passed on {date.format(item.deadline)}.
+                </p>
+              )}
+            {item.nextVerificationAt && item.nextVerificationAt <= soon && (
+              <p className="mt-1 text-sm text-muted-foreground">
+                Source check due {date.format(item.nextVerificationAt)}.
+              </p>
+            )}
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Link
+                className="workspace-secondary"
+                href={editHref(item.id)}
+                prefetch={false}
+              >
+                Review listing<span className="sr-only"> for {item.title}</span>
+              </Link>
+              <SourceLink
+                url={item.officialSourceUrl}
+                label="Open official source"
+              />
+            </div>
+            <details className="workspace-disclosure mt-2">
+              <summary>
+                Update verification
+                <span className="sr-only"> for {item.title}</span>
+              </summary>
+              <div className="flex flex-wrap gap-2">
+                {Object.entries(verificationActions).map(([status, label]) => (
+                  <form action={setOpportunityVerification} key={status}>
+                    <input name="opportunityId" type="hidden" value={item.id} />
+                    <input
+                      name="verificationStatus"
+                      type="hidden"
+                      value={status}
+                    />
+                    <button className="workspace-secondary" type="submit">
+                      {label}
+                      <span className="sr-only"> for {item.title}</span>
+                    </button>
+                  </form>
+                ))}
+              </div>
+            </details>
+          </article>
+        ))}
+      </QueueSection>
+
+      <QueueSection
+        section="sources"
+        pages={pages}
+        description="Decide whether a source is suitable for catalog review. The student’s original record stays private."
+      >
+        {externalRequests.map((request) => (
+          <article key={request.id}>
+            <h3 className="font-semibold">{request.opportunity.title}</h3>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">
+              {request.opportunity.studentOrganizationName && (
+                <>{request.opportunity.studentOrganizationName} · </>
+              )}
+              Submitted {date.format(request.createdAt)}
+            </p>
+            <div className="mt-3">
+              <SourceLink
+                url={request.opportunity.officialSourceUrl}
+                label="Open submitted source"
+              />
+            </div>
+            <form
+              action={resolveExternalOpportunityVerification}
+              aria-label={`Review source for ${request.opportunity.title}`}
+              className="workspace-filters mt-4"
+            >
+              <input name="requestId" type="hidden" value={request.id} />
+              <label className="text-sm font-medium">
+                Review notes (optional)
+                <input
+                  className="workspace-field mt-2"
+                  maxLength={1000}
+                  name="resolutionNotes"
+                  placeholder="Leave out personal details"
+                />
+              </label>
+              <div>
+                <button
+                  className="workspace-action"
+                  name="resolution"
+                  value="APPROVED"
+                  type="submit"
+                >
+                  Approve for catalog intake
+                </button>
+                <button
+                  className="workspace-secondary"
+                  name="resolution"
+                  value="REJECTED"
+                  type="submit"
+                >
+                  Reject source
+                </button>
+              </div>
+            </form>
+          </article>
+        ))}
+      </QueueSection>
+
+      <QueueSection section="reports" pages={pages}>
+        {reports.map((report) => (
+          <article key={report.id}>
+            <h3 className="font-semibold">{report.opportunity.title}</h3>
+            <p className="mt-1 text-sm font-semibold text-muted-foreground">
+              {statusLabel(report.category)}
+            </p>
+            <p className="mt-2 whitespace-pre-line text-sm leading-6">
+              {report.details || "No details supplied."}
+            </p>
+            <Link
+              className="workspace-secondary mt-3"
+              href={editHref(report.opportunity.id)}
+              prefetch={false}
+            >
+              Review listing
+              <span className="sr-only"> for {report.opportunity.title}</span>
+            </Link>
+            <form
+              action={resolveCorrectionReport}
+              aria-label={`Review correction for ${report.opportunity.title}`}
+              className="workspace-filters mt-4"
+            >
+              <input name="reportId" type="hidden" value={report.id} />
+              <label className="text-sm font-medium">
+                Resolution notes (optional)
+                <input
+                  className="workspace-field mt-2"
+                  name="resolutionNotes"
+                />
+              </label>
+              <div>
+                <button
+                  className="workspace-action"
+                  name="resolution"
+                  value="RESOLVED"
+                  type="submit"
+                >
+                  Resolve
+                </button>
+                <button
+                  className="workspace-secondary"
+                  name="resolution"
+                  value="REJECTED"
+                  type="submit"
+                >
+                  Reject
+                </button>
+              </div>
+            </form>
+          </article>
+        ))}
+      </QueueSection>
+
+      <QueueSection
+        section="runs"
+        pages={pages}
+        description="Automated checks flag links for review. They never publish, archive or edit a listing."
+      >
         {maintenanceRuns.map((run) => {
           const metadata =
             run.metadata &&
@@ -126,193 +532,34 @@ export default async function VerificationQueuePage() {
               ? metadata.checked
               : "Unknown";
           const flaggedChecks = getFlaggedMaintenanceChecks(run.metadata);
-
           return (
-            <article className="workspace-panel" key={run.id}>
+            <article key={run.id}>
               <h3 className="font-semibold">
-                {new Intl.DateTimeFormat("en", {
-                  dateStyle: "medium",
-                  timeStyle: "short",
-                }).format(run.createdAt)}
+                {timestamp.format(run.createdAt)} UTC
               </h3>
               <p className="mt-1 text-sm text-muted-foreground">
                 {checked} listings checked. Source URLs and response bodies are
                 not stored in this run log.
               </p>
-              {flaggedChecks.length > 0 ? (
-                <ul className="mt-3 space-y-2 text-sm">
+              {flaggedChecks.length > 0 && (
+                <ul className="mt-3 space-y-2">
                   {flaggedChecks.map((check) => (
                     <li key={`${check.opportunityId}-${check.status}`}>
-                      <a
-                        className="font-semibold text-primary underline underline-offset-4"
-                        href={`/dashboard/admin/opportunities/${check.opportunityId}/edit`}
+                      <Link
+                        className="workspace-secondary"
+                        href={editHref(check.opportunityId)}
+                        prefetch={false}
                       >
-                        Review {check.status.replaceAll("_", " ").toLowerCase()}{" "}
-                        listing
-                      </a>
+                        Review {statusLabel(check.status).toLowerCase()} listing
+                      </Link>
                     </li>
                   ))}
                 </ul>
-              ) : null}
+              )}
             </article>
           );
         })}
-        {maintenanceRuns.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-border p-5 text-sm text-muted-foreground">
-            No automated freshness run has been recorded in this environment.
-          </p>
-        ) : null}
-      </section>
-      <section className="space-y-4">
-        <h2 className="workspace-title">
-          Listings needing attention ({opportunities.length})
-        </h2>
-        {opportunities.map((item) => (
-          <article className="workspace-panel" key={item.id}>
-            <h3 className="font-semibold">{item.title}</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {item.organization.name} ·{" "}
-              {item.verificationStatus.replaceAll("_", " ")} ·{" "}
-              {item.officialSourceUrl
-                ? "Source present"
-                : "Missing official source"}{" "}
-              · {item._count.correctionReports} open reports
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {[
-                "VERIFIED",
-                "NEEDS_REVIEW",
-                "STALE",
-                "BROKEN_LINK",
-                "ARCHIVED",
-              ].map((status) => (
-                <form action={setOpportunityVerification} key={status}>
-                  <input name="opportunityId" type="hidden" value={item.id} />
-                  <input
-                    name="verificationStatus"
-                    type="hidden"
-                    value={status}
-                  />
-                  <button
-                    className="rounded-lg border border-border px-3 py-2 text-xs"
-                    type="submit"
-                  >
-                    {status.replaceAll("_", " ")}
-                  </button>
-                </form>
-              ))}
-            </div>
-          </article>
-        ))}
-      </section>
-      <section className="space-y-4">
-        <h2 className="workspace-title">
-          Student-added sources ({externalRequests.length})
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Reviewing a source resolves the intake request only. It never
-          publishes or converts the student&apos;s private record.
-        </p>
-        {externalRequests.map((request) => (
-          <article className="workspace-panel" key={request.id}>
-            <h3 className="font-semibold">{request.opportunity.title}</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {request.opportunity.studentOrganizationName} · submitted{" "}
-              {new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(
-                request.createdAt,
-              )}
-            </p>
-            {request.opportunity.officialSourceUrl ? (
-              <a
-                className="workspace-secondary mt-3"
-                href={request.opportunity.officialSourceUrl}
-                rel="noreferrer"
-                target="_blank"
-              >
-                Open submitted source
-              </a>
-            ) : null}
-            <form
-              action={resolveExternalOpportunityVerification}
-              className="mt-4 flex flex-col gap-2 sm:flex-row"
-            >
-              <input name="requestId" type="hidden" value={request.id} />
-              <label
-                className="sr-only"
-                htmlFor={`request-notes-${request.id}`}
-              >
-                Review notes
-              </label>
-              <input
-                className="workspace-secondary"
-                id={`request-notes-${request.id}`}
-                maxLength={1000}
-                name="resolutionNotes"
-                placeholder="Sanitized review notes"
-              />
-              <button
-                className="workspace-action"
-                name="resolution"
-                value="APPROVED"
-              >
-                Approve for catalog intake
-              </button>
-              <button
-                className="workspace-secondary"
-                name="resolution"
-                value="REJECTED"
-              >
-                Reject source
-              </button>
-            </form>
-          </article>
-        ))}
-        {externalRequests.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-border p-5 text-sm text-muted-foreground">
-            No student-added sources are waiting for review.
-          </p>
-        ) : null}
-      </section>
-      <section className="space-y-4">
-        <h2 className="workspace-title">
-          Student correction reports ({reports.length})
-        </h2>
-        {reports.map((report) => (
-          <article className="workspace-panel" key={report.id}>
-            <h3 className="font-semibold">{report.opportunity.title}</h3>
-            <p className="mt-2 text-sm">
-              {report.category.replaceAll("_", " ")}:{" "}
-              {report.details || "No details supplied"}
-            </p>
-            <form
-              action={resolveCorrectionReport}
-              className="mt-4 flex flex-wrap gap-2"
-            >
-              <input name="reportId" type="hidden" value={report.id} />
-              <input
-                className="workspace-field flex-1 basis-64"
-                aria-label="Resolution notes"
-                name="resolutionNotes"
-                placeholder="Resolution notes"
-              />
-              <button
-                className="workspace-action"
-                name="resolution"
-                value="RESOLVED"
-              >
-                Resolve
-              </button>
-              <button
-                className="workspace-secondary"
-                name="resolution"
-                value="REJECTED"
-              >
-                Reject
-              </button>
-            </form>
-          </article>
-        ))}
-      </section>
+      </QueueSection>
     </div>
   );
 }

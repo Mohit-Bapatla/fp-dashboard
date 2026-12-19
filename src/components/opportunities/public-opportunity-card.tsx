@@ -27,6 +27,7 @@ import {
   deadlineLabel,
   educationLabel,
   formatOpportunityEnum,
+  getOpportunityOpening,
   opportunityLocation,
 } from "./opportunity-presentation";
 import { SaveOpportunity } from "./save-opportunity";
@@ -139,18 +140,21 @@ export function ListingSave({
   );
   const Icon = action.kind === "dashboard" ? LayoutDashboard : Bookmark;
   const needsProfile = action.kind === "save";
+  const label = needsProfile ? "Set up to save" : action.label;
   const href = needsProfile
     ? `/dashboard/student/onboarding?returnTo=${encodeURIComponent(action.href)}`
     : action.href;
   return (
     <Link
       className={styles.prompt}
-      aria-label={needsProfile ? "Set up to save" : action.label}
+      aria-label={
+        action.kind === "dashboard" ? label : `${label} ${opportunity.title}`
+      }
       href={href}
       prefetch={false}
     >
       <Icon aria-hidden="true" size={17} />
-      <span>{needsProfile ? "Set up to save" : action.label}</span>
+      <span>{label}</span>
     </Link>
   );
 }
@@ -230,6 +234,7 @@ export function OpportunityIllustration({
 export function PublicOpportunityCard({
   children,
   eligibility,
+  now,
   opportunity,
   scope = "public",
   viewerRole = null,
@@ -238,6 +243,7 @@ export function PublicOpportunityCard({
 }: {
   children?: ReactNode;
   eligibility?: EligibilityResult | null;
+  now: Date;
   opportunity: ListingFacts & { organization: { name: string } };
   scope?: DirectoryScope;
   viewerRole?: AppRole | null;
@@ -247,15 +253,17 @@ export function PublicOpportunityCard({
   const path = `${directoryPath(scope)}/${opportunity.id}`;
   const query = params ?? new URLSearchParams();
   const detailHref = directoryHref(path, query);
-  const upcoming =
-    opportunity.availabilityStatus === "OPENING_SOON" ||
-    Boolean(opportunity.opensAt && opportunity.opensAt > new Date());
+  const opening = getOpportunityOpening(opportunity, now);
   const applyHref =
     scope === "student"
       ? directoryHref(path + "/apply", query)
       : detailHref + "#apply";
   return (
-    <article id={`listing-${opportunity.id}`} className={styles.card}>
+    <article
+      id={`listing-${opportunity.id}`}
+      aria-labelledby={`listing-title-${opportunity.id}`}
+      className={styles.card}
+    >
       <div className={styles.content}>
         <div className={styles.top}>
           <div className={styles.kind}>
@@ -277,7 +285,7 @@ export function PublicOpportunityCard({
         </div>
         <div className={styles.summary}>
           <p className={styles.org}>{opportunity.organization.name}</p>
-          <h3>
+          <h3 id={`listing-title-${opportunity.id}`}>
             <Link href={detailHref} prefetch={false}>
               {opportunity.title}
             </Link>
@@ -288,10 +296,10 @@ export function PublicOpportunityCard({
             </p>
           ) : null}
         </div>
-        {eligibility || upcoming || opportunity.specialty ? (
+        {eligibility || opening || opportunity.specialty ? (
           <div className={styles.labels}>
-            {upcoming ? (
-              <span className="text-warning">Opening soon</span>
+            {opening ? (
+              <span className="text-warning">{opening.label}</span>
             ) : null}
             {eligibility ? (
               <EligibilityBadge category={eligibility.category} />
@@ -305,10 +313,12 @@ export function PublicOpportunityCard({
         {children}
         <div className={styles.foot}>
           <Link href={detailHref} className={styles.details} prefetch={false}>
-            View details <ArrowRight size={16} aria-hidden="true" />
+            View details
+            <span className="sr-only"> for {opportunity.title}</span>
+            <ArrowRight size={16} aria-hidden="true" />
           </Link>
           <Link href={applyHref} className={styles.how} prefetch={false}>
-            {upcoming
+            {opening
               ? "How to prepare"
               : getApplicationMethodLabel(opportunity)}
             <span className="sr-only"> for {opportunity.title}</span>

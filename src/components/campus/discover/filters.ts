@@ -83,7 +83,7 @@ export function filterChoices(rows: DiscoverListing[]): Options {
     specialty: choices("specialty"),
     availabilityStatus: [
       ["OPEN", "Open"],
-      ["OPENING_SOON", "Opening soon"],
+      ["OPENING_SOON", "Not yet open"],
       ["ROLLING", "Rolling"],
     ],
     applicationMethod: Object.entries(methodLabels),

@@ -55,15 +55,22 @@ export function MarketingFooter() {
     <footer className={styles.footer}>
       <div className={styles.bulletin}>
         <MarketingContainer className={styles.news}>
-          <ModelImage
-            src="/model/atelier/postbox-sm.webp"
-            width={446}
-            height={335}
-            fetchPriority="low"
-            loading="lazy"
-            decoding="async"
-            alt=""
-          />
+          <picture className="contents">
+            <source
+              className="hidden"
+              type="image/avif"
+              srcSet="/model/compact/postbox.avif"
+            />
+            <ModelImage
+              src="/model/atelier/postbox-sm.webp"
+              width={446}
+              height={335}
+              fetchPriority="low"
+              loading="lazy"
+              decoding="async"
+              alt=""
+            />
+          </picture>
           <div>
             <h2>News from Future Physicians</h2>
             <p>Get new opportunities and event updates in your inbox.</p>

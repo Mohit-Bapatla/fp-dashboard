@@ -51,12 +51,6 @@ export default async function AdminServiceHoursPage({
     serviceHourFilters(params);
   const page = getPageParam(params.page);
   const pagination = getPagination(page);
-  if (
-    !Number.isSafeInteger(pagination.skip) ||
-    pagination.skip > 2_147_483_647
-  ) {
-    redirect(buildPageHref({ page: 1, pathname, searchParams: filters }));
-  }
 
   const [records, groups] = await Promise.all([
     prisma.serviceHourRecord.findMany({

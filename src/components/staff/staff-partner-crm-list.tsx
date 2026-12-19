@@ -1,4 +1,5 @@
 import { Building2, CalendarDays, Search } from "lucide-react";
+import Link from "next/link";
 
 import { updatePartnerOutreach } from "@/app/dashboard/staff/crm-actions";
 import { EmptyState } from "@/components/dashboard/empty-state";
@@ -33,14 +34,15 @@ type StaffPartnerCrmListProps = {
   redirectTo: string;
 };
 
-function formatDate(value: Date | null) {
-  if (!value) {
-    return "Not set";
-  }
-
+function formatDate(value: Date) {
   return new Intl.DateTimeFormat("en", {
     dateStyle: "medium",
+    timeZone: "UTC",
   }).format(value);
+}
+
+function formatCount(count: number, label: string) {
+  return count.toLocaleString("en-US") + " " + label + (count === 1 ? "" : "s");
 }
 
 export function StaffPartnerCrmList({
@@ -50,7 +52,7 @@ export function StaffPartnerCrmList({
   if (partners.length === 0) {
     return (
       <EmptyState
-        description="No partner organizations match the current filters. Clear filters or create partners from the admin opportunity workflow."
+        description="Try a different name, location or status, or clear the filters."
         icon={Search}
         title="No partners found"
       />
@@ -65,24 +67,55 @@ export function StaffPartnerCrmList({
           key={partner.id}
         >
           <summary>
-            <span className="min-w-0 flex-1 basis-56">
-              <strong>{partner.name}</strong>
-              <span className="mt-1 block text-xs text-muted-foreground">
-                {partner.contactEmail || "No contact email"} ·{" "}
-                {partner.location || "No location"} ·{" "}
-                {partner.type || "No type"}
+            <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 [overflow-wrap:anywhere] sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_auto]">
+              <span className="col-span-2 min-w-0 sm:col-span-1">
+                <strong>{partner.name}</strong>
+                {(partner.contactEmail || partner.location || partner.type) && (
+                  <span className="mt-1 block text-xs text-muted-foreground">
+                    {[partner.contactEmail, partner.location, partner.type]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                )}
               </span>
-            </span>
-            <span className="min-w-0 flex-1 basis-48 text-sm">
-              Next follow-up {formatDate(partner.nextFollowUpAt)}
-              <span className="mt-1 block text-xs text-muted-foreground">
-                {partner._count.outreachContacts} contacts ·{" "}
-                {partner._count.outreachTasks} tasks ·{" "}
-                {partner._count.opportunities} listings
+              <span className="min-w-0 text-xs text-muted-foreground">
+                {partner.nextFollowUpAt && (
+                  <span className="mb-1 block text-sm text-foreground">
+                    Follow up {formatDate(partner.nextFollowUpAt)}
+                  </span>
+                )}
+                {formatCount(partner._count.opportunities, "listing")}
+                {partner._count.outreachContacts > 0 &&
+                  " · " +
+                    formatCount(partner._count.outreachContacts, "contact")}
+                {partner._count.outreachTasks > 0 &&
+                  " · " + formatCount(partner._count.outreachTasks, "task")}
               </span>
+              <PartnerStatusBadge status={partner.status} />
             </span>
-            <PartnerStatusBadge status={partner.status} />
           </summary>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              className="workspace-secondary"
+              prefetch={false}
+              href={{
+                pathname: "/dashboard/staff/contacts",
+                query: { organizationId: partner.id },
+              }}
+            >
+              Contacts ({partner._count.outreachContacts})
+            </Link>
+            <Link
+              className="workspace-secondary"
+              prefetch={false}
+              href={{
+                pathname: "/dashboard/staff/outreach",
+                query: { organizationId: partner.id },
+              }}
+            >
+              Outreach tasks ({partner._count.outreachTasks})
+            </Link>
+          </div>
           <div className="mt-5 grid gap-4 md:grid-cols-2">
             <div className="rounded-lg border border-border bg-muted/20 p-4">
               <div className="flex items-center gap-2 text-sm font-medium text-foreground">
@@ -93,10 +126,14 @@ export function StaffPartnerCrmList({
                 Follow-up timing
               </div>
               <p className="mt-2 text-sm text-muted-foreground">
-                Last contacted {formatDate(partner.lastContactedAt)}
+                {partner.lastContactedAt
+                  ? "Last contacted " + formatDate(partner.lastContactedAt)
+                  : "No contact date recorded"}
               </p>
               <p className="mt-1 text-sm text-muted-foreground">
-                Next follow-up {formatDate(partner.nextFollowUpAt)}
+                {partner.nextFollowUpAt
+                  ? "Follow up " + formatDate(partner.nextFollowUpAt)
+                  : "No follow-up scheduled"}
               </p>
             </div>
             <div className="rounded-lg border border-border bg-muted/20 p-4">
@@ -153,15 +190,15 @@ export function StaffPartnerCrmList({
             </label>
             <label className="text-sm font-medium text-foreground">
               Partner notes
-              <input
+              <textarea
                 className="workspace-field mt-2"
                 defaultValue={partner.description ?? ""}
                 name="description"
-                placeholder="Internal partner notes"
+                rows={2}
               />
             </label>
             <button className="workspace-action" type="submit">
-              Save
+              Save changes
             </button>
           </form>
         </details>

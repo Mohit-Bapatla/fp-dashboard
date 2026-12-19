@@ -192,7 +192,7 @@ export function Impact() {
         description="Follow the path from looking for a first opportunity to getting support through a workforce program."
         note={
           <CampusLink href="/#impact">
-            Explore the November 2026 impact mural →
+            Explore the November 2026 mural →
           </CampusLink>
         }
       />

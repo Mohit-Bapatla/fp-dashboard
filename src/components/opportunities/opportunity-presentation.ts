@@ -3,6 +3,8 @@ import {
   formatGradeLevelCode,
   gradeLevelCodes,
 } from "@/lib/matching/grade-levels";
+import { getOpeningTiming } from "@/lib/opportunities/opening";
+import type { StudentOpportunityAccessInput } from "@/lib/opportunities/student-visibility";
 
 export function formatOpportunityEnum(value: string) {
   return value
@@ -21,6 +23,40 @@ const formatter = new Intl.DateTimeFormat("en-US", {
 
 export function formatOpportunityDate(value: Date | null) {
   return value ? formatter.format(value) : null;
+}
+
+/** Display only. A scheduled date passing cannot make a listing accept submissions. */
+export function getOpportunityOpening(
+  opportunity: Pick<
+    StudentOpportunityAccessInput,
+    "availabilityStatus" | "opensAt" | "deadline"
+  >,
+  now: Date,
+) {
+  const timing = getOpeningTiming(opportunity, now);
+  if (timing === "scheduled") {
+    const date = formatOpportunityDate(opportunity.opensAt);
+    return { label: `Opens ${date}`, message: `Applications open ${date}.` };
+  }
+  if (timing === "unconfirmed") {
+    return {
+      label: "Opening date unconfirmed",
+      message: "Check with the host for the next opening date.",
+    };
+  }
+  return null;
+}
+
+export type OpportunityOpening = ReturnType<typeof getOpportunityOpening>;
+
+export function applicationDateLabel(
+  opensAt: Date | null,
+  opening: OpportunityOpening,
+  submissionAllowed: boolean,
+) {
+  if (opening) return opening.label;
+  if (!submissionAllowed) return "Unavailable";
+  return opensAt ? `Opened ${formatOpportunityDate(opensAt)}` : "Open now";
 }
 
 export function opportunityLocation({

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ModelImage } from "./model-image";
 
 const miniatureSizes = {
@@ -28,6 +29,39 @@ function thumbnailSource(name: string, width: number) {
   return `/model/guide/${thumbnails[name]}.webp 196w, /model/${name}.webp ${width}w`;
 }
 
+// Keep small objects near twice their rendered size on phones, even on a
+// 3x screen. Larger compositions retain their full-size WebP fallback.
+const compactArt = new Set([
+  ...Object.keys(miniatureSizes),
+  "letter",
+  "guide",
+  "mic",
+  "service",
+  "kit",
+  "sponsor",
+  "room-1",
+  "room-2",
+  "room-3",
+  "room-4",
+  "portfolio",
+]);
+
+function CompactArt({ name, children }: { name: string; children: ReactNode }) {
+  const file = name.replace(/^experience\//, "");
+  if (!compactArt.has(file)) return children;
+  return (
+    <picture className="contents">
+      <source
+        className="hidden"
+        type="image/avif"
+        media="(max-width: 699px)"
+        srcSet={`/model/compact/${file}.avif`}
+      />
+      {children}
+    </picture>
+  );
+}
+
 export function Miniature({
   art,
   eager = false,
@@ -37,22 +71,24 @@ export function Miniature({
 }) {
   const [width, height] = miniatureSizes[art];
   return (
-    <ModelImage
-      className="fp-miniature"
-      src={`/model/${art}.webp`}
-      srcSet={thumbnailSource(art, width)}
-      sizes={
-        eager
-          ? "(max-width: 699px) 35vw, (max-width: 1200px) 39vw, 432px"
-          : "(max-width: 699px) 110px, 235px"
-      }
-      alt=""
-      width={width}
-      height={height}
-      fetchPriority={eager ? "high" : "low"}
-      loading={eager ? "eager" : "lazy"}
-      decoding="async"
-    />
+    <CompactArt name={art}>
+      <ModelImage
+        className="fp-miniature"
+        src={`/model/${art}.webp`}
+        srcSet={thumbnailSource(art, width)}
+        sizes={
+          eager
+            ? "(max-width: 699px) 35vw, (max-width: 1200px) 39vw, 432px"
+            : "(max-width: 699px) 110px, 235px"
+        }
+        alt=""
+        width={width}
+        height={height}
+        fetchPriority={eager ? "high" : "low"}
+        loading={eager ? "eager" : "lazy"}
+        decoding="async"
+      />
+    </CompactArt>
   );
 }
 
@@ -65,18 +101,20 @@ export function ExperienceArt({
 }) {
   const wide = name.startsWith("room-") || name === "lab";
   return (
-    <ModelImage
-      className="exp-art"
-      src={`/model/experience/${name}.webp`}
-      srcSet={thumbnailSource("experience/" + name, 434)}
-      sizes="auto, 112px"
-      fetchPriority={eager ? "high" : "low"}
-      loading={eager ? "eager" : "lazy"}
-      decoding="async"
-      width={name === "lab" ? 908 : wide ? 768 : 434}
-      height={name === "lab" ? 605 : wide ? 512 : 434}
-      alt=""
-    />
+    <CompactArt name={name}>
+      <ModelImage
+        className="exp-art"
+        src={`/model/experience/${name}.webp`}
+        srcSet={thumbnailSource("experience/" + name, 434)}
+        sizes="auto, 112px"
+        fetchPriority={eager ? "high" : "low"}
+        loading={eager ? "eager" : "lazy"}
+        decoding="async"
+        width={name === "lab" ? 908 : wide ? 768 : 434}
+        height={name === "lab" ? 605 : wide ? 512 : 434}
+        alt=""
+      />
+    </CompactArt>
   );
 }
 
@@ -85,18 +123,20 @@ export function ObjectArt({ name }: { name: string }) {
     ? miniatureSizes[name as MiniatureName]
     : [434, 434];
   return (
-    <ModelImage
-      className="gd-object"
-      fetchPriority="low"
-      src={`/model/${name}.webp`}
-      loading="lazy"
-      decoding="async"
-      alt=""
-      srcSet={thumbnailSource(name, width)}
-      sizes="auto, 120px"
-      width={width}
-      height={height}
-    />
+    <CompactArt name={name}>
+      <ModelImage
+        className="gd-object"
+        fetchPriority="low"
+        src={`/model/${name}.webp`}
+        loading="lazy"
+        decoding="async"
+        alt=""
+        srcSet={thumbnailSource(name, width)}
+        sizes="auto, 120px"
+        width={width}
+        height={height}
+      />
+    </CompactArt>
   );
 }
 const gardenSizes = {
@@ -174,6 +214,11 @@ export function GardenArt({
     return (
       <picture>
         <source
+          type="image/avif"
+          media="(max-width: 550px)"
+          srcSet="/model/compact/chapter-book.avif"
+        />
+        <source
           media="(max-width: 480px)"
           srcSet="/model/garden/chapter-book-sm.webp"
         />
@@ -187,11 +232,13 @@ export function SceneArt({
   ...props
 }: Illustration<keyof typeof modelSizes>) {
   return (
-    <Illustration
-      {...props}
-      path={"/model/atelier/" + name}
-      dimensions={modelSizes[name]}
-      className={"at-model at-" + name}
-    />
+    <CompactArt name={name}>
+      <Illustration
+        {...props}
+        path={"/model/atelier/" + name}
+        dimensions={modelSizes[name]}
+        className={"at-model at-" + name}
+      />
+    </CompactArt>
   );
 }

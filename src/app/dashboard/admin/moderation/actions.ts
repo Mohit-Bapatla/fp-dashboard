@@ -1,5 +1,7 @@
 "use server";
 
+import { listingErrorPath } from "@/app/dashboard/listing-feedback";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -311,7 +313,7 @@ async function updateOpportunityModerationStatus(
 
     if (!organizationReadiness.ready) {
       redirect(
-        `${redirectTo}?error=${encodeURIComponent(organizationReadiness.errors.join(" "))}`,
+        listingErrorPath(redirectTo, organizationReadiness.errors.join(" ")),
       );
     }
   }

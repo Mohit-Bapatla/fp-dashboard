@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { RecordTable } from "@/components/dashboard/record-table";
 import { statusLabel } from "@/components/dashboard/overview";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
@@ -11,12 +12,18 @@ import { Prisma } from "@/generated/prisma/client";
 import type { UserRole } from "@/generated/prisma/enums";
 import { assertAdminAccess } from "@/lib/admin/authorization";
 import { prisma } from "@/lib/db/prisma";
-import { getPageParam, getPagination, getTotalPages } from "@/lib/pagination";
+import {
+  getPageParam,
+  getPagination,
+  getTotalPages,
+  buildPageHref,
+  getSearchTerm,
+} from "@/lib/pagination";
 
 type AdminUsersPageProps = {
   searchParams: Promise<{
-    page?: string;
-    q?: string;
+    page?: string | string[];
+    q?: string | string[];
     role?: string;
     status?: string;
   }>;
@@ -58,7 +65,7 @@ export default async function AdminUsersPage({
   await assertAdminAccess();
 
   const params = await searchParams;
-  const query = params.q?.trim() ?? "";
+  const query = getSearchTerm(params.q);
   const role = getRoleFilter(params.role);
   const status =
     params.status === "linked" || params.status === "unlinked"
@@ -105,9 +112,7 @@ export default async function AdminUsersPage({
     await Promise.all([
       prisma.user.findMany({
         where,
-        orderBy: {
-          createdAt: "desc",
-        },
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
         skip: pagination.skip,
         take: pagination.take,
         select: {
@@ -146,6 +151,17 @@ export default async function AdminUsersPage({
       }),
     ]);
   const totalPages = getTotalPages(filteredCount, pagination.pageSize);
+  const pathname = "/dashboard/admin/users";
+  const filters: Record<string, string> = {
+    ...(query ? { q: query } : {}),
+    ...(role ? { role } : {}),
+    ...(status ? { status } : {}),
+  };
+  if (page > totalPages) {
+    redirect(
+      buildPageHref({ page: totalPages, pathname, searchParams: filters }),
+    );
+  }
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -280,12 +296,8 @@ export default async function AdminUsersPage({
 
       <PaginationControls
         page={page}
-        pathname="/dashboard/admin/users"
-        searchParams={{
-          ...(query ? { q: query } : {}),
-          ...(role ? { role } : {}),
-          ...(status ? { status } : {}),
-        }}
+        pathname={pathname}
+        searchParams={filters}
         totalCount={filteredCount}
         totalPages={totalPages}
       />

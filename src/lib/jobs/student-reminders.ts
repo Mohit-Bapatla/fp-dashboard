@@ -272,6 +272,7 @@ export async function runStudentReminderWorkflows({
             opportunity: {
               select: {
                 availabilityStatus: true,
+                deadline: true,
                 id: true,
                 opensAt: true,
                 title: true,

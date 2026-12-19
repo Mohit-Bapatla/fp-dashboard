@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 
 import Link from "next/link";
@@ -16,12 +17,23 @@ import { Prisma } from "@/generated/prisma/client";
 import type { PartnerStatus } from "@/generated/prisma/enums";
 import { assertAdminAccess } from "@/lib/admin/authorization";
 import { prisma } from "@/lib/db/prisma";
-import { getPageParam, getPagination, getTotalPages } from "@/lib/pagination";
+import {
+  getPageParam,
+  getPagination,
+  getTotalPages,
+  buildPageHref,
+  getSearchTerm,
+} from "@/lib/pagination";
 
 type AdminPartnersPageProps = {
   searchParams: Promise<{
-    page?: string;
-    q?: string;
+    error?: string;
+    partnerError?: string;
+    linkError?: string;
+    partnerSaved?: string;
+    partnerLinked?: string;
+    page?: string | string[];
+    q?: string | string[];
     status?: string;
   }>;
 };
@@ -58,7 +70,7 @@ export default async function AdminPartnersPage({
   await assertAdminAccess();
 
   const params = await searchParams;
-  const query = params.q?.trim() ?? "";
+  const query = getSearchTerm(params.q);
   const status = getStatusFilter(params.status);
   const page = getPageParam(params.page);
   const pagination = getPagination(page);
@@ -128,11 +140,7 @@ export default async function AdminPartnersPage({
   ] = await Promise.all([
     prisma.partnerOrganization.findMany({
       where,
-      orderBy: [
-        {
-          createdAt: "desc",
-        },
-      ],
+      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
       skip: pagination.skip,
       take: pagination.take,
       select: {
@@ -210,7 +218,34 @@ export default async function AdminPartnersPage({
     }),
   ]);
   const totalPages = getTotalPages(filteredCount, pagination.pageSize);
+  const pathname = "/dashboard/admin/partners";
+  const filters: Record<string, string> = {
+    ...(query ? { q: query } : {}),
+    ...(status ? { status } : {}),
+  };
+  if (page > totalPages) {
+    redirect(
+      buildPageHref({ page: totalPages, pathname, searchParams: filters }),
+    );
+  }
+  const redirectTo = buildPageHref({ page, pathname, searchParams: filters });
 
+  const problem =
+    params.partnerError === "missing-name"
+      ? "Enter an organization name."
+      : params.partnerError === "reserved-name"
+        ? "This name is reserved for private workspaces. Choose a different name."
+        : params.linkError === "missing-fields"
+          ? "Select both a partner account and an organization."
+          : params.linkError === "not-found"
+            ? "The account or organization is no longer available. Review the current list and try again."
+            : null;
+  const confirmation =
+    params.partnerLinked === "1"
+      ? "The partner account is now linked to the organization."
+      : params.partnerSaved === "1"
+        ? "Partner organization saved."
+        : null;
   const partnerItems: AdminPartnerListItem[] = partners.map((partner) => ({
     id: partner.id,
     name: partner.name,
@@ -237,6 +272,31 @@ export default async function AdminPartnersPage({
         title="Partners"
         description="Review partner organization status, contacts, member links, opportunities, and application volume."
       />
+
+      {typeof params.error === "string" && params.error && (
+        <p
+          className="workspace-caution rounded-lg border p-4 text-sm"
+          role="alert"
+        >
+          {params.error}
+        </p>
+      )}
+      {problem && (
+        <p
+          className="workspace-caution rounded-lg border p-4 text-sm"
+          role="alert"
+        >
+          {problem}
+        </p>
+      )}
+      {confirmation && (
+        <p
+          className="workspace-positive rounded-lg border p-4 text-sm"
+          role="status"
+        >
+          {confirmation}
+        </p>
+      )}
 
       <StatGroup label="Admin partner stats">
         <StatCard
@@ -269,11 +329,7 @@ export default async function AdminPartnersPage({
             action={createAdminPartnerOrganization}
             className="mt-5 grid gap-4 md:grid-cols-2"
           >
-            <input
-              name="redirectTo"
-              type="hidden"
-              value="/dashboard/admin/partners"
-            />
+            <input name="redirectTo" type="hidden" value={redirectTo} />
             <label className="text-sm font-medium text-foreground">
               Name
               <input className="workspace-field mt-2" name="name" required />
@@ -360,11 +416,7 @@ export default async function AdminPartnersPage({
                   className="rounded-lg border border-border bg-muted/30 p-4"
                   key={user.id}
                 >
-                  <input
-                    name="redirectTo"
-                    type="hidden"
-                    value="/dashboard/admin/partners"
-                  />
+                  <input name="redirectTo" type="hidden" value={redirectTo} />
                   <input name="partnerUserId" type="hidden" value={user.id} />
                   <p className="text-sm font-semibold text-foreground">
                     {[user.firstName, user.lastName]
@@ -458,11 +510,8 @@ export default async function AdminPartnersPage({
       <AdminPartnerList partners={partnerItems} />
       <PaginationControls
         page={page}
-        pathname="/dashboard/admin/partners"
-        searchParams={{
-          ...(query ? { q: query } : {}),
-          ...(status ? { status } : {}),
-        }}
+        pathname={pathname}
+        searchParams={filters}
         totalCount={filteredCount}
         totalPages={totalPages}
       />

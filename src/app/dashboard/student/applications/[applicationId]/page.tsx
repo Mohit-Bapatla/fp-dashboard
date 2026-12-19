@@ -5,11 +5,18 @@ import { notFound } from "next/navigation";
 
 import { OpportunityRelationshipDisclaimer } from "@/components/opportunities/opportunity-relationship-badge";
 import {
+  applicationDateLabel,
+  getOpportunityOpening,
+} from "@/components/opportunities/opportunity-presentation";
+import {
   StudentApplicationTaskList,
   type StudentApplicationTaskListItem,
 } from "@/components/student/student-application-task-list";
 import { prisma } from "@/lib/db/prisma";
-import { isStudentOpportunitySubmittable } from "@/lib/opportunities/student-visibility";
+import {
+  isStudentOpportunityPreparable,
+  isStudentOpportunitySubmittable,
+} from "@/lib/opportunities/student-visibility";
 import { loadOptionalWorkflowData } from "@/lib/reliability/workflow-errors";
 import { isSafeExternalUrl } from "@/lib/security/safe-url";
 import {
@@ -171,17 +178,18 @@ export default async function ApplicationWorkspacePage({
     notificationPreference.timezone,
   );
   const hasStructuredPlan = application.tasks.some((task) => task.taskKey);
+  const opening = isStudentOpportunityPreparable(
+    application.opportunity,
+    profile.id,
+    now,
+  )
+    ? getOpportunityOpening(application.opportunity, now)
+    : null;
   const submissionUnavailableMessage =
-    application.opportunity.opensAt && application.opportunity.opensAt > now
-      ? `Applications open ${formatDate(application.opportunity.opensAt)}. Keep preparing your materials now.`
-      : application.opportunity.availabilityStatus === "OPENING_SOON"
-        ? application.opportunity.opensAt
-          ? `This opportunity is marked opening soon. The opening date is ${formatDate(application.opportunity.opensAt)}.`
-          : "Applications are opening soon. Keep preparing your materials now."
-        : application.opportunity.deadline &&
-            application.opportunity.deadline < now
-          ? "The application deadline has passed."
-          : "Submission is not currently available for this opportunity.";
+    opening?.message ??
+    (application.opportunity.deadline && application.opportunity.deadline < now
+      ? "The application deadline has passed."
+      : "Submission is not currently available for this opportunity.");
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -258,8 +266,12 @@ export default async function ApplicationWorkspacePage({
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <WorkspaceFact
-          label="Applications open"
-          value={formatDate(application.opportunity.opensAt)}
+          label="Applications"
+          value={applicationDateLabel(
+            application.opportunity.opensAt,
+            opening,
+            opportunitySubmissionAllowed,
+          )}
         />
         <WorkspaceFact
           label="Official deadline"

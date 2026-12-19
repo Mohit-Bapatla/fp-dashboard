@@ -111,7 +111,7 @@ function filterFields(
       label: "Availability",
       choices: [
         ["OPEN", "Open"],
-        ["OPENING_SOON", "Opening soon"],
+        ["OPENING_SOON", "Not yet open"],
         ["ROLLING", "Rolling"],
       ],
     },

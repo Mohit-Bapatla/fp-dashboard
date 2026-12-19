@@ -72,10 +72,12 @@ async function PublicOpportunitiesContent({
   if (!student) filters.eligibility = "";
   const requestedPage = getPageParam(params.page);
   const query = getDirectoryQuery(filters);
+  const now = new Date();
   const withEligibility = (opportunity: PublicOpportunity) => ({
     opportunity,
     eligibility: student
       ? evaluateOpportunityEligibility({
+          now,
           opportunity,
           student: student.profile,
         })
@@ -126,6 +128,7 @@ async function PublicOpportunitiesContent({
           {listings.map(({ opportunity, eligibility }) => (
             <PublicOpportunityCard
               key={opportunity.id}
+              now={now}
               opportunity={opportunity}
               eligibility={eligibility}
               viewerRole={viewer.role}

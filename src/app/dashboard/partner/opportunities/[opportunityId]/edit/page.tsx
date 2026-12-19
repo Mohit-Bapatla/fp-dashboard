@@ -20,7 +20,7 @@ type EditPartnerOpportunityPageProps = {
 };
 
 function formatDateInput(value: Date | null) {
-  if (!value) {
+  if (!value || !Number.isFinite(value.getTime())) {
     return "";
   }
 
@@ -131,8 +131,12 @@ export default async function EditPartnerOpportunityPage({
   return (
     <div className="space-y-5 sm:space-y-6">
       <DashboardHeading
-        title="Edit Opportunity"
-        description="Draft and rejected opportunities can be edited before submitting for admin approval."
+        title={canEdit ? "Edit opportunity" : "Opportunity details"}
+        description={
+          canEdit
+            ? "Save your changes before submitting the opportunity for review."
+            : "This opportunity is read-only. You can edit drafts and rejected listings."
+        }
       >
         {canSubmit ? (
           <StatusFormButton

@@ -5,9 +5,11 @@ import { notFound } from "next/navigation";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { DetailBackLink } from "@/components/opportunities/opportunity-detail";
 import {
+  applicationDateLabel,
   deadlineLabel,
   formatOpportunityDate,
   formatOpportunityEnum,
+  getOpportunityOpening,
 } from "@/components/opportunities/opportunity-presentation";
 import { StudentApplicationForm } from "@/components/student/student-application-form";
 import { ExternalApplicationConfirmationForm } from "@/components/student/external-application-confirmation-form";
@@ -153,9 +155,7 @@ export default async function StudentOpportunityApplyPage({
     ? opportunity.officialSourceUrl
     : null;
   const preparationOnly = decision.kind === "PREPARATION_ONLY";
-  const openingMessage = opportunity.opensAt
-    ? `Applications open ${formatOpportunityDate(opportunity.opensAt)}`
-    : "Applications are opening soon";
+  const opening = getOpportunityOpening(opportunity, now);
   const organizationName =
     opportunity.studentOrganizationName ?? opportunity.organization.name;
   const isPrivateStudentOpportunity =
@@ -196,10 +196,13 @@ export default async function StudentOpportunityApplyPage({
           </p>
         ) : null}
         <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
-          {opportunity.opensAt ? (
+          {opening || opportunity.opensAt ? (
             <li>
-              {opportunity.opensAt > now ? "Opens" : "Opened"}{" "}
-              {formatOpportunityDate(opportunity.opensAt)}
+              {applicationDateLabel(
+                opportunity.opensAt,
+                opening,
+                submissionAllowed,
+              )}
             </li>
           ) : null}
           <li className="font-bold text-primary">
@@ -267,10 +270,11 @@ export default async function StudentOpportunityApplyPage({
       ) : preparationOnly ? (
         <section className="workspace-panel space-y-4">
           <FileText aria-hidden="true" className="text-primary" />
-          <h2 className="workspace-title">{openingMessage}</h2>
+          <h2 className="workspace-title">Prepare your materials</h2>
           <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
-            You can organize documents and set a target date now. Return after
-            applications open to submit or confirm a host submission.
+            {opening?.message} You can organize documents and set a target date
+            now. Return after applications open to submit or confirm a host
+            submission.
           </p>
           <div className="flex flex-wrap gap-3">
             {existingApplication ? (
