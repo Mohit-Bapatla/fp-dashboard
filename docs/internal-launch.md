@@ -7,12 +7,10 @@ Use this checklist before FP Dashboard becomes the team's daily operating worksp
 - Confirm required environment variables are configured in local, preview, and production environments.
 - Confirm all Prisma migrations are applied and `npm run db:generate` has been run.
 - Confirm Clerk users have the expected `publicMetadata.role` values.
-- Confirm demo users can sign in and show the demo banner.
 - Confirm the Supabase Storage resume bucket exists and is private.
 - Confirm optional Resend, Sentry, and OpenAI settings are intentionally enabled or left blank.
 - Confirm the Vercel deployment builds and protected dashboard routes redirect correctly.
 - Confirm `CRON_SECRET` is configured before enabling scheduled workflow calls.
-- Confirm `npm run db:seed` has been tested only in safe demo/non-production environments.
 
 ## Staff/Admin Quick Start
 

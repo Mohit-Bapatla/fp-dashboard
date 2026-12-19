@@ -16,12 +16,10 @@ const launchChecklist = [
   "Environment variables configured in Vercel and local beta environments.",
   "PostgreSQL migrations applied and Prisma client generated.",
   "Clerk roles configured through publicMetadata.role.",
-  "Demo users verified with seeded demo data.",
   "Supabase Storage resume bucket configured for private resume files.",
   "Optional Resend, Sentry, and OpenAI setup reviewed.",
   "Vercel deploy verified with protected dashboard routes.",
   "CRON_SECRET configured for scheduled operational workflows.",
-  "Seed/demo verification completed without real student data.",
 ];
 
 const replacementChecklist = [
@@ -53,7 +51,7 @@ export default async function AdminLaunchPage() {
           </h1>
           <p className="mt-4 max-w-3xl text-base leading-7 text-muted-foreground">
             Use this page as the admin control point for internal beta launch,
-            deployment verification, demo checks, and the gradual move away from
+            deployment verification, access checks, and the gradual move away from
             spreadsheets and forms.
           </p>
         </header>

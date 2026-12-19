@@ -62,6 +62,6 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["pdf-parse"],
 };
 
-export default withSentryConfig(nextConfig, {
-  silent: true,
-});
+export default process.env.SENTRY_DSN || process.env.NEXT_PUBLIC_SENTRY_DSN
+  ? withSentryConfig(nextConfig, { silent: true, telemetry: false })
+  : nextConfig;

@@ -311,7 +311,7 @@ export default async function AdminDashboardPage() {
             title="Launch"
           >
             <p className="text-sm leading-6 text-muted-foreground">
-              Verify internal launch readiness, demo users, deployment setup,
+              Verify internal launch readiness, deployment setup,
               and old workflow replacement steps.
             </p>
           </AdminOverviewPanel>
@@ -338,7 +338,7 @@ export default async function AdminDashboardPage() {
               </h2>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
                 Use the launch checklist, CSV imports, data quality tools,
-                analytics, and demo guide before replacing manual
+                analytics, and launch guide before replacing manual
                 Forms/Sheets-based operations.
               </p>
             </div>

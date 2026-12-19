@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import {
   BarChart3,
+  Compass,
   BadgeDollarSign,
   BellRing,
   Bookmark,
@@ -88,6 +89,7 @@ export const roleMeta: Record<
 
 export const roleNavigation: Record<DashboardRole, DashboardNavItem[]> = {
   student: [
+    { label: "Discover", href: "/dashboard/student/discover", icon: Compass },
     {
       label: "Home",
       href: "/dashboard/student",

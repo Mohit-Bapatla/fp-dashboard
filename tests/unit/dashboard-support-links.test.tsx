@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import { SupportCard } from "@/app/dashboard/support/page";
+import { SupportCard } from "@/app/dashboard/support/support-card";
 import DashboardError from "@/app/dashboard/error";
 import ApplicationWorkspaceError from "@/app/dashboard/student/applications/[applicationId]/error";
 import { DASHBOARD_SUPPORT_ACTION } from "@/lib/support-contact";

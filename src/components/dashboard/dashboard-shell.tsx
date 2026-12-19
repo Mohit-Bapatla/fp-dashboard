@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-import { DemoModeBanner } from "./demo-mode-banner";
 import { DashboardSidebar } from "./dashboard-sidebar";
 import { DashboardTopNav } from "./dashboard-top-nav";
 import type { DashboardNavItem, DashboardRole } from "./role-config";
@@ -28,7 +27,6 @@ export function DashboardShell({
         <DashboardSidebar navItems={navItems} role={role} />
         <div className="flex min-w-0 flex-1 flex-col bg-page">
           <DashboardTopNav navItems={navItems} role={role} />
-          <DemoModeBanner />
           <main
             className="flex-1 px-3 py-4 sm:px-5 sm:py-5 lg:px-7 lg:py-6 xl:px-8"
             id="dashboard-content"

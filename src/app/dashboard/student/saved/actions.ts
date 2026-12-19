@@ -16,6 +16,7 @@ function value(formData: FormData, key: string) {
 }
 function revalidate(opportunityId: string) {
   revalidatePath("/dashboard/student");
+  revalidatePath("/dashboard/student/discover");
   revalidatePath("/dashboard/student/saved");
   revalidatePath("/dashboard/student/opportunities");
   revalidatePath(`/dashboard/student/opportunities/${opportunityId}`);
@@ -54,7 +55,7 @@ async function savedRecordContext(formData: FormData) {
   return saved ? ctx : null;
 }
 
-export async function saveOpportunity(formData: FormData) {
+async function saveRecord(formData: FormData) {
   const ctx = await visibleOpportunityContext(formData);
   if (!ctx) return;
   const saved = await prisma.savedOpportunity.upsert({
@@ -79,14 +80,16 @@ export async function saveOpportunity(formData: FormData) {
     metadata: { opportunityId: ctx.opportunityId },
   });
   revalidate(ctx.opportunityId);
+  return true;
 }
-export async function unsaveOpportunity(formData: FormData) {
+async function removeRecord(formData: FormData) {
   const ctx = await savedRecordContext(formData);
   if (!ctx) return;
   await prisma.savedOpportunity.deleteMany({
     where: savedOpportunityOwnership(ctx.profileId, ctx.opportunityId),
   });
   revalidate(ctx.opportunityId);
+  return true;
 }
 export async function setFollowReopening(formData: FormData) {
   const ctx = await savedRecordContext(formData);
@@ -115,4 +118,28 @@ export async function dismissRecommendation(formData: FormData) {
     update: { dismissedAt: new Date() },
   });
   revalidate(ctx.opportunityId);
+}
+
+export async function saveOpportunity(formData: FormData) {
+  await saveRecord(formData);
+}
+
+export async function unsaveOpportunity(formData: FormData) {
+  await removeRecord(formData);
+}
+
+export async function updateDiscoverSave(
+  id: string,
+  save: boolean,
+): Promise<boolean> {
+  if (
+    typeof id !== "string" ||
+    !id ||
+    id.length > 128 ||
+    typeof save !== "boolean"
+  )
+    return false;
+  const form = new FormData();
+  form.set("opportunityId", id);
+  return (await (save ? saveRecord(form) : removeRecord(form))) === true;
 }

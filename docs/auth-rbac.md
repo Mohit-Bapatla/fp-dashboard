@@ -36,7 +36,7 @@ invalid roles default to `STUDENT`; invalid metadata never grants elevated
 access. After changing a user's role in Clerk, the user may need to sign out and
 back in so Clerk issues a fresh session token.
 
-The local app creates or updates the corresponding `User` row through existing onboarding/user helpers. Demo seed data expects deterministic Clerk test user IDs documented in [demo-guide.md](demo-guide.md).
+The local app creates or updates the corresponding `User` row through existing onboarding/user helpers.
 
 ## Guard Helpers
 

@@ -41,8 +41,7 @@
     "db:generate": "prisma generate",
     "db:runtime:validate": "tsx scripts/validate-runtime-database-config.ts",
     "db:migrate": "prisma migrate dev",
-    "db:migrate:validate": "node scripts/validate-migrations.mjs",
-    "db:seed": "prisma db seed"
+    "db:migrate:validate": "node scripts/validate-migrations.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.4.1",
