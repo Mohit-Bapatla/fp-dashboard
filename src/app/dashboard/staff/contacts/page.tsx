@@ -137,15 +137,23 @@ export default async function StaffContactsPage({
       </StatGroup>
 
       <section className="workspace-panel">
-        <form aria-label="Filter contacts" className="workspace-filters">
+        <form
+          key={redirectTo}
+          aria-label="Filter contacts"
+          className="workspace-filters"
+        >
           <label className="text-sm font-medium text-foreground">
             Search
             <input
               className="workspace-field mt-2"
               defaultValue={query}
               name="q"
-              placeholder="Name, email or organization"
+              aria-describedby="contacts-search-hint"
+              placeholder="Name or email"
             />
+            <span id="contacts-search-hint" className="sr-only">
+              Search by name, email or organization.
+            </span>
           </label>
           <label className="text-sm font-medium text-foreground">
             Organization

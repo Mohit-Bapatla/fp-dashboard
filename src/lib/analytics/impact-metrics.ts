@@ -1,5 +1,10 @@
 import "server-only";
 
+import {
+  submissionsSince,
+  submittedApplicationScope,
+} from "@/lib/applications/submission";
+
 import { prisma } from "@/lib/db/prisma";
 
 export const impactRanges = ["7d", "30d", "all"] as const;
@@ -71,23 +76,12 @@ function inRangeWhere(range: ImpactRange, field = "createdAt") {
 }
 
 function submittedApplicationWhere(range: ImpactRange) {
-  const cutoff = getCutoff(range);
-
   return {
+    ...submissionsSince(getCutoff(range)),
     opportunity: {
       visibility: "PUBLIC_DIRECTORY" as const,
       organization: { isSystemPlaceholder: false },
     },
-    status: {
-      not: "DRAFT" as const,
-    },
-    submittedAt: cutoff
-      ? {
-          gte: cutoff,
-        }
-      : {
-          not: null,
-        },
   };
 }
 
@@ -272,6 +266,7 @@ export async function getImpactMetrics(
     }),
     prisma.application.count({
       where: {
+        ...submittedApplicationScope,
         opportunity: {
           visibility: "PUBLIC_DIRECTORY",
           organization: { isSystemPlaceholder: false },
@@ -283,6 +278,7 @@ export async function getImpactMetrics(
     prisma.interviewRequest.count({
       where: {
         application: {
+          ...submittedApplicationScope,
           opportunity: {
             visibility: "PUBLIC_DIRECTORY",
             organization: { isSystemPlaceholder: false },
@@ -294,6 +290,7 @@ export async function getImpactMetrics(
     prisma.interviewRequest.count({
       where: {
         application: {
+          ...submittedApplicationScope,
           opportunity: {
             visibility: "PUBLIC_DIRECTORY",
             organization: { isSystemPlaceholder: false },
@@ -359,12 +356,12 @@ export const metricDefinitions = [
   },
   {
     definition:
-      "Non-draft applications with submittedAt set during the selected range.",
+      "Applications submitted for public listings during the selected period.",
     label: "Applications submitted",
   },
   {
     definition:
-      "Current application statuses for submitted non-draft applications in the selected range.",
+      "Current status of each application submitted for a public listing during the selected period.",
     label: "Applications by status",
   },
   {
@@ -415,7 +412,7 @@ export const metricDefinitions = [
   },
   {
     definition:
-      "Applications currently ACCEPTED; date ranges use application updatedAt.",
+      "Accepted applications for public listings, filtered by the last update date.",
     label: "Accepted applications",
   },
   {

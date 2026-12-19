@@ -54,7 +54,7 @@ export default async function RootLayout({
   return (
     <html lang="en" className="h-full antialiased">
       <head>
-        {["manrope-medium", "manrope-bold", "newsreader-text"].map((font) => (
+        {["newsreader-text", "manrope-medium", "manrope-bold"].map((font) => (
           <link
             key={font}
             rel="preload"

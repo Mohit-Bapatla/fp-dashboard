@@ -215,15 +215,19 @@ export default async function AdminOpportunitiesPage({
       </StatGroup>
 
       <section className="workspace-panel">
-        <form className="workspace-filters">
+        <form key={redirectTo} className="workspace-filters">
           <label className="text-sm font-medium text-foreground">
             Search
             <input
               className="workspace-field mt-2"
               defaultValue={query}
               name="q"
-              placeholder="Search title, specialty, location, or partner"
+              aria-describedby="opportunities-search-hint"
+              placeholder="Title or partner"
             />
+            <span id="opportunities-search-hint" className="sr-only">
+              Search by title, specialty, location, or partner.
+            </span>
           </label>
           <label className="text-sm font-medium text-foreground">
             Status

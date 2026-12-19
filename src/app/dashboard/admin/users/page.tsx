@@ -190,7 +190,10 @@ export default async function AdminUsersPage({
       </StatGroup>
 
       <section className="workspace-panel">
-        <form className="workspace-filters">
+        <form
+          key={buildPageHref({ page, pathname, searchParams: filters })}
+          className="workspace-filters"
+        >
           <label className="text-sm font-medium text-foreground">
             Search
             <input

@@ -1,5 +1,6 @@
 "use server";
 
+import { submittedApplicationScope } from "@/lib/applications/submission";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -60,6 +61,7 @@ export async function upsertPartnerServiceHours(formData: FormData) {
   const application = await prisma.application.findFirst({
     where: {
       id: applicationId,
+      ...submittedApplicationScope,
       opportunity: {
         visibility: "PUBLIC_DIRECTORY",
         organizationId: {

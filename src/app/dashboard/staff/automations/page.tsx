@@ -1,3 +1,4 @@
+import { submittedApplicationScope } from "@/lib/applications/submission";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 
 import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
@@ -118,6 +119,7 @@ export default async function StaffAutomationsPage() {
     }),
     prisma.application.count({
       where: {
+        ...submittedApplicationScope,
         OR: [
           {
             reviewedAt: {

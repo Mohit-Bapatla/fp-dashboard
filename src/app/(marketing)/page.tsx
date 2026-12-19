@@ -10,5 +10,17 @@ export const metadata = createPublicMetadata({
 });
 
 export default function HomePage() {
-  return <Home />;
+  return (
+    <>
+      <link
+        rel="preload"
+        as="image"
+        type="image/avif"
+        media="(max-width: 700px)"
+        href="/model/compact/horizon-phone.avif"
+        fetchPriority="high"
+      />
+      <Home />
+    </>
+  );
 }

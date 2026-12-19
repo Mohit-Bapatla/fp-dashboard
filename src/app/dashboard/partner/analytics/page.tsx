@@ -1,3 +1,4 @@
+import { submittedApplicationScope } from "@/lib/applications/submission";
 import {
   StatusBreakdown,
   countRows,
@@ -60,6 +61,7 @@ export default async function PartnerAnalyticsPage() {
     prisma.application.groupBy({
       by: ["status"],
       where: {
+        ...submittedApplicationScope,
         opportunity: {
           visibility: "PUBLIC_DIRECTORY",
           organizationId: {
@@ -84,11 +86,7 @@ export default async function PartnerAnalyticsPage() {
           isSystemPlaceholder: false,
         },
       },
-      orderBy: {
-        applications: {
-          _count: "desc",
-        },
-      },
+      orderBy: [{ title: "asc" }, { id: "asc" }],
       select: {
         id: true,
         status: true,
@@ -100,7 +98,7 @@ export default async function PartnerAnalyticsPage() {
         },
         _count: {
           select: {
-            applications: true,
+            applications: { where: submittedApplicationScope },
           },
         },
       },
@@ -109,6 +107,9 @@ export default async function PartnerAnalyticsPage() {
   const opportunityCount = countRows(opportunityStatusCounts);
   const applicationCount = countRows(applicantStatusCounts);
   const publishedCount = countRows(opportunityStatusCounts, "PUBLISHED");
+  applicationsPerOpportunity.sort(
+    (a, b) => b._count.applications - a._count.applications,
+  );
   const draftCount = countRows(opportunityStatusCounts, "DRAFT");
   const pendingCount = countRows(opportunityStatusCounts, "PENDING_APPROVAL");
   const interviewCount = countRows(applicantStatusCounts, "INTERVIEW");

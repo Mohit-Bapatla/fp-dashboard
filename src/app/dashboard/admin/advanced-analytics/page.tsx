@@ -72,7 +72,7 @@ export default async function AdminAdvancedAnalyticsPage({
       <StatGroup>
         <StatCard
           helper={formatRange(range)}
-          label="Applications"
+          label="Applications submitted"
           value={totalApplications.toString()}
         />
         <StatCard
@@ -96,7 +96,7 @@ export default async function AdminAdvancedAnalyticsPage({
         <FunnelCard
           icon={ClipboardCheck}
           items={analytics.applicationFunnel}
-          title="Application review funnel"
+          title="Review of applications submitted in this period"
         />
         <FunnelCard
           icon={Users}

@@ -1,3 +1,4 @@
+import { submittedApplicationScope } from "@/lib/applications/submission";
 import { redirect } from "next/navigation";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 
@@ -164,7 +165,15 @@ export default async function AdminPartnersPage({
           select: {
             _count: {
               select: {
-                applications: true,
+                applications: {
+                  where: {
+                    ...submittedApplicationScope,
+                    opportunity: {
+                      visibility: "PUBLIC_DIRECTORY",
+                      organization: { isSystemPlaceholder: false },
+                    },
+                  },
+                },
               },
             },
           },
@@ -467,15 +476,19 @@ export default async function AdminPartnersPage({
       </section>
 
       <section className="workspace-panel">
-        <form className="workspace-filters">
+        <form key={redirectTo} className="workspace-filters">
           <label className="text-sm font-medium text-foreground">
             Search
             <input
               className="workspace-field mt-2"
               defaultValue={query}
               name="q"
-              placeholder="Search name, contact, type, or location"
+              aria-describedby="partners-search-hint"
+              placeholder="Name or contact"
             />
+            <span id="partners-search-hint" className="sr-only">
+              Search by name, contact, type, or location.
+            </span>
           </label>
           <label className="text-sm font-medium text-foreground">
             Status

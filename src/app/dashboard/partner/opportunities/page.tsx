@@ -1,3 +1,4 @@
+import { submittedApplicationScope } from "@/lib/applications/submission";
 import { redirect } from "next/navigation";
 import { PaginationControls } from "@/components/dashboard/pagination-controls";
 import { countRows } from "@/components/dashboard/overview";
@@ -110,7 +111,7 @@ export default async function PartnerOpportunitiesPage({
         },
         _count: {
           select: {
-            applications: true,
+            applications: { where: submittedApplicationScope },
           },
         },
       },
@@ -183,7 +184,7 @@ export default async function PartnerOpportunitiesPage({
       </StatGroup>
 
       <section className="workspace-panel">
-        <form className="workspace-filters">
+        <form key={redirectTo} className="workspace-filters">
           <label className="text-sm font-medium text-foreground">
             Status
             <select

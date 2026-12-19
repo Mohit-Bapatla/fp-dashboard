@@ -86,7 +86,11 @@ vi.mock("@/lib/student/profile", () => ({
 import { createInterviewRequest } from "@/app/dashboard/interviews/actions";
 import { archiveExpiredOpportunity } from "@/app/dashboard/admin/data-quality/actions";
 import { flagOpportunity } from "@/app/dashboard/admin/moderation/actions";
-import { updatePartnerApplicationStatus } from "@/app/dashboard/partner/applicants/actions";
+import { submittedApplicationScope } from "@/lib/applications/submission";
+import {
+  createPartnerApplicantResumeSignedUrl,
+  updatePartnerApplicationStatus,
+} from "@/app/dashboard/partner/applicants/actions";
 import {
   savePartnerOpportunity,
   submitPartnerOpportunityForApproval,
@@ -122,6 +126,7 @@ describe("placeholder privacy guards", () => {
     expect(mocks.applicationFindFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
+          ...submittedApplicationScope,
           opportunity: expect.objectContaining(publicOpportunityGuard),
         }),
       }),
@@ -138,6 +143,7 @@ describe("placeholder privacy guards", () => {
     expect(mocks.applicationFindFirst).toHaveBeenLastCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
+          ...submittedApplicationScope,
           opportunity: expect.objectContaining(publicOpportunityGuard),
         }),
       }),
@@ -153,8 +159,35 @@ describe("placeholder privacy guards", () => {
     expect(mocks.applicationFindFirst).toHaveBeenLastCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
+          ...submittedApplicationScope,
           opportunity: expect.objectContaining(publicOpportunityGuard),
         }),
+      }),
+    );
+  });
+
+  it("requires a submitted application in the partner's organization for resume access", async () => {
+    const form = new FormData();
+    form.set("applicationId", "draft-id");
+    expect(
+      await createPartnerApplicantResumeSignedUrl(
+        { error: null, signedUrl: null },
+        form,
+      ),
+    ).toEqual({
+      error: "Resume was not found.",
+      signedUrl: null,
+    });
+    expect(mocks.applicationFindFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          ...submittedApplicationScope,
+          id: "draft-id",
+          opportunity: {
+            ...publicOpportunityGuard,
+            organizationId: { in: ["org-public"] },
+          },
+        },
       }),
     );
   });

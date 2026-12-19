@@ -1,3 +1,4 @@
+import { submittedApplicationScope } from "@/lib/applications/submission";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -137,6 +138,12 @@ describe("partner application status reliability", () => {
     expect(mocks.applicationUpdateMany).toHaveBeenCalledWith({
       where: {
         id: "application-a",
+        ...submittedApplicationScope,
+        opportunity: {
+          visibility: "PUBLIC_DIRECTORY",
+          organizationId: { in: ["org-a"] },
+          organization: { isSystemPlaceholder: false },
+        },
         status: "UNDER_REVIEW",
       },
       data: {

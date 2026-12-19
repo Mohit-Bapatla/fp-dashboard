@@ -1,3 +1,4 @@
+import { submittedApplicationScope } from "@/lib/applications/submission";
 import { AdminOverview } from "@/components/dashboard/admin-overview";
 import { statusLabel } from "@/components/dashboard/overview";
 import type { Prisma } from "@/generated/prisma/client";
@@ -23,7 +24,11 @@ export default async function AdminDashboardPage() {
   const lastWeek = daysAgo(7);
   const countSubmissions = (from: Date, until: Date) =>
     prisma.application.count({
-      where: { opportunity: directory, submittedAt: { gte: from, lt: until } },
+      where: {
+        ...submittedApplicationScope,
+        opportunity: directory,
+        submittedAt: { gte: from, lt: until },
+      },
     });
   const [
     students,
@@ -68,12 +73,12 @@ export default async function AdminDashboardPage() {
     }),
     prisma.application.groupBy({
       by: ["status"],
-      where: { opportunity: directory },
+      where: { ...submittedApplicationScope, opportunity: directory },
       _count: { _all: true },
     }),
     prisma.placementRequest.groupBy({ by: ["status"], _count: { _all: true } }),
     prisma.application.findMany({
-      where: { opportunity: directory },
+      where: { ...submittedApplicationScope, opportunity: directory },
       orderBy: [
         { submittedAt: { sort: "desc", nulls: "last" } },
         { createdAt: "desc" },

@@ -22,7 +22,7 @@ import {
   type StaffOutreachTaskItem,
 } from "@/components/staff/staff-outreach-task-list";
 import type { Prisma } from "@/generated/prisma/client";
-import { getRecordCommentThread } from "@/lib/comments/record-comments";
+import { getRecordCommentLookup } from "@/lib/comments/record-comments";
 import { prisma } from "@/lib/db/prisma";
 import { assertPlacementQueueAccess } from "@/lib/placement-requests/authorization";
 import {
@@ -338,15 +338,11 @@ export default async function StaffTasksPage({
     }).redirectTo;
   }
 
-  const tasksWithThreads = await Promise.all(
-    tasks.map(async (task) => ({
-      ...task,
-      commentThread: await getRecordCommentThread({
-        entityId: task.id,
-        entityType: "OUTREACH_TASK",
-      }),
-    })),
-  );
+  const commentsFor = await getRecordCommentLookup("OUTREACH_TASK", tasks);
+  const tasksWithThreads = tasks.map((task) => ({
+    ...task,
+    commentThread: commentsFor(task.id),
+  }));
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -405,7 +401,11 @@ export default async function StaffTasksPage({
       </nav>
 
       <section className="workspace-panel">
-        <form aria-label="Filter tasks" className="workspace-filters">
+        <form
+          key={redirectTo}
+          aria-label="Filter tasks"
+          className="workspace-filters"
+        >
           {choices.param && (
             <input type="hidden" name="placementPage" value={choices.param} />
           )}

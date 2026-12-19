@@ -325,6 +325,11 @@ function Horizon() {
           <CampusLink key={audience.name} href={audience.href} className="gate">
             <picture>
               <source
+                type="image/avif"
+                media="(max-width: 700px)"
+                srcSet={"/model/compact/" + audience.photo + "-strip.avif"}
+              />
+              <source
                 media="(max-width: 700px)"
                 srcSet={"/model/" + audience.photo + "-strip.webp"}
               />

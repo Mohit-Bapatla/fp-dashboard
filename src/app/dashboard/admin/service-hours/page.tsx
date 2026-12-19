@@ -135,7 +135,7 @@ export default async function AdminServiceHoursPage({
         />
       </StatGroup>
 
-      <form className="workspace-panel workspace-filters">
+      <form key={redirectTo} className="workspace-panel workspace-filters">
         <label className="text-sm font-medium">
           Certificate status
           <select

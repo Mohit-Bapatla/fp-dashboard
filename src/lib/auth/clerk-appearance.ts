@@ -24,8 +24,8 @@ export const clerkAppearance = {
     colorDanger: "#ab3234",
     colorSuccess: "#22653f",
     colorRing: "#993908",
-    fontFamily: "Manrope, Arial, sans-serif",
-    fontFamilyButtons: "Manrope, Arial, sans-serif",
+    fontFamily: 'Manrope, "Manrope Fallback", Arial, sans-serif',
+    fontFamilyButtons: 'Manrope, "Manrope Fallback", Arial, sans-serif',
     borderRadius: "0.85rem",
   },
   elements: {
@@ -64,7 +64,7 @@ export const clerkAppearance = {
     },
     formFieldInputShowPasswordButton: { minWidth: "40px", minHeight: "40px" },
     headerTitle: {
-      fontFamily: "Newsreader, Georgia, serif",
+      fontFamily: 'Newsreader, "Newsreader Fallback", Georgia, serif',
       fontSize: "clamp(2rem, 4vw, 2.8rem)",
       fontWeight: 550,
       letterSpacing: "-.042em",

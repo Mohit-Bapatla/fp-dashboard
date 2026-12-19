@@ -4,7 +4,8 @@ type StaffPlacementRequestsPageProps = {
   searchParams: Promise<{
     assignedStaffId?: string;
     priority?: string;
-    q?: string;
+    q?: string | string[];
+    page?: string | string[];
     status?: string;
   }>;
 };

@@ -1,3 +1,4 @@
+import { submittedApplicationScope } from "@/lib/applications/submission";
 import { PartnerOverview } from "@/components/dashboard/partner-overview";
 import type { StatusCounts } from "@/components/dashboard/overview";
 import { PartnerWelcome } from "@/components/dashboard/welcome";
@@ -38,7 +39,9 @@ export default async function PartnerDashboardPage() {
         capacity: true,
         updatedAt: true,
         organization: { select: { name: true } },
-        _count: { select: { applications: true } },
+        _count: {
+          select: { applications: { where: submittedApplicationScope } },
+        },
       },
     }),
     loadOptionalWorkflowData<StatusCounts>({
@@ -51,7 +54,10 @@ export default async function PartnerDashboardPage() {
       ...logContext,
       action: "load_partner_total_applications",
       fallback: 0,
-      load: () => prisma.application.count({ where: { opportunity: where } }),
+      load: () =>
+        prisma.application.count({
+          where: { ...submittedApplicationScope, opportunity: where },
+        }),
     }),
   ]);
   const summary = (

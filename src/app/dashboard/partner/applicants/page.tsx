@@ -1,3 +1,7 @@
+import {
+  submittedApplicationScope,
+  submittedStatuses,
+} from "@/lib/applications/submission";
 import { redirect } from "next/navigation";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 import { Building2 } from "lucide-react";
@@ -8,7 +12,10 @@ import { PaginationControls } from "@/components/dashboard/pagination-controls";
 import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
 import { PartnerApplicantList } from "@/components/partner/partner-applicant-list";
 import type { ApplicationStatus } from "@/generated/prisma/enums";
-import { getRecordCommentThread } from "@/lib/comments/record-comments";
+import {
+  emptyCommentThread,
+  getRecordCommentLookup,
+} from "@/lib/comments/record-comments";
 import { prisma } from "@/lib/db/prisma";
 import { getApplicantSummary } from "@/lib/matching/applicant-summary";
 import {
@@ -34,14 +41,7 @@ type PartnerApplicantsPageProps = {
   }>;
 };
 
-const statusOptions: ApplicationStatus[] = [
-  "SUBMITTED",
-  "UNDER_REVIEW",
-  "INTERVIEW",
-  "ACCEPTED",
-  "REJECTED",
-  "WITHDRAWN",
-];
+const statusOptions = submittedStatuses;
 
 function formatEnumLabel(value: string) {
   return value
@@ -113,17 +113,17 @@ export default async function PartnerApplicantsPage({
     params.opportunityId && ownedOpportunityIds.has(params.opportunityId)
       ? params.opportunityId
       : "";
-  const where = {
+  const scope = {
+    ...submittedApplicationScope,
     opportunity: {
       visibility: "PUBLIC_DIRECTORY" as const,
-      organizationId: {
-        in: organizationIds,
-      },
-      organization: {
-        isSystemPlaceholder: false,
-      },
-      ...(opportunityId ? { id: opportunityId } : {}),
+      organizationId: { in: organizationIds },
+      organization: { isSystemPlaceholder: false },
     },
+  };
+  const where = {
+    ...scope,
+    ...(opportunityId ? { opportunityId } : {}),
     ...(status ? { status } : {}),
   };
   const statLoad = (action: string, load: () => Promise<number>) =>
@@ -310,69 +310,18 @@ export default async function PartnerApplicantsPage({
       }),
     ),
     statLoad("load_partner_total_application_count", () =>
-      prisma.application.count({
-        where: {
-          opportunity: {
-            visibility: "PUBLIC_DIRECTORY",
-            organizationId: {
-              in: organizationIds,
-            },
-            organization: {
-              isSystemPlaceholder: false,
-            },
-          },
-        },
-      }),
+      prisma.application.count({ where: scope }),
     ),
     statLoad("load_partner_pending_application_count", () =>
       prisma.application.count({
-        where: {
-          status: {
-            in: ["SUBMITTED", "UNDER_REVIEW"],
-          },
-          opportunity: {
-            visibility: "PUBLIC_DIRECTORY",
-            organizationId: {
-              in: organizationIds,
-            },
-            organization: {
-              isSystemPlaceholder: false,
-            },
-          },
-        },
+        where: { ...scope, status: { in: ["SUBMITTED", "UNDER_REVIEW"] } },
       }),
     ),
     statLoad("load_partner_interview_application_count", () =>
-      prisma.application.count({
-        where: {
-          status: "INTERVIEW",
-          opportunity: {
-            visibility: "PUBLIC_DIRECTORY",
-            organizationId: {
-              in: organizationIds,
-            },
-            organization: {
-              isSystemPlaceholder: false,
-            },
-          },
-        },
-      }),
+      prisma.application.count({ where: { ...scope, status: "INTERVIEW" } }),
     ),
     statLoad("load_partner_accepted_application_count", () =>
-      prisma.application.count({
-        where: {
-          status: "ACCEPTED",
-          opportunity: {
-            visibility: "PUBLIC_DIRECTORY",
-            organizationId: {
-              in: organizationIds,
-            },
-            organization: {
-              isSystemPlaceholder: false,
-            },
-          },
-        },
-      }),
+      prisma.application.count({ where: { ...scope, status: "ACCEPTED" } }),
     ),
   ]);
   let applications = applicationsResult.value;
@@ -524,6 +473,13 @@ export default async function PartnerApplicantsPage({
       feedback,
     ]),
   );
+  const commentResult = await loadOptionalWorkflowData({
+    action: "load_partner_applicant_comments",
+    fallback: emptyCommentThread,
+    load: () => getRecordCommentLookup("APPLICATION", applications),
+    route: "/dashboard/partner/applicants",
+    userId: context.user.id,
+  });
   const applicationsWithSummaries = (
     await Promise.all(
       applications.map(async (application) => ({
@@ -551,19 +507,7 @@ export default async function PartnerApplicantsPage({
             : null,
           statement: application.statement,
         }),
-        commentThread: (
-          await loadOptionalWorkflowData({
-            action: "load_partner_applicant_comments",
-            fallback: { allowedVisibilities: [], comments: [] },
-            load: () =>
-              getRecordCommentThread({
-                entityId: application.id,
-                entityType: "APPLICATION",
-              }),
-            route: "/dashboard/partner/applicants",
-            userId: context.user.id,
-          })
-        ).value,
+        commentThread: commentResult.value(application.id),
       })),
     )
   ).sort((first, second) => second.aiReview.fitScore - first.aiReview.fitScore);
@@ -593,9 +537,18 @@ export default async function PartnerApplicantsPage({
             ? "Application status updated."
             : notice === "already_updated"
               ? "That application already has the selected status."
-              : "The application changed in another session. The latest status is shown below."}
+              : "This application changed or is no longer available. Review the current list before trying again."}
         </p>
       ) : null}
+      {!commentResult.available && (
+        <p
+          className="workspace-caution rounded-lg border p-4 text-sm"
+          role="status"
+        >
+          Comments are temporarily unavailable. Refresh this page before adding
+          a note.
+        </p>
+      )}
       {!allStatsAvailable ? (
         <p
           className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
@@ -644,7 +597,7 @@ export default async function PartnerApplicantsPage({
       </StatGroup>
 
       <section className="workspace-panel">
-        <form className="workspace-filters">
+        <form key={redirectTo} className="workspace-filters">
           <label className="text-sm font-medium text-foreground">
             Opportunity
             <select

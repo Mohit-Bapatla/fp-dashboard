@@ -1,3 +1,7 @@
+import {
+  submittedApplicationScope,
+  submittedStatuses,
+} from "@/lib/applications/submission";
 import { redirect } from "next/navigation";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 
@@ -9,7 +13,7 @@ import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
 import { Prisma } from "@/generated/prisma/client";
 import type { ApplicationStatus } from "@/generated/prisma/enums";
 import { assertAdminAccess } from "@/lib/admin/authorization";
-import { getRecordCommentThread } from "@/lib/comments/record-comments";
+import { getRecordCommentLookup } from "@/lib/comments/record-comments";
 import { prisma } from "@/lib/db/prisma";
 import {
   getPageParam,
@@ -30,14 +34,7 @@ type AdminApplicationsPageProps = {
   }>;
 };
 
-const statusOptions: ApplicationStatus[] = [
-  "SUBMITTED",
-  "UNDER_REVIEW",
-  "INTERVIEW",
-  "ACCEPTED",
-  "REJECTED",
-  "WITHDRAWN",
-];
+const statusOptions = submittedStatuses;
 
 function formatEnumLabel(value: string) {
   return value
@@ -109,6 +106,7 @@ export default async function AdminApplicationsPage({
       ? params.opportunityId
       : "";
   const where: Prisma.ApplicationWhereInput = {
+    ...submittedApplicationScope,
     opportunity: {
       organization: { isSystemPlaceholder: false },
       visibility: "PUBLIC_DIRECTORY",
@@ -269,6 +267,7 @@ export default async function AdminApplicationsPage({
     }),
     prisma.application.count({
       where: {
+        ...submittedApplicationScope,
         opportunity: {
           organization: { isSystemPlaceholder: false },
           visibility: "PUBLIC_DIRECTORY",
@@ -280,6 +279,7 @@ export default async function AdminApplicationsPage({
     }),
     prisma.application.count({
       where: {
+        ...submittedApplicationScope,
         opportunity: {
           organization: { isSystemPlaceholder: false },
           visibility: "PUBLIC_DIRECTORY",
@@ -291,6 +291,7 @@ export default async function AdminApplicationsPage({
     }),
     prisma.application.count({
       where: {
+        ...submittedApplicationScope,
         opportunity: {
           organization: { isSystemPlaceholder: false },
           visibility: "PUBLIC_DIRECTORY",
@@ -313,15 +314,11 @@ export default async function AdminApplicationsPage({
     );
   }
   const redirectTo = buildPageHref({ page, pathname, searchParams: filters });
-  const applicationsWithThreads = await Promise.all(
-    applications.map(async (application) => ({
-      ...application,
-      commentThread: await getRecordCommentThread({
-        entityId: application.id,
-        entityType: "APPLICATION",
-      }),
-    })),
-  );
+  const commentsFor = await getRecordCommentLookup("APPLICATION", applications);
+  const applicationsWithThreads = applications.map((application) => ({
+    ...application,
+    commentThread: commentsFor(application.id),
+  }));
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -342,7 +339,7 @@ export default async function AdminApplicationsPage({
 
       <StatGroup label="Admin application stats">
         <StatCard
-          helper="All application records in the database."
+          helper="Submitted applications for public listings."
           label="Applications"
           value={platformApplicationCount.toString()}
         />
@@ -359,15 +356,19 @@ export default async function AdminApplicationsPage({
       </StatGroup>
 
       <section className="workspace-panel">
-        <form className="workspace-filters">
+        <form key={redirectTo} className="workspace-filters">
           <label className="text-sm font-medium text-foreground">
             Search
             <input
               className="workspace-field mt-2"
               defaultValue={query}
               name="q"
-              placeholder="Search student, opportunity, or partner"
+              aria-describedby="applications-search-hint"
+              placeholder="Student or listing"
             />
+            <span id="applications-search-hint" className="sr-only">
+              Search by student, opportunity, or partner.
+            </span>
           </label>
           <label className="text-sm font-medium text-foreground">
             Status

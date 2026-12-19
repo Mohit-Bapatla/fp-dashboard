@@ -1,3 +1,4 @@
+import { submittedApplicationScope } from "@/lib/applications/submission";
 import { redirect } from "next/navigation";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 
@@ -133,7 +134,15 @@ export default async function AdminStudentsPage({
               experienceLevel: true,
               _count: {
                 select: {
-                  applications: true,
+                  applications: {
+                    where: {
+                      ...submittedApplicationScope,
+                      opportunity: {
+                        visibility: "PUBLIC_DIRECTORY",
+                        organization: { isSystemPlaceholder: false },
+                      },
+                    },
+                  },
                   resumes: true,
                 },
               },
@@ -205,15 +214,22 @@ export default async function AdminStudentsPage({
       </StatGroup>
 
       <section className="workspace-panel">
-        <form className="workspace-filters">
+        <form
+          key={buildPageHref({ page, pathname, searchParams: filters })}
+          className="workspace-filters"
+        >
           <label className="text-sm font-medium text-foreground">
             Search
             <input
               className="workspace-field mt-2"
               defaultValue={query}
               name="q"
-              placeholder="Search name, email, school, grade, or location"
+              aria-describedby="students-search-hint"
+              placeholder="Name or school"
             />
+            <span id="students-search-hint" className="sr-only">
+              Search by name, email, school, grade, or location.
+            </span>
           </label>
           <div className="flex flex-wrap gap-3">
             <button className="workspace-secondary" type="submit">

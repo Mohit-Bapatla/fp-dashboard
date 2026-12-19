@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/dashboard/empty-state";
 import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
 import { StudentApplicationList } from "@/components/student/student-application-list";
 import type { ApplicationStatus } from "@/generated/prisma/enums";
-import { getRecordCommentThread } from "@/lib/comments/record-comments";
+import { getRecordCommentLookup } from "@/lib/comments/record-comments";
 import { assertStudentAccess } from "@/lib/student/authorization";
 import { getCurrentStudentProfile } from "@/lib/student/profile";
 import { getCompletedStudentProfile } from "@/lib/student/profile-completion";
@@ -207,20 +207,16 @@ export default async function StudentApplicationsPage({
       })
     ).map((feedback) => [feedback.entityId, feedback]),
   );
-  const applicationsWithThreads = await Promise.all(
-    applications.map(async (application) => ({
-      ...application,
-      progress: getApplicationTaskProgress(
-        application.tasks,
-        application.completionPercent,
-      ),
-      feedback: feedbackByApplicationId.get(application.id) ?? null,
-      commentThread: await getRecordCommentThread({
-        entityId: application.id,
-        entityType: "APPLICATION",
-      }),
-    })),
-  );
+  const commentsFor = await getRecordCommentLookup("APPLICATION", applications);
+  const applicationsWithThreads = applications.map((application) => ({
+    ...application,
+    progress: getApplicationTaskProgress(
+      application.tasks,
+      application.completionPercent,
+    ),
+    feedback: feedbackByApplicationId.get(application.id) ?? null,
+    commentThread: commentsFor(application.id),
+  }));
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -267,7 +263,7 @@ export default async function StudentApplicationsPage({
       </StatGroup>
 
       <section className="workspace-panel">
-        <form className="workspace-filters">
+        <form key={`${view}-${status}`} className="workspace-filters">
           <label className="text-sm font-medium text-foreground">
             View
             <select

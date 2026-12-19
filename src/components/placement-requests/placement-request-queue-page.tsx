@@ -1,3 +1,12 @@
+import { redirect } from "next/navigation";
+import { PaginationControls } from "@/components/dashboard/pagination-controls";
+import {
+  buildPageHref,
+  getPageParam,
+  getPagination,
+  getTotalPages,
+  getSearchTerm,
+} from "@/lib/pagination";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 
 import Link from "next/link";
@@ -9,7 +18,7 @@ import {
 } from "@/components/placement-requests/placement-request-queue";
 import { Prisma } from "@/generated/prisma/client";
 import type { PlacementRequestStatus } from "@/generated/prisma/enums";
-import { getRecordCommentThread } from "@/lib/comments/record-comments";
+import { getRecordCommentLookup } from "@/lib/comments/record-comments";
 import { prisma } from "@/lib/db/prisma";
 import { assertPlacementQueueAccess } from "@/lib/placement-requests/authorization";
 import {
@@ -22,63 +31,28 @@ import {
 
 type PlacementRequestQueuePageProps = {
   activeHref: string;
-
   description: string;
   searchParams: {
     assignedStaffId?: string;
     priority?: string;
-    q?: string;
+    q?: string | string[];
+    page?: string | string[];
     status?: string;
   };
   title: string;
 };
 
-function buildRedirectTo({
-  assignedStaffId,
-  basePath,
-  priority,
-  query,
-  status,
-}: {
-  assignedStaffId: string;
-  basePath: string;
-  priority: string;
-  query: string;
-  status: string;
-}) {
-  const params = new URLSearchParams();
-
-  if (query) {
-    params.set("q", query);
-  }
-
-  if (status) {
-    params.set("status", status);
-  }
-
-  if (priority) {
-    params.set("priority", priority);
-  }
-
-  if (assignedStaffId) {
-    params.set("assignedStaffId", assignedStaffId);
-  }
-
-  const search = params.toString();
-
-  return search ? `${basePath}?${search}` : basePath;
-}
-
 export async function PlacementRequestQueuePage({
   activeHref,
-
   description,
   searchParams,
   title,
 }: PlacementRequestQueuePageProps) {
   const access = await assertPlacementQueueAccess();
 
-  const query = searchParams.q?.trim() ?? "";
+  const query = getSearchTerm(searchParams.q);
+  const page = getPageParam(searchParams.page);
+  const pagination = getPagination(page);
   const status = searchParams.status
     ? isPlacementRequestStatus(searchParams.status)
       ? searchParams.status
@@ -176,84 +150,108 @@ export async function PlacementRequestQueuePage({
     where.assignedStaffId = assignedStaffId;
   }
 
-  const [requests, totalCount, newCount, activeCount, urgentCount] =
-    await Promise.all([
-      prisma.placementRequest.findMany({
-        where,
-        orderBy: [
-          {
-            updatedAt: "desc",
+  const filters = {
+    ...(query ? { q: query } : {}),
+    ...(status ? { status } : {}),
+    ...(priority ? { priority } : {}),
+    ...(assignedStaffId ? { assignedStaffId } : {}),
+  };
+  const total = prisma.placementRequest.count();
+  const [
+    requests,
+    totalCount,
+    filteredCount,
+    newCount,
+    activeCount,
+    urgentCount,
+  ] = await Promise.all([
+    prisma.placementRequest.findMany({
+      where,
+      skip: pagination.skip,
+      take: pagination.take,
+      orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+      select: {
+        id: true,
+        assignedStaffId: true,
+        assignedStaff: {
+          select: {
+            email: true,
+            firstName: true,
+            lastName: true,
           },
-        ],
-        select: {
-          id: true,
-          assignedStaffId: true,
-          assignedStaff: {
-            select: {
-              email: true,
-              firstName: true,
-              lastName: true,
+        },
+        availability: true,
+        createdAt: true,
+        description: true,
+        locationPreference: true,
+        notes: true,
+        priority: true,
+        remotePreference: true,
+        requestedOpportunityTypes: true,
+        requestedSpecialties: true,
+        status: true,
+        studentProfile: {
+          select: {
+            school: true,
+            gradeYear: true,
+            city: true,
+            state: true,
+            country: true,
+            resumes: {
+              take: 1,
+              select: {
+                id: true,
+              },
+            },
+            user: {
+              select: {
+                email: true,
+                firstName: true,
+                lastName: true,
+              },
             },
           },
-          availability: true,
-          createdAt: true,
-          description: true,
-          locationPreference: true,
-          notes: true,
-          priority: true,
-          remotePreference: true,
-          requestedOpportunityTypes: true,
-          requestedSpecialties: true,
-          status: true,
-          studentProfile: {
-            select: {
-              school: true,
-              gradeYear: true,
-              city: true,
-              state: true,
-              country: true,
-              resumes: {
-                take: 1,
-                select: {
-                  id: true,
-                },
-              },
-              user: {
-                select: {
-                  email: true,
-                  firstName: true,
-                  lastName: true,
-                },
-              },
-            },
-          },
-          title: true,
-          updatedAt: true,
-          urgency: true,
         },
-      }),
-      prisma.placementRequest.count(),
-      prisma.placementRequest.count({
-        where: {
-          status: "NEW",
+        title: true,
+        updatedAt: true,
+        urgency: true,
+      },
+    }),
+    total,
+    Object.keys(filters).length
+      ? prisma.placementRequest.count({ where })
+      : total,
+    prisma.placementRequest.count({
+      where: {
+        status: "NEW",
+      },
+    }),
+    prisma.placementRequest.count({
+      where: {
+        status: {
+          notIn: ["PLACED", "CLOSED"],
         },
-      }),
-      prisma.placementRequest.count({
-        where: {
-          status: {
-            notIn: ["PLACED", "CLOSED"],
-          },
+      },
+    }),
+    prisma.placementRequest.count({
+      where: {
+        priority: "URGENT",
+        status: {
+          notIn: ["PLACED", "CLOSED"],
         },
+      },
+    }),
+  ]);
+  const totalPages = getTotalPages(filteredCount, pagination.pageSize);
+  if (page > totalPages) {
+    redirect(
+      buildPageHref({
+        page: totalPages,
+        pathname: activeHref,
+        searchParams: filters,
       }),
-      prisma.placementRequest.count({
-        where: {
-          priority: "URGENT",
-          status: {
-            notIn: ["PLACED", "CLOSED"],
-          },
-        },
-      }),
-    ]);
+    );
+  }
   const currentUser = await prisma.user.findUnique({
     where: {
       clerkUserId: access.userId,
@@ -289,28 +287,24 @@ export async function PlacementRequestQueuePage({
         ])
       : [],
   );
-  const requestsWithThreads = await Promise.all(
-    requests.map(async (request) => ({
-      ...request,
-      matchQualityFeedback:
-        feedbackByRequestAndType.get(`${request.id}:STAFF_MATCH_QUALITY`) ??
-        null,
-      placementDifficultyFeedback:
-        feedbackByRequestAndType.get(
-          `${request.id}:STAFF_PLACEMENT_DIFFICULTY`,
-        ) ?? null,
-      commentThread: await getRecordCommentThread({
-        entityId: request.id,
-        entityType: "PLACEMENT_REQUEST",
-      }),
-    })),
+  const commentsFor = await getRecordCommentLookup(
+    "PLACEMENT_REQUEST",
+    requests,
   );
-  const redirectTo = buildRedirectTo({
-    assignedStaffId,
-    basePath: activeHref,
-    priority,
-    query,
-    status,
+  const requestsWithThreads = requests.map((request) => ({
+    ...request,
+    matchQualityFeedback:
+      feedbackByRequestAndType.get(`${request.id}:STAFF_MATCH_QUALITY`) ?? null,
+    placementDifficultyFeedback:
+      feedbackByRequestAndType.get(
+        `${request.id}:STAFF_PLACEMENT_DIFFICULTY`,
+      ) ?? null,
+    commentThread: commentsFor(request.id),
+  }));
+  const redirectTo = buildPageHref({
+    page,
+    pathname: activeHref,
+    searchParams: filters,
   });
 
   return (
@@ -345,14 +339,21 @@ export async function PlacementRequestQueuePage({
       </StatGroup>
 
       <section className="workspace-panel">
-        <form className="workspace-filters">
+        <p
+          id="placement-query-help"
+          className="mb-3 text-sm text-muted-foreground"
+        >
+          Search by student, school, request title or description.
+        </p>
+        <form key={redirectTo} className="workspace-filters">
           <label className="text-sm font-medium text-foreground">
             Search
             <input
               className="workspace-field mt-2"
               defaultValue={query}
               name="q"
-              placeholder="Search student, school, title, or notes"
+              placeholder="Student or school"
+              aria-describedby="placement-query-help"
             />
           </label>
           <label className="text-sm font-medium text-foreground">
@@ -417,6 +418,13 @@ export async function PlacementRequestQueuePage({
         redirectTo={redirectTo}
         requests={requestsWithThreads as PlacementRequestQueueItem[]}
         staffUsers={staffUsers}
+      />
+      <PaginationControls
+        page={page}
+        pathname={activeHref}
+        searchParams={filters}
+        totalCount={filteredCount}
+        totalPages={totalPages}
       />
     </div>
   );

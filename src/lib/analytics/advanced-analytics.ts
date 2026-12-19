@@ -1,5 +1,10 @@
 import "server-only";
 
+import {
+  submittedApplicationScope,
+  submissionsSince,
+} from "@/lib/applications/submission";
+
 import { prisma } from "@/lib/db/prisma";
 import { getStudentProfileCompletion } from "@/lib/student/profile-completion";
 
@@ -84,6 +89,14 @@ export function getAnalyticsRange(value: string | undefined): AnalyticsRange {
 export async function getAdvancedAnalytics(
   range: AnalyticsRange,
 ): Promise<AdvancedAnalytics> {
+  const period = submissionsSince(getCutoff(range));
+  const directorySubmissions = {
+    ...period,
+    opportunity: {
+      visibility: "PUBLIC_DIRECTORY" as const,
+      organization: { isSystemPlaceholder: false },
+    },
+  };
   const [
     students,
     profiles,
@@ -109,6 +122,7 @@ export async function getAdvancedAnalytics(
         availability: true,
         applications: {
           where: {
+            ...submittedApplicationScope,
             opportunity: {
               visibility: "PUBLIC_DIRECTORY",
               organization: { isSystemPlaceholder: false },
@@ -137,51 +151,18 @@ export async function getAdvancedAnalytics(
         state: true,
       },
     }),
+    prisma.application.count({ where: directorySubmissions }),
     prisma.application.count({
-      where: {
-        opportunity: {
-          visibility: "PUBLIC_DIRECTORY",
-          organization: { isSystemPlaceholder: false },
-        },
-        status: {
-          not: "DRAFT",
-        },
-        ...inRangeWhere(range, "createdAt"),
-      },
+      where: { ...directorySubmissions, reviewedAt: { not: null } },
     }),
     prisma.application.count({
       where: {
-        opportunity: {
-          visibility: "PUBLIC_DIRECTORY",
-          organization: { isSystemPlaceholder: false },
-        },
-        reviewedAt: {
-          not: null,
-        },
-        ...inRangeWhere(range, "reviewedAt"),
+        ...directorySubmissions,
+        status: { in: ["INTERVIEW", "ACCEPTED"] },
       },
     }),
     prisma.application.count({
-      where: {
-        opportunity: {
-          visibility: "PUBLIC_DIRECTORY",
-          organization: { isSystemPlaceholder: false },
-        },
-        status: {
-          in: ["INTERVIEW", "ACCEPTED"],
-        },
-        ...inRangeWhere(range, "updatedAt"),
-      },
-    }),
-    prisma.application.count({
-      where: {
-        opportunity: {
-          visibility: "PUBLIC_DIRECTORY",
-          organization: { isSystemPlaceholder: false },
-        },
-        status: "ACCEPTED",
-        ...inRangeWhere(range, "updatedAt"),
-      },
+      where: { ...directorySubmissions, status: "ACCEPTED" },
     }),
     prisma.placementRequest.count({
       where: inRangeWhere(range),
@@ -206,19 +187,14 @@ export async function getAdvancedAnalytics(
       where: {
         visibility: "PUBLIC_DIRECTORY",
         organization: { isSystemPlaceholder: false },
+        applications: { some: period },
       },
-      orderBy: {
-        applications: {
-          _count: "desc",
-        },
-      },
-      take: 10,
       select: {
         id: true,
         title: true,
         _count: {
           select: {
-            applications: true,
+            applications: { where: period },
           },
         },
       },
@@ -265,12 +241,17 @@ export async function getAdvancedAnalytics(
       metric("Interview", interviewApplications, submittedApplications),
       metric("Accepted", acceptedApplications, submittedApplications),
     ],
-    opportunityApplicantCounts: opportunityApplicantCounts.map(
-      (opportunity) => ({
+    opportunityApplicantCounts: opportunityApplicantCounts
+      .sort(
+        (a, b) =>
+          b._count.applications - a._count.applications ||
+          a.title.localeCompare(b.title),
+      )
+      .slice(0, 10)
+      .map((opportunity) => ({
         label: opportunity.title,
         value: opportunity._count.applications,
-      }),
-    ),
+      })),
     placementFunnel: [
       metric("Requests created", placementRequests, placementRequests),
       metric("Assigned", assignedPlacementRequests, placementRequests),

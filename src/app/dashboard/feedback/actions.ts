@@ -1,5 +1,6 @@
 "use server";
 
+import { submittedApplicationScope } from "@/lib/applications/submission";
 import { listingErrorPath } from "@/app/dashboard/listing-feedback";
 
 import { auth } from "@clerk/nextjs/server";
@@ -114,6 +115,7 @@ async function canSubmitFeedback({
       await prisma.application.findFirst({
         where: {
           id: entityId,
+          ...submittedApplicationScope,
           opportunity: {
             visibility: "PUBLIC_DIRECTORY",
             organization: {

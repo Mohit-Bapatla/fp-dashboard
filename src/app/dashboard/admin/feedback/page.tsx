@@ -1,3 +1,11 @@
+import { redirect } from "next/navigation";
+import { PaginationControls } from "@/components/dashboard/pagination-controls";
+import {
+  buildPageHref,
+  getPageParam,
+  getPagination,
+  getTotalPages,
+} from "@/lib/pagination";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 
 import Link from "next/link";
@@ -10,6 +18,7 @@ import { prisma } from "@/lib/db/prisma";
 type AdminFeedbackPageProps = {
   searchParams: Promise<{
     feedbackType?: string;
+    page?: string | string[];
   }>;
 };
 
@@ -21,6 +30,15 @@ const feedbackTypes: FeedbackType[] = [
   "STAFF_MATCH_QUALITY",
   "STAFF_PLACEMENT_DIFFICULTY",
 ];
+
+const typeLabels = {
+  STUDENT_APPLICATION_EXPERIENCE: "Student application",
+  STUDENT_PLACEMENT_REQUEST: "Student placement",
+  PARTNER_APPLICANT_QUALITY: "Applicant quality",
+  PARTNER_REVIEW_USEFULNESS: "Partner review",
+  STAFF_MATCH_QUALITY: "Match quality",
+  STAFF_PLACEMENT_DIFFICULTY: "Placement difficulty",
+} satisfies Record<FeedbackType, string>;
 
 function formatEnumLabel(value: string) {
   return value
@@ -50,13 +68,16 @@ export default async function AdminFeedbackPage({
   const params = await searchParams;
   const feedbackType = getFeedbackType(params.feedbackType);
   const where = feedbackType ? { feedbackType } : {};
+  const pathname = "/dashboard/admin/feedback";
+  const page = getPageParam(params.page);
+  const { skip, take } = getPagination(page);
+  const filters: Record<string, string> = feedbackType ? { feedbackType } : {};
   const [feedback, totalCount, averageRows] = await Promise.all([
     prisma.feedback.findMany({
       where,
-      orderBy: {
-        updatedAt: "desc",
-      },
-      take: 100,
+      orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+      skip,
+      take,
       select: {
         author: {
           select: {
@@ -84,15 +105,17 @@ export default async function AdminFeedbackPage({
       },
     }),
   ]);
-  const averageRating = averageRows._avg.rating
-    ? averageRows._avg.rating.toFixed(1)
-    : "0.0";
+  const totalPages = getTotalPages(totalCount, take);
+  if (page > totalPages)
+    redirect(
+      buildPageHref({ page: totalPages, pathname, searchParams: filters }),
+    );
+  const averageRating = averageRows._avg.rating?.toFixed(1) ?? "—";
 
   return (
     <div className="space-y-5 sm:space-y-6">
       <DashboardHeading
-        eyebrow="Feedback loops"
-        title="Feedback Review"
+        title="Feedback review"
         description="Read feedback on applications, placement requests and reviews."
       />
 
@@ -103,19 +126,22 @@ export default async function AdminFeedbackPage({
           value={totalCount.toString()}
         />
         <StatCard
-          helper="Average 1-5 rating."
+          helper="Average of the matching ratings, out of 5."
           label="Average rating"
           value={averageRating}
         />
         <StatCard
-          helper="Visible rows are limited to the latest 100."
+          helper="Submissions shown on this page."
           label="Displayed"
           value={feedback.length.toString()}
         />
       </StatGroup>
 
       <section className="workspace-panel">
-        <form className="flex flex-wrap items-end gap-4">
+        <form
+          key={buildPageHref({ page, pathname, searchParams: filters })}
+          className="workspace-filters"
+        >
           <label className="min-w-0 flex-1 basis-64 text-sm font-medium text-foreground">
             Feedback type
             <select
@@ -126,7 +152,7 @@ export default async function AdminFeedbackPage({
               <option value="">Any type</option>
               {feedbackTypes.map((type) => (
                 <option key={type} value={type}>
-                  {formatEnumLabel(type)}
+                  {typeLabels[type]}
                 </option>
               ))}
             </select>
@@ -137,7 +163,7 @@ export default async function AdminFeedbackPage({
           <Link
             prefetch={false}
             className="workspace-secondary"
-            href="/dashboard/admin/feedback"
+            href={pathname}
           >
             Clear
           </Link>
@@ -171,7 +197,7 @@ export default async function AdminFeedbackPage({
                       {formatEnumLabel(item.feedbackType)}
                     </p>
                     <p className="mt-1 text-sm text-muted-foreground">
-                      {item.entityType} | {item.entityId}
+                      {formatEnumLabel(item.entityType)} · {item.entityId}
                     </p>
                     <p className="mt-2 whitespace-pre-line text-sm leading-6 text-muted-foreground">
                       {item.notes || "No notes provided."}
@@ -191,11 +217,19 @@ export default async function AdminFeedbackPage({
           </div>
         ) : (
           <p className="text-sm leading-6 text-muted-foreground">
-            Feedback will appear after students, partners, or staff submit
-            ratings.
+            {feedbackType
+              ? "No feedback matches this type. Clear the filter to see all submissions."
+              : "Feedback will appear after students, partners or staff submit ratings."}
           </p>
         )}
       </section>
+      <PaginationControls
+        page={page}
+        pathname={pathname}
+        searchParams={filters}
+        totalCount={totalCount}
+        totalPages={totalPages}
+      />
     </div>
   );
 }

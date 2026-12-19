@@ -1,5 +1,6 @@
 "use server";
 
+import { submittedApplicationScope } from "@/lib/applications/submission";
 import {
   listingReturnPath,
   listingErrorPath,
@@ -75,6 +76,7 @@ export async function updateAdminApplicationStatus(formData: FormData) {
   const application = await prisma.application.findFirst({
     where: {
       id: applicationId,
+      ...submittedApplicationScope,
       status: {
         not: "WITHDRAWN",
       },
@@ -108,6 +110,12 @@ export async function updateAdminApplicationStatus(formData: FormData) {
     await prisma.application.update({
       where: {
         id: application.id,
+        ...submittedApplicationScope,
+        status: application.status,
+        opportunity: {
+          visibility: "PUBLIC_DIRECTORY",
+          organization: { isSystemPlaceholder: false },
+        },
       },
       data: {
         reviewedAt: new Date(),

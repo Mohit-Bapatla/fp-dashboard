@@ -10,5 +10,17 @@ export const metadata = createPublicMetadata({
 });
 
 export default function ChaptersPage() {
-  return <Chapters />;
+  return (
+    <>
+      <link
+        rel="preload"
+        as="image"
+        type="image/avif"
+        media="(max-width: 550px)"
+        href="/model/compact/chapter-book.avif"
+        fetchPriority="high"
+      />
+      <Chapters />
+    </>
+  );
 }

@@ -156,7 +156,11 @@ export default async function StaffPartnersPage({
       </StatGroup>
 
       <section className="workspace-panel">
-        <form aria-label="Filter partners" className="workspace-filters">
+        <form
+          key={redirectTo}
+          aria-label="Filter partners"
+          className="workspace-filters"
+        >
           <label className="text-sm font-medium text-foreground">
             Search
             <input

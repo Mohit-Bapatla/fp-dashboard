@@ -1,3 +1,4 @@
+import { submittedApplicationScope } from "@/lib/applications/submission";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 import { BarChart3, Clock } from "lucide-react";
 
@@ -76,19 +77,14 @@ export default async function PartnerSuccessPage() {
           isSystemPlaceholder: false,
         },
       },
-      orderBy: {
-        applications: {
-          _count: "desc",
-        },
-      },
-      take: 10,
+      orderBy: [{ title: "asc" }, { id: "asc" }],
       select: {
         id: true,
         status: true,
         title: true,
         _count: {
           select: {
-            applications: true,
+            applications: { where: submittedApplicationScope },
           },
         },
       },
@@ -96,6 +92,7 @@ export default async function PartnerSuccessPage() {
     prisma.application.groupBy({
       by: ["status"],
       where: {
+        ...submittedApplicationScope,
         opportunity: {
           visibility: "PUBLIC_DIRECTORY",
           organizationId: {
@@ -114,6 +111,7 @@ export default async function PartnerSuccessPage() {
       by: ["status"],
       where: {
         application: {
+          ...submittedApplicationScope,
           opportunity: {
             visibility: "PUBLIC_DIRECTORY",
             organizationId: {
@@ -161,6 +159,7 @@ export default async function PartnerSuccessPage() {
     }),
     prisma.application.findMany({
       where: {
+        ...submittedApplicationScope,
         opportunity: {
           visibility: "PUBLIC_DIRECTORY",
           organizationId: {
@@ -182,6 +181,7 @@ export default async function PartnerSuccessPage() {
     }),
     prisma.application.count({
       where: {
+        ...submittedApplicationScope,
         opportunity: {
           visibility: "PUBLIC_DIRECTORY",
           organizationId: {
@@ -195,6 +195,10 @@ export default async function PartnerSuccessPage() {
       },
     }),
   ]);
+  // A relation orderBy would count drafts even when _count is filtered.
+  const topOpportunities = opportunities
+    .sort((a, b) => b._count.applications - a._count.applications)
+    .slice(0, 10);
   const totalApplications = applicationStatusCounts.reduce(
     (sum, item) => sum + item._count._all,
     0,
@@ -256,7 +260,7 @@ export default async function PartnerSuccessPage() {
           title="Interview statuses"
         />
         <Breakdown
-          items={opportunities.map((opportunity) => ({
+          items={topOpportunities.map((opportunity) => ({
             label: `${opportunity.title} | ${formatEnumLabel(opportunity.status)}`,
             value: opportunity._count.applications,
           }))}
