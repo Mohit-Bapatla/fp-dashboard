@@ -17,11 +17,25 @@ export function DirectoryIntro() {
     <header className={styles.intro}>
       <div className={styles.container}>
         <div>
-          <p className={styles.eyebrow}>Opportunity directory</p>
+          <p className={styles.eyebrow}>FP Discover · Opportunity directory</p>
           <h1>
             Find your next <br />
             healthcare <em>experience.</em>
           </h1>
+          <div className="mt-3 flex flex-wrap items-center gap-x-5 text-sm font-bold text-primary">
+            <Link
+              className="inline-flex min-h-11 items-center underline underline-offset-4"
+              href="/opportunities/guides"
+            >
+              Browse guides
+            </Link>
+            <Link
+              className="inline-flex min-h-11 items-center underline underline-offset-4"
+              href="/share"
+            >
+              Share a collection
+            </Link>
+          </div>
         </div>
         <picture>
           <source

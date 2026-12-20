@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db/prisma";
 import { studentDirectoryOpportunityWhere } from "@/lib/opportunities/student-visibility";
 import { siteConfig } from "@/lib/site-config";
 
+import { liveGuides } from "@/lib/public/guide-counts";
 import { publicRoutes } from "@/lib/public/routes";
 
 export const revalidate = 3600;
@@ -28,6 +29,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     return [
       ...staticEntries,
+      ...(await liveGuides().catch(() => [])).map(({ slug }) => ({
+        url: siteConfig.url + "/opportunities/guides/" + slug,
+      })),
       ...opportunities.map((opportunity) => ({
         url: `${siteConfig.url}/opportunities/${opportunity.id}`,
         lastModified:

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { submittedApplicationScope } from "@/lib/applications/submission";
 import {
   StatusBreakdown,
@@ -239,6 +240,12 @@ export default async function AdminAnalyticsPage() {
         description="Track operational volume across students, partners, opportunities, applications, placement requests, and outreach tasks."
       />
 
+      <Link
+        className="block font-semibold underline"
+        href="/dashboard/admin/analytics/discover"
+      >
+        FP Discover engagement and catalog health →
+      </Link>
       <StatGroup>
         <StatCard
           helper="Student accounts"

@@ -1,3 +1,7 @@
+import Link from "next/link";
+import { institutionStage } from "@/lib/partner/pipeline";
+import { isSafeExternalUrl } from "@/lib/security/safe-url";
+import type { PartnerVerificationStatus } from "@/generated/prisma/enums";
 import { RecordTable } from "@/components/dashboard/record-table";
 import { Search } from "lucide-react";
 
@@ -18,6 +22,19 @@ export type AdminPartnerListItem = {
   memberCount: number;
   opportunityCount: number;
   applicationCount: number;
+  website: string | null;
+  focus: string;
+  verificationStatus: PartnerVerificationStatus;
+  lastContactedAt: Date | null;
+  nextFollowUpAt: Date | null;
+  livePartnerOffer: boolean;
+  tasks: {
+    title: string;
+    status: string;
+    dueAt: Date | null;
+    completedAt: Date | null;
+  }[];
+  listings: { id: string; title: string }[];
 };
 
 type AdminPartnerListProps = {
@@ -71,9 +88,9 @@ export function AdminPartnerList({ partners }: AdminPartnerListProps) {
   if (partners.length === 0) {
     return (
       <EmptyState
-        description="No partner organizations match the current filters. Clear the filters to return to the full partner list."
+        description="Clear the filters to see all organizations."
         icon={Search}
-        title="No partners found"
+        title="No organizations found"
       />
     );
   }
@@ -90,7 +107,66 @@ export function AdminPartnerList({ partners }: AdminPartnerListProps) {
             <>
               <strong>{partner.name}</strong>
               <p>{partner.contactEmail ?? "No contact email"}</p>
-              <p>Added {formatDate(partner.createdAt)}</p>
+              {isSafeExternalUrl(partner.website) && partner.website && (
+                <a
+                  className="underline"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  href={partner.website}
+                >
+                  Host website
+                </a>
+              )}
+              <details className="mt-2">
+                <summary className="cursor-pointer py-2 text-primary">
+                  Programs and outreach
+                </summary>
+                <p>Added {formatDate(partner.createdAt)}</p>
+                <p>{partner.focus || "No departments recorded"}</p>
+                <p>
+                  Last contact ·{" "}
+                  {partner.lastContactedAt
+                    ? formatDate(partner.lastContactedAt)
+                    : "Unrecorded"}
+                </p>
+                <p>
+                  Follow up ·{" "}
+                  {partner.nextFollowUpAt
+                    ? formatDate(partner.nextFollowUpAt)
+                    : "Unscheduled"}
+                </p>
+                {partner.tasks.map((t, i) => (
+                  <p key={i}>
+                    {t.title} · {formatEnumLabel(t.status)}{" "}
+                    {t.completedAt
+                      ? formatDate(t.completedAt)
+                      : t.dueAt
+                        ? formatDate(t.dueAt)
+                        : ""}
+                  </p>
+                ))}
+                {partner.listings.map((l) => (
+                  <p key={l.id}>
+                    <Link
+                      href={"/dashboard/admin/opportunities/" + l.id + "/edit"}
+                      prefetch={false}
+                      className="underline"
+                    >
+                      {l.title}
+                    </Link>
+                  </p>
+                ))}
+                {partner.opportunityCount > partner.listings.length && (
+                  <Link
+                    href={
+                      "/dashboard/admin/opportunities?q=" +
+                      encodeURIComponent(partner.name)
+                    }
+                  >
+                    Search all programs
+                  </Link>
+                )}
+              </details>
             </>
           ),
         },
@@ -106,10 +182,16 @@ export function AdminPartnerList({ partners }: AdminPartnerListProps) {
         {
           label: "Status",
           width: "9rem",
-          render: ({ status }) => (
-            <span className={"workspace-badge " + statusClassName(status)}>
-              {formatEnumLabel(status)}
-            </span>
+          render: (partner) => (
+            <>
+              <span
+                className={"workspace-badge " + statusClassName(partner.status)}
+              >
+                {formatEnumLabel(partner.status)}
+              </span>
+              <p>{institutionStage(partner)}</p>
+              <p>Host · {formatEnumLabel(partner.verificationStatus)}</p>
+            </>
           ),
         },
         {

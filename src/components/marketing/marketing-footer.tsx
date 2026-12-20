@@ -15,6 +15,8 @@ const footerGroups = [
     title: "Explore",
     links: [
       { href: "/opportunities", label: "Opportunities" },
+      { href: "/opportunities/guides", label: "Opportunity guides" },
+      { href: "/share", label: "Schools & chapters" },
       { href: "/programs", label: "Programs" },
       { href: "/events", label: "Events" },
       { href: "/students", label: "Students" },

@@ -299,6 +299,7 @@ export function StudentOpportunityDetail({
               opportunity.officialApplicationUrl ? (
                 <a
                   className="workspace-secondary"
+                  data-discover="application-click"
                   href={opportunity.officialApplicationUrl}
                   rel="noopener noreferrer"
                   target="_blank"

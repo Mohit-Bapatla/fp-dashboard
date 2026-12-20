@@ -1,3 +1,5 @@
+import { StructuredData } from "@/components/opportunities/public-list";
+import { CopyLink } from "@/components/opportunities/share-tools";
 import { ArrowRight, ArrowUpRight, ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -153,9 +155,34 @@ export default async function PublicOpportunityPage({
 
   return (
     <article className={styles.detail}>
+      <StructuredData
+        data={{
+          "@type": "WebPage",
+          name: opportunity.title,
+          description: metadataDescription(opportunity),
+          url: siteConfig.url + "/opportunities/" + opportunity.id,
+          about: {
+            "@type": "Organization",
+            name: opportunity.organization.name,
+          },
+          citation: opportunity.officialSourceUrl ?? undefined,
+        }}
+      />
       <div className={styles.overview}>
         <div className={directory.container}>
-          <DetailBackLink back={back} />
+          <div className="flex flex-wrap items-center justify-between gap-x-4">
+            <DetailBackLink back={back} />
+            <div className="flex flex-wrap items-center gap-x-4 text-sm">
+              <CopyLink path={"/opportunities/" + opportunity.id} />
+              <Link
+                className="py-3 font-bold text-primary underline underline-offset-4"
+                href={"/share?items=" + encodeURIComponent(opportunity.id)}
+                prefetch={false}
+              >
+                Start a collection
+              </Link>
+            </div>
+          </div>
           <div className={`${styles.columns} ${styles.lead}`}>
             <OpportunityHeading
               opportunity={opportunity}
@@ -183,11 +210,25 @@ export default async function PublicOpportunityPage({
                     ? `${opening.message} Save this listing and prepare your materials now.`
                     : "Applications are unavailable. Check with the host for updates."
                   : method === "EXTERNAL_PORTAL"
-                    ? "Review the requirements in your dashboard, then apply on the host’s website. Return to FP to track your application."
+                    ? "Apply on the host’s website. Sign in to FP to track your application and deadlines."
                     : method === "FP_REFERRAL"
                       ? "Request an introduction from Future Physicians and follow the next steps in your dashboard."
                       : "Prepare your materials and submit your application through Future Physicians."}
               </p>
+              {submissionAllowed &&
+                method === "EXTERNAL_PORTAL" &&
+                opportunity.officialApplicationUrl && (
+                  <a
+                    className="fp-button fp-button-secondary mt-3"
+                    href={opportunity.officialApplicationUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-discover="application-click"
+                    data-opportunity-id={opportunity.id}
+                  >
+                    Official application <ArrowUpRight size={16} aria-hidden />
+                  </a>
+                )}
               <div className={styles.actions}>
                 {viewer.role === "STUDENT" ? (
                   <>

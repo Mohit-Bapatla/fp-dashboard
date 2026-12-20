@@ -1,5 +1,6 @@
 "use server";
 
+import { watchSnapshot } from "@/lib/notifications/student-reminder-rules";
 import { revalidatePath } from "next/cache";
 import { createAuditLog } from "@/lib/audit/audit-log";
 import { prisma } from "@/lib/db/prisma";
@@ -43,9 +44,20 @@ async function visibleOpportunityContext(formData: FormData) {
   if (!ctx) return null;
   const opportunity = await prisma.opportunity.findFirst({
     where: { ...studentDirectoryOpportunityWhere(), id: ctx.opportunityId },
-    select: { id: true },
+    select: {
+      id: true,
+      title: true,
+      paidStatus: true,
+      availabilityStatus: true,
+      opensAt: true,
+      deadline: true,
+      status: true,
+      verificationStatus: true,
+    },
   });
-  return opportunity ? ctx : null;
+  return opportunity
+    ? { ...ctx, watchSnapshot: watchSnapshot(opportunity, new Date()) }
+    : null;
 }
 async function savedRecordContext(formData: FormData) {
   const ctx = await baseContext(formData);
@@ -68,10 +80,11 @@ async function saveRecord(formData: FormData) {
       },
     },
     create: {
+      watchSnapshot: ctx.watchSnapshot,
       studentProfileId: ctx.profileId,
       opportunityId: ctx.opportunityId,
     },
-    update: { dismissedAt: null },
+    update: { dismissedAt: null, watchSnapshot: ctx.watchSnapshot },
     select: { id: true },
   });
   await createAuditLog({

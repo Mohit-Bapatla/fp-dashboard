@@ -982,6 +982,16 @@ export function StudentOnboardingForm({
             />
             <SelectField
               errors={fieldErrors}
+              label="Program fees in recommendations"
+              name="feePreference"
+              values={state.values}
+            >
+              <option value="">Any fee or unknown cost</option>
+              <option value="AVOID_FEES">Hide known fees</option>
+              <option value="FREE_ONLY">Only programs marked free</option>
+            </SelectField>
+            <SelectField
+              errors={fieldErrors}
               label="Paid opportunities only"
               name="paidOnlyPreference"
               values={state.values}

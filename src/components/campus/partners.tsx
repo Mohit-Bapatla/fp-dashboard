@@ -249,20 +249,63 @@ export function Partners() {
           </React.Fragment>
         }
         art="hospital"
-        eyebrow="Program partners"
+        eyebrow="FP Discover · Program partners"
         title={
           <React.Fragment>
             {"Offer a "}
             <em>student program.</em>
           </React.Fragment>
         }
-        description="Host a research, service or clinical experience. Tell our outreach team who it’s for and how students can apply."
+        description="Reach students looking for clinical, research or service experience. List for free on FP Discover and keep your own application process."
         note={
           <React.Fragment>
-            <CampusLink href="/support">Explore sponsorship →</CampusLink>
+            <CampusLink href="#claim">Manage an existing listing →</CampusLink>
           </React.Fragment>
         }
       />
+      <section
+        id="claim"
+        className="gd gd-space scroll-mt-24"
+        aria-labelledby="claim-title"
+      >
+        <div className="gd-wrap">
+          <p className="gd-label">For authorized representatives</p>
+          <h2 id="claim-title">
+            Manage your <em>program.</em>
+          </h2>
+          <div className="mt-6 grid gap-7 md:grid-cols-2">
+            <div>
+              <h3 className="font-display text-3xl">Already listed?</h3>
+              <p className="my-4 max-w-prose leading-7">
+                Sign in with a work email and enter your organization’s name as
+                listed. Request a review of your role. FP checks your authority
+                with the institution before granting access. A public listing
+                alone doesn’t establish a partnership.
+              </p>
+              <CampusLink
+                href="/partner-onboarding"
+                className={primaryButtonClass}
+              >
+                Request organization access
+              </CampusLink>
+            </div>
+            <div>
+              <h3 className="font-display text-3xl">New to FP Discover?</h3>
+              <p className="my-4 max-w-prose leading-7">
+                Set up a private workspace, draft requirements and deadlines,
+                then submit your program for review. Once approved, you can
+                track application totals and close or archive finished programs.
+              </p>
+              <CampusLink
+                href="/sign-up?redirect_url=%2Fpartner-onboarding"
+                className={secondaryButtonClass}
+              >
+                Create a workspace
+              </CampusLink>
+            </div>
+          </div>
+        </div>
+      </section>
       <PartnerRooms />
       <Sharing />
       <FieldNotes partner={true} />

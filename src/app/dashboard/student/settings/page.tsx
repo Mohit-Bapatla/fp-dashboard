@@ -1,3 +1,4 @@
+import { unsubscribeStudentReminders } from "./notification-actions";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 import { AccountSettingsForm } from "@/components/dashboard/account-settings-form";
 import { StudentNotificationPreferencesForm } from "@/components/student/student-notification-preferences-form";
@@ -12,8 +13,8 @@ export default async function StudentSettingsPage() {
   const { userId } = await assertStudentAccess();
   const user = await getCurrentStudentProfile(userId);
   const profile = getCompletedStudentProfile(user.studentProfile);
-  const notificationPreference = profile
-    ? await getStudentNotificationPreference(profile.id)
+  const notificationPreference = user.studentProfile
+    ? await getStudentNotificationPreference(user.studentProfile.id)
     : null;
   const weeklyPlan =
     profile && notificationPreference
@@ -37,8 +38,29 @@ export default async function StudentSettingsPage() {
         lastName={user.lastName ?? ""}
       />
 
-      {notificationPreference ? (
-        <StudentNotificationPreferencesForm values={notificationPreference} />
+      <section id="unsubscribe" className="workspace-panel scroll-mt-24">
+        <h2 className="workspace-title">Email subscription</h2>
+        {notificationPreference?.emailEnabled ? (
+          <form action={unsubscribeStudentReminders}>
+            <p className="my-3 text-sm">
+              Stop planning emails and weekly digests. Your in-app preferences
+              stay the same.
+            </p>
+            <button className="workspace-secondary">
+              Unsubscribe from reminder emails
+            </button>
+          </form>
+        ) : (
+          <p className="mt-2 text-sm" role="status">
+            Reminder emails are off.
+          </p>
+        )}
+      </section>
+      {notificationPreference && profile ? (
+        <StudentNotificationPreferencesForm
+          key={JSON.stringify(notificationPreference)}
+          values={notificationPreference}
+        />
       ) : (
         <StudentNotificationPreferencesForm
           disabled

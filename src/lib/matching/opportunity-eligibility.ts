@@ -28,6 +28,13 @@ export type EligibilityStudent = {
 export type EligibilityOpportunity = {
   availabilityStatus?: string | null;
   deadline?: Date | null;
+  minimumGpa?: number | null;
+  residencyRequirement?: string | null;
+  citizenshipRequirement?: string | null;
+  requiredExperience?: string | null;
+  parentPermissionRequired?: boolean | null;
+  workAuthorizationRequired?: boolean | null;
+  eligibilityUnknowns?: string[];
   minimumAge?: number | null;
   maximumAge?: number | null;
   acceptedGradeLevels?: string[];
@@ -154,7 +161,32 @@ export function evaluateOpportunityEligibility({
     );
   }
 
-  if (opportunity.geographicScope) {
+  if (opportunity.minimumGpa != null)
+    unknowns.push("Check the minimum GPA requirement.");
+  if (
+    opportunity.residencyRequirement ||
+    opportunity.citizenshipRequirement ||
+    opportunity.workAuthorizationRequired
+  )
+    unknowns.push("Confirm the host’s residency or authorization rules.");
+  if (opportunity.requiredExperience)
+    unknowns.push("Check the experience requirement.");
+  if (opportunity.parentPermissionRequired)
+    unknowns.push("Review the parent permission requirement.");
+  if (opportunity.eligibilityUnknowns?.length)
+    unknowns.push("Some eligibility details still need confirmation.");
+  if (
+    /^(united states nationwide|nationwide|national|usa|united states)$/i.test(
+      opportunity.geographicScope?.trim() ?? "",
+    )
+  ) {
+    if (
+      !["unitedstates", "unitedstatesofamerica", "us", "usa"].includes(
+        normalize(student?.country),
+      )
+    )
+      unknowns.push("Check whether you meet the US location requirement.");
+  } else if (opportunity.geographicScope) {
     const requiredLocation = [
       opportunity.city,
       opportunity.state,
