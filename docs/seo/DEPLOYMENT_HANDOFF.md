@@ -1,0 +1,9 @@
+# Release and recovery
+
+Use the private delivery receipt to match the GitHub commit to Vercel. This branch disables automatic deployment for its own ref in vercel.json. The project has branch-scoped preview variables. Use only the confirmed staging context for a manual Git preview pinned to the exact SHA. Inspect the returned SHA and build validation. Reject a target mismatch or unsafe database warning. Do not copy environment files or disable the guard. Never promote a build carrying preview configuration.
+
+Review protected /, /opportunities, a listing, /support, /explore, /resources, /robots.txt, /sitemap.xml, /feed.xml and /llms.txt. Verify anonymous protection independently and check dashboard redirection in a signed-out app browser with authorized preview access. Compare inventory with staging. Confirm the dated amount and goal in [the revenue guide](../REVENUE_IMPLEMENTATION.md). Review the [route inventory](ROUTE_INVENTORY.md).
+
+Before release run npm run typecheck, lint, format:check, security:secrets, test:unit and build via npm run for each script. Run Playwright in an isolated test environment. Review skips separately. No new migration is required. Publish only after owner approval using the production build environment for the reviewed SHA. Confirm the public site has no preview headers, the sitemap uses www and the robots policy is correct. Complete [verification](VERIFICATION_STATUS.md) separately.
+
+If errors, privacy issues or unexpectedly missing listings appear, stop external notifications and restore the last known good production deployment through the existing Vercel project. Confirm its SHA against the pre-release record, then recheck the directory, robots and sitemap. Revert the release commit in a new review branch before further publishing. No SQL rollback or account changes are needed. Leave existing verification records intact.

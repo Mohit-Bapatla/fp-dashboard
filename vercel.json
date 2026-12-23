@@ -9,5 +9,10 @@
       "path": "/api/jobs/student-reminders",
       "schedule": "0 16 * * *"
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "codex/fp-seo-organic-growth": false
+    }
+  }
 }

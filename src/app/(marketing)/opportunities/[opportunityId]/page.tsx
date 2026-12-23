@@ -1,3 +1,4 @@
+import { JsonLd } from "@/components/marketing/json-ld";
 import { ArrowRight, ArrowUpRight, ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -63,9 +64,25 @@ function metadataDescription(opportunity: PublicOpportunity) {
     opportunity.shortDescription ||
     opportunity.description ||
     `Review this verified ${formatOpportunityEnum(opportunity.type).toLowerCase()} opportunity from ${opportunity.organization.name}.`;
-  return description.length > 160
-    ? `${description.slice(0, 157).trim()}...`
-    : description;
+  const location = opportunity.location?.trim();
+  const date = opportunity.deadline?.toISOString().slice(0, 10);
+  const prefix = [
+    location && !description.includes(location) ? location : null,
+    date ? "Deadline " + date : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const summary = description.replace(/\s+/g, " ").trim();
+  const text = [prefix, summary].filter(Boolean).join(". ");
+  if (text.length <= 160) return text;
+  const lead = text
+    .slice(0, 159)
+    .replace(/\s+\S*$/, "")
+    .trimEnd();
+  const sentence = lead.lastIndexOf(". ");
+  return sentence >= 100
+    ? lead.slice(0, sentence + 1)
+    : lead.replace(/[,;:]$/, "") + "…";
 }
 
 export async function generateMetadata({
@@ -90,7 +107,11 @@ export async function generateMetadata({
   return createPublicMetadata({
     description,
     path: canonicalPath,
-    title: opportunity.title,
+    title: opportunity.title
+      .toLowerCase()
+      .includes(opportunity.organization.name.toLowerCase())
+      ? opportunity.title
+      : opportunity.title + " at " + opportunity.organization.name,
   });
 }
 
@@ -153,6 +174,23 @@ export default async function PublicOpportunityPage({
 
   return (
     <article className={styles.detail}>
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "WebPage",
+          name: opportunity.title,
+          url:
+            siteConfig.url +
+            "/opportunities/" +
+            encodeURIComponent(opportunity.id),
+          description: metadataDescription(opportunity),
+          isPartOf: { "@id": siteConfig.url + "/#website" },
+          about: {
+            "@type": "Organization",
+            name: opportunity.organization.name,
+          },
+        }}
+      />
       <div className={styles.overview}>
         <div className={directory.container}>
           <DetailBackLink back={back} />

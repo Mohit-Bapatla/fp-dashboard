@@ -210,6 +210,16 @@ export function GardenArt({
   );
   // The smaller book already provides about two physical pixels per CSS
   // pixel on phones. Avoid downloading the desktop panorama on 3x devices.
+  if (name === "greenhouse")
+    return (
+      <picture>
+        <source
+          media="(max-width: 430px)"
+          srcSet="/model/garden/greenhouse-sm.webp"
+        />
+        {image}
+      </picture>
+    );
   if (name === "chapter-book")
     return (
       <picture>

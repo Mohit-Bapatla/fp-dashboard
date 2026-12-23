@@ -1,0 +1,1213 @@
+[
+  {
+    "slug": "internships",
+    "title": "Healthcare internships",
+    "query": {
+      "type": "INTERNSHIP"
+    },
+    "context": "Separate supervised work from a series of talks. Look for a named supervisor, a concrete assignment and an explanation of how you’ll receive feedback.",
+    "ask": "What would I hand in at the end of my first month?",
+    "guide": "applications",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "student health internships",
+      "medical internships for students"
+    ]
+  },
+  {
+    "slug": "shadowing",
+    "title": "Healthcare shadowing opportunities",
+    "query": {
+      "type": "SHADOWING"
+    },
+    "context": "Observation lets you follow the rhythm of a working day. Check the profession, department and hours before requesting a visit. Some hosts expect you to find a sponsor first.",
+    "ask": "Which parts of a typical day may I observe?",
+    "guide": "shadow-a-doctor",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "clinical observation programs",
+      "healthcare job shadowing"
+    ]
+  },
+  {
+    "slug": "research",
+    "title": "Medical and health research opportunities",
+    "query": {
+      "type": "RESEARCH"
+    },
+    "context": "Start with a question that interests you. Compare the methods each team uses and the training it provides before choosing a lab, clinical study or data project.",
+    "ask": "Will I work on a defined question with a mentor or join an existing team task?",
+    "guide": "first-research",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "student research programs",
+      "biomedical research opportunities"
+    ]
+  },
+  {
+    "slug": "volunteering",
+    "title": "Healthcare volunteering",
+    "query": {
+      "type": "VOLUNTEERING"
+    },
+    "context": "Plan for the weeks after orientation. Choose a shift you can keep through exams and holidays, then check what service the host actually needs.",
+    "ask": "Who will train me, and how long must I commit to the same shift?",
+    "guide": "hospital-volunteering",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": ["healthcare service roles", "hospital volunteering"]
+  },
+  {
+    "slug": "mentoring",
+    "title": "Healthcare mentorship programs",
+    "query": {
+      "type": "MENTORSHIP"
+    },
+    "context": "Decide whether you want advice about training, feedback on a project or help exploring professions. Compare individual mentoring with group sessions and peer networks.",
+    "ask": "How often will we meet, and can I request a mentor in a particular field?",
+    "guide": "compare-careers",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": ["mentors in medicine", "pre-health mentoring"]
+  },
+  {
+    "slug": "events",
+    "title": "Healthcare competitions and events for students",
+    "query": {
+      "type": "EVENT"
+    },
+    "context": "Separate registration, presentation and attendance dates. For a conference that accepts abstracts, check whether general attendance is possible without presenting work.",
+    "ask": "Does the event include small-group discussion or scheduled time with speakers?",
+    "guide": "compare-careers",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student conferences",
+      "medical competitions"
+    ]
+  },
+  {
+    "slug": "programs",
+    "title": "Student programs and healthcare career pathways",
+    "query": {
+      "type": "PROGRAM"
+    },
+    "context": "Compare a short introduction with a structured pathway. Read the attendance rules, total cost and skills covered before deciding what fits into a school break.",
+    "ask": "Which sessions are required, and what can I expect to practice myself?",
+    "guide": "summer-costs",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "health workforce pathways",
+      "healthcare student programs"
+    ]
+  },
+  {
+    "slug": "high-school",
+    "title": "Healthcare opportunities for high school students",
+    "query": {
+      "grade": "HS"
+    },
+    "context": "Read the grade and age rules together. Being in an accepted grade may still leave you too young on the host’s cutoff date. Check the rules with a parent or counselor before applying.",
+    "ask": "Do you use the grade I’m in now or the one I’ll enter next year?",
+    "guide": "high-school",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare programs for high school students",
+      "high school healthcare experience"
+    ]
+  },
+  {
+    "slug": "undergraduate",
+    "title": "Healthcare opportunities for college students",
+    "query": {
+      "grade": "COLLEGE"
+    },
+    "context": "Look for enrollment requirements that cover the period between semesters. Check whether transfer, graduating and visiting students can participate before requesting documents.",
+    "ask": "Do I need to return to college for another term after this program?",
+    "guide": "community-college",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "college student health programs",
+      "undergraduate healthcare experience"
+    ]
+  },
+  {
+    "slug": "medical-students",
+    "title": "Opportunities for medical students",
+    "query": {
+      "grade": "MEDICAL"
+    },
+    "context": "Compare programs by the clinical or research experience expected at entry. Ask your school about elective credit and approval before scheduling work around a rotation.",
+    "ask": "Which year of training must I complete before the start date?",
+    "guide": "research-interview",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "student physician programs",
+      "medical student research and events"
+    ]
+  },
+  {
+    "slug": "gap-year",
+    "title": "Gap year and postbaccalaureate opportunities",
+    "query": {
+      "grade": "GAP_YEAR_POST_BACC"
+    },
+    "context": "Count the months between graduation and your next enrollment. A role with a long training period may make sense only if you can serve beyond your planned start date.",
+    "ask": "May I continue if I move or begin another program midyear?",
+    "guide": "clinical-experience",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "postbac healthcare programs",
+      "gap year healthcare experience"
+    ]
+  },
+  {
+    "slug": "high-school-research",
+    "title": "Medical research for high school students",
+    "query": {
+      "grade": "HS",
+      "type": "RESEARCH"
+    },
+    "context": "Look at the first week of work. A supported project should explain how students learn methods and who checks their work. Confirm laboratory age limits before choosing a topic.",
+    "ask": "Will I learn a method, analyze results or prepare a presentation?",
+    "guide": "first-research",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "high school research placements",
+      "biomedical research in high school"
+    ]
+  },
+  {
+    "slug": "high-school-internships",
+    "title": "Medical internships for high school students",
+    "query": {
+      "grade": "HS",
+      "type": "INTERNSHIP"
+    },
+    "context": "Compare the weekly schedule with school obligations and transportation. When an application asks about experience, use a class project that shows how you followed a process.",
+    "ask": "Is school credit or a counselor’s signature required for placement?",
+    "guide": "research-resume",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "high school medical internships",
+      "health internships for high school students"
+    ]
+  },
+  {
+    "slug": "high-school-volunteering",
+    "title": "Healthcare volunteering for high school students",
+    "query": {
+      "grade": "HS",
+      "type": "VOLUNTEERING"
+    },
+    "context": "Build a weekly schedule with a backup ride before accepting a placement. Check whether the host signs school service forms and whether training counts toward your hours.",
+    "ask": "Can students change their assigned shift when a school term begins?",
+    "guide": "hospital-volunteering",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "high school volunteer programs",
+      "hospital volunteering for high school students"
+    ]
+  },
+  {
+    "slug": "college-research",
+    "title": "Undergraduate biomedical and health research",
+    "query": {
+      "grade": "COLLEGE",
+      "type": "RESEARCH"
+    },
+    "context": "Start by choosing between a focused summer project and a lab you can return to over several terms. Ask about continuing the project if your university calendar differs from the host’s.",
+    "ask": "Can I receive course credit at my college for this research?",
+    "guide": "email-a-professor",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "undergraduate medical research",
+      "health research placements for college students"
+    ]
+  },
+  {
+    "slug": "college-internships",
+    "title": "Healthcare internships for college students",
+    "query": {
+      "grade": "COLLEGE",
+      "type": "INTERNSHIP"
+    },
+    "context": "Compare each role’s project scope with the competencies your department expects. If you need credit, send the internship description to your advisor before accepting.",
+    "ask": "Can my supervisor complete my university’s evaluation form?",
+    "guide": "applications",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "undergraduate health internships",
+      "medical internships in college"
+    ]
+  },
+  {
+    "slug": "college-volunteering",
+    "title": "Healthcare volunteering for college students",
+    "query": {
+      "grade": "COLLEGE",
+      "type": "VOLUNTEERING"
+    },
+    "context": "Account for winter and summer breaks if you plan to volunteer near campus. Look for a clear procedure to pause or transfer a shift before you commit.",
+    "ask": "Does a semester away interrupt the minimum service commitment?",
+    "guide": "clinical-experience",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "college healthcare service",
+      "hospital volunteering for undergraduates"
+    ]
+  },
+  {
+    "slug": "remote",
+    "title": "Remote healthcare opportunities",
+    "query": {
+      "mode": "Remote"
+    },
+    "context": "Review time zones, live attendance and equipment requirements. An online format can still carry residency or enrollment limits. Check what software and workspace the host requires.",
+    "ask": "Which meetings are mandatory in my time zone?",
+    "guide": "remote-research",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "online opportunities in healthcare",
+      "virtual health experiences"
+    ]
+  },
+  {
+    "slug": "remote-research",
+    "title": "Remote health research projects",
+    "query": {
+      "mode": "Remote",
+      "type": "RESEARCH"
+    },
+    "context": "Look for a task you can do with approved tools and regular supervision. Ask about data access and feedback before agreeing to work from a personal computer.",
+    "ask": "Can I start with a public dataset while access is arranged?",
+    "guide": "remote-research",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "virtual health research",
+      "online research opportunities"
+    ]
+  },
+  {
+    "slug": "paid-internships",
+    "title": "Paid healthcare internships",
+    "query": {
+      "pay": "Paid",
+      "type": "INTERNSHIP"
+    },
+    "context": "Distinguish wages from a stipend. These internships carry a paid designation. Confirm the pay basis, expected hours and payroll schedule before budgeting for travel.",
+    "ask": "Is training compensated, and when is the first paycheck issued?",
+    "guide": "paid-internships",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "paid student medical internships",
+      "healthcare internship wages"
+    ]
+  },
+  {
+    "slug": "stipends",
+    "title": "Healthcare opportunities with stipends",
+    "query": {
+      "pay": "Stipend"
+    },
+    "context": "A stipend may arrive after travel and housing deposits are due. Compare the amount, payment dates and any restrictions on how the money can be used.",
+    "ask": "Are housing and transportation included in the stipend or funded separately?",
+    "guide": "paid-internships",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare stipends",
+      "research opportunities with stipends"
+    ]
+  },
+  {
+    "slug": "scholarships",
+    "title": "Healthcare scholarship opportunities",
+    "query": {
+      "pay": "Scholarship"
+    },
+    "context": "Read the award terms before comparing dollar amounts. Check whether funding is paid to you or your school and whether service or continued enrollment is required.",
+    "ask": "What happens to the award if I change schools or majors?",
+    "guide": "summer-costs",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "health profession awards",
+      "student healthcare scholarships"
+    ]
+  },
+  {
+    "slug": "virtual-mentoring",
+    "title": "Online healthcare mentorship",
+    "query": {
+      "mode": "Remote",
+      "type": "MENTORSHIP"
+    },
+    "context": "Compare a scheduled group discussion with a recurring one-to-one meeting. Ask who facilitates meetings and whether there’s a way to request feedback between sessions.",
+    "ask": "Can I share a specific career question before a call?",
+    "guide": "compare-careers",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": ["remote health mentors", "virtual medical mentorship"]
+  },
+  {
+    "slug": "texas",
+    "title": "Healthcare opportunities in Texas",
+    "query": {
+      "location": {
+        "code": "TX",
+        "name": "Texas"
+      }
+    },
+    "context": "A Dallas–Fort Worth competition, a pharmacy internship and a hospital observation can demand three very different calendars. Map the actual training site before committing to a weekly trip.",
+    "ask": "Does orientation take place at the same campus as my shifts?",
+    "guide": "shadow-a-doctor",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in Texas",
+      "Texas in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "california",
+    "title": "Healthcare opportunities in California",
+    "query": {
+      "location": {
+        "code": "CA",
+        "name": "California"
+      }
+    },
+    "context": "For Bay Area summer labs, compare an all-day bench schedule with the time it takes to reach campus. A shorter health careers academy may fit better if housing is out of reach.",
+    "ask": "Which sessions require an early arrival, and is local residency required?",
+    "guide": "first-research",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in California",
+      "California in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "new-york",
+    "title": "Healthcare opportunities in New York",
+    "query": {
+      "location": {
+        "code": "NY",
+        "name": "New York"
+      }
+    },
+    "context": "Separate New York City sites from Westchester and upstate placements. For a school-linked program, check whether a counselor must arrange the placement before you apply.",
+    "ask": "Can students outside the participating district apply directly?",
+    "guide": "first-research",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in New York",
+      "New York in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "ohio",
+    "title": "Healthcare opportunities in Ohio",
+    "query": {
+      "location": {
+        "code": "OH",
+        "name": "Ohio"
+      }
+    },
+    "context": "A pharmacy externship and a cancer research placement offer different kinds of practice. Compare the hours spent training with those spent at a clinical site or in a lab.",
+    "ask": "Is there a separate placement step after the classroom portion?",
+    "guide": "first-research",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in Ohio",
+      "Ohio in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "michigan",
+    "title": "Healthcare opportunities in Michigan",
+    "query": {
+      "location": {
+        "code": "MI",
+        "name": "Michigan"
+      }
+    },
+    "context": "For a Michigan summer fellowship, check which point in the school year determines eligibility. A graduating senior can fall between high school and undergraduate application windows.",
+    "ask": "Must I still be enrolled when the fellowship ends?",
+    "guide": "applications",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in Michigan",
+      "Michigan in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "missouri",
+    "title": "Healthcare opportunities in Missouri",
+    "query": {
+      "location": {
+        "code": "MO",
+        "name": "Missouri"
+      }
+    },
+    "context": "Compare a dental pathway, a sports medicine camp and a university lab by what you want to practice. A hands-on demonstration and a multiweek research project require different preparation.",
+    "ask": "Will I practice a technique, observe a demonstration or complete a project?",
+    "guide": "deadlines",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in Missouri",
+      "Missouri in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "massachusetts",
+    "title": "Healthcare opportunities in Massachusetts",
+    "query": {
+      "location": {
+        "code": "MA",
+        "name": "Massachusetts"
+      }
+    },
+    "context": "A Boston-area hospital job and a university pathway can look similar on a résumé. Check whether the pathway requires a particular school affiliation or a multi-year commitment.",
+    "ask": "Is the program open to visiting students or only to students at participating campuses?",
+    "guide": "high-school",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in Massachusetts",
+      "Massachusetts in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "new-hampshire",
+    "title": "Healthcare opportunities in New Hampshire",
+    "query": {
+      "location": {
+        "code": "NH",
+        "name": "New Hampshire"
+      }
+    },
+    "context": "Distinguish Dartmouth-area research fellowships from clinical observation requests. For a regional placement, locate both the host campus and any required in-person seminars.",
+    "ask": "If my lab is off campus, where will weekly meetings be held?",
+    "guide": "first-research",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in New Hampshire",
+      "New Hampshire in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "florida",
+    "title": "Healthcare opportunities in Florida",
+    "query": {
+      "location": {
+        "code": "FL",
+        "name": "Florida"
+      }
+    },
+    "context": "Florida hospital systems may run more than one teen program. Check the exact hospital and session before comparing volunteer dates with a one-time student poster event.",
+    "ask": "Can I choose one location, or might the assignment change after orientation?",
+    "guide": "hospital-volunteering",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in Florida",
+      "Florida in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "minnesota",
+    "title": "Healthcare opportunities in Minnesota",
+    "query": {
+      "location": {
+        "code": "MN",
+        "name": "Minnesota"
+      }
+    },
+    "context": "For Minnesota research programs, compare who supervises you and what you present at the end. A medtech pitch asks for a problem and a plan, while a lab may expect a final poster.",
+    "ask": "Do applicants need a project idea or does the host assign one?",
+    "guide": "first-research",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in Minnesota",
+      "Minnesota in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "arizona",
+    "title": "Healthcare opportunities in Arizona",
+    "query": {
+      "location": {
+        "code": "AZ",
+        "name": "Arizona"
+      }
+    },
+    "context": "A Phoenix-area volunteer schedule can extend beyond a career discovery camp. Check required weeks against school start dates and planned travel before accepting a shift.",
+    "ask": "If training falls during finals, is another session offered?",
+    "guide": "hospital-volunteering",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in Arizona",
+      "Arizona in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "connecticut",
+    "title": "Healthcare opportunities in Connecticut",
+    "query": {
+      "location": {
+        "code": "CT",
+        "name": "Connecticut"
+      }
+    },
+    "context": "For a Connecticut pre-med or surgical research program, separate the laboratory component from any observation time. Look for an explicit description of who may enter clinical areas.",
+    "ask": "Which parts of the day are spent on research, seminars and observation?",
+    "guide": "first-research",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in Connecticut",
+      "Connecticut in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "montana",
+    "title": "Healthcare opportunities in Montana",
+    "query": {
+      "location": {
+        "code": "MT",
+        "name": "Montana"
+      }
+    },
+    "context": "If your nearest Montana hospital is a long drive away, compare a concentrated career camp with a recurring service role. Calculate travel for orientation and every required shift.",
+    "ask": "Can I complete required hours in blocks at a single site?",
+    "guide": "compare-careers",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in Montana",
+      "Montana in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "virginia",
+    "title": "Healthcare opportunities in Virginia",
+    "query": {
+      "location": {
+        "code": "VA",
+        "name": "Virginia"
+      }
+    },
+    "context": "A Virginia student nurse externship may ask for clinical coursework that a general summer research program does not. Review prerequisites before requesting a transcript.",
+    "ask": "Which classes or rotations must be complete by the first day?",
+    "guide": "clinical-experience",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in Virginia",
+      "Virginia in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "alabama",
+    "title": "Healthcare opportunities in Alabama",
+    "query": {
+      "location": {
+        "code": "AL",
+        "name": "Alabama"
+      }
+    },
+    "context": "A global health case competition involves team preparation well before presentation day. Compare that workload with a biotechnology lab program when planning your semester.",
+    "ask": "Can individuals join a team, and when does registration close?",
+    "guide": "applications",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in Alabama",
+      "Alabama in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "north-carolina",
+    "title": "Healthcare opportunities in North Carolina",
+    "query": {
+      "location": {
+        "code": "NC",
+        "name": "North Carolina"
+      }
+    },
+    "context": "A North Carolina certificate program can lead into supervised training, while a summer research internship may focus on one project. Compare the end product and the cost of each route.",
+    "ask": "Are clinical placements included, and what expenses fall outside tuition?",
+    "guide": "deadlines",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in North Carolina",
+      "North Carolina in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "tennessee",
+    "title": "Healthcare opportunities in Tennessee",
+    "query": {
+      "location": {
+        "code": "TN",
+        "name": "Tennessee"
+      }
+    },
+    "context": "For a Tennessee children’s hospital, distinguish a special event volunteer from an observer in a department. Ask who arranges supervision and how often you can return.",
+    "ask": "Is the activity a single visit or does it include regular shifts?",
+    "guide": "hospital-volunteering",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in Tennessee",
+      "Tennessee in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "nevada",
+    "title": "Healthcare opportunities in Nevada",
+    "query": {
+      "location": {
+        "code": "NV",
+        "name": "Nevada"
+      }
+    },
+    "context": "Respite care and hospice programs can involve ongoing service across multiple locations. Check whether a Nevada placement is at a facility or involves travel between assignments.",
+    "ask": "What training and transportation are expected before the first visit?",
+    "guide": "hospital-volunteering",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in Nevada",
+      "Nevada in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "west-virginia",
+    "title": "Healthcare opportunities in West Virginia",
+    "query": {
+      "location": {
+        "code": "WV",
+        "name": "West Virginia"
+      }
+    },
+    "context": "When choosing between Berkeley, Jefferson and other West Virginia sites, confirm where to report. A job shadow request can require a different contact from a junior volunteer application.",
+    "ask": "Who should confirm my department and reporting location?",
+    "guide": "shadow-a-doctor",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in West Virginia",
+      "West Virginia in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "utah",
+    "title": "Healthcare opportunities in Utah",
+    "query": {
+      "location": {
+        "code": "UT",
+        "name": "Utah"
+      }
+    },
+    "context": "A Utah summer research placement may pair you with a specific project. Compare the lab’s methods and expected final work with a broader pre-health exploration program.",
+    "ask": "Can I rank projects before accepting a summer place?",
+    "guide": "first-research",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in Utah",
+      "Utah in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "mississippi",
+    "title": "Healthcare opportunities in Mississippi",
+    "query": {
+      "location": {
+        "code": "MS",
+        "name": "Mississippi"
+      }
+    },
+    "context": "For Mississippi programs, look closely at supervision. Bedside volunteering, educational observation and dental assisting training each have different boundaries.",
+    "ask": "Which tasks are permitted after orientation, and who supervises them?",
+    "guide": "shadow-a-doctor",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in Mississippi",
+      "Mississippi in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "louisiana",
+    "title": "Healthcare opportunities in Louisiana",
+    "query": {
+      "location": {
+        "code": "LA",
+        "name": "Louisiana"
+      }
+    },
+    "context": "Louisiana research internships may use nearly identical titles for high school and medical students. Check the enrollment line before drafting a project statement.",
+    "ask": "What proof of enrollment is required for this cohort?",
+    "guide": "high-school",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in Louisiana",
+      "Louisiana in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "hawaii",
+    "title": "Healthcare opportunities in Hawaii",
+    "query": {
+      "location": {
+        "code": "HI",
+        "name": "Hawaii"
+      }
+    },
+    "context": "Check the island and exact facility before comparing hospital service and university research. A program with sites on Oʻahu and Kauaʻi may recruit separately by campus.",
+    "ask": "Can I complete orientation and every shift on the same island?",
+    "guide": "hospital-volunteering",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in Hawaii",
+      "Hawaii in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "oregon",
+    "title": "Healthcare opportunities in Oregon",
+    "query": {
+      "location": {
+        "code": "OR",
+        "name": "Oregon"
+      }
+    },
+    "context": "For an Oregon school-sponsored internship, ask your school about an affiliation agreement before approaching a hospital. Compare that process with a direct research application.",
+    "ask": "Does my school need an agreement with this location before I can apply?",
+    "guide": "clinical-experience",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in Oregon",
+      "Oregon in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "kentucky",
+    "title": "Healthcare opportunities in Kentucky",
+    "query": {
+      "location": {
+        "code": "KY",
+        "name": "Kentucky"
+      }
+    },
+    "context": "A Kentucky enrichment program for sophomores may define the grade at application or at attendance. Check that distinction alongside the age rules for a short observation visit.",
+    "ask": "Does the host use my current grade or my grade next fall?",
+    "guide": "applications",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in Kentucky",
+      "Kentucky in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "wisconsin",
+    "title": "Healthcare opportunities in Wisconsin",
+    "query": {
+      "location": {
+        "code": "WI",
+        "name": "Wisconsin"
+      }
+    },
+    "context": "Compare a Wisconsin nursing aide training route with a biomedical summer project by the credential or work sample you hope to take away. Include any required service after training.",
+    "ask": "Does accepting training support create a later work commitment?",
+    "guide": "first-research",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in Wisconsin",
+      "Wisconsin in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "georgia",
+    "title": "Healthcare opportunities in Georgia",
+    "query": {
+      "location": {
+        "code": "GA",
+        "name": "Georgia"
+      }
+    },
+    "context": "When comparing Atlanta teen volunteering with research or shadowing elsewhere in Georgia, map the trip during the proposed shift hours. Include time for parking and check-in.",
+    "ask": "May I request the campus and shift together?",
+    "guide": "first-research",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in Georgia",
+      "Georgia in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "south-carolina",
+    "title": "Healthcare opportunities in South Carolina",
+    "query": {
+      "location": {
+        "code": "SC",
+        "name": "South Carolina"
+      }
+    },
+    "context": "For a South Carolina student exploring hospital work, compare a brief department visit with recurring auxiliary service. Check whether each option accepts individual requests.",
+    "ask": "Do I need a school sponsor to arrange this visit?",
+    "guide": "shadow-a-doctor",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in South Carolina",
+      "South Carolina in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "alaska",
+    "title": "Healthcare opportunities in Alaska",
+    "query": {
+      "location": {
+        "code": "AK",
+        "name": "Alaska"
+      }
+    },
+    "context": "A research assistant pool may collect interest before a specific project opens. Compare that timeline with an Alaska hospital volunteer intake and check where the work actually happens.",
+    "ask": "Is a supervisor recruiting now, or will my details enter a future pool?",
+    "guide": "shadow-a-doctor",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in Alaska",
+      "Alaska in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "washington-dc",
+    "title": "Healthcare opportunities in Washington, DC",
+    "query": {
+      "location": {
+        "code": "DC",
+        "name": "District of Columbia"
+      }
+    },
+    "context": "Separate a student advocacy meeting in Washington from an ongoing District hospital assignment. Check whether membership, travel or an early check-in adds a cost beyond registration.",
+    "ask": "Can a visiting student participate without a local school affiliation?",
+    "guide": "applications",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in District of Columbia",
+      "District of Columbia in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "new-jersey",
+    "title": "Healthcare opportunities in New Jersey",
+    "query": {
+      "location": {
+        "code": "NJ",
+        "name": "New Jersey"
+      }
+    },
+    "context": "For New Jersey summer volunteers, verify the individual campus on the form. Programs in the same network can have different orientation dates and age cutoffs.",
+    "ask": "Does one application cover my preferred site or must I apply there separately?",
+    "guide": "hospital-volunteering",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in New Jersey",
+      "New Jersey in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "arkansas",
+    "title": "Healthcare opportunities in Arkansas",
+    "query": {
+      "location": {
+        "code": "AR",
+        "name": "Arkansas"
+      }
+    },
+    "context": "A school-to-work hospital internship and a summer science program in Arkansas can have different referral paths. Check with a counselor before assuming the application is open to individuals.",
+    "ask": "Can I apply independently or is a school nomination required?",
+    "guide": "high-school",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in Arkansas",
+      "Arkansas in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "south-dakota",
+    "title": "Healthcare opportunities in South Dakota",
+    "query": {
+      "location": {
+        "code": "SD",
+        "name": "South Dakota"
+      }
+    },
+    "context": "In South Dakota, compare the length of an allied health apprenticeship with a single job shadow visit. Check whether coursework and supervised shifts run at different sites.",
+    "ask": "Are class hours part of the work schedule?",
+    "guide": "compare-careers",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in South Dakota",
+      "South Dakota in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "oklahoma",
+    "title": "Healthcare opportunities in Oklahoma",
+    "query": {
+      "location": {
+        "code": "OK",
+        "name": "Oklahoma"
+      }
+    },
+    "context": "When comparing Oklahoma research networks, identify participating campuses and mentor locations. Eligibility for a network may depend on where you study as well as where you live.",
+    "ask": "Can students from my institution choose a host lab at another campus?",
+    "guide": "first-research",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in Oklahoma",
+      "Oklahoma in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "indiana",
+    "title": "Healthcare opportunities in Indiana",
+    "query": {
+      "location": {
+        "code": "IN",
+        "name": "Indiana"
+      }
+    },
+    "context": "Indiana community college students can compare research pathways against assistant training. Check whether transferred credits and the timing of your next enrollment affect eligibility.",
+    "ask": "If I transfer before the program starts, may I still participate?",
+    "guide": "community-college",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in Indiana",
+      "Indiana in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "maine",
+    "title": "Healthcare opportunities in Maine",
+    "query": {
+      "location": {
+        "code": "ME",
+        "name": "Maine"
+      }
+    },
+    "context": "For a Maine summer fellowship, map housing against the assigned lab rather than the network office. Ask when placements are confirmed before making travel plans.",
+    "ask": "Will I know my host site before I need to accept an offer?",
+    "guide": "first-research",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in Maine",
+      "Maine in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "pennsylvania",
+    "title": "Healthcare opportunities in Pennsylvania",
+    "query": {
+      "location": {
+        "code": "PA",
+        "name": "Pennsylvania"
+      }
+    },
+    "context": "Pennsylvania high school co-ops may occupy part of the school day. Compare the school calendar, academic credit and commute with a summer placement before asking for a referral.",
+    "ask": "Who at my school must approve release time?",
+    "guide": "high-school",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in Pennsylvania",
+      "Pennsylvania in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "illinois",
+    "title": "Healthcare opportunities in Illinois",
+    "query": {
+      "location": {
+        "code": "IL",
+        "name": "Illinois"
+      }
+    },
+    "context": "Compare Chicago-area sites with downstate and rural placements. For an Illinois rotation, check whether travel between clinics is expected during the workday.",
+    "ask": "Will I stay at one site, or do I need transportation between facilities?",
+    "guide": "compare-careers",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in Illinois",
+      "Illinois in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "washington",
+    "title": "Healthcare opportunities in Washington",
+    "query": {
+      "location": {
+        "code": "WA",
+        "name": "Washington"
+      }
+    },
+    "context": "Seattle and Pullman opportunities can both appear under Washington. Confirm whether an external job shadow visitor must arrange a host before completing the hospital paperwork.",
+    "ask": "Does the department find an observer sponsor for me?",
+    "guide": "shadow-a-doctor",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in Washington",
+      "Washington in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "colorado",
+    "title": "Healthcare opportunities in Colorado",
+    "query": {
+      "location": {
+        "code": "CO",
+        "name": "Colorado"
+      }
+    },
+    "context": "For a Colorado regional observation program, verify that the listed department is at a Colorado site. Check whether an introductory camp covers more professions than a single visit.",
+    "ask": "Which facility and profession can the coordinator confirm for my dates?",
+    "guide": "shadow-a-doctor",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in Colorado",
+      "Colorado in-person healthcare experiences"
+    ]
+  },
+  {
+    "slug": "maryland",
+    "title": "Healthcare opportunities in Maryland",
+    "query": {
+      "location": {
+        "code": "MD",
+        "name": "Maryland"
+      }
+    },
+    "context": "A Maryland research presentation may require completed work, while a scholars program may provide time to develop it. Look for an abstract deadline separate from registration.",
+    "ask": "Can I attend without submitting a poster?",
+    "guide": "first-research",
+    "minListings": 5,
+    "minHosts": 3,
+    "reviewed": "2026-12-23",
+    "relatedSearches": [
+      "healthcare student programs in Maryland",
+      "Maryland in-person healthcare experiences"
+    ]
+  }
+]

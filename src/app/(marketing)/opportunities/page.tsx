@@ -1,3 +1,7 @@
+import { JsonLd } from "@/components/marketing/json-ld";
+import { siteConfig } from "@/lib/site-config";
+import { prisma } from "@/lib/db/prisma";
+import { studentDirectoryOpportunityWhere } from "@/lib/opportunities/student-visibility";
 import { Suspense } from "react";
 
 import { DashboardEntryButton } from "@/components/marketing/dashboard-entry-button";
@@ -31,13 +35,40 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export const metadata = createPublicMetadata({
-  description:
-    "Browse verified healthcare internships, research, shadowing, volunteering, mentorship, programs, and events.",
-  path: "/opportunities",
-  socialTitle: "Explore verified healthcare opportunities | Future Physicians",
-  title: "Explore Opportunities",
-});
+export async function generateMetadata({
+  searchParams,
+}: PublicOpportunitiesPageProps) {
+  const params = await searchParams;
+  const page = getPageParam(params.page);
+  const extra = Object.keys(params).some(
+    (k) => k !== "page" && !/^(utm_|gclid$|fbclid$)/.test(k),
+  );
+  const ambiguous = params.page !== undefined && String(page) !== params.page;
+  const beyondEnd =
+    !extra &&
+    !ambiguous &&
+    page > 1 &&
+    (page - 1) * publicOpportunityPageSize >=
+      (await prisma.opportunity.count({
+        where: studentDirectoryOpportunityWhere(),
+      }));
+  const indexedPage = !extra && !ambiguous && page > 1 && !beyondEnd;
+  const suffix = indexedPage ? " – Page " + page : "";
+  return {
+    ...createPublicMetadata({
+      description:
+        "Browse verified healthcare internships, research, shadowing, volunteering, mentorship, programs, and events." +
+        suffix,
+      path: indexedPage ? `/opportunities?page=${page}` : "/opportunities",
+      socialTitle:
+        "Explore verified healthcare opportunities | Future Physicians",
+      title: "Explore Healthcare Opportunities" + suffix,
+    }),
+    ...(extra || ambiguous || beyondEnd
+      ? { robots: { index: false, follow: true } }
+      : {}),
+  };
+}
 
 type PublicOpportunitiesPageProps = {
   searchParams: Promise<DirectorySearchParams>;
@@ -123,6 +154,23 @@ async function PublicOpportunitiesContent({
       showEligibility={Boolean(student)}
       scope="public"
     >
+      {!student && !filtered && listings.length > 0 && (
+        <JsonLd
+          data={{
+            "@context": "https://schema.org",
+            "@type": "ItemList",
+            itemListElement: listings.map(({ opportunity }, i) => ({
+              "@type": "ListItem",
+              position: (page - 1) * publicOpportunityPageSize + i + 1,
+              name: opportunity.title,
+              url:
+                siteConfig.url +
+                "/opportunities/" +
+                encodeURIComponent(opportunity.id),
+            })),
+          }}
+        />
+      )}
       {listings.length ? (
         <div className={styles.cards}>
           {listings.map(({ opportunity, eligibility }) => (

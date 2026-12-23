@@ -8,10 +8,11 @@ import {
   Readout,
   ExperienceArt,
   Still,
-  GardenArt,
 } from "./shared";
 import * as React from "react";
 import { siteConfig } from "@/lib/site-config";
+import type { RevenueProgress } from "@/lib/revenue";
+import { Greenhouse } from "./greenhouse";
 import { CampusLink } from "./campus-link";
 
 const supportTopics = [
@@ -156,27 +157,6 @@ function SupportMail() {
   );
 }
 
-function Greenhouse() {
-  return (
-    <div className="gd-glass">
-      <div className="gd-house">
-        <GardenArt
-          name="greenhouse"
-          sizes="(max-width: 790px) 92vw, (max-width: 1300px) 46vw, 534px"
-          eager
-        />
-      </div>
-      <article className="gd-ticket">
-        <h2>Total revenue through HCB</h2>
-        <div className="gd-result">
-          <strong>$17,360.68</strong>
-        </div>
-        <p className="gd-verified">As of December 14, 2026 · Central time</p>
-      </article>
-    </div>
-  );
-}
-
 const grants = [
   [
     "Research",
@@ -298,7 +278,7 @@ function Grants() {
   );
 }
 
-export function Support() {
+export function Support({ revenue = null }: { revenue?: RevenueProgress }) {
   return (
     <React.Fragment>
       <section
@@ -333,17 +313,17 @@ export function Support() {
               </CampusLink>
             </div>
           </div>
-          <Greenhouse />
+          <Greenhouse revenue={revenue} />
           <div className="gd-counts">
             <p className="gd-note">
-              This total includes donations and grants recorded through HCB.
+              This total includes donations and grants received by FP.
             </p>
             <details>
               <summary>What this total includes</summary>
               <p>
-                The total shown is a dated snapshot from HCB. This figure
-                measures revenue over the life of the project. The wage funding
-                facilitated through workforce partners is a separate measure.
+                The figure shows cumulative revenue as of the date above. It
+                excludes pending pledges. The wage funding facilitated through
+                workforce partners is a separate measure.
               </p>
             </details>
             <div className="gd-actions">

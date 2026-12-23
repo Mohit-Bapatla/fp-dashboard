@@ -17,7 +17,12 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        headers: [...securityHeaders],
+        headers: [
+          ...securityHeaders,
+          ...(process.env.VERCEL_ENV === "preview"
+            ? [{ key: "X-Robots-Tag", value: "noindex, nofollow" }]
+            : []),
+        ],
         source: "/(.*)",
       },
       {

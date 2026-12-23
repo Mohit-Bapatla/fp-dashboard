@@ -1,6 +1,6 @@
 import { publicRoutes } from "@/lib/public/routes";
 
-const allowed = new Set<string>(publicRoutes);
+const allowed = new Set<string>([...publicRoutes, "/explore", "/resources"]);
 
 // The scripts may outlive the layout during a soft navigation. Check every
 // event, including late vitals, before it can leave the browser.

@@ -30,7 +30,13 @@ export function createPublicMetadata({
   const resolvedSocialTitle = socialTitle ?? `${title} | ${siteConfig.name}`;
 
   return {
-    alternates: { canonical: path },
+    alternates: {
+      canonical: path,
+      types: { "application/rss+xml": "/feed.xml" },
+    },
+    ...(path === "/data-deletion"
+      ? { robots: { index: false, follow: false } }
+      : {}),
     description,
     openGraph: {
       description,

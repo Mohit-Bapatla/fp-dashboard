@@ -1,3 +1,4 @@
+import { PublisherGraph } from "@/components/marketing/json-ld";
 import type { ReactNode } from "react";
 import { MarketingFooter } from "@/components/marketing/marketing-footer";
 import { PublicMetrics } from "@/components/marketing/public-metrics";
@@ -22,12 +23,20 @@ export default async function MarketingLayout({
       >
         Skip to content
       </a>
+      <link
+        rel="preload"
+        href="/model/fonts/newsreader-italic.woff2"
+        as="font"
+        type="font/woff2"
+        crossOrigin="anonymous"
+      />
+      <PublisherGraph />
       <MarketingHeader />
       <main id="main-content" tabIndex={-1}>
         <ViewerProvider role={role}>{children}</ViewerProvider>
       </main>
       <MarketingFooter />
-      {process.env.VERCEL && <PublicMetrics />}
+      {process.env.VERCEL_ENV === "production" && <PublicMetrics />}
     </div>
   );
 }
