@@ -277,15 +277,15 @@ test("support metadata includes canonical social sharing images", async ({
 
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     "href",
-    "https://futurephysicians.org/support",
+    "https://www.futurephysicians.org/support",
   );
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
     "content",
-    "https://futurephysicians.org/og.png",
+    "https://www.futurephysicians.org/og.png",
   );
   await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute(
     "content",
-    "https://futurephysicians.org/og.png",
+    "https://www.futurephysicians.org/og.png",
   );
 });
 
@@ -588,9 +588,59 @@ test("FAQ answers and structured data use the same approved wording", async ({
   );
 });
 
+test("events and chapters describe their next steps on the canonical site", async ({
+  page,
+}) => {
+  const origin = "https://www.futurephysicians.org";
+  const routes = [
+    {
+      path: "/events",
+      title: "Events and Seminar Recordings | Future Physicians",
+      description:
+        "Watch the recorded Global Healthcare Seminar from September 27, 2025. New event dates are announced here and in our newsletter.",
+    },
+    {
+      path: "/chapters",
+      title: "Join or Start a Student Chapter | Future Physicians",
+      description:
+        "Join a Future Physicians chapter or bring one to your school. Explore meeting ideas and learn how to register a group.",
+    },
+  ];
+  const sitemap = await page.request.get("/sitemap.xml");
+  expect(sitemap.ok()).toBe(true);
+  const xml = await sitemap.text();
+  expect(xml).not.toContain("<loc>https://futurephysicians.org");
+  const robots = await page.request.get("/robots.txt");
+  expect(await robots.text()).toContain(`Sitemap: ${origin}/sitemap.xml`);
+  for (const { path, title, description } of routes) {
+    await page.goto(path);
+    await expect(page).toHaveTitle(title);
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+      "content",
+      description,
+    );
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      origin + path,
+    );
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+      "content",
+      origin + path,
+    );
+    expect(xml).toContain(`<loc>${origin}${path}</loc>`);
+  }
+});
+
 test("seminar and chapter pages keep their approved destinations", async ({
   page,
 }) => {
+  await page.goto("/events");
+  const recording = page.getByRole("region", { name: "Recordings" });
+  await expect(recording).toContainText("Event completed");
+  await expect(recording.locator("time")).toHaveAttribute(
+    "datetime",
+    "2025-09-27",
+  );
   await page.goto("/events/global-healthcare-seminar-2025");
   await expect(
     page.getByText("September 27, 2025", { exact: true }).first(),
@@ -613,6 +663,14 @@ test("seminar and chapter pages keep their approved destinations", async ({
   ).toHaveCount(0);
 
   await page.goto("/chapters");
+  await expect(
+    page.getByRole("link", { name: "Find out if my school has a chapter" }),
+  ).toHaveAttribute("href", generalSupportContact);
+  await expect(
+    page
+      .getByRole("region", { name: "Join an existing chapter" })
+      .getByRole("link", { name: "Contact student support" }),
+  ).toHaveAttribute("href", generalSupportContact);
   await expect(
     page.getByRole("link", { name: /Start.*chapter/i }).first(),
   ).toHaveAttribute(

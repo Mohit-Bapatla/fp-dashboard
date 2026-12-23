@@ -3,7 +3,7 @@ import { Chapters } from "@/components/campus/chapters";
 import { createPublicMetadata } from "@/lib/public-metadata";
 
 export const metadata = createPublicMetadata({
-  title: "Chapters",
+  title: "Join or Start a Student Chapter",
   description:
     "Join a Future Physicians chapter or bring one to your school. Explore meeting ideas and learn how to register a group.",
   path: "/chapters",

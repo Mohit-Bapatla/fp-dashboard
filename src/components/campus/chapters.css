@@ -441,6 +441,10 @@
 .gd-book-head .gd-actions a {
   font-size: 0.91rem;
   gap: 0.45rem;
+  text-wrap: balance;
+}
+.gd-book-head .gd-actions svg {
+  flex-shrink: 0;
 }
 .gd-book-head .gd-note {
   font-size: 0.84rem;
@@ -668,6 +672,24 @@
     background: #164938;
   }
 }
+.gd-join {
+  border-top: 1px solid #a2baa1;
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+}
+.gd-join h2 {
+  font-size: clamp(1.55rem, 2.5vw, 2.15rem);
+}
+.gd-join p {
+  margin-top: 0.45rem;
+  line-height: 1.55;
+  max-width: 70ch;
+}
+.gd-join a {
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 .gd-qualify {
   margin-top: 1rem;
 }
@@ -701,7 +723,7 @@
     max-width: 1290px;
     grid-template-columns: 4.5fr 5.5fr;
     column-gap: 3%;
-    grid-template-areas: "head book" "reader book" "end end";
+    grid-template-areas: "head book" "reader book" "join join" "end end";
   }
   .gd-book-head {
     grid-area: head;
@@ -747,6 +769,17 @@
     margin-top: 1.48rem;
     padding-block: 1.1rem 0.15rem;
   }
+  .gd-join {
+    grid-area: join;
+    display: grid;
+    grid-template-columns: 4.5fr 5.5fr;
+    align-items: center;
+    column-gap: 3%;
+    margin-top: 2rem;
+  }
+  .gd-join p {
+    margin-top: 0;
+  }
   .gd-qualify {
     grid-area: end;
     display: flex;
@@ -755,7 +788,7 @@
     gap: 2rem;
     border-top: 1px solid #a2baa1;
     padding-top: 1.12rem;
-    margin-top: 2rem;
+    margin-top: 1.25rem;
   }
 }
 @media (min-width: 880px) and (max-width: 1060px) {

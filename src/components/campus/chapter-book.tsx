@@ -82,7 +82,7 @@ export function ChapterBook() {
         <div className="gd-book-head">
           <p className="gd-label">
             <BookOpen size={18} aria-hidden />
-            Life in a chapter
+            Join or start a student chapter
           </p>
           <h1 id="chapter-title">
             {"Explore medicine "}
@@ -97,7 +97,7 @@ export function ChapterBook() {
               href={siteConfig.contact.generalSupport.href}
               primary={true}
             >
-              Ask about joining
+              Find out if my school has a chapter
             </GuideLink>
             <GuideLink
               href={siteConfig.links.chapterApplication}
@@ -166,6 +166,16 @@ export function ChapterBook() {
           </Readout>
           <noscript>{entries}</noscript>
         </div>
+        <section className="gd-join" aria-labelledby="chapter-join-title">
+          <h2 id="chapter-join-title">Join an existing chapter</h2>
+          <p>
+            <CampusLink href={siteConfig.contact.generalSupport.href}>
+              Contact student support
+            </CampusLink>{" "}
+            with your school’s name and city. Ask whether there’s a chapter at
+            your school and how to reach its leaders.
+          </p>
+        </section>
         <div className="gd-qualify">
           <p className="gd-note">
             Activities vary by school. Approval doesn’t guarantee funding,

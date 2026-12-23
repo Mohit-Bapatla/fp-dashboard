@@ -17,9 +17,9 @@ import { seminar, siteConfig } from "@/lib/site-config";
 
 export const metadata = createPublicMetadata({
   description:
-    "Hear from people working in healthcare. Find upcoming events and watch past Future Physicians seminars.",
+    "Watch the recorded Global Healthcare Seminar from September 27, 2025. New event dates are announced here and in our newsletter.",
   path: "/events",
-  title: "Events",
+  title: "Events and Seminar Recordings",
 });
 
 // These are the public announcements. Student registration and meeting links
