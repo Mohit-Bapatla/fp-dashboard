@@ -1,5 +1,8 @@
 "use client";
 
+import { CatalogPicker } from "@/components/dashboard/catalog-picker";
+import { searchOrganizations } from "@/app/dashboard/choice-actions";
+import type { ChoicePage } from "@/lib/dashboard/catalog-choices";
 import { useActionState, useEffect, useRef } from "react";
 import { useFormStatus } from "react-dom";
 
@@ -19,16 +22,10 @@ import {
   partnerStatusOptions,
 } from "@/lib/admin/opportunity-validation";
 
-type PartnerOrganizationOption = {
-  id: string;
-  name: string;
-  status: string;
-};
-
 type OpportunityFormProps = {
   currentPath: string;
   initialValues: OpportunityFormValues;
-  organizations: PartnerOrganizationOption[];
+  organizations: ChoicePage;
 };
 
 function formatEnumLabel(value: string) {
@@ -176,37 +173,16 @@ export function OpportunityForm({
             />
           </label>
 
-          <label className="text-sm font-medium text-foreground">
-            Host organization
-            <select
-              aria-describedby={
-                opportunityState.fieldErrors.organizationId
-                  ? "admin-opportunity-organization-error"
-                  : undefined
-              }
-              aria-invalid={Boolean(
-                opportunityState.fieldErrors.organizationId,
-              )}
-              className={inputClassName(
-                Boolean(opportunityState.fieldErrors.organizationId),
-              )}
-              defaultValue={values.organizationId}
-              id="admin-opportunity-organization"
-              name="organizationId"
-              required
-            >
-              <option value="">Select organization</option>
-              {organizations.map((organization) => (
-                <option key={organization.id} value={organization.id}>
-                  {organization.name}
-                </option>
-              ))}
-            </select>
-            <FieldError
-              id="admin-opportunity-organization-error"
-              message={opportunityState.fieldErrors.organizationId}
-            />
-          </label>
+          <CatalogPicker
+            label="Host organization"
+            emptyLabel="Select organization"
+            name="organizationId"
+            id="admin-opportunity-organization"
+            initial={organizations}
+            searchAction={searchOrganizations}
+            error={opportunityState.fieldErrors.organizationId}
+            required
+          />
 
           <label className="text-sm font-medium text-foreground">
             Relationship

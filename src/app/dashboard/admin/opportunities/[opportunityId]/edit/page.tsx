@@ -1,3 +1,4 @@
+import { getOrganizationChoices } from "@/lib/dashboard/catalog-choices";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 import { notFound } from "next/navigation";
 
@@ -36,6 +37,7 @@ export default async function EditAdminOpportunityPage({
       select: {
         id: true,
         organizationId: true,
+        organization: { select: { name: true } },
         title: true,
         description: true,
         type: true,
@@ -69,17 +71,7 @@ export default async function EditAdminOpportunityPage({
         requiredCertifications: true,
       },
     }),
-    prisma.partnerOrganization.findMany({
-      where: { isSystemPlaceholder: false },
-      orderBy: {
-        name: "asc",
-      },
-      select: {
-        id: true,
-        name: true,
-        status: true,
-      },
-    }),
+    getOrganizationChoices(false),
   ]);
 
   if (!opportunity) {
@@ -133,7 +125,13 @@ export default async function EditAdminOpportunityPage({
       <OpportunityForm
         currentPath={`/dashboard/admin/opportunities/${opportunity.id}/edit`}
         initialValues={initialValues}
-        organizations={organizations}
+        organizations={{
+          ...organizations,
+          selected: {
+            id: opportunity.organizationId,
+            label: opportunity.organization.name,
+          },
+        }}
       />
     </div>
   );

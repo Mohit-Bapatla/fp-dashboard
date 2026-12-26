@@ -5,6 +5,11 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { afterAll, expect, test, vi } from "vitest";
 import { PrismaClient, type Prisma } from "@/generated/prisma/client";
 
+import {
+  getOpportunityChoices,
+  getOrganizationChoices,
+} from "@/lib/dashboard/catalog-choices";
+import { getAdminOpportunityPage } from "@/lib/admin/opportunity-page";
 import { getModerationPage } from "@/lib/moderation/queue";
 import { getRecommendationReport } from "@/lib/analytics/recommendation-report";
 import { getAdvancedAnalytics } from "@/lib/analytics/advanced-analytics";
@@ -326,6 +331,180 @@ async function assertModeration(tx: Prisma.TransactionClient) {
   }
 }
 
+async function assertChoices(tx: Prisma.TransactionClient) {
+  const clerkUserId = "lab-partner-clerk";
+  await guard(tx);
+  const account = await tx.user.create({
+    data: { clerkUserId, email: "partner@example.invalid", role: "PARTNER" },
+    select: { id: true },
+  });
+  await guard(tx);
+  await tx.partnerMember.create({
+    data: { organizationId: partner, userId: account.id },
+  });
+  const linked = { role: "partner", clerkUserId } as const;
+  const admin = { role: "admin" } as const;
+  const first = await getOpportunityChoices(linked, { query: "reported" });
+  const next = await getOpportunityChoices(linked, {
+    query: "reported",
+    page: 2,
+    selectedId: first.items[0].id,
+  });
+  expect(first.hasNext).toBe(true);
+  expect(first.items).toHaveLength(20);
+  expect(next.items).toHaveLength(4);
+  expect(next.hasNext).toBe(false);
+  expect(next.selected).toEqual(first.items[0]);
+  expect([...first.items, ...next.items].map((r) => r.id).sort()).toEqual(
+    listings.map((r) => r.id).sort(),
+  );
+  expect(
+    (await getOpportunityChoices(linked, { query: "queue_rounds" })).items.map(
+      (r) => r.id,
+    ),
+  ).toEqual(["queue-00"]);
+  for (const selectedId of [
+    "another",
+    "hidden",
+    "placeholder",
+    "' OR 1=1 --",
+  ]) {
+    const otherResult = await getOpportunityChoices(linked, {
+      selectedId,
+      query: "Other host",
+    });
+    expect(otherResult.selected).toBeNull();
+    expect(otherResult.items).toEqual([]);
+  }
+  const visibleAdmin = await getOpportunityChoices(admin, {
+    selectedId: "another",
+    query: "Other host",
+  });
+  expect(visibleAdmin.items.map((item) => item.id)).toEqual(["another"]);
+  expect(visibleAdmin.selected?.id).toBe("another");
+  for (const id of ["hidden", "placeholder"]) {
+    expect(
+      (await getOpportunityChoices(admin, { selectedId: id })).selected,
+    ).toBeNull();
+  }
+  expect((await getOpportunityChoices(admin, { query: "%" })).items).toEqual(
+    [],
+  );
+  expect(
+    (await getOrganizationChoices(false, { selectedId: placeholder })).selected,
+  ).toBeNull();
+  expect(
+    (await getOrganizationChoices(true, { selectedId: "queue-host-0" }))
+      .selected,
+  ).toBeNull();
+  const firstOrg = await getOrganizationChoices(false, {
+    selectedId: "queue-host-0",
+    query: "Review queue",
+  });
+  expect(firstOrg.items).toHaveLength(20);
+  expect(firstOrg.hasNext).toBe(true);
+  expect(firstOrg.selected?.id).toBe("queue-host-0");
+  expect(
+    (await getOrganizationChoices(false, { query: "Review queue", page: 2 }))
+      .items,
+  ).toHaveLength(4);
+  expect(
+    (await getOrganizationChoices(true, { query: "Review queue" })).items,
+  ).toEqual([]);
+  await guard(tx);
+  await tx.partnerMember.delete({
+    where: {
+      userId_organizationId: { userId: account.id, organizationId: partner },
+    },
+  });
+  const revoked = await getOpportunityChoices(linked, {
+    selectedId: first.items[0].id,
+  });
+  expect(revoked.selected).toBeNull();
+  expect(revoked.items).toEqual([]);
+}
+
+async function assertListingPages(tx: Prisma.TransactionClient) {
+  const scope = {
+    visibility: "PUBLIC_DIRECTORY" as const,
+    organization: { isSystemPlaceholder: false },
+  };
+  const [totalCount, draftCount, publishedCount, partnerCount] =
+    await Promise.all([
+      tx.opportunity.count({ where: scope }),
+      tx.opportunity.count({ where: { ...scope, status: "DRAFT" } }),
+      tx.opportunity.count({ where: { ...scope, status: "PUBLISHED" } }),
+      tx.partnerOrganization.count({ where: { isSystemPlaceholder: false } }),
+    ]);
+  const page = await getAdminOpportunityPage({ page: 1 });
+  expect(page).toMatchObject({
+    totalCount,
+    draftCount,
+    publishedCount,
+    partnerCount,
+    filteredCount: totalCount,
+  });
+  expect(page.opportunities).toHaveLength(20);
+  const query = "Review queue";
+  const first = await getAdminOpportunityPage({ page: 1, query });
+  const next = await getAdminOpportunityPage({ page: 2, query });
+  expect(first.filteredCount).toBe(24);
+  expect(next.opportunities).toHaveLength(4);
+  const joined = [...first.opportunities, ...next.opportunities].map(
+    (o) => o.id,
+  );
+  expect(joined).toEqual(
+    Array.from({ length: 24 }, (_, i) => "queue-" + String(i).padStart(2, "0")),
+  );
+  const typed = await getAdminOpportunityPage({
+    page: 1,
+    query,
+    status: "REJECTED",
+    type: "EVENT",
+  });
+  expect(typed.opportunities.map((o) => o.id)).toEqual(["queue-21"]);
+  expect(typed.filteredCount).toBe(1);
+  const noText = await getAdminOpportunityPage({
+    page: 1,
+    status: "REJECTED",
+    type: "EVENT",
+  });
+  expect(noText.opportunities.map((o) => o.id)).toEqual(["queue-21"]);
+  const hostMatches = await getAdminOpportunityPage({
+    page: 2,
+    query: partner,
+  });
+  expect(hostMatches.filteredCount).toBe(48);
+  const byLocation = await getAdminOpportunityPage({
+    page: 1,
+    query: "Austin",
+  });
+  expect(byLocation.filteredCount).toBe(
+    await tx.opportunity.count({
+      where: {
+        ...scope,
+        location: { contains: "Austin", mode: "insensitive" },
+      },
+    }),
+  );
+  const literal = await getAdminOpportunityPage({
+    page: 1,
+    query: "queue_rounds",
+  });
+  expect(literal.opportunities.map((o) => o.id)).toEqual(["queue-00"]);
+  for (const text of [
+    "Private workspace",
+    "Placeholder workspace",
+    "%",
+    "' OR 1=1 --",
+  ]) {
+    const empty = await getAdminOpportunityPage({ page: 1, query: text });
+    expect(empty.filteredCount).toBe(0);
+    expect(empty.opportunities).toHaveLength(0);
+    expect(empty.totalCount).toBe(totalCount);
+  }
+}
+
 test("submission ranking, cohort statistics and organization boundaries", async (context) => {
   if (process.env.PGDATABASE !== "fp_scale_1000") return context.skip();
   await guard(db);
@@ -345,6 +524,8 @@ test("submission ranking, cohort statistics and organization boundaries", async 
         await seedReports(tx);
         await assertReports(tx);
         await assertModeration(tx);
+        await assertChoices(tx);
+        await assertListingPages(tx);
         throw rollback;
       },
       { timeout: 60000 },
