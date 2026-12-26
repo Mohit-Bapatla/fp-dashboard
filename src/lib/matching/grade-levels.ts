@@ -71,7 +71,8 @@ export function parseGradeLevelCode(value: string | null | undefined) {
   if (gradeLevelCodes.includes(value as GradeLevelCode)) {
     return value as GradeLevelCode;
   }
-  return aliases[normalizeAlias(value)] ?? null;
+  const key = normalizeAlias(value);
+  return Object.hasOwn(aliases, key) ? aliases[key] : null;
 }
 
 export function parseGradeLevelCodes(values: string[]) {

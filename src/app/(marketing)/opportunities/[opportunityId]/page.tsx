@@ -203,7 +203,10 @@ export default async function PublicOpportunityPage({
               summary={opportunity.shortDescription}
             >
               {eligibility ? (
-                <EligibilityBadge category={eligibility.category} />
+                <EligibilityBadge
+                  category={eligibility.category}
+                  insufficientInformation={eligibility.insufficientInformation}
+                />
               ) : null}
             </OpportunityHeading>
             <aside
@@ -357,7 +360,10 @@ function EligibilityPanel({
       </h2>
       {eligibility ? (
         <>
-          <EligibilityBadge category={eligibility.category} />
+          <EligibilityBadge
+            category={eligibility.category}
+            insufficientInformation={eligibility.insufficientInformation}
+          />
           {eligibility.confirmedMatches.length ? (
             <ul className="mt-4">
               {eligibility.confirmedMatches.map((item) => (
