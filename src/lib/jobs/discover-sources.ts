@@ -60,8 +60,8 @@ export async function scanSources(now = new Date()) {
   try {
     const urls = await prisma.opportunity.findMany({
       where: {
-        ...studentDirectoryOpportunityWhere(now),
         AND: [
+          studentDirectoryOpportunityWhere(now),
           {
             OR: [
               { officialSourceUrl: { in: approved } },

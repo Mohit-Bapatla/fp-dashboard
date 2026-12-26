@@ -1,4 +1,5 @@
 import "server-only";
+import { programVisibleSince } from "@/lib/opportunities/program-end";
 
 import { Prisma } from "@/generated/prisma/client";
 import {
@@ -33,6 +34,7 @@ export function visibleSql(now: Date) {
     AND o.status = 'PUBLISHED'
     AND o."verificationStatus" = 'VERIFIED'
     AND o."availabilityStatus" IN ('OPEN', 'OPENING_SOON', 'ROLLING')
+    AND (o."endsAt" IS NULL OR o."endsAt" >= ${programVisibleSince(now).toISOString()}::timestamp)
     AND (o.deadline IS NULL OR o.deadline >= ${now.toISOString()}::timestamp)
     AND org."verificationStatus" = 'VERIFIED'
     AND NOT org."isSystemPlaceholder"

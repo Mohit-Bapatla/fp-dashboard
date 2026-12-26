@@ -24,6 +24,7 @@ const visible = {
   verificationStatus: "VERIFIED",
   organization: { verificationStatus: "VERIFIED", isSystemPlaceholder: false },
   availabilityStatus: { in: ["OPEN", "OPENING_SOON", "ROLLING"] },
+  AND: [{ OR: [{ endsAt: null }, { endsAt: { gte: expect.any(Date) } }] }],
   OR: [{ deadline: null }, { deadline: { gte: expect.any(Date) } }],
 };
 describe("public discovery surfaces", () => {

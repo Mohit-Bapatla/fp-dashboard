@@ -7,6 +7,7 @@ export const eligibilitySelect = {
   specialty: true,
   availabilityStatus: true,
   deadline: true,
+  endsAt: true,
   minimumAge: true,
   maximumAge: true,
   acceptedGradeLevels: true,

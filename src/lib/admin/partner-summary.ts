@@ -1,4 +1,5 @@
 import "server-only";
+import { programVisibleSince } from "@/lib/opportunities/program-end";
 
 import { Prisma } from "@/generated/prisma/client";
 import { submittedSql } from "@/lib/analytics/opportunity-volume";
@@ -43,6 +44,7 @@ export async function getAdminPartnerSummaries(
         bool_or(o."relationshipType" = 'FP_PARTNER' AND o.status = 'PUBLISHED'
           AND o."verificationStatus" = 'VERIFIED'
           AND o."availabilityStatus" IN (${statuses})
+          AND (o."endsAt" IS NULL OR o."endsAt" >= ${programVisibleSince(now).toISOString()}::timestamp)
           AND (o.deadline IS NULL OR o.deadline >= ${now.toISOString()}::timestamp)) AS live
       FROM hosts h JOIN "Opportunity" o ON o."organizationId"=h.id
       WHERE o.visibility = 'PUBLIC_DIRECTORY'

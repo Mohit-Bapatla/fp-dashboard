@@ -55,6 +55,7 @@ type CardRecord = DeckAnchor &
     | "availabilityStatus"
     | "verificationStatus"
     | "opensAt"
+    | "endsAt"
     | "isRolling"
     | "minimumAge"
     | "maximumAge"
@@ -151,7 +152,7 @@ export async function prepareDiscover(
     const hits = await prisma.$queryRaw<CardRecord[]>`
      SELECT ${keyColumns},o.type,o.title,org.name AS organization,
        left(coalesce(nullif(o."shortDescription",''),o.description),360) AS summary,
-       o.status,o."availabilityStatus",o."verificationStatus",o."opensAt",o."isRolling",
+       o.status,o."availabilityStatus",o."verificationStatus",o."opensAt",o."endsAt",o."isRolling",
        o."minimumAge",o."maximumAge",o."acceptedGradeLevels"::text[] AS "acceptedGradeLevels",
        o.location,o.city,o.state,o.country,o."remoteType",o."paidStatus",
        EXISTS(SELECT 1 FROM "SavedOpportunity" s

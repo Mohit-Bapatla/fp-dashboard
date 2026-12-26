@@ -54,6 +54,7 @@ type Entry = {
   lastVerifiedAt: string;
   nextVerificationAt: string;
   deadline?: string;
+  endsAt?: string;
   minimumGpa?: number;
   isRolling: boolean;
   shortDescription: string;
@@ -156,6 +157,7 @@ for (const x of input.rows) {
   assert(
     isOpportunityDiscoverable({
       ...v.data,
+      endsAt: x.endsAt ? new Date(x.endsAt) : null,
       deadline: x.deadline ? new Date(x.deadline) : null,
     }),
   );

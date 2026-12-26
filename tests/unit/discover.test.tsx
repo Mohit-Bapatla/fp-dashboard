@@ -72,6 +72,7 @@ const record: Parameters<typeof toListing>[0] = {
   officialSourceUrl: "https://host.example/research",
   applicationInstructions: null,
   opensAt: null,
+  endsAt: null,
   deadline: new Date(now.getTime() + 30 * day),
   isRolling: false,
   paidStatus: "Paid",
@@ -277,6 +278,9 @@ describe("Discover listings", () => {
       }).external,
     ).toBeNull();
     expect(convert({ relationshipType: "FP_OWNED" }).external).toBeNull();
+    expect(
+      convert({ deadline: null, endsAt: new Date(now.getTime() - 2 * day) }),
+    ).toMatchObject({ external: null, eligibility: "NOT_ELIGIBLE" });
     expect(convert({ opensAt: new Date(now.getTime() + day) })).toMatchObject({
       accepting: false,
       external: null,

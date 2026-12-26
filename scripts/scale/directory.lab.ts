@@ -5,7 +5,12 @@ import { resolve } from "node:path";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { afterAll, expect, test, vi } from "vitest";
 import { PrismaClient, type Prisma } from "@/generated/prisma/client";
-import { studentDirectoryOpportunityWhere } from "@/lib/opportunities/student-visibility";
+import {
+  savedDirectoryOpportunityWhere,
+  studentAccessiblePreparationOpportunityWhere,
+  studentAccessibleSubmittableOpportunityWhere,
+  studentDirectoryOpportunityWhere,
+} from "@/lib/opportunities/student-visibility";
 import { evaluateOpportunityEligibility } from "@/lib/matching/opportunity-eligibility";
 import {
   getPublicDirectoryCount,
@@ -396,6 +401,50 @@ test("directory boundaries, requirements, private exclusions, search, invalidati
         });
         expect(await search("Fluorescence Radiology")).toBe(0);
         expect(await search("Physiology Radiology")).toBe(109);
+        // A host can list dates with no official cutoff. Public readers and
+        // action guards must agree, without erasing a student's saved history.
+        const eventId = "lab-high-card-107";
+        const today = new Date();
+        today.setUTCHours(0, 0, 0, 0);
+        await guard(tx);
+        await tx.opportunity.update({
+          where: { id: eventId },
+          data: { endsAt: today },
+        });
+        expect(await getPublicDirectoryCount()).toBe(visibleWithControls + 109);
+        expect(await getPublicOpportunity(eventId)).toBeTruthy();
+        await guard(tx);
+        await tx.opportunity.update({
+          where: { id: eventId },
+          data: { endsAt: new Date(today.getTime() - 1) },
+        });
+        expect(await getPublicDirectoryCount()).toBe(visibleWithControls + 108);
+        expect(await getPublicOpportunity(eventId)).toBeNull();
+        expect(await search("Physiology Radiology")).toBe(108);
+        expect(
+          await publicFacetSuggestions("location", "Distinct location 107"),
+        ).toEqual([]);
+        for (const where of [
+          studentDirectoryOpportunityWhere(),
+          studentAccessiblePreparationOpportunityWhere(
+            eventId,
+            "synthetic-owner",
+          ),
+          studentAccessibleSubmittableOpportunityWhere(
+            eventId,
+            "synthetic-owner",
+          ),
+        ]) {
+          expect(
+            await tx.opportunity.count({ where: { ...where, id: eventId } }),
+          ).toBe(0);
+        }
+        expect(
+          await tx.opportunity.count({
+            where: { ...savedDirectoryOpportunityWhere(), id: eventId },
+          }),
+        ).toBe(1);
+
         await guard(tx);
         await tx.partnerOrganization.update({
           where: { id: "lab-high-card-host" },

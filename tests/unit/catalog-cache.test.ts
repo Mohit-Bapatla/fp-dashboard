@@ -9,6 +9,7 @@ afterEach(() => {
 describe("public aggregate freshness", () => {
   it("shares simultaneous aggregate reads, then expires on first deadline or transaction change", async () => {
     vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-08-13T12:00:00Z"));
     db.$queryRaw.mockResolvedValue([{ revision: BigInt(2) }]);
     let count = 0;
     const load = publicCatalogCache(async (now) => ({
@@ -24,6 +25,21 @@ describe("public aggregate freshness", () => {
     expect(await load()).toBe(3);
     db.$queryRaw.mockRejectedValue(new Error("offline"));
     await expect(load()).rejects.toThrow("offline");
+  });
+  it("refreshes at the next UTC day even with no published deadlines", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-31T23:59:59.500Z"));
+    db.$queryRaw.mockResolvedValue([{ revision: BigInt(2) }]);
+    let count = 0;
+    const read = publicCatalogCache(async () => ({
+      value: ++count,
+      nextDeadline: null,
+    }));
+    expect(await read()).toBe(1);
+    vi.advanceTimersByTime(499);
+    expect(await read()).toBe(1);
+    vi.advanceTimersByTime(1);
+    expect(await read()).toBe(2);
   });
   it("does not cache errors, reuse another aggregate or accept missing revision rows", async () => {
     db.$queryRaw.mockResolvedValue([{ revision: BigInt(0) }]);

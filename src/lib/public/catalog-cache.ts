@@ -35,6 +35,9 @@ export function publicCatalogCache<T>(
     const result = load(new Date(now)).then(({ value, nextDeadline }) => {
       const expires = Math.min(
         now + maxAgeMs,
+        // A dated program can leave the catalog without a database write
+        // even when its organizer never published an application cutoff.
+        (Math.floor(now / 86_400_000) + 1) * 86_400_000,
         nextDeadline?.getTime() ?? Infinity,
       );
       if (!Number.isFinite(expires))

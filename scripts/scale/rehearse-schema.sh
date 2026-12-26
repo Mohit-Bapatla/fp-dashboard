@@ -16,11 +16,11 @@ for n in "${@:-1000}"; do
  lab_guard; psql -X -v ON_ERROR_STOP=1 -q -f scripts/scale/revision-role.sql
  before=$(fingerprint)
  printf '%s\n' "$before"
- for f in scripts/scale/revert-{specialty,directory-search,revision}.sql; do
+ for f in scripts/scale/revert-{directory-program-end,specialty,directory-search,revision}.sql; do
     lab_guard; time psql -X -v ON_ERROR_STOP=1 -1 -q -f "$f"
  done
  test "$before" = "$(fingerprint)" || exit 1
- for f in prisma/migrations/*_{catalog_revision,directory_search,directory_specialty}/migration.sql; do
+ for f in prisma/migrations/*_{catalog_revision,directory_search,directory_specialty,directory_program_end}/migration.sql; do
     lab_guard; time psql -X -v ON_ERROR_STOP=1 -1 -q -f "$f"
  done
  test "$before" = "$(fingerprint)" || exit 1

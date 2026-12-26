@@ -151,8 +151,8 @@ export default async function DiscoverReport() {
     prisma.notification.count({ where: { readAt: { gte: since } } }),
     prisma.opportunity.count({
       where: {
-        ...scope,
         AND: [
+          scope,
           { OR: [{ lastVerifiedAt: null }, { lastVerifiedAt: { lt: since } }] },
         ],
       },

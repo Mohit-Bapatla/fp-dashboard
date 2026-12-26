@@ -1,3 +1,4 @@
+import { programHasEnded } from "@/lib/opportunities/program-end";
 import {
   formatGradeLevelCode,
   parseGradeLevelCode,
@@ -31,6 +32,8 @@ export type EligibilityStudent = {
 export type EligibilityOpportunity = {
   availabilityStatus?: string | null;
   deadline?: Date | null;
+  endsAt?: Date | null;
+  visibility?: string | null;
   minimumGpa?: number | null;
   residencyRequirement?: string | null;
   citizenshipRequirement?: string | null;
@@ -116,6 +119,11 @@ export function evaluateOpportunityEligibility({
     opportunity.deadline.getTime() < now.getTime()
   ) {
     blockingReasons.push("The deadline has passed.");
+  } else if (
+    opportunity.visibility !== "STUDENT_PRIVATE" &&
+    programHasEnded(opportunity.endsAt, now)
+  ) {
+    blockingReasons.push("This program has ended.");
   }
 
   if (opportunity.minimumAge == null && opportunity.maximumAge == null) {
