@@ -1,4 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
+import type { Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
 
@@ -25,6 +26,22 @@ const publicRoutes = [
     : []),
 ] as const;
 
+async function expectCampusEntry(page: Page) {
+  // The approved homepage transitions from browser defaults when CSS arrives.
+  // Fonts can be ready before the intro and the two color transitions finish.
+  await expect(page.locator('.gate[href="/opportunities"]')).toHaveCSS(
+    "transform",
+    "none",
+  );
+  for (const control of [
+    page.locator('button[data-mode="map"][aria-pressed="true"]'),
+    page.locator('.button[href="/opportunities"]'),
+  ]) {
+    await expect(control).toHaveCSS("background-color", "rgb(12, 89, 64)");
+    await expect(control).toHaveCSS("color", "rgb(255, 255, 255)");
+  }
+}
+
 test("public routes have no detectable WCAG A/AA axe violations", async ({
   page,
 }) => {
@@ -34,6 +51,8 @@ test("public routes have no detectable WCAG A/AA axe violations", async ({
   for (const route of publicRoutes) {
     await page.goto(route, { waitUntil: "domcontentloaded" });
     await page.evaluate(() => document.fonts.ready);
+
+    if (route === "/") await expectCampusEntry(page);
 
     if (route === "/sign-in" || route === "/sign-up") {
       await expect(page.getByLabel("Email address")).toBeVisible();
@@ -92,6 +111,7 @@ test("visible labels are part of the accessible names for speech input", async (
     for (const route of ["/", "/support", "/share"]) {
       await page.goto(route);
       await page.evaluate(() => document.fonts.ready);
+      if (route === "/") await expectCampusEntry(page);
       // This rule is experimental and off by default even in the WCAG tag scan.
       const { violations, passes } = await new AxeBuilder({ page })
         .options({

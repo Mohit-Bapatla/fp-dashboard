@@ -124,6 +124,77 @@ test("Back restores the chapter idea that opened the directory", async ({
   );
 });
 
+test("direct listing links return to the directory without a missing row target", async ({
+  page,
+}) => {
+  await page.goto("/opportunities?page=2");
+  const item = page.locator('article[id^="listing-"] h3 a').first();
+  test.skip(!(await item.count()), "A published listing is needed.");
+  const canonicalPath = new URL((await item.getAttribute("href"))!, page.url())
+    .pathname;
+  await page.goto(canonicalPath);
+  const browse = page.getByRole("link", {
+    name: "Browse opportunities",
+    exact: true,
+  });
+  await expect(browse).toHaveAttribute("href", "/opportunities");
+  await browse.click();
+  await expect(page).toHaveURL(/\/opportunities$/);
+  await expect(
+    page.getByRole("searchbox", { name: "Search opportunities" }),
+  ).toBeVisible();
+});
+
+test("opening a directory result preserves the correct page and restores keyboard focus", async ({
+  page,
+}) => {
+  for (const origin of [
+    "/opportunities",
+    "/opportunities?page=2",
+    "/opportunities?sort=deadline",
+  ]) {
+    await page.goto(origin);
+    const results = page.locator('article[id^="listing-"]');
+    const row = results.last();
+    test.skip(!(await row.count()), "A published listing is needed.");
+    // Small catalogs clamp a request for page two to the only page.
+    const pagination = page.getByRole("navigation", { name: "Pagination" });
+    const second = origin.endsWith("?page=2");
+    const singlePage = !(await pagination.count());
+    if (singlePage) {
+      await expect(page.locator("#directory-results-heading")).toHaveAttribute(
+        "aria-label",
+        new RegExp("^" + (await results.count()) + " verified opportunit"),
+      );
+    } else {
+      await expect(pagination.locator('[aria-current="page"]')).toHaveText(
+        second ? "2" : "1",
+      );
+    }
+    const id = await row.getAttribute("id");
+    const title = row.locator("h3 a");
+    const href = new URL((await title.getAttribute("href"))!, page.url());
+    const target =
+      (second && singlePage ? "/opportunities" : origin) + "#" + id;
+    await title.focus();
+    await title.press("Enter");
+    await expect(page).toHaveURL(href.href);
+    const canonical = page.locator('link[rel="canonical"]');
+    await expect(canonical).toHaveCount(1);
+    const url = new URL((await canonical.getAttribute("href"))!);
+    expect(url.pathname + url.search + url.hash).toEqual(href.pathname);
+    const back = page.getByRole("link", {
+      name: "Back to opportunities",
+      exact: true,
+    });
+    await expect(back).toHaveAttribute("href", target);
+    await back.press("Enter");
+    await expect(page).toHaveURL(new URL(target, page.url()).href);
+    await expect(title).toBeFocused();
+    await expect(title).toBeInViewport();
+  }
+});
+
 test("opportunity filters stay synchronized with browser history", async ({
   page,
 }) => {

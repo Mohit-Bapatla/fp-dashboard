@@ -246,6 +246,14 @@ export function directoryBackLink(
     };
   }
   const query = directoryReturnParams(params, scope);
+  if (scope === "public") {
+    // A shared or indexed detail URL has no known result page. Its listing
+    // may be hundreds of pages away from the default set.
+    if (!query.size) {
+      return { href: "/opportunities", label: "Browse opportunities" };
+    }
+    if (query.get("page") === "1") query.delete("page");
+  }
   if (query.get("from") === "discover") {
     query.delete("from");
     return {

@@ -116,6 +116,24 @@ describe("opportunity directory navigation", () => {
     ).toBe("q=medicine");
   });
 
+  it("does not invent a listing position for direct public visits", () => {
+    for (const params of [{}, { from: "saved", returnTo: "//example.org" }]) {
+      expect(directoryBackLink("public", params, "opp")).toEqual({
+        href: "/opportunities",
+        label: "Browse opportunities",
+      });
+    }
+  });
+
+  it("restores a known first or later directory page without losing its filters", () => {
+    expect(directoryBackLink("public", { page: "1" }, "opp").href).toBe(
+      "/opportunities#listing-opp",
+    );
+    expect(
+      directoryBackLink("public", { page: "3", q: "lab" }, "opp").href,
+    ).toBe("/opportunities?q=lab&page=3#listing-opp");
+  });
+
   it("returns to the selected card or saved listing without accepting external redirect parameters", () => {
     const params = {
       from: "discover",
