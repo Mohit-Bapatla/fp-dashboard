@@ -25,6 +25,7 @@ Public listings include research, internships, volunteering, mentorship and shad
 - [Impact](${base}/impact): Reported outcomes and their context.
 - [Program partners](${base}/partners): How institutions can participate.
 - [Support](${base}/support): Funding and ways to help.
+- [Sponsors](${base}/sponsors): Discuss support for student programs.
 - [Questions](${base}/faq): Common student and partner questions.
 - [Contact](${base}/contact): Help and corrections.
 

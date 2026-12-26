@@ -11,7 +11,7 @@ from xml.etree import ElementTree as ET
 HOST = "www.futurephysicians.org"
 BASE = "https://" + HOST
 KEY = BASE + "/indexnow-key.txt"
-ALLOWED = re.compile(r"/(?:about|accessibility|chapters|contact|events(?:/global-healthcare-seminar-2025)?|faq|impact|partners|privacy|programs|students|support|terms|opportunities/guides/[a-z0-9-]{1,100}|(?:opportunities|resources|explore)(?:/[a-zA-Z0-9_-]{1,128})?)?")
+ALLOWED = re.compile(r"/(?:about|accessibility|chapters|contact|events(?:/global-healthcare-seminar-2025)?|faq|impact|partners|privacy|programs|students|sponsors|support|terms|opportunities/guides/[a-z0-9-]{1,100}|(?:opportunities|resources|explore)(?:/[a-zA-Z0-9_-]{1,128})?)?")
 
 def allowed(url):
     return url in (BASE, BASE+"/") or (url.startswith(BASE+"/") and ALLOWED.fullmatch(url[len(BASE):]) is not None)
