@@ -40,15 +40,22 @@ export function Recording({ embed, title }: { embed: string; title: string }) {
             disabled={!interactive}
             onClick={() => setLoaded(true)}
           >
-            <ModelImage
-              src="/model/atelier/seminar-stage.webp"
-              width={1392}
-              height={783}
-              srcSet="/model/atelier/seminar-stage-sm.webp 768w, /model/atelier/seminar-stage.webp 1392w"
-              sizes="(min-width: 1000px) 54vw, 94vw"
-              loading="eager"
-              fetchPriority="high"
-            />
+            <picture>
+              <source
+                type="image/avif"
+                srcSet="/model/atelier/seminar-stage-672.avif 672w, /model/atelier/seminar-stage-960.avif 960w, /model/atelier/seminar-stage-1392.avif 1392w"
+                sizes="(min-width: 1548px) 800px, (min-width: 1000px) 52vw, 89vw"
+              />
+              <ModelImage
+                src="/model/atelier/seminar-stage.webp"
+                width={1392}
+                height={783}
+                srcSet="/model/atelier/seminar-stage-sm.webp 768w, /model/atelier/seminar-stage.webp 1392w"
+                sizes="(min-width: 1548px) 800px, (min-width: 1000px) 52vw, 89vw"
+                loading="eager"
+                fetchPriority="high"
+              />
+            </picture>
             <span>
               <Play aria-hidden size={18} fill="currentColor" />
               Load the YouTube player
