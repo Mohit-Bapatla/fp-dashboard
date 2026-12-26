@@ -3,6 +3,7 @@ import type {
   OpportunityAvailabilityStatus,
   OpportunityType,
 } from "@/generated/prisma/enums";
+import { getPageParam } from "@/lib/pagination";
 import { gradeLevelCodes } from "@/lib/matching/grade-levels";
 import type { EligibilityCategory } from "@/lib/matching/opportunity-eligibility";
 import type {
@@ -197,8 +198,10 @@ export function directoryBackLink(
 ) {
   const anchor = `#listing-${encodeURIComponent(id)}`;
   if (scope === "student" && params.from === "saved") {
+    const page = getPageParam(params.page);
     return {
-      href: "/dashboard/student/saved" + anchor,
+      href:
+        "/dashboard/student/saved" + (page > 1 ? `?page=${page}` : "") + anchor,
       label: "Back to saved opportunities",
     };
   }

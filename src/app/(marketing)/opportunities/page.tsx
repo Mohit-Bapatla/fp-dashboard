@@ -142,6 +142,9 @@ async function PublicOpportunitiesContent({
     totalPages = result.totalPages;
   }
 
+  const saved = await student?.savedFor(
+    listings.map(({ opportunity }) => opportunity.id),
+  );
   const canonical = directoryParams(filters, page);
   const filtered = Array.from(canonical.keys()).some(
     (key) => key !== "sort" && key !== "page",
@@ -180,9 +183,7 @@ async function PublicOpportunitiesContent({
               opportunity={opportunity}
               eligibility={eligibility}
               viewerRole={viewer.role}
-              saved={
-                student?.canSave ? student.saved.has(opportunity.id) : undefined
-              }
+              saved={saved?.has(opportunity.id)}
               params={canonical}
             />
           ))}
