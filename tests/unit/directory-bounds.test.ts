@@ -7,6 +7,8 @@ import { getDirectoryFilters } from "@/lib/student/opportunity-filters";
 
 const db = vi.hoisted(() => ({
   candidates: vi.fn(),
+  eligibility: vi.fn(),
+  specialties: vi.fn(),
   source: vi.fn(),
   vectors: vi.fn(),
   cards: vi.fn(),
@@ -28,7 +30,11 @@ vi.mock("@/lib/db/prisma", () => ({
     resume: { findFirst: db.resume },
   },
 }));
+vi.mock("@/lib/matching/eligibility-groups", () => ({
+  visibleEligibilityCounts: db.eligibility,
+}));
 vi.mock("@/lib/public/directory-facets", () => ({
+  getCompleteSpecialties: db.specialties,
   getPublicDirectoryCount: async () => 1500,
 }));
 const source = {
@@ -66,6 +72,12 @@ describe("personalized page limits", () => {
     db.saves.mockResolvedValue([]);
     db.savedCount.mockResolvedValue(0);
     db.resume.mockResolvedValue(null);
+    db.eligibility.mockResolvedValue({
+      STRONG_MATCH: 200,
+      POSSIBLE_MATCH: 1000,
+      NOT_ELIGIBLE: 300,
+    });
+    db.specialties.mockResolvedValue(["Biology", "Cardiology"]);
   });
   it("uses absolute four-page vector windows with only one page of cards and flags", async () => {
     const candidates = Array.from({ length: 48 }, (_, n) => ({
@@ -105,6 +117,81 @@ describe("personalized page limits", () => {
       },
       select: { opportunityId: true },
     });
+  });
+  it("uses a specialty index only when all 48 rows beat every omitted fit", async () => {
+    const person = {
+      ...profile!,
+      ageYears: 18,
+      gradeYear: "HS_12",
+      city: "Austin",
+      interestedSpecialties: ["Cardiology"],
+    };
+    db.candidates.mockResolvedValue(
+      Array.from({ length: 48 }, (_, n) => ({
+        id: String(n),
+        priority: 0,
+        score: 50,
+      })),
+    );
+    await getStudentDirectoryPage({
+      filters,
+      profile: person,
+      requestedPage: 1,
+    });
+    expect(db.candidates).toHaveBeenCalledOnce();
+    expect(db.candidates.mock.calls[0][0].text).toContain(
+      "left(lower(btrim(o.specialty)),64)",
+    );
+  });
+  it("does not shortcut on a tied score, an incomplete facet or a short category", async () => {
+    const person = {
+      ...profile!,
+      ageYears: 18,
+      gradeYear: "HS_12",
+      city: "Austin",
+      remotePreference: "Remote",
+      interestedSpecialties: ["Cardiology"],
+    };
+    db.candidates.mockResolvedValue(
+      Array.from({ length: 48 }, (_, n) => ({
+        id: String(n),
+        priority: 0,
+        score: 60,
+      })),
+    );
+    await getStudentDirectoryPage({
+      filters,
+      profile: person,
+      requestedPage: 1,
+    });
+    expect(db.candidates).toHaveBeenCalledTimes(2);
+    expect(db.candidates.mock.calls[1][0].text).not.toContain(
+      "left(lower(btrim(o.specialty)),64)",
+    );
+    db.candidates.mockClear();
+    db.specialties.mockResolvedValue(null);
+    await getStudentDirectoryPage({
+      filters,
+      profile: person,
+      requestedPage: 1,
+    });
+    expect(db.candidates).toHaveBeenCalledOnce();
+    expect(db.candidates.mock.calls[0][0].text).not.toContain(
+      "left(lower(btrim(o.specialty)),64)",
+    );
+    db.candidates.mockClear();
+    db.eligibility.mockResolvedValue({
+      STRONG_MATCH: 1,
+      POSSIBLE_MATCH: 1499,
+      NOT_ELIGIBLE: 0,
+    });
+    await getStudentDirectoryPage({
+      filters,
+      profile: person,
+      requestedPage: 1,
+    });
+    expect(db.candidates).toHaveBeenCalledOnce();
+    expect(db.candidates.mock.calls[0][0].text).toContain("WHEN NOT");
   });
   it("does not read saved flags or embeddings for an incomplete profile", async () => {
     db.candidates.mockResolvedValue([{ id: "1", score: 0, priority: 0 }]);

@@ -7,11 +7,13 @@ const db = vi.hoisted(() => ({
   page: vi.fn(),
   embeddings: vi.fn(),
 }));
+vi.mock("@/lib/matching/recommendation-profile", () => ({
+  getRecommendationProfile: db.profile,
+}));
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
     $queryRaw: db.page,
     embeddingRecord: { findMany: db.embeddings },
-    studentProfile: { findUnique: db.profile },
     opportunity: { findMany: db.list },
   },
 }));
@@ -220,6 +222,7 @@ describe("student discovery", () => {
   it("does not read any other profile or produce a default deck for a missing profile ID", async () => {
     db.profile.mockResolvedValue(null);
     expect(await getRecommendedOpportunities("other", { now })).toEqual([]);
+    expect(db.profile).toHaveBeenCalledWith("other");
     expect(db.page).not.toHaveBeenCalled();
     expect(db.embeddings).not.toHaveBeenCalled();
   });

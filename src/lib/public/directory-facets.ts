@@ -44,6 +44,7 @@ function optionsSql(column: Prisma.Sql) {
 
 type Snapshot = Omit<PublicOpportunityFilterOptions, "searchable"> & {
   totalCount: number;
+  boundedSpecialties: boolean;
   nextDeadline: Date | null;
 };
 
@@ -60,6 +61,7 @@ const directorySnapshot = cache(
       GROUP BY 1, 2, 3, 4
     )
     SELECT coalesce(sum(n), 0)::int AS "totalCount", min(deadline) AS "nextDeadline",
+      bool_and(specialty IS NULL OR char_length(btrim(specialty))<=256) AS "boundedSpecialties",
       ${optionsSql(fields.location)} AS locations,
       ${optionsSql(fields.specialty)} AS specialties,
       ${optionsSql(fields.paidStatus)} AS "paidStatuses",
@@ -78,7 +80,14 @@ const directorySnapshot = cache(
       searchable,
     };
     return {
-      value: { options, totalCount: snapshot.totalCount },
+      value: {
+        options,
+        totalCount: snapshot.totalCount,
+        completeSpecialties:
+          snapshot.boundedSpecialties && !searchable.includes("specialty")
+            ? options.specialties
+            : null,
+      },
       nextDeadline: snapshot.nextDeadline,
     };
   }),
@@ -86,6 +95,11 @@ const directorySnapshot = cache(
 
 export async function getPublicOpportunityFilterOptions() {
   return (await directorySnapshot()).options;
+}
+
+// A shortlist or truncated label set cannot prove a complete fit ranking.
+export async function getCompleteSpecialties() {
+  return (await directorySnapshot()).completeSpecialties;
 }
 
 export async function getPublicDirectoryCount() {

@@ -7,7 +7,11 @@ import {
   type MatchStudentProfile,
 } from "@/lib/matching/match-score";
 import { getPublicOpportunityFilterOptions } from "@/lib/public/directory-facets";
-import { getStudentDirectoryPage } from "@/lib/student/directory-page";
+import { visibleSql } from "@/lib/public/directory-sql";
+import {
+  directoryCandidatesSql,
+  getStudentDirectoryPage,
+} from "@/lib/student/directory-page";
 import { getDirectoryFilters } from "@/lib/student/opportunity-filters";
 import { getStudentSavedPage, savedWhere } from "@/lib/student/saved-page";
 import { requireMatchLab } from "./match-lab";
@@ -96,6 +100,58 @@ async function main() {
   const options = await getPublicOpportunityFilterOptions();
   const now = new Date();
   let pages = 0;
+  // Compare the short path with the exact SQL order across all categories.
+  // These synthetic fixtures have no stored vectors or extracted skills.
+  const best = getDirectoryFilters({ sort: "best-fit" }, options, "student");
+  for (const learner of [
+    profile,
+    { ...profile, ageYears: null, gradeYear: null },
+    { ...profile, ageYears: 1 },
+    {
+      ...profile,
+      interestedSpecialties: [
+        "Cardio",
+        "Research",
+        "Ophthal",
+        "Neuro",
+        "%",
+        "_",
+      ],
+    },
+    {
+      ...profile,
+      interestedSpecialties: [],
+      opportunityTypes: [],
+      city: null,
+      country: null,
+      state: null,
+      locationPreference: null,
+    },
+  ]) {
+    const unpartitioned = await prisma.$queryRaw<{ id: string }[]>(
+      directoryCandidatesSql({
+        where: visibleSql(now),
+        filters: best,
+        profile: learner,
+        resume: null,
+        offset: 0,
+      }),
+    );
+    const pages: string[] = [];
+    for (let requestedPage = 1; requestedPage <= 4; requestedPage++) {
+      const part = await getStudentDirectoryPage({
+        filters: best,
+        profile: learner,
+        requestedPage,
+        now,
+      });
+      pages.push(...part.listings.map(({ opportunity }) => opportunity.id));
+    }
+    assert.deepEqual(
+      pages,
+      unpartitioned.map((row) => row.id),
+    );
+  }
   for (const params of [
     { sort: "best-fit" },
     { q: "research" },

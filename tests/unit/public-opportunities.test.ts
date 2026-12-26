@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   count: vi.fn(),
+  privateCount: vi.fn(),
+  prefix: vi.fn(),
   raw: vi.fn(),
   opportunityFindFirst: vi.fn(),
 }));
@@ -11,6 +13,11 @@ vi.mock("@/lib/db/prisma", () => ({
     $queryRaw: mocks.raw,
     opportunity: { findFirst: mocks.opportunityFindFirst },
   },
+}));
+
+vi.mock("@/lib/matching/eligibility-groups", () => ({
+  countVisibleEligibility: mocks.privateCount,
+  latestPublicIds: mocks.prefix,
 }));
 
 vi.mock("@/lib/public/directory-facets", () => ({
@@ -29,6 +36,8 @@ describe("public opportunity data access", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.count.mockResolvedValue(0);
+    mocks.privateCount.mockResolvedValue(null);
+    mocks.prefix.mockResolvedValue(["one", "two", "three"]);
     mocks.raw.mockResolvedValue([]);
   });
 
@@ -117,6 +126,49 @@ describe("public opportunity data access", () => {
     expect(query().text).toContain("WITH hits AS MATERIALIZED");
     expect(query().values).toContain("HS_11");
     expect(query().values).toContain(17);
+  });
+
+  it("rechecks the public prefix and falls back for a sparse personalized page", async () => {
+    mocks.privateCount.mockResolvedValue(2);
+    mocks.raw
+      .mockResolvedValueOnce([{ id: "one", officialApplicationUrl: null }])
+      .mockResolvedValueOnce([
+        { id: "one", officialApplicationUrl: null },
+        { id: "outside", officialApplicationUrl: null },
+      ]);
+    const result = await getPublicOpportunityPage(
+      {},
+      {
+        student: { ageYears: 17, gradeYear: "HS_11" },
+        category: "STRONG_MATCH",
+      },
+    );
+    expect(result.opportunities.map((item) => item.id)).toEqual([
+      "one",
+      "outside",
+    ]);
+    expect(mocks.count).not.toHaveBeenCalled();
+    expect(mocks.prefix).toHaveBeenCalledOnce();
+    expect(mocks.raw).toHaveBeenCalledTimes(2);
+    const [parts, ...args] = mocks.raw.mock.calls[0];
+    const first = Prisma.sql(parts, ...args);
+    expect(first.values).toContainEqual(["one", "two", "three"]);
+    expect(first.values).toContain(17);
+    expect(first.text).toContain(`o.visibility = 'PUBLIC_DIRECTORY'`);
+    expect(query().values).toContain("HS_11");
+    expect(query().values).not.toContainEqual(["one", "two", "three"]);
+  });
+
+  it("never applies a catalog-wide eligibility count to a second filter", async () => {
+    await getPublicOpportunityPage(
+      { type: "RESEARCH" },
+      {
+        student: { ageYears: 17, gradeYear: "HS_11" },
+        category: "POSSIBLE_MATCH",
+      },
+    );
+    expect(mocks.privateCount).not.toHaveBeenCalled();
+    expect(query().text).toContain("WITH hits AS MATERIALIZED");
   });
 
   it("sanitizes external links on summaries", async () => {

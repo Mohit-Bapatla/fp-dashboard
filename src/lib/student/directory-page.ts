@@ -5,7 +5,13 @@ import {
   eligibilityRankSql,
   eligibilitySql,
 } from "@/lib/matching/eligibility-sql";
-import { fitSql } from "@/lib/matching/fit-sql";
+import {
+  countVisibleEligibility,
+  visibleEligibilityCounts,
+  latestPublicIds,
+} from "@/lib/matching/eligibility-groups";
+import { parseGradeLevelCode } from "@/lib/matching/grade-levels";
+import { fitSql, preferredFitProbe } from "@/lib/matching/fit-sql";
 import {
   getOpportunityMatchScore,
   type MatchResume,
@@ -21,7 +27,10 @@ import {
 } from "@/lib/matching/vector-similarity";
 import { studentDirectoryOpportunityWhere } from "@/lib/opportunities/student-visibility";
 import { getPagination, getTotalPages } from "@/lib/pagination";
-import { getPublicDirectoryCount } from "@/lib/public/directory-facets";
+import {
+  getPublicDirectoryCount,
+  getCompleteSpecialties,
+} from "@/lib/public/directory-facets";
 import {
   directoryFromSql,
   directoryOrderSql,
@@ -101,15 +110,29 @@ export async function getStudentDirectoryPage({
       ? Prisma.sql`(${condition}) AND ${eligibilitySql(profile, filters.eligibility)}`
       : condition;
   const published = getPublicDirectoryCount();
+  async function count() {
+    if (!filtered) return published;
+    if (
+      profile &&
+      filters.eligibility &&
+      ![...directoryParams(filters).keys()].some(
+        (key) => key !== "sort" && key !== "eligibility",
+      )
+    ) {
+      const grouped = await countVisibleEligibility(
+        profile,
+        filters.eligibility,
+      );
+      if (grouped !== null) return grouped;
+    }
+    const [row] = await prisma.$queryRaw<
+      { n: number }[]
+    >`SELECT count(*)::int AS n ${directoryFromSql} WHERE ${where}`;
+    return row.n;
+  }
   const [publishedCount, totalCount, resume, savedCount] = await Promise.all([
     published,
-    filtered
-      ? prisma.$queryRaw<
-          Array<{ n: number }>
-        >`SELECT count(*)::int AS n ${directoryFromSql} WHERE ${where}`.then(
-          (rows) => rows[0].n,
-        )
-      : published,
+    count(),
     profile
       ? prisma.resume.findFirst({
           where: { studentProfileId: profile.id },
@@ -129,11 +152,77 @@ export async function getStudentDirectoryPage({
   const rerank =
     profile && (filters.sort === "best-fit" || filters.sort === "relevance");
   const offset = rerank ? Math.floor(skip / windowSize) * windowSize : skip;
-  const candidates = totalCount
-    ? await prisma.$queryRaw<Candidate[]>(
-        directoryCandidatesSql({ where, filters, profile, resume, offset }),
-      )
-    : [];
+  const read = (condition: Prisma.Sql, selection = filters) =>
+    prisma.$queryRaw<Candidate[]>(
+      directoryCandidatesSql({
+        where: condition,
+        filters: selection,
+        profile,
+        resume,
+        offset,
+      }),
+    );
+  let candidates: Candidate[] | undefined;
+  if (
+    profile &&
+    !filtered &&
+    filters.sort === "best-fit" &&
+    offset === 0 &&
+    totalCount >= windowSize
+  ) {
+    const [counts, specialties] = await Promise.all([
+      visibleEligibilityCounts(profile),
+      getCompleteSpecialties(),
+    ]);
+    const category = counts
+      ? counts.STRONG_MATCH
+        ? "STRONG_MATCH"
+        : counts.POSSIBLE_MATCH
+          ? "POSSIBLE_MATCH"
+          : "NOT_ELIGIBLE"
+      : profile.ageYears == null || !parseGradeLevelCode(profile.gradeYear)
+        ? "POSSIBLE_MATCH"
+        : "STRONG_MATCH";
+    // A full first-category window is the exact first rank partition. If it
+    // runs out, use the complete rank query across all categories instead.
+    if (!counts || counts[category] >= windowSize) {
+      const eligible = Prisma.sql`(${where}) AND ${eligibilitySql(profile, category)}`;
+      const selection = {
+        ...filters,
+        eligibility: category,
+      } satisfies DirectoryFilters;
+      const probe = preferredFitProbe(profile, resume, specialties);
+      if (probe) {
+        const preferred = await read(
+          Prisma.sql`${eligible} AND ${probe.where}`,
+          selection,
+        );
+        if (
+          preferred.length === windowSize &&
+          preferred[windowSize - 1].score > probe.outside
+        )
+          candidates = preferred;
+      }
+      if (!candidates) {
+        const top = await read(eligible, selection);
+        if (top.length === windowSize) candidates = top;
+      }
+    }
+  }
+  if (
+    profile &&
+    filters.eligibility &&
+    filters.sort === "recent" &&
+    offset === 0 &&
+    totalCount
+  ) {
+    const prefix = await latestPublicIds();
+    const first = await read(
+      Prisma.sql`(${where}) AND o.id=ANY(${prefix}::text[])`,
+    );
+    if (first.length === Math.min(take, totalCount)) candidates = first;
+  }
+  candidates ??= totalCount ? await read(where) : [];
   const vectors = rerank
     ? await storedSimilarities(
         profile.id,

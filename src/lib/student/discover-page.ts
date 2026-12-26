@@ -15,6 +15,7 @@ import {
   readFilters,
 } from "@/components/campus/discover/filters";
 import { getOpportunityOpening } from "@/components/opportunities/opportunity-presentation";
+import { countVisibleEligibility } from "@/lib/matching/eligibility-groups";
 import { eligibilitySql } from "@/lib/matching/eligibility-sql";
 import type { EligibilityStudent } from "@/lib/matching/opportunity-eligibility";
 import {
@@ -132,6 +133,13 @@ export async function prepareDiscover(
 
   async function count() {
     if (!filtered) return getPublicDirectoryCount();
+    if (
+      fixed.eligibility &&
+      ![...query.keys()].some((key) => key !== "sort" && key !== "eligibility")
+    ) {
+      const grouped = await countVisibleEligibility(profile, fixed.eligibility);
+      if (grouped !== null) return grouped;
+    }
     const [row] = await prisma.$queryRaw<
       { n: number }[]
     >`SELECT count(*)::int AS n ${directoryFromSql} WHERE ${where}`;

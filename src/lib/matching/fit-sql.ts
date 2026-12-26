@@ -46,3 +46,43 @@ export function fitSql(profile: MatchStudentProfile, resume: MatchResume) {
     + ${evidence(profile.availability)} + ${evidence(resume?.extractedSkills ?? [])}
   )`;
 }
+
+// A record outside the intersection of type and specialty receives at most
+// the 30-point specialty award plus all available auxiliary signals. Never
+// shortcut on a tie. Optional vector boosts apply only after the exact
+// 48-record partition has been established.
+export function preferredFitProbe(
+  profile: MatchStudentProfile,
+  resume: MatchResume,
+  completeSpecialties: string[] | null,
+) {
+  if (
+    !profile.opportunityTypes.length ||
+    !profile.interestedSpecialties.length ||
+    !completeSpecialties?.length
+  )
+    return null;
+  const outside =
+    30 +
+    ([
+      profile.city,
+      profile.state,
+      profile.country,
+      profile.locationPreference,
+    ].some(Boolean)
+      ? 15
+      : 0) +
+    (profile.remotePreference ? 15 : 0) +
+    (profile.availability.length ? 10 : 0) +
+    (resume?.extractedSkills.length ? 10 : 0);
+  // Use PostgreSQL's own case conversion and literal overlap for both the
+  // index prefix and the full comparison. Keep labels out of the cache key.
+  const labels = Prisma.sql`ARRAY(
+   SELECT left(lower(label),64) FROM unnest(${completeSpecialties}::text[]) AS labels(label)
+   WHERE ${overlap(profile.interestedSpecialties, Prisma.sql`labels.label`)}
+ )`;
+  const where = Prisma.sql`o.type=ANY(${profile.opportunityTypes}::"OpportunityType"[])
+   AND o.specialty IS NOT NULL AND left(lower(btrim(o.specialty)),64)=ANY(${labels})
+   AND ${overlap(profile.interestedSpecialties, Prisma.sql`o.specialty`)}`;
+  return { outside, where };
+}
