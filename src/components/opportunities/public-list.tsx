@@ -50,7 +50,15 @@ export async function PublicList({
           }}
         />
       )}
-      <div className="my-8 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+      <div
+        className={
+          items.length === 1
+            ? "my-8 grid grid-cols-1"
+            : items.length === 2
+              ? "my-8 grid gap-5 md:grid-cols-2"
+              : "my-8 grid gap-5 md:grid-cols-2 xl:grid-cols-3"
+        }
+      >
         {items.map((item) => (
           <PublicOpportunityCard
             key={item.id}

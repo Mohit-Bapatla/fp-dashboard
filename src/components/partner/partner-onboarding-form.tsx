@@ -266,7 +266,7 @@ export function PartnerOnboardingForm({
             errors={fieldErrors}
             label="Organization name"
             name="name"
-            placeholder="Example Medical Center"
+            placeholder="e.g. Community Health Center"
             required
             values={state.values}
           />
@@ -276,7 +276,7 @@ export function PartnerOnboardingForm({
           errors={fieldErrors}
           label="Organization type (optional)"
           name="organizationType"
-          placeholder="Clinic, lab or nonprofit"
+          placeholder="e.g. Clinic or lab"
           values={state.values}
         />
         <PartnerField
@@ -284,7 +284,7 @@ export function PartnerOnboardingForm({
           errors={fieldErrors}
           label="Your title (required for review)"
           name="title"
-          placeholder="Program coordinator"
+          placeholder="e.g. Program coordinator"
           values={state.values}
         />
         <div className="sm:col-span-2">

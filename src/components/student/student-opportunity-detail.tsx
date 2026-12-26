@@ -21,6 +21,7 @@ import {
   DetailBackLink,
   DetailContents,
   OpportunityDescription,
+  BeforeApplying,
   OpportunityHeading,
   OpportunitySchedule,
   PublishedRequirements,
@@ -170,6 +171,9 @@ export function StudentOpportunityDetail({
             <OpportunityRelationshipDisclaimer
               relationshipType={opportunity.relationshipType}
             />
+          )}
+          {!isPrivate && submissionAllowed && (
+            <BeforeApplying opportunity={opportunity} />
           )}
           <div className={styles.actions}>
             <StudentOpportunityPrimaryActions

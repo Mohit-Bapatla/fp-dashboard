@@ -47,10 +47,10 @@ export default async function Collection({
             </div>
           </div>
           <ModelImage
-            src="/model/atelier/postbox-sm.webp"
+            src="/model/atelier/portfolio-sm.webp"
             alt=""
-            width={360}
-            height={257}
+            width={583}
+            height={389}
             loading="eager"
           />
         </header>

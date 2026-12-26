@@ -146,6 +146,7 @@ async function PublicOpportunitiesContent({
   );
   return (
     <OpportunityDirectory
+      visibleIds={listings.map(({ opportunity }) => opportunity.id)}
       filters={filters}
       options={options}
       resultCount={totalCount}

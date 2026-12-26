@@ -25,18 +25,16 @@
 }
 .dock {
   --fp-focus: var(--brand-leaf);
-  position: sticky;
-  justify-self: center;
-  z-index: 6;
-  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  grid-column: 1/-1;
+  justify-self: start;
   width: fit-content;
-  max-width: calc(100% - 1rem);
+  max-width: 100%;
   padding: 0.28rem;
-  margin: 0.5rem auto;
+  margin: 0 0 1rem;
   display: flex;
   border-radius: 2rem;
   background: var(--fp-forest, #0d382f);
-  box-shadow: 0 6px 22px -7px #0d382f80;
+  overflow-wrap: anywhere;
   color: var(--brand-paper);
 }
 .dock > span {

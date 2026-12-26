@@ -142,3 +142,16 @@ export function requirementLabel(value: string) {
     .replace(/\bgpa\b/g, "GPA");
   return words[0].toUpperCase() + words.slice(1);
 }
+
+// A host may publish narrative eligibility rules without giving precise
+// grade codes. Don't infer membership or mark that guidance as missing.
+export function listingEducationLabel(listing: {
+  acceptedGradeLevels: GradeLevelCode[];
+  eligibilityRequirements?: string | null;
+}) {
+  if (listing.acceptedGradeLevels.length)
+    return educationLabel(listing.acceptedGradeLevels);
+  return listing.eligibilityRequirements?.trim()
+    ? "See eligibility details"
+    : "Confirm grade level with host";
+}

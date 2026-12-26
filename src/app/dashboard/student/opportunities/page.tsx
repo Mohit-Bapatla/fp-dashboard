@@ -209,6 +209,7 @@ export default async function StudentOpportunitiesPage({
         />
       ) : null}
       <OpportunityDirectory
+        visibleIds={listings.map(({ opportunity }) => opportunity.id)}
         filters={filters}
         options={options}
         resultCount={totalCount}

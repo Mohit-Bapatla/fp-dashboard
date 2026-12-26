@@ -31,6 +31,8 @@ export type ComparisonItem = {
 
 const ComparisonContext = createContext<{
   selected: ComparisonItem[];
+  dock: ReactNode;
+  dockId?: string;
   toggle: (item: ComparisonItem, trigger: HTMLButtonElement) => void;
 } | null>(null);
 
@@ -39,10 +41,12 @@ const ComparisonContext = createContext<{
 export function ComparisonProvider({
   children,
   availableIds,
+  visibleIds,
   related,
 }: {
   children: ReactNode;
   availableIds?: string[];
+  visibleIds?: string[];
   related?: boolean;
 }) {
   const [items, setItems] = useState<ComparisonItem[]>([]);
@@ -71,44 +75,49 @@ export function ComparisonProvider({
     }
   }
 
-  return (
-    <ComparisonContext value={{ selected, toggle }}>
-      {children}
-      {selected.length > 0 && (
-        <div className={styles.dock} role="group" aria-label="Comparison">
-          {full ? (
-            <button
-              className={styles.launch}
-              type="button"
-              aria-haspopup="dialog"
-              onClick={(event) => {
-                event.currentTarget.focus({ preventScroll: true });
-                setOpen(true);
-              }}
-            >
-              <Columns2 size={18} aria-hidden /> Compare 2 listings
-            </button>
-          ) : related ? (
-            <a className={styles.launch} href="#related-heading">
-              Compare with a related listing{" "}
-              <ArrowRight size={15} aria-hidden />
-            </a>
-          ) : (
-            <span aria-live="polite">Choose one more to compare</span>
-          )}
-          <button
-            type="button"
-            className={styles.clear}
-            aria-label="Clear comparison"
-            onClick={() => {
-              setItems([]);
-              if (origin.current?.isConnected) origin.current.focus();
-            }}
-          >
-            <X size={19} aria-hidden />
-          </button>
-        </div>
+  // Tether feedback to the latest selected row. A previous-page choice
+  // stays in the results header until a visible item is selected.
+  const dockId = selected
+    .slice()
+    .reverse()
+    .find((item) => (visibleIds ?? availableIds)?.includes(item.id))?.id;
+  const dock = selected.length > 0 && (
+    <div className={styles.dock} role="group" aria-label="Comparison">
+      {full ? (
+        <button
+          className={styles.launch}
+          type="button"
+          aria-haspopup="dialog"
+          onClick={(event) => {
+            event.currentTarget.focus({ preventScroll: true });
+            setOpen(true);
+          }}
+        >
+          <Columns2 size={18} aria-hidden /> Compare 2 listings
+        </button>
+      ) : related ? (
+        <a className={styles.launch} href="#related-heading">
+          Compare with a related listing <ArrowRight size={15} aria-hidden />
+        </a>
+      ) : (
+        <span aria-live="polite">Choose one more to compare</span>
       )}
+      <button
+        type="button"
+        className={styles.clear}
+        aria-label="Clear comparison"
+        onClick={() => {
+          setItems([]);
+          if (origin.current?.isConnected) origin.current.focus();
+        }}
+      >
+        <X size={19} aria-hidden />
+      </button>
+    </div>
+  );
+  return (
+    <ComparisonContext value={{ selected, toggle, dockId, dock }}>
+      {children}
       {open && full && (
         <ComparisonDialog
           items={selected}
@@ -131,6 +140,11 @@ export function ComparisonProvider({
       )}
     </ComparisonContext>
   );
+}
+
+export function ComparisonSlot({ id }: { id?: string }) {
+  const context = useContext(ComparisonContext);
+  return context && context.dockId === id ? context.dock : null;
 }
 
 export function CompareButton({ item }: { item: ComparisonItem }) {

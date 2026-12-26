@@ -24,14 +24,14 @@ import { EligibilityBadge } from "./eligibility-badge";
 import {
   ageLabel,
   deadlineLabel,
-  educationLabel,
+  listingEducationLabel,
   formatOpportunityEnum,
   getOpportunityOpening,
   opportunityLocation,
 } from "./opportunity-presentation";
 import { SaveOpportunity } from "./save-opportunity";
 import { SaveHeart } from "./save-heart";
-import { CompareButton, type ComparisonItem } from "./compare";
+import { CompareButton, ComparisonSlot, type ComparisonItem } from "./compare";
 import styles from "./opportunity-card.module.css";
 
 export {
@@ -66,7 +66,7 @@ export type OpportunitySummary = Pick<
   | "paidStatus"
   | "specialty"
 > &
-  ApplicationPath;
+  ApplicationPath & { eligibilityRequirements?: string | null };
 
 export function getPublicApplicationMethod(opportunity: ApplicationPath) {
   return getEffectiveApplicationMethod(
@@ -194,7 +194,7 @@ export function comparisonItem(
       formatOpportunityEnum(opportunity.availabilityStatus),
     deadline: deadlineLabel(opportunity),
     location: locationLabel(opportunity),
-    education: [educationLabel(opportunity.acceptedGradeLevels), age]
+    education: [listingEducationLabel(opportunity), age]
       .filter(Boolean)
       .join(" · "),
     money: opportunity.paidStatus || "Check with host",
@@ -219,7 +219,7 @@ export function ListingFacts({ opportunity }: { opportunity: ListingFacts }) {
           <span className="sr-only">Education and age requirements</span>
         </dt>
         <dd>
-          {educationLabel(opportunity.acceptedGradeLevels)}
+          {listingEducationLabel(opportunity)}
           {age ? (
             <>
               {" "}
@@ -374,6 +374,7 @@ export function PublicOpportunityCard({
           )}
         </div>
       </div>
+      {compare && <ComparisonSlot id={opportunity.id} />}
     </article>
   );
 }

@@ -5,9 +5,50 @@ import {
   locationGroup,
   states,
 } from "@/components/opportunities/location-options";
-import { OpportunityDescription } from "@/components/opportunities/opportunity-detail";
+import { listingEducationLabel } from "@/components/opportunities/opportunity-presentation";
+import {
+  BeforeApplying,
+  OpportunityDescription,
+} from "@/components/opportunities/opportunity-detail";
 import { comparisonItem } from "@/components/opportunities/public-opportunity-card";
 import { SaveHeart } from "@/components/opportunities/save-heart";
+
+describe("narrative eligibility without grade codes", () => {
+  function guidance(eligibilityRequirements: string | null) {
+    const listing = { acceptedGradeLevels: [], eligibilityRequirements };
+    return {
+      label: listingEducationLabel(listing),
+      note: renderToStaticMarkup(<BeforeApplying opportunity={listing} />),
+    };
+  }
+  it("points to the host’s guidance without inventing a grade range", () => {
+    const { label, note } = guidance(" Age 18+ or parent consent required. ");
+    expect(label).toBe("See eligibility details");
+    expect(note).toContain("Age 18+ or parent consent required.");
+    expect(note).not.toContain("<details");
+  });
+  it("retains the complete long note using a native disclosure", () => {
+    const text =
+      "Ask about the enrollment requirements. ".repeat(9) + "Contact the host.";
+    const { note } = guidance(text);
+    expect(note).toContain(
+      "<summary>Check eligibility before applying</summary>",
+    );
+    expect(note).toContain(text);
+  });
+  it("distinguishes missing notes from published grade codes", () => {
+    expect(guidance("   ").label).toBe("Confirm grade level with host");
+    expect(guidance(null).note).toContain("Confirm grade eligibility");
+    const listing = {
+      acceptedGradeLevels: ["HS_11", "HS_12"] as ("HS_11" | "HS_12")[],
+      eligibilityRequirements: null,
+    };
+    expect(listingEducationLabel(listing)).toBe("Grades 11–12");
+    expect(renderToStaticMarkup(<BeforeApplying opportunity={listing} />)).toBe(
+      "",
+    );
+  });
+});
 
 describe("directory location choices", () => {
   it("places each state and DC in its own tile, accepting names and postal codes", () => {

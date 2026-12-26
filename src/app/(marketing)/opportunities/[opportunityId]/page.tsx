@@ -1,5 +1,6 @@
 import {
   ComparisonProvider,
+  ComparisonSlot,
   CompareButton,
 } from "@/components/opportunities/compare";
 import { CopyLink } from "@/components/opportunities/share-tools";
@@ -14,6 +15,7 @@ import { textLinkClass } from "@/components/marketing/page-shell";
 import { EligibilityBadge } from "@/components/opportunities/eligibility-badge";
 import {
   ApplicationMaterials,
+  BeforeApplying,
   DetailBackLink,
   DetailContents,
   OpportunityDescription,
@@ -180,7 +182,11 @@ export default async function PublicOpportunityPage({
   const back = directoryBackLink("public", query, opportunity.id);
 
   return (
-    <ComparisonProvider key={opportunity.id} related>
+    <ComparisonProvider
+      key={opportunity.id}
+      visibleIds={[opportunity.id, ...similar.map(({ item }) => item.id)]}
+      related
+    >
       <article className={`fp-studio ${styles.detail}`}>
         <JsonLd
           data={{
@@ -227,6 +233,7 @@ export default async function PublicOpportunityPage({
                 </Link>
               </div>
             </div>
+            <ComparisonSlot id={opportunity.id} />
             <div className={`${styles.columns} ${styles.lead}`}>
               <OpportunityHeading
                 opportunity={opportunity}
@@ -259,6 +266,9 @@ export default async function PublicOpportunityPage({
                         ? "Request an introduction from Future Physicians and follow the next steps in your dashboard."
                         : "Prepare your materials and submit your application through Future Physicians."}
                 </p>
+                {submissionAllowed && (
+                  <BeforeApplying opportunity={opportunity} />
+                )}
                 {submissionAllowed &&
                   method === "EXTERNAL_PORTAL" &&
                   opportunity.officialApplicationUrl && (

@@ -538,3 +538,38 @@
     overflow-wrap: anywhere;
   }
 }
+
+.checkGrades {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+  color: var(--primary);
+}
+.eligibilityNote {
+  margin-top: 0.8rem;
+  padding-block: 0.82rem;
+  border-block: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  font-size: 0.92rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.eligibilityNote strong {
+  display: block;
+  margin-bottom: 0.22rem;
+}
+.eligibilityNote summary {
+  font-weight: 760;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+  line-height: 1.55;
+  padding-block: 0.38rem;
+}
+.apply .eligibilityNote :is(strong, summary) {
+  color: var(--brand-leaf);
+}
+.panel details.eligibilityNote {
+  padding-block: 0.3rem;
+}
+.eligibilityNote[open] p {
+  padding-bottom: 0.5rem;
+}

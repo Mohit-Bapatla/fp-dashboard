@@ -16,7 +16,7 @@ import {
   ageLabel,
   applicationDateLabel,
   deadlineLabel,
-  educationLabel,
+  listingEducationLabel,
   formatOpportunityDate,
   formatOpportunityEnum,
   type OpportunityOpening,
@@ -45,6 +45,7 @@ type Overview = Pick<
   | "maximumAge"
   | "lastVerifiedAt"
   | "acceptedGradeLevels"
+  | "eligibilityRequirements"
 >;
 
 export function DetailBackLink({
@@ -157,7 +158,13 @@ export function OpportunityHeading({
             <span>Education and age</span>
           </dt>
           <dd>
-            {educationLabel(opportunity.acceptedGradeLevels)}
+            {opportunity.acceptedGradeLevels.length ? (
+              listingEducationLabel(opportunity)
+            ) : (
+              <a href="#requirements" className={styles.checkGrades}>
+                {listingEducationLabel(opportunity)}
+              </a>
+            )}
             {age && ` · ${age}`}
           </dd>
         </div>
@@ -235,6 +242,37 @@ type Requirements = Pick<
   | "eligibilityUnknowns"
 >;
 
+export function BeforeApplying({
+  opportunity,
+}: {
+  opportunity: Pick<
+    Requirements,
+    "eligibilityRequirements" | "acceptedGradeLevels"
+  >;
+}) {
+  if (opportunity.acceptedGradeLevels.length) return null;
+  const guidance = opportunity.eligibilityRequirements?.trim();
+  if (!guidance)
+    return (
+      <p className={styles.eligibilityNote}>
+        Confirm grade eligibility with the host before applying.
+      </p>
+    );
+  if (guidance.length > 220)
+    return (
+      <details className={styles.eligibilityNote}>
+        <summary>Check eligibility before applying</summary>
+        <p>{guidance}</p>
+      </details>
+    );
+  return (
+    <p className={styles.eligibilityNote}>
+      <strong>Before you apply</strong>
+      {guidance}
+    </p>
+  );
+}
+
 export function PublishedRequirements({
   opportunity,
 }: {
@@ -253,7 +291,10 @@ export function PublishedRequirements({
             "Accepted levels",
             opportunity.acceptedGradeLevels
               .map(formatGradeLevelCode)
-              .join(", ") || "Not listed",
+              .join(", ") ||
+              (opportunity.eligibilityRequirements?.trim()
+                ? null
+                : "Confirm with the host"),
           ],
           ["Age", ageLabel(opportunity.minimumAge, opportunity.maximumAge)],
           ["Minimum GPA", opportunity.minimumGpa?.toString()],

@@ -43,7 +43,7 @@ import {
   PublicOpportunityFilterHistorySync,
   RestoreListingPosition,
 } from "./public-opportunity-filter-history-sync";
-import { ComparisonProvider } from "./compare";
+import { ComparisonProvider, ComparisonSlot } from "./compare";
 import styles from "./directory.module.css";
 
 const LocationMap = lazy(() => import("./location-map"));
@@ -224,6 +224,7 @@ type DirectoryProps = {
   filters: DirectoryFilters;
   options: PublicOpportunityFilterOptions;
   resultCount: number;
+  visibleIds: string[];
   scope: DirectoryScope;
   showEligibility: boolean;
 };
@@ -347,6 +348,7 @@ export function OpportunityDirectory({
   filters,
   options,
   resultCount,
+  visibleIds,
   scope,
   showEligibility,
 }: DirectoryProps) {
@@ -417,7 +419,7 @@ export function OpportunityDirectory({
   }
 
   return (
-    <ComparisonProvider>
+    <ComparisonProvider visibleIds={visibleIds}>
       <div
         className={`fp-studio ${styles.directory}`}
         data-scope={scope}
@@ -647,6 +649,7 @@ export function OpportunityDirectory({
             </div>
           ) : null}
           <div aria-busy={pending} className={styles.content}>
+            <ComparisonSlot />
             {children}
           </div>
         </section>

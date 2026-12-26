@@ -173,7 +173,9 @@
 }
 .regions .code {
   font: 540 1.67rem/1 var(--display);
-  width: 2.65rem;
+  flex: none;
+  width: 2.1em;
+  white-space: nowrap;
   color: var(--brand-clay);
   letter-spacing: -0.035em;
 }

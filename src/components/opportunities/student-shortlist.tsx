@@ -12,7 +12,7 @@ import {
   isOpportunitySubmittable,
 } from "@/lib/opportunities/student-visibility";
 import type { directorySelect } from "@/lib/student/opportunity-directory";
-import { ComparisonProvider, CompareButton } from "./compare";
+import { ComparisonProvider, ComparisonSlot, CompareButton } from "./compare";
 import { EligibilityBadge } from "./eligibility-badge";
 import { OpportunityRelationshipBadge } from "./opportunity-relationship-badge";
 import {
@@ -231,6 +231,7 @@ function SavedEntry({
           />
         )}
       </div>
+      {compare && <ComparisonSlot id={opportunity.id} />}
     </article>
   );
 }
