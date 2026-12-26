@@ -1,0 +1,438 @@
+.frame {
+  width: min(100% - 2 * var(--fp-gutter), 86rem);
+  margin-inline: auto;
+}
+.theater h1,
+.theater h2 {
+  font-family: var(--display);
+  line-height: 1.025;
+  letter-spacing: -0.046em;
+  font-weight: 540;
+  text-wrap: balance;
+}
+.theater h1 {
+  font-size: clamp(2.94rem, 6.1vw, 6.45rem);
+  line-height: 0.98;
+  letter-spacing: -0.055em;
+}
+.theater h1 em {
+  color: var(--primary);
+  font-weight: 490;
+}
+.theater p {
+  line-height: 1.58;
+  letter-spacing: -0.012em;
+  text-wrap: pretty;
+}
+.theater a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 44px;
+  font-weight: 760;
+  line-height: 1.4;
+}
+.theater a svg {
+  flex: none;
+  transition: transform var(--fp-layout) var(--fp-ease);
+}
+.theater .text {
+  text-decoration: underline;
+  text-underline-offset: 0.29em;
+  text-decoration-thickness: 1px;
+}
+.theater .text:hover,
+.back:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.29em;
+  text-decoration-thickness: 2px;
+}
+.theater .text:hover svg {
+  transform: translateX(3px);
+}
+.bill {
+  background: var(--brand-apricot);
+}
+.bill .frame,
+.recordings .frame,
+.show .frame,
+.row {
+  display: grid;
+  gap: 1.75rem;
+  align-items: center;
+}
+.bill .frame {
+  padding-block: clamp(2.5rem, 5vw, 5.5rem);
+}
+.bill h1 {
+  max-width: 14ch;
+}
+.bill section {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  border-top: 1px solid var(--fp-rule);
+  padding-top: 1.6rem;
+}
+.bill section > svg {
+  flex: none;
+  margin-top: 0.22rem;
+}
+.bill section h2 {
+  font-size: clamp(1.75rem, 2.23vw, 2.55rem);
+  letter-spacing: -0.034em;
+}
+.bill section p {
+  max-width: 43ch;
+  margin-top: 0.6rem;
+}
+.bill .text,
+.bridge .text {
+  color: var(--primary);
+}
+.recordings,
+.show {
+  background: var(--fp-forest);
+  color: var(--fp-paper);
+  --fp-focus: var(--brand-leaf);
+}
+.recordings .frame {
+  padding-block: clamp(2.75rem, 6vw, 6.25rem);
+  gap: 2.5rem;
+}
+.theater .poster {
+  display: block;
+  justify-self: center;
+  width: min(65%, 17rem);
+  order: 2;
+}
+.arch {
+  position: relative;
+  aspect-ratio: 400/365;
+  width: 100%;
+}
+.arch > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: #fbc67599;
+}
+.arch img {
+  position: absolute;
+  width: 68%;
+  height: auto;
+  bottom: 5%;
+  left: 16%;
+  filter: drop-shadow(0 20px 8px #0003);
+  transition: transform var(--fp-reveal) var(--fp-ease);
+}
+.poster:hover img,
+.poster:focus-visible img {
+  transform: translateY(-2%) rotate(2deg);
+}
+.stamp {
+  display: flex;
+  gap: 0.55rem 0.8rem;
+  flex-wrap: wrap;
+  align-items: center;
+  color: var(--fp-peach);
+  font-weight: 760;
+  font-size: clamp(0.9rem, 1.16vw, 1.04rem);
+}
+.stamp span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+.stamp span:after {
+  content: "";
+  height: 1em;
+  width: 1px;
+  background: currentColor;
+  opacity: 0.55;
+}
+.feature h2 {
+  font-size: clamp(2.35rem, 4.61vw, 5.2rem);
+  letter-spacing: -0.05em;
+  line-height: 1.015;
+  margin-top: 1.12rem;
+  max-width: 25ch;
+}
+.feature h2 + p,
+.show h1 + p {
+  font-size: clamp(1.04rem, 1.33vw, 1.23rem);
+  max-width: 48ch;
+  line-height: 1.56;
+  margin-top: 1.4rem;
+}
+.actions {
+  display: flex;
+  gap: 0.85rem 1.68rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 1.72rem;
+}
+.play {
+  color: var(--fp-ink);
+  background: var(--brand-leaf);
+  border-radius: 2rem;
+  padding: 0.86rem 1.34rem;
+  letter-spacing: -0.02em;
+  transition: background-color var(--fp-hover);
+}
+.play:hover {
+  background: var(--fp-paper);
+}
+.bridge {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem 2rem;
+  flex-wrap: wrap;
+  padding-block: clamp(2.3rem, 5vw, 5rem);
+  border-bottom: 1px solid var(--fp-rule);
+}
+.bridge h2 {
+  font-size: clamp(2rem, 3.3vw, 3.5rem);
+  margin-right: auto;
+}
+.show .frame {
+  padding-block: clamp(1rem, 3.65vw, 4rem) clamp(2.25rem, 4.65vw, 5rem);
+}
+.show .back {
+  font-size: 0.94rem;
+  color: var(--brand-leaf);
+  margin-bottom: clamp(1.42rem, 3vw, 3.25rem);
+}
+.show h1 {
+  font-size: clamp(2.8rem, 5.07vw, 5.25rem);
+  margin-top: 1.12rem;
+  max-width: 17ch;
+}
+.show h1 em {
+  color: var(--brand-leaf);
+}
+.show .text {
+  margin-top: 0.88rem;
+}
+.screen {
+  width: 100%;
+}
+.player {
+  aspect-ratio: 16/9;
+  position: relative;
+  background: #192b23;
+  border-radius: clamp(0.85rem, 1.44vw, 1.65rem);
+  box-shadow: 0 1.5rem 4rem -2.4rem #000a;
+}
+.player button,
+.player iframe,
+.player img {
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  position: absolute;
+  display: block;
+  object-fit: cover;
+  border: 0;
+}
+.player button,
+.player iframe {
+  border-radius: inherit;
+  overflow: hidden;
+}
+.player img {
+  transition: transform 0.55s var(--fp-ease);
+}
+.player button:hover img {
+  transform: scale(1.033);
+}
+.player button span {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  top: 38%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--fp-paper);
+  color: var(--fp-ink);
+  box-shadow: 0 4px 16px #46240a45;
+  padding: 0.8rem 1.22rem;
+  font-size: clamp(0.875rem, 1.25vw, 1.02rem);
+  white-space: nowrap;
+  line-height: 1.3;
+  min-height: 44px;
+  border-radius: 2.5rem;
+  gap: 0.61rem;
+  font-weight: 760;
+  transition: background-color var(--fp-hover);
+}
+.player button:hover span {
+  background: var(--brand-leaf);
+}
+.screen figcaption {
+  min-height: 44px;
+  font-size: 0.88rem;
+  color: #ecf0d7;
+  line-height: 1.55;
+  margin-top: 1rem;
+  text-wrap: pretty;
+}
+.screen figcaption button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  font-weight: 760;
+  text-decoration: underline;
+  text-underline-offset: 0.24em;
+}
+.facts {
+  padding-block: clamp(3rem, 6vw, 6.5rem);
+}
+.row h2 {
+  font-size: clamp(2.2rem, 3.94vw, 4.1rem);
+}
+.row p,
+.recognition p {
+  max-width: 58ch;
+}
+.facts dl {
+  margin-top: clamp(1.8rem, 4.3vw, 4.5rem);
+  display: grid;
+  gap: 0.2rem 2rem;
+}
+.facts dl > div {
+  border-top: 1px solid var(--fp-rule);
+  padding: 1.35rem 0;
+}
+.facts dt {
+  font-weight: 760;
+  font-size: 1.06rem;
+}
+.facts dd {
+  display: grid;
+  align-items: center;
+  gap: 0.7rem 1.1rem;
+  margin-top: 0.8rem;
+  grid-template-columns: 0.94fr 1.1fr;
+}
+.facts strong {
+  color: var(--primary);
+  font: 540 clamp(2.4rem, 4.05vw, 4.25rem)/1.08 var(--display);
+  letter-spacing: -0.046em;
+}
+.facts dd span {
+  color: #405b50;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.recognition {
+  background: var(--fp-sage);
+  padding-block: clamp(2.8rem, 5.4vw, 5.6rem);
+}
+.recognition p {
+  margin-top: 1rem;
+}
+.recognition li {
+  padding-block: 0.95rem;
+  border-block-start: 1px solid var(--fp-rule);
+  font-weight: 760;
+  font-size: clamp(1rem, 1.33vw, 1.22rem);
+}
+.recognition li:last-child {
+  border-block-end: 1px solid var(--fp-rule);
+}
+@media (min-width: 650px) {
+  .facts dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 2.85rem;
+  }
+  .facts dl > div {
+    padding-block: 1.85rem;
+  }
+  .facts dd {
+    display: block;
+  }
+  .facts dd span {
+    display: block;
+    margin-top: 0.5rem;
+    max-width: 36ch;
+  }
+}
+@media (min-width: 810px) {
+  .bill .frame {
+    grid-template-columns: 1.46fr 1fr;
+    gap: 6%;
+  }
+  .bill section {
+    border: 0;
+    padding: 0;
+  }
+  .theater .poster {
+    order: 0;
+    width: 100%;
+  }
+  .recordings .frame {
+    grid-template-columns: 1fr 1.63fr;
+    gap: 7%;
+  }
+  .row {
+    grid-template-columns: 1fr 1.05fr;
+    gap: 6%;
+  }
+}
+@media (min-width: 1000px) {
+  .show .frame {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.57fr);
+    gap: 5%;
+  }
+  .facts dl {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem 4rem;
+  }
+}
+@media (max-width: 600px) {
+  .bridge {
+    display: grid;
+  }
+  .bridge h2 {
+    margin-bottom: 0.75rem;
+  }
+  .theater .poster {
+    width: min(56%, 14rem);
+  }
+  .show .frame {
+    gap: 1.5rem;
+  }
+  .player button span {
+    font-size: 0.82rem;
+    padding-inline: 0.84rem;
+  }
+}
+@media (max-width: 369px) {
+  .facts dd {
+    display: block;
+  }
+  .facts dd span {
+    display: block;
+    margin-top: 0.5rem;
+  }
+  .stamp {
+    font-size: 0.86rem;
+    gap: 0.38rem;
+  }
+  .stamp span {
+    gap: 0.4rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .poster:hover img,
+  .poster:focus-visible img,
+  .player button:hover img,
+  .theater .text:hover svg {
+    transform: none;
+  }
+}

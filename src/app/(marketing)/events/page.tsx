@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -6,14 +5,10 @@ import {
   CalendarDays,
   CirclePlay,
 } from "lucide-react";
-
-import {
-  MarketingContainer,
-  primaryButtonClass,
-  secondaryButtonClass,
-} from "@/components/marketing/page-shell";
 import { createPublicMetadata } from "@/lib/public-metadata";
 import { seminar, siteConfig } from "@/lib/site-config";
+import { ModelImage } from "@/components/campus/model-image";
+import s from "@/components/campus/theater.module.css";
 
 export const metadata = createPublicMetadata({
   description:
@@ -22,133 +17,105 @@ export const metadata = createPublicMetadata({
   title: "Events and Seminar Recordings",
 });
 
-// These are the public announcements. Student registration and meeting links
-// remain inside the authenticated events workspace.
+// Only published announcements belong here. Registration and meeting links
+// stay in the authenticated workspace.
 export default function EventsPage() {
+  const recap = "/events/" + seminar.slug;
   return (
-    <>
-      <section className="border-b border-border bg-[linear-gradient(175deg,var(--brand-apricot),#fff4d9_53%,#e4eedc)]">
-        <MarketingContainer className="grid items-center gap-7 py-9 md:grid-cols-[1.08fr_1fr] md:py-14 lg:gap-14">
-          <div>
-            <p className="fp-overline">Events on campus</p>
-            <h1 className="mt-4 font-display text-[clamp(2.9rem,6vw,5.8rem)] leading-[.98] tracking-[-.052em]">
-              Meet the people{" "}
-              <em className="font-[490] text-primary">in medicine.</em>
-            </h1>
-            <p className="mt-4 max-w-[44ch] text-pretty text-lg leading-relaxed">
-              Hear how students and clinicians found their paths into
-              healthcare. Watch a past conversation or join us at a future
-              event.
-            </p>
-            <Link href="#recordings" className={primaryButtonClass + " mt-6"}>
-              <CirclePlay size={20} aria-hidden /> Browse recordings
-            </Link>
-          </div>
-          <Image
-            unoptimized
-            priority
-            width={604}
-            height={463}
-            alt=""
-            src="/model/stage.webp"
-            className="mx-auto h-auto w-[min(90%,28rem)] drop-shadow-[0_14px_10px_#55380b22] transition-transform duration-300 motion-safe:hover:-translate-y-1 md:w-full"
-          />
-        </MarketingContainer>
-      </section>
-      <section
-        aria-labelledby="upcoming-events"
-        className="border-b border-border"
-      >
-        <MarketingContainer className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-7 sm:py-9">
-          <div className="flex items-start gap-4">
-            <CalendarDays
-              className="mt-1 hidden shrink-0 text-primary sm:block"
-              size={25}
-              aria-hidden
-            />
+    <div className={"fp-studio " + s.theater}>
+      <header className={s.bill}>
+        <div className={s.frame}>
+          <h1>
+            Events <em>&amp; recordings</em>
+          </h1>
+          <section aria-labelledby="upcoming-events">
+            <CalendarDays size={24} aria-hidden />
             <div>
-              <h2
-                id="upcoming-events"
-                className="font-display text-[1.85rem] leading-tight tracking-tight"
-              >
-                Upcoming events
-              </h2>
-              <p className="mt-1 max-w-lg text-pretty text-muted-foreground">
+              <h2 id="upcoming-events">Upcoming events</h2>
+              <p>
                 No public dates are scheduled yet. We’ll share the next
                 invitation in our newsletter.
               </p>
+              <a
+                href={siteConfig.links.newsletter}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={s.text}
+              >
+                Get event updates <ArrowUpRight size={17} aria-hidden />
+              </a>
+            </div>
+          </section>
+        </div>
+      </header>
+      <section aria-label="Recordings" id="recordings" className={s.recordings}>
+        <article className={s.frame}>
+          <Link
+            href={recap}
+            className={s.poster}
+            aria-label="View the Global Healthcare Seminar recap"
+          >
+            <div aria-hidden className={s.arch}>
+              <svg viewBox="0 0 400 365" fill="none" aria-hidden>
+                <g stroke="currentColor">
+                  {[0, 9, 18].map((offset) => (
+                    <path
+                      key={offset}
+                      d={`M${20 + offset} 358v-162a${180 - offset} ${180 - offset} 0 0 1 ${360 - 2 * offset} 0v162`}
+                    />
+                  ))}
+                  <path d="M0 358h400 M0 364h400" />
+                </g>
+              </svg>
+              <picture>
+                <source
+                  media="(max-width:600px)"
+                  type="image/avif"
+                  srcSet="/model/compact/mic.avif"
+                />
+                <ModelImage
+                  width={434}
+                  height={434}
+                  src="/model/experience/mic.webp"
+                  loading="eager"
+                  fetchPriority="high"
+                />
+              </picture>
+            </div>
+          </Link>
+          <div className={s.feature}>
+            <p className={s.stamp}>
+              <span>{seminar.status}</span>{" "}
+              <time dateTime={seminar.isoDate}>{seminar.date}</time>
+            </p>
+            <h2>{seminar.title}</h2>
+            <p>{seminar.description}</p>
+            <div className={s.actions}>
+              <Link className={s.play} href={recap}>
+                <CirclePlay aria-hidden size={21} />
+                View recap &amp; recording
+              </Link>
+              <a
+                href={siteConfig.links.seminarRecording}
+                className={s.text}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Watch on YouTube <ArrowUpRight aria-hidden size={18} />
+              </a>
             </div>
           </div>
-          <a
-            href={siteConfig.links.newsletter}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center gap-2 font-bold text-primary underline decoration-primary/50 underline-offset-4 hover:decoration-primary"
-          >
-            Get event updates <ArrowUpRight aria-hidden size={18} />
-          </a>
-        </MarketingContainer>
+        </article>
       </section>
-      <section aria-label="Recordings" id="recordings" className="bg-[#edf2e4]">
-        <MarketingContainer className="py-10 sm:py-16">
-          <article className="grid items-center gap-6 md:grid-cols-[.82fr_1.5fr] lg:gap-14">
-            <Link
-              href={`/events/${seminar.slug}`}
-              className="group relative grid aspect-[2.3] place-items-center overflow-hidden rounded-[1.55rem] bg-foreground md:aspect-[1.3]"
-              aria-label="View the Global Healthcare Seminar recap"
-            >
-              <Image
-                unoptimized
-                src="/model/experience/mic.webp"
-                alt=""
-                width={434}
-                height={434}
-                className="absolute h-[90%] w-auto object-contain transition-transform duration-300 motion-safe:group-hover:scale-105"
-              />
-              <CirclePlay
-                aria-hidden
-                size={40}
-                className="absolute right-5 bottom-5 rounded-full bg-foreground text-[var(--brand-apricot)]"
-              />
-            </Link>
-            <div>
-              <p className="fp-overline">
-                {seminar.status} &middot;{" "}
-                <time dateTime={seminar.isoDate}>{seminar.date}</time>
-              </p>
-              <h2 className="mt-3 max-w-[21ch] font-display text-[clamp(2.25rem,4vw,3.35rem)] leading-[1.05] tracking-[-.04em]">
-                {seminar.title}
-              </h2>
-              <p className="mt-3 max-w-[55ch] text-pretty leading-7">
-                {seminar.description}
-              </p>
-              <div className="mt-6 flex flex-wrap gap-3">
-                <Link
-                  className={primaryButtonClass}
-                  href={`/events/${seminar.slug}`}
-                >
-                  View event recap <ArrowRight aria-hidden size={18} />
-                </Link>
-                <a
-                  className={secondaryButtonClass}
-                  href={siteConfig.links.seminarRecording}
-                  rel="noopener noreferrer"
-                  target="_blank"
-                >
-                  Watch on YouTube <ArrowUpRight aria-hidden size={18} />
-                </a>
-              </div>
-              <Link
-                className="mt-4 inline-flex min-h-11 items-center gap-2 font-semibold text-primary underline underline-offset-4"
-                href="/students"
-              >
-                Explore the student platform{" "}
-                <ArrowRight aria-hidden size={16} />
-              </Link>
-            </div>
-          </article>
-        </MarketingContainer>
-      </section>
-    </>
+      <div className={s.frame + " " + s.bridge}>
+        <h2>Keep exploring healthcare</h2>
+        <Link className={s.text} href="/students">
+          Explore the student platform <ArrowRight size={18} aria-hidden />
+        </Link>
+        <Link className={s.text} href="/programs">
+          All programs <ArrowRight size={18} aria-hidden />
+        </Link>
+      </div>
+    </div>
   );
 }
