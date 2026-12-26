@@ -66,6 +66,11 @@ function ImpactReport() {
         <div className={css.landscape}>
           <picture className="contents">
             <source
+              type="image/avif"
+              media="(max-width: 470px)"
+              srcSet="/model/compact/almanac.avif"
+            />
+            <source
               media="(max-width: 470px)"
               srcSet="/model/garden/almanac-sm.webp"
             />

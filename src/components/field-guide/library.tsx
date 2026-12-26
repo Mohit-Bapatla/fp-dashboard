@@ -53,15 +53,18 @@ export function Library({
             />
           </div>
           <div className={s.shelf} aria-hidden>
-            <ModelImage
-              loading="eager"
-              fetchPriority="high"
-              width={830}
-              height={245}
-              src="/model/guide/shelf.webp"
-              srcSet="/model/guide/shelf-sm.webp 425w, /model/guide/shelf.webp 830w"
-              sizes="(min-width: 880px) 44vw, 92vw"
-            />
+            <picture className="contents">
+              <source type="image/avif" srcSet="/model/compact/shelf.avif" />
+              <ModelImage
+                loading="eager"
+                fetchPriority="high"
+                width={830}
+                height={245}
+                src="/model/guide/shelf.webp"
+                srcSet="/model/guide/shelf-sm.webp 425w, /model/guide/shelf.webp 830w"
+                sizes="(min-width: 880px) 44vw, 92vw"
+              />
+            </picture>
           </div>
         </div>
       </header>

@@ -62,15 +62,22 @@ export function Atlas({
             </Link>
           </div>
         </div>
-        <ModelImage
-          width={1902}
-          height={827}
-          loading="eager"
-          fetchPriority="high"
-          src="/model/atelier/contours.webp"
-          srcSet="/model/atelier/contours-sm.webp 860w, /model/atelier/contours.webp 1902w"
-          sizes="(min-width: 900px) 60vw, 100vw"
-        />
+        <picture className="contents">
+          <source
+            type="image/avif"
+            media="(max-width: 800px)"
+            srcSet="/model/compact/contours.avif"
+          />
+          <ModelImage
+            width={1902}
+            height={827}
+            loading="eager"
+            fetchPriority="high"
+            src="/model/atelier/contours.webp"
+            srcSet="/model/atelier/contours-sm.webp 860w, /model/atelier/contours.webp 1902w"
+            sizes="(min-width: 900px) 60vw, 100vw"
+          />
+        </picture>
       </header>
       <div
         ref={start}

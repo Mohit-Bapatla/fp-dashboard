@@ -29,7 +29,7 @@
   text-align: center;
   isolation: isolate;
 }
-.lawn > img:first-child {
+.lawn > picture:first-child img {
   width: 85.5%;
   object-fit: cover;
   object-position: 55% center;
@@ -39,7 +39,7 @@
   border: 0.32rem solid var(--fp-paper);
   box-shadow: 0 0 0 1px #b69b6e;
 }
-.lawn picture img {
+.lawn picture + picture img {
   width: 100%;
   position: relative;
   margin-top: -22.5%;
@@ -77,7 +77,7 @@
   position: absolute;
   left: 19.5%;
   top: 65%;
-  transform: translate(-50%, -50%);
+  translate: -50% -50%;
   min-height: 46px;
   display: grid;
   align-items: center;
@@ -292,7 +292,7 @@
   }
   .stops button {
     position: static;
-    transform: none;
+    translate: none;
     width: 100%;
     max-width: 100%;
   }

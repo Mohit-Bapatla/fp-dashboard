@@ -24,16 +24,24 @@ export function About() {
           </h1>
           <div className={css.spread}>
             <figure className={css.lawn}>
-              <ModelImage
-                src="/model/lawn.webp"
-                alt={photos.lawn.alt}
-                width={640}
-                height={427}
-                loading="eager"
-                fetchPriority="high"
-                decoding="async"
-              />
               <picture className="contents">
+                <source type="image/avif" srcSet="/model/compact/lawn.avif" />
+                <ModelImage
+                  src="/model/lawn.webp"
+                  alt={photos.lawn.alt}
+                  width={640}
+                  height={427}
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
+                />
+              </picture>
+              <picture className="contents">
+                <source
+                  type="image/avif"
+                  media="(max-width: 470px)"
+                  srcSet="/model/compact/crossing.avif"
+                />
                 <source
                   media="(max-width: 470px)"
                   srcSet="/model/atelier/crossing-sm.webp"

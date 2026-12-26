@@ -37,6 +37,12 @@ const choices = [
 export function Programs() {
   return (
     <div className={"fp-studio " + s.programs}>
+      <link
+        rel="preload"
+        as="image"
+        href="/model/guide/meadow-sm.webp"
+        fetchPriority="high"
+      />
       <div className={s.day}>
         <div className={s.frame + " " + s.desk}>
           <header>

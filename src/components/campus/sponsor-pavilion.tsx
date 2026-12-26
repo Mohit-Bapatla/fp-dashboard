@@ -69,6 +69,11 @@ export function SponsorPavilion() {
         <div className={`${story.wrap} ${css.model}`}>
           <picture className="contents">
             <source
+              type="image/avif"
+              media="(max-width: 470px)"
+              srcSet="/model/compact/pavilion.avif"
+            />
+            <source
               media="(max-width: 470px)"
               srcSet="/model/atelier/pavilion-sm.webp"
             />

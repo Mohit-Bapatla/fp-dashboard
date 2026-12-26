@@ -50,6 +50,12 @@
     --fp-layout: 0ms;
     --fp-reveal: 0ms;
   }
+  /* A tiny transition on an inherited font size is still a frame of
+     stale geometry when text is enlarged. Do not animate reflow. */
+  .fp-studio *,
+  .fp-portal:has(> main .fp-studio):not(:has(.fp-home)) > .fp-mast * {
+    transition-property: none !important;
+  }
 }
 
 /* Inside a narrow grid track, allow long headings and unbroken names to
