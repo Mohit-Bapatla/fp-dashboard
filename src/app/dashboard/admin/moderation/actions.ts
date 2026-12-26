@@ -1,6 +1,9 @@
 "use server";
 
-import { listingErrorPath } from "@/app/dashboard/listing-feedback";
+import {
+  listingErrorPath,
+  listingReturnPath,
+} from "@/app/dashboard/listing-feedback";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -29,11 +32,11 @@ function getString(formData: FormData, key: string) {
 }
 
 function getSafeRedirect(formData: FormData) {
-  const redirectTo = getString(formData, "redirectTo");
-
-  return redirectTo.startsWith("/dashboard/admin/moderation")
-    ? redirectTo
-    : "/dashboard/admin/moderation";
+  return listingReturnPath(
+    getString(formData, "redirectTo"),
+    "/dashboard/admin/moderation",
+    ["q", "partnerPage"],
+  );
 }
 
 function parseLines(value: string) {

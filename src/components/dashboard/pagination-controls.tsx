@@ -4,12 +4,18 @@ import { buildPageHref } from "@/lib/pagination";
 
 export function PaginationControls({
   page,
+  pageKey,
+  anchor,
+  label = "Pagination",
   pathname,
   searchParams,
   totalCount,
   totalPages,
 }: {
   page: number;
+  pageKey?: string;
+  anchor?: string;
+  label?: string;
   pathname: string;
   searchParams: Record<string, string>;
   totalCount: number;
@@ -18,7 +24,7 @@ export function PaginationControls({
   if (totalPages <= 1) return null;
   return (
     <nav
-      aria-label="Pagination"
+      aria-label={label}
       className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-sm text-muted-foreground"
     >
       <p>
@@ -47,7 +53,13 @@ export function PaginationControls({
           ) : (
             <Link
               className="workspace-secondary"
-              href={buildPageHref({ page: next, pathname, searchParams })}
+              href={buildPageHref({
+                page: next,
+                pathname,
+                searchParams,
+                pageKey,
+                anchor,
+              })}
               key={label}
               prefetch={false}
             >

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   archiveModeratedOpportunity,
   clearOpportunityFlags,
@@ -35,6 +36,9 @@ export type ModerationOpportunityItem = {
 };
 
 type ModerationQueueProps = {
+  listingNavigation: ReactNode;
+  partnerNavigation: ReactNode;
+  filtered: boolean;
   opportunities: ModerationOpportunityItem[];
   partners: ModerationPartnerItem[];
   redirectTo: string;
@@ -66,6 +70,9 @@ function formatDate(value: Date | null) {
 }
 
 export function ModerationQueue({
+  listingNavigation,
+  partnerNavigation,
+  filtered,
   opportunities,
   partners,
   redirectTo,
@@ -140,10 +147,13 @@ export function ModerationQueue({
             ))
           ) : (
             <p className="rounded-md border border-dashed border-border p-4 text-sm text-muted-foreground">
-              No unverified partner records need review.
+              {filtered
+                ? "No unverified partners match your search."
+                : "No unverified partner records need review."}
             </p>
           )}
         </div>
+        {partnerNavigation}
       </section>
 
       <section className="workspace-panel scroll-mt-24" id="listings">
@@ -267,10 +277,13 @@ export function ModerationQueue({
             ))
           ) : (
             <p className="rounded-md border border-dashed border-border p-4 text-sm text-muted-foreground">
-              No opportunities currently need moderation.
+              {filtered
+                ? "No opportunities in moderation match your search."
+                : "No opportunities currently need moderation."}
             </p>
           )}
         </div>
+        {listingNavigation}
       </section>
     </div>
   );
