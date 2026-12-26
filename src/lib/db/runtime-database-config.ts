@@ -70,6 +70,10 @@ function createPreviewTransactionUrl(sourceUrl: URL) {
   const transactionUrl = new URL(sourceUrl);
   transactionUrl.port = "6543";
   transactionUrl.searchParams.set("pgbouncer", "true");
+  // A compatibility flag may change the driver meaning of "require". Always
+  // verify the pooled server certificate and the approved hostname.
+  transactionUrl.searchParams.delete("uselibpqcompat");
+  transactionUrl.searchParams.set("sslmode", "verify-full");
 
   return transactionUrl;
 }
@@ -169,26 +173,44 @@ export function validatePreviewDatabaseIsolation(
   );
 
   const directUrl = parsePostgresUrl(environment.DIRECT_URL, "DIRECT_URL");
-  for (const db of [runtimeUrl, directUrl]) {
-    if (
-      db.pathname !== "/postgres" ||
-      [...db.searchParams.keys()].some(
-        (k) =>
-          ![
-            "pgbouncer",
-            "schema",
-            "sslmode",
-            "connection_limit",
-            "pool_timeout",
-            "connect_timeout",
-            "statement_cache_size",
-          ].includes(k),
-      ) ||
-      db.searchParams.getAll("schema").some((s) => s !== "public")
-    ) {
+  // Validate option values without logging any part of the credentials.
+  // Neither pg-connection-string nor Prisma may take connection targets,
+  // local certificate paths or startup commands from arbitrary query strings.
+  const numeric = /^\d{1,7}$/;
+  const options: Record<string, RegExp> = {
+    pgbouncer: /^(true|false)$/,
+    schema: /^public$/,
+    sslmode: /^(require|verify-ca|verify-full)$/,
+    ssl: /^(true|1)$/,
+    sslaccept: /^strict$/,
+    uselibpqcompat: /^(true|false)$/,
+    channel_binding: /^(require|prefer)$/,
+    application_name: /^[a-zA-Z0-9_.:/ -]{1,63}$/,
+    client_encoding: /^utf-?8$/i,
+    connection_limit: numeric,
+    pool_timeout: numeric,
+    connect_timeout: numeric,
+    socket_timeout: numeric,
+    statement_timeout: numeric,
+    statement_cache_size: numeric,
+  };
+  for (const [label, db] of [
+    ["runtime", runtimeUrl],
+    ["direct", directUrl],
+  ] as const) {
+    if (db.pathname !== "/postgres" || db.hash)
       refusePreviewConfiguration(
-        "Unexpected database name, schema or connection option.",
+        label + " must identify the postgres database without a fragment.",
       );
+    for (const [key, value] of db.searchParams) {
+      if (!Object.hasOwn(options, key))
+        refusePreviewConfiguration(
+          label + " has an unsupported connection option.",
+        );
+      if (db.searchParams.getAll(key).length !== 1 || !options[key].test(value))
+        refusePreviewConfiguration(
+          label + " has an invalid connection option for " + key + ".",
+        );
     }
   }
   const effectiveRuntimeUrl = createPreviewTransactionUrl(runtimeUrl);

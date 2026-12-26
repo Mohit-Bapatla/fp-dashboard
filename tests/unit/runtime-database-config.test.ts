@@ -137,6 +137,46 @@ describe("runtime database configuration", () => {
       }),
     ).toThrow(/connection option/);
   });
+  it("retains bounded connection metadata while always verifying pooled TLS", () => {
+    const url = new URL(
+      resolveRuntimeDatabaseUrl(
+        {
+          ...previewEnvironment,
+          DATABASE_URL:
+            previewEnvironment.DATABASE_URL +
+            "&application_name=fp-dashboard&uselibpqcompat=true&socket_timeout=15",
+        },
+        "",
+      ),
+    );
+    expect(url.searchParams.get("sslmode")).toBe("verify-full");
+    expect(url.searchParams.has("uselibpqcompat")).toBe(false);
+    expect(url.searchParams.get("application_name")).toBe("fp-dashboard");
+  });
+  it.each([
+    "host=internal",
+    "sslmode=disable",
+    "sslrootcert=local",
+    "options=-c",
+    "schema=private",
+    "user=other",
+    "port=6543",
+    "application_name=%00",
+    "client_encoding=unknown",
+    "ssl=false",
+    "connection_limit=unbounded",
+    "__proto__=x",
+    "uselibpqcompat=banana",
+  ])("refuses conflicting or unsafe connection option %s in both URLs", (q) => {
+    for (const k of ["DATABASE_URL", "DIRECT_URL"] as const) {
+      expect(() =>
+        validatePreviewDatabaseIsolation({
+          ...previewEnvironment,
+          [k]: previewEnvironment[k] + "&" + q,
+        }),
+      ).toThrow(/connection option/);
+    }
+  });
   it("does not impose Preview identity rules outside Vercel Preview", () => {
     expect(() =>
       validatePreviewDatabaseIsolation({
