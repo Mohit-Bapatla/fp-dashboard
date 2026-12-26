@@ -644,7 +644,7 @@
   text-align: center;
   justify-items: center;
   align-content: center;
-  min-height: 26rem;
+  padding-block: clamp(1.6rem, 6cqi, 3rem);
 }
 
 .empty > div {

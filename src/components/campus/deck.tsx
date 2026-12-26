@@ -223,30 +223,32 @@ export function SwipeDeck({
           aria-describedby="discover-hint"
           ref={deck}
         >
-          <div className={styles.meter}>
-            <span>
-              {item
-                ? `Card ${index + 1} of ${matches.length}`
-                : matches.length
-                  ? `${matches.length} reviewed`
-                  : "No matches"}
-            </span>
-            <progress
-              value={index}
-              max={matches.length || 1}
-              aria-label="Reviewed opportunities"
-            />
-            <button
-              className={styles.link}
-              type="button"
-              onClick={undo}
-              disabled={!canUndo}
-              aria-keyshortcuts="Z"
-            >
-              <Undo2 size={16} aria-hidden />
-              Undo
-            </button>
-          </div>
+          {matches.length > 0 && (
+            <div className={styles.meter}>
+              <span>
+                {item
+                  ? `Card ${index + 1} of ${matches.length}`
+                  : matches.length
+                    ? `${matches.length} reviewed`
+                    : "No matches"}
+              </span>
+              <progress
+                value={index}
+                max={matches.length || 1}
+                aria-label="Reviewed opportunities"
+              />
+              <button
+                className={styles.link}
+                type="button"
+                onClick={undo}
+                disabled={!canUndo}
+                aria-keyshortcuts="Z"
+              >
+                <Undo2 size={16} aria-hidden />
+                Undo
+              </button>
+            </div>
+          )}
 
           <div
             ref={surface}
@@ -308,7 +310,7 @@ export function SwipeDeck({
                         ? "Remove a filter or try a broader keyword."
                         : "Check back as new listings are verified."}
                     </p>
-                    {hasFilters && (
+                    {hasFilters ? (
                       <button
                         className={styles.primary}
                         type="button"
@@ -316,6 +318,25 @@ export function SwipeDeck({
                       >
                         Reset filters
                       </button>
+                    ) : (
+                      <div>
+                        <Link
+                          href="/dashboard/student/saved"
+                          prefetch={false}
+                          className={styles.primary}
+                          aria-busy={pending > 0}
+                          onNavigate={visitSaved}
+                        >
+                          {pending ? "Updating…" : "Open Saved"}
+                        </Link>
+                        <Link
+                          href="/dashboard/student/opportunities"
+                          prefetch={false}
+                          className={styles.secondary}
+                        >
+                          Browse opportunities
+                        </Link>
+                      </div>
                     )}
                   </>
                 )}

@@ -223,6 +223,7 @@ function SavedEntry({
         <FollowOpportunity
           id={opportunity.id}
           awaitingOpening={awaitingOpening}
+          openNow={submittable}
           following={followReopening}
         />
         {compare && (

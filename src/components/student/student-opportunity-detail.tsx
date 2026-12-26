@@ -157,15 +157,17 @@ export function StudentOpportunityDetail({
         >
           <p className={styles.actionLabel}>Next step</p>
           <h2 id="application-path">
-            {getApplicationMethodLabel(opportunity)}
+            {isPrivate
+              ? "Private application tracker"
+              : getApplicationMethodLabel(opportunity)}
           </h2>
           {opening ? (
             <p>{opening.message} You can prepare your materials now.</p>
           ) : null}
           {isPrivate ? (
             <p>
-              This entry is private. Confirm the host’s requirements before you
-              apply.
+              Apply directly with the host. Keep track of your materials,
+              deadlines and progress here.
             </p>
           ) : (
             <OpportunityRelationshipDisclaimer
@@ -181,12 +183,14 @@ export function StudentOpportunityDetail({
               canSave={!isPrivate && (canPrepare || isSaved)}
               isSaved={isSaved}
               opportunityId={opportunity.id}
+              privateTracking={isPrivate}
               applyState={applyState}
             />
             {isSaved ? (
               <FollowOpportunity
                 id={opportunity.id}
                 awaitingOpening={Boolean(opening)}
+                openNow={submissionAllowed}
                 following={followReopening}
               />
             ) : null}
@@ -210,10 +214,22 @@ export function StudentOpportunityDetail({
         </div>
         <aside aria-label="Eligibility and source">
           <section className={styles.panel}>
-            <h2>Eligibility check</h2>
+            <h2>
+              {isPrivate
+                ? "Your profile and this listing"
+                : "Eligibility check"}
+            </h2>
+            {isPrivate && (
+              <p className={styles.small}>
+                This comparison uses the information you added. Confirm the
+                requirements directly with the host.
+              </p>
+            )}
             {hasProfile ? (
               <>
-                <EligibilityBadge category={eligibility.category} />
+                {!isPrivate && (
+                  <EligibilityBadge category={eligibility.category} />
+                )}
                 {eligibility.confirmedMatches.length ? (
                   <ul className="mt-3">
                     {eligibility.confirmedMatches.map((reason) => (
@@ -245,7 +261,9 @@ export function StudentOpportunityDetail({
             {match && explanation ? (
               <details className="group mt-4 border-t border-border pt-2">
                 <summary className="flex min-h-11 list-none items-center justify-between gap-2 font-bold text-primary [&::-webkit-details-marker]:hidden">
-                  Ranking score {match.score} / 100{" "}
+                  {isPrivate
+                    ? "Compare with my profile"
+                    : `Ranking score ${match.score} / 100`}{" "}
                   <ChevronDown
                     size={16}
                     aria-hidden="true"
@@ -253,9 +271,13 @@ export function StudentOpportunityDetail({
                   />
                 </summary>
                 <p className={styles.small}>
+                  {isPrivate && <>Profile comparison · {match.score} / 100. </>}
                   This score reflects how closely the listing matches your
                   profile and resume.
                 </p>
+                {isPrivate && (
+                  <EligibilityBadge category={eligibility.category} />
+                )}
                 <MatchExplanationPanel explanation={explanation} />
               </details>
             ) : null}
@@ -341,11 +363,13 @@ export function StudentOpportunityDetail({
 export function StudentOpportunityPrimaryActions({
   returnParams = new URLSearchParams(),
   applyState,
+  privateTracking = false,
   canSave,
   isSaved,
   opportunityId,
 }: {
   applyState: StudentOpportunityApplyState;
+  privateTracking?: boolean;
   canSave: boolean;
   returnParams?: URLSearchParams;
   isSaved: boolean;
@@ -357,6 +381,7 @@ export function StudentOpportunityPrimaryActions({
       <ApplyCallToAction
         opportunityId={opportunityId}
         state={applyState}
+        privateTracking={privateTracking}
         applyHref={directoryHref(detailPath + "/apply", returnParams)}
       />
       {!canSave ? null : applyState.kind === "needsProfile" ? (
@@ -384,7 +409,9 @@ function ApplyCallToAction({
   applyHref,
   opportunityId,
   state,
+  privateTracking,
 }: {
+  privateTracking: boolean;
   opportunityId: string;
   state: StudentOpportunityApplyState;
   applyHref: string;
@@ -420,9 +447,11 @@ function ApplyCallToAction({
           href={`/dashboard/student/applications/${state.applicationId}`}
           prefetch={false}
         >
-          {state.submissionAllowed
-            ? "Continue application"
-            : "Continue preparation"}
+          {privateTracking
+            ? "Open private tracker"
+            : state.submissionAllowed
+              ? "Continue application"
+              : "Continue preparation"}
         </Link>
       );
     case "needsProfile":
@@ -440,9 +469,11 @@ function ApplyCallToAction({
         <form action={startApplicationWorkspace}>
           <input name="opportunityId" type="hidden" value={opportunityId} />
           <button className="workspace-action" type="submit">
-            {state.submissionAllowed
-              ? "Start application"
-              : "Start preparation"}{" "}
+            {privateTracking
+              ? "Start private tracker"
+              : state.submissionAllowed
+                ? "Start application"
+                : "Start preparation"}{" "}
             <ArrowRight aria-hidden="true" size={16} />
           </button>
         </form>

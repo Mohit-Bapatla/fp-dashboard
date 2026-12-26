@@ -102,7 +102,9 @@ export function StudentOpportunityList({
               <summary className="flex min-h-11 list-none items-center justify-between gap-2 font-bold text-primary [&::-webkit-details-marker]:hidden">
                 {saved === undefined
                   ? "Eligibility and dates"
-                  : "Why this may fit"}
+                  : eligibility.category === "STRONG_MATCH"
+                    ? "Why this may fit"
+                    : "Check eligibility"}
                 <ChevronDown
                   aria-hidden="true"
                   size={16}

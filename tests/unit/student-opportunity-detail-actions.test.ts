@@ -29,11 +29,54 @@ vi.mock(
   () => ({ reportIncorrectOpportunity: vi.fn() }),
 );
 
+import { FollowOpportunity } from "@/components/student/student-opportunity-actions";
 import {
   getStudentOpportunityOnboardingHref,
   StudentOpportunityPrimaryActions,
 } from "@/components/student/student-opportunity-detail";
 
+describe("private trackers and future application cycles", () => {
+  it("preserves the existing tracker destination and labels it as private", () => {
+    const html = renderToStaticMarkup(
+      createElement(StudentOpportunityPrimaryActions, {
+        applyState: {
+          kind: "workspace",
+          applicationId: "draft",
+          submissionAllowed: true,
+        },
+        isSaved: false,
+        privateTracking: true,
+        canSave: false,
+        opportunityId: "local",
+      }),
+    );
+    expect(html).toContain("Open private tracker");
+    expect(html).toContain('href="/dashboard/student/applications/draft"');
+    expect(html).not.toContain("Continue application");
+  });
+  it.each([
+    [true, false, false, "Watch future openings"],
+    [true, false, true, "Stop watching future openings"],
+    [false, true, false, "Follow for opening alert"],
+    [false, false, false, "Follow for reopening"],
+  ] as const)(
+    "names opening alerts for each availability state %s %s %s",
+    (openNow, awaitingOpening, following, label) => {
+      const html = renderToStaticMarkup(
+        createElement(FollowOpportunity, {
+          id: "local",
+          openNow,
+          awaitingOpening,
+          following,
+        }),
+      );
+      expect(html).toContain(label);
+      expect(html).toContain(
+        'name="followReopening" value="' + String(!following) + '"',
+      );
+    },
+  );
+});
 describe("student opportunity profile-required actions", () => {
   it("encodes the intended dashboard destination for onboarding", () => {
     expect(

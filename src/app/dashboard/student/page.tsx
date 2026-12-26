@@ -434,7 +434,12 @@ export default async function StudentDashboardPage({
       />
 
       {recentWorkspace && (
-        <ContinueWorkspace recentWorkspace={recentWorkspace} />
+        <ContinueWorkspace
+          recentWorkspace={recentWorkspace}
+          taskInPlanner={urgentTasks.some(
+            (task) => task.id === recentWorkspace.nextAction?.task.id,
+          )}
+        />
       )}
       <DashboardSection
         actionHref="/dashboard/student/opportunities"
@@ -615,6 +620,12 @@ export default async function StudentDashboardPage({
               <ApplicationSnapshot
                 key={application.id}
                 application={application}
+                taskAlreadyShown={
+                  application.id === recentWorkspace?.id ||
+                  urgentTasks.some(
+                    (task) => task.id === application.nextAction?.task.id,
+                  )
+                }
               />
             ))}
           </div>

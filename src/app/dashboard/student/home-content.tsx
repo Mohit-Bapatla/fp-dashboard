@@ -9,6 +9,7 @@ import type {
   OpportunityRelationshipType,
   OpportunityVisibility,
 } from "@/generated/prisma/enums";
+import { submittedStatuses } from "@/lib/applications/submission";
 import type { EligibilityCategory } from "@/lib/matching/opportunity-eligibility";
 import type { Section } from "@/lib/matching/recommendations";
 import type { ApplicationTaskProgress } from "@/lib/student/application-tasks";
@@ -45,9 +46,12 @@ export function formatStatus(value: string) {
 
 export function ContinueWorkspace({
   recentWorkspace,
+  taskInPlanner = false,
 }: {
   recentWorkspace: Workspace;
+  taskInPlanner?: boolean;
 }) {
+  const next = !taskInPlanner && recentWorkspace.nextAction;
   return (
     <section className={styles.continueWork}>
       <div className="min-w-0 grow">
@@ -66,8 +70,8 @@ export function ContinueWorkspace({
         />
         <p className="mt-2 text-sm">
           Preparation · {recentWorkspace.progress.percent}%
-          {recentWorkspace.nextAction
-            ? " · Next up — " + recentWorkspace.nextAction.task.title
+          {next
+            ? " · Next up — " + next.task.title
             : recentWorkspace.progress.requiredTotal > 0 &&
                 recentWorkspace.progress.completedRequired ===
                   recentWorkspace.progress.requiredTotal
@@ -80,24 +84,18 @@ export function ContinueWorkspace({
         </p>
       </div>
       <div className={styles.continueActions}>
-        {recentWorkspace.nextAction && (
-          <Link
-            className="workspace-action"
-            href={recentWorkspace.nextAction.href}
-            prefetch={false}
-          >
+        {next && (
+          <Link className="workspace-action" href={next.href} prefetch={false}>
             Open next task <ArrowRight aria-hidden size={16} />
           </Link>
         )}
         <Link
-          className={
-            recentWorkspace.nextAction ? "workspace-link" : "workspace-action"
-          }
+          className={next ? "workspace-link" : "workspace-action"}
           href={`/dashboard/student/applications/${recentWorkspace.id}`}
           prefetch={false}
         >
           Continue workspace
-          {!recentWorkspace.nextAction && <ArrowRight aria-hidden size={16} />}
+          {!next && <ArrowRight aria-hidden size={16} />}
         </Link>
       </div>
     </section>
@@ -106,9 +104,13 @@ export function ContinueWorkspace({
 
 export function ApplicationSnapshot({
   application,
+  taskAlreadyShown = false,
 }: {
   application: Workspace;
+  taskAlreadyShown?: boolean;
 }) {
+  const submitted = submittedStatuses.includes(application.status);
+  const next = !taskAlreadyShown && application.nextAction;
   return (
     <article>
       <div>
@@ -126,20 +128,32 @@ export function ApplicationSnapshot({
         )}
       </div>
       <div>
-        <span className="text-sm font-semibold">
-          Preparation · {application.progress.percent}%
-        </span>
-        <progress
-          className="workspace-progress mt-2"
-          value={application.progress.percent}
-          max="100"
-          aria-label={application.opportunity.title + " progress"}
-        />
-        <p className="mt-2 text-sm text-muted-foreground">
-          {application.nextAction
-            ? "Next up · " + application.nextAction.task.title
-            : "Review your workspace for details."}
-        </p>
+        {submitted ? (
+          <details className="text-sm text-muted-foreground">
+            <summary className="cursor-pointer py-3 font-semibold text-primary">
+              Preparation history
+            </summary>
+            {application.progress.percent}% of preparation tasks completed. This
+            checklist is separate from your application status.
+          </details>
+        ) : (
+          <>
+            <span className="text-sm font-semibold">
+              Preparation · {application.progress.percent}%
+            </span>
+            <progress
+              className="workspace-progress mt-2"
+              value={application.progress.percent}
+              max="100"
+              aria-label={application.opportunity.title + " progress"}
+            />
+          </>
+        )}
+        {next && (
+          <p className="mt-2 text-sm text-muted-foreground">
+            Next up · {next.task.title}
+          </p>
+        )}
       </div>
       <Link
         prefetch={false}

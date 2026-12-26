@@ -9,10 +9,12 @@ import { setFollowReopening } from "@/app/dashboard/student/saved/actions";
 export function FollowOpportunity({
   id,
   awaitingOpening,
+  openNow = false,
   following,
 }: {
   id: string;
   awaitingOpening: boolean;
+  openNow?: boolean;
   following: boolean;
 }) {
   const [failed, change, pending] = useActionState(
@@ -20,20 +22,23 @@ export function FollowOpportunity({
       !(await setFollowReopening(form)),
     false,
   );
+  const label = awaitingOpening
+    ? following
+      ? "Stop opening alerts"
+      : "Follow for opening alert"
+    : openNow
+      ? following
+        ? "Stop watching future openings"
+        : "Watch future openings"
+      : following
+        ? "Stop reopening alerts"
+        : "Follow for reopening";
   return (
     <form action={change}>
       <input name="opportunityId" type="hidden" value={id} />
       <input name="followReopening" type="hidden" value={String(!following)} />
       <button className="workspace-secondary" disabled={pending} type="submit">
-        {pending
-          ? "Updating alerts…"
-          : following
-            ? awaitingOpening
-              ? "Stop opening alerts"
-              : "Stop reopening alerts"
-            : awaitingOpening
-              ? "Follow for opening alert"
-              : "Follow for reopening"}
+        {pending ? "Updating alerts…" : label}
       </button>
       {failed ? (
         <p className="mt-2 text-sm text-error" role="alert">

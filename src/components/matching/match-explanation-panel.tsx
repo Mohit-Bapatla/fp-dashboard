@@ -23,7 +23,7 @@ export function MatchExplanationPanel({
     <div className="mt-4 space-y-4">
       <ExplanationList
         items={explanation.whyRecommended}
-        title="Why this may fit"
+        title="Profile matches"
       />
       <ExplanationList
         items={explanation.matchedSkills}
