@@ -15,7 +15,8 @@ import {
   formatGradeLevelCode,
   gradeLevelCodes,
 } from "@/lib/matching/grade-levels";
-import type { DiscoverListing } from "../listing";
+import type { DiscoverCard, DiscoverListing } from "../listing";
+import { useDeckRequest } from "./network";
 import { DeckDialog } from "./dialog";
 import { matchLabels, methodLabels, typeName } from "./filters";
 import styles from "./deck.module.css";
@@ -61,12 +62,12 @@ function levels(grades: GradeLevelCode[]) {
   return labels.join(", ");
 }
 
-function age({ minimumAge: min, maximumAge: max }: DiscoverListing) {
+function age({ minimumAge: min, maximumAge: max }: DiscoverCard) {
   if (min !== null) return max === null ? `Age ${min}+` : `Ages ${min}–${max}`;
   return max !== null ? `Age ${max} or younger` : "";
 }
 
-function facts(item: DiscoverListing) {
+function facts(item: DiscoverCard) {
   const deadline = item.deadline !== null ? calendar.format(item.deadline) : "";
   return [
     {
@@ -104,7 +105,7 @@ function facts(item: DiscoverListing) {
   ];
 }
 
-function Facts({ item }: { item: DiscoverListing }) {
+function Facts({ item }: { item: DiscoverCard }) {
   return (
     <dl className={styles.facts}>
       {facts(item).map(({ label, icon: Icon, value }) => (
@@ -124,7 +125,7 @@ export function OpportunityCard({
   item,
   href,
 }: {
-  item: DiscoverListing;
+  item: DiscoverCard;
   href?: string;
 }) {
   return (
@@ -174,6 +175,7 @@ export function OpportunityCard({
 export function ListingDialog({
   item,
   saved,
+  blocked = false,
   toggle,
   href,
   applyHref,
@@ -184,6 +186,7 @@ export function ListingDialog({
 }: {
   item: DiscoverListing;
   saved: boolean;
+  blocked?: boolean;
   toggle: () => void;
   href: string;
   applyHref: string;
@@ -210,6 +213,7 @@ export function ListingDialog({
         <>
           <button
             type="button"
+            disabled={blocked}
             aria-pressed={saved}
             aria-busy={pending}
             className={styles.secondary}
@@ -259,8 +263,13 @@ export function ListingDialog({
             "Check the host’s current requirements before applying."}
         </p>
         <p className={styles.match}>
-          <strong>{matchLabels[item.eligibility]}.</strong> This check uses your
-          profile. The host decides eligibility.
+          <strong>
+            {item.insufficientInformation
+              ? "Insufficient information"
+              : matchLabels[item.eligibility]}
+            .
+          </strong>{" "}
+          This check uses your profile. The host decides eligibility.
         </p>
         <h4>{methodLabels[item.applicationMethod]}</h4>
         {item.opening && <p>{item.opening.message}</p>}
@@ -277,9 +286,58 @@ export function ListingDialog({
           </p>
         )}
         <p role="status" className="sr-only">
-          {pending ? "Updating Saved…" : saved ? "Saved" : ""}
+          {blocked
+            ? "Retry earlier saves before making more changes."
+            : pending
+              ? "Updating Saved…"
+              : saved
+                ? "Saved"
+                : ""}
         </p>
       </div>
+    </DeckDialog>
+  );
+}
+
+export function DiscoverDetails({
+  viewer,
+  id,
+  ...props
+}: Omit<Parameters<typeof ListingDialog>[0], "item"> & {
+  viewer: string;
+  id: string;
+}) {
+  const query = new URLSearchParams({ mode: "detail", card: id });
+  const { value, error, retry } = useDeckRequest<DiscoverListing>(
+    viewer,
+    query.toString(),
+  );
+  if (value?.id === id) return <ListingDialog item={value} {...props} />;
+  return (
+    <DeckDialog
+      title="Opportunity details"
+      dismiss={props.dismiss}
+      actions={
+        error ? (
+          <button
+            className={styles.secondary}
+            type="button"
+            onClick={
+              error === "refresh" ? () => window.location.reload() : retry
+            }
+          >
+            {error === "refresh" ? "Reload" : "Retry"}
+          </button>
+        ) : null
+      }
+    >
+      <p role="status">
+        {error === "refresh"
+          ? "Reload to check your account."
+          : error
+            ? "Couldn’t load this listing. It may have closed."
+            : "Loading details…"}
+      </p>
     </DeckDialog>
   );
 }
