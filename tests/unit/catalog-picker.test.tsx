@@ -84,6 +84,16 @@ describe("authorized catalog choices", () => {
     expect(dashboardSearch("a".repeat(400))).toHaveLength(120);
     expect(literalContains("50%_\\")).toBe("50\\%\\_\\\\");
   });
+  it("rechecks the admin role for each page even with an existing cursor", async () => {
+    await expect(
+      searchAdminOpportunities("", 2, { id: "prior", direction: "next" }),
+    ).rejects.toThrow("admin denied");
+    await expect(
+      searchAdminOpportunities("", 3, { id: "current", direction: "previous" }),
+    ).rejects.toThrow("admin denied");
+    expect(denied.admin).toHaveBeenCalledTimes(2);
+    expect(denied.query).not.toHaveBeenCalled();
+  });
   it("fails closed before any read when the required role is unavailable", async () => {
     for (const action of [
       searchOrganizations,

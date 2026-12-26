@@ -366,6 +366,75 @@ async function assertModeration(tx: Prisma.TransactionClient) {
   }
 }
 
+async function assertTitleCursors(tx: Prisma.TransactionClient) {
+  // Identical titles, a shared 96-character prefix and out-of-order suffixes.
+  await guard(tx);
+  await tx.opportunity.createMany({
+    data: Array.from({ length: 84 }, (_, i) => ({
+      organizationId: partner,
+      id: "cursor-" + i,
+      title: "!".repeat(120) + (i % 2 ? "B" : "A"),
+      type: "RESEARCH" as const,
+    })),
+  });
+  const admin = { role: "admin" } as const;
+  const first = await getOpportunityChoices(admin);
+  const second = await getOpportunityChoices(admin, { page: 2 });
+  const third = await getOpportunityChoices(admin, { page: 3 });
+  expect(first.byTitle).toBe(true);
+  expect(first.items.every((row) => row.id.startsWith("cursor-"))).toBe(true);
+  const edge = first.items[19].id;
+  expect(
+    await getOpportunityChoices(admin, {
+      page: 2,
+      cursor: { id: edge, direction: "next" },
+    }),
+  ).toEqual(second);
+  expect(
+    await getOpportunityChoices(admin, {
+      page: 3,
+      cursor: { id: second.items[19].id, direction: "next" },
+    }),
+  ).toEqual(third);
+  expect(
+    await getOpportunityChoices(admin, {
+      page: 2,
+      cursor: { id: third.items[0].id, direction: "previous" },
+    }),
+  ).toEqual(second);
+  for (const id of [
+    "hidden",
+    "placeholder",
+    "missing",
+    "' OR TRUE --",
+    "invalid\0id",
+    "a".repeat(513),
+  ]) {
+    expect(
+      await getOpportunityChoices(admin, {
+        page: 2,
+        cursor: { id, direction: "next" },
+      }),
+    ).toEqual(second);
+  }
+  expect(
+    await getOpportunityChoices(admin, {
+      page: 2,
+      query: "reported",
+      cursor: { id: edge, direction: "next" },
+    }),
+  ).toEqual(await getOpportunityChoices(admin, { page: 2, query: "reported" }));
+  // An anchor may disappear between requests. Refetch the nominal page.
+  await guard(tx);
+  await tx.opportunity.delete({ where: { id: edge } });
+  expect(
+    await getOpportunityChoices(admin, {
+      page: 2,
+      cursor: { id: edge, direction: "next" },
+    }),
+  ).toEqual(await getOpportunityChoices(admin, { page: 2 }));
+}
+
 async function assertChoices(tx: Prisma.TransactionClient) {
   const clerkUserId = "lab-partner-clerk";
   await guard(tx);
@@ -386,10 +455,17 @@ async function assertChoices(tx: Prisma.TransactionClient) {
     selectedId: first.items[0].id,
   });
   expect(first.hasNext).toBe(true);
+  expect(first.byTitle).toBeUndefined();
   expect(first.items).toHaveLength(20);
   expect(next.items).toHaveLength(4);
   expect(next.hasNext).toBe(false);
   expect(next.selected).toEqual(first.items[0]);
+  expect(
+    await getOpportunityChoices(linked, {
+      page: 2,
+      cursor: { id: "another", direction: "next" },
+    }),
+  ).toEqual(await getOpportunityChoices(linked, { page: 2 }));
   expect([...first.items, ...next.items].map((r) => r.id).sort()).toEqual(
     listings.map((r) => r.id).sort(),
   );
@@ -814,6 +890,7 @@ test("submission ranking, cohort statistics and organization boundaries", async 
         await assertListingPages(tx);
         await assertPartnerSummaries(tx);
         await assertNestedWrites(tx);
+        await assertTitleCursors(tx);
         throw rollback;
       },
       { timeout: 60000 },

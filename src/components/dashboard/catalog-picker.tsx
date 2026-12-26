@@ -1,12 +1,16 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import type { ChoicePage } from "@/lib/dashboard/catalog-choices";
+import type { ChoicePage, ChoiceCursor } from "@/lib/dashboard/catalog-choices";
 import { dashboardSearchLimit } from "@/lib/dashboard/search";
 
 type PickerProps = {
   initial: ChoicePage;
-  searchAction: (query: string, page: number) => Promise<ChoicePage>;
+  searchAction: (
+    query: string,
+    page: number,
+    cursor?: ChoiceCursor,
+  ) => Promise<ChoicePage>;
   label: string;
   emptyLabel: string;
   name: "organizationId" | "opportunityId";
@@ -45,12 +49,26 @@ export function CatalogPicker({
       ? `${count} ${count === 1 ? "match" : "matches"}.`
       : `Page ${results.page}.`;
 
-  async function find(term: string, page: number) {
+  async function find(
+    term: string,
+    page: number,
+    direction?: ChoiceCursor["direction"],
+  ) {
     if (pending) return;
     setPending(true);
     setFailed(false);
     try {
-      const next = await searchAction(term, page);
+      // Use the page boundary, never a selection pinned above the page.
+      const edge =
+        direction === "next" ? results.items.at(-1) : results.items[0];
+      const next = await searchAction(
+        term,
+        page,
+        direction && results.byTitle && edge && page > 1
+          ? { id: edge.id, direction }
+          : undefined,
+      );
+
       setResults(next);
       setQuery(next.query);
       if (next.items.length) select.current?.focus();
@@ -124,7 +142,9 @@ export function CatalogPicker({
               disabled={pending || results.page <= 1}
               className="workspace-secondary disabled:cursor-not-allowed disabled:opacity-60"
               aria-label={"Previous " + label + " choices"}
-              onClick={() => void find(results.query, results.page - 1)}
+              onClick={() =>
+                void find(results.query, results.page - 1, "previous")
+              }
             >
               Previous
             </button>
@@ -133,7 +153,7 @@ export function CatalogPicker({
               disabled={pending || !results.hasNext}
               className="workspace-secondary disabled:cursor-not-allowed disabled:opacity-60"
               aria-label={"Next " + label + " choices"}
-              onClick={() => void find(results.query, results.page + 1)}
+              onClick={() => void find(results.query, results.page + 1, "next")}
             >
               Next
             </button>
