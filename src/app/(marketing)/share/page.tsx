@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { ArrowDown, ArrowUpRight, Check, Plus, Search, X } from "lucide-react";
+import { ModelImage } from "@/components/campus/model-image";
+import s from "@/components/opportunities/shortlist.module.css";
 import { ShareTools } from "@/components/opportunities/share-tools";
 import { getMarketingViewer } from "@/lib/auth/marketing-viewer";
 import {
@@ -54,135 +57,180 @@ export default async function Share({
       campaign,
     }).toString();
   return (
-    <div className="mx-auto grid max-w-6xl items-start gap-8 px-5 py-10 md:grid-cols-[1.6fr_1fr]">
-      <section className="min-w-0 print:hidden">
-        <p className="fp-overline">FP Discover · Schools & chapters</p>
-        <h1 className="my-4 font-display text-5xl">Build a shortlist</h1>
-        <p className="mb-5 leading-7">
-          Pick up to {maxItems} listings for a friend, class or club. Only these
-          public listings travel with the link. Leave it empty to share the full
-          directory.
-        </p>
-        <form className="space-y-3" action="/share">
-          <input type="hidden" name="items" value={ids.join(",")} />
-          {admin && (
-            <fieldset className="rounded-xl border p-4">
-              <legend>Campaign attribution</legend>
-              <select
-                name="channel"
-                defaultValue={channel}
-                aria-label="Campaign type"
-                className="min-h-11 w-full"
-              >
-                <option value="s">No campaign</option>
-                <option value="c">Chapter</option>
-                <option value="a">Ambassador</option>
-                <option value="h">School</option>
-              </select>
-              <label>
-                Campaign key (2–36 lowercase letters, digits or hyphens, no
-                names)
-                <input
-                  name="campaign"
-                  className="w-full rounded-lg border p-3"
-                  maxLength={36}
-                  defaultValue={campaign}
-                />
-              </label>
-            </fieldset>
-          )}
-          <label className="block text-sm font-semibold" htmlFor="list-search">
-            Search by program or host
-          </label>
-          <div className="flex flex-wrap gap-2">
-            <input
-              className="min-h-11 min-w-0 flex-1 rounded-lg border bg-background px-3"
-              id="list-search"
-              name="q"
-              defaultValue={q}
-              maxLength={80}
-            />
-            <button className="fp-button">Update</button>
+    <div className={"fp-studio " + s.shortlist}>
+      <div className={s.bench + " " + s.frame}>
+        <section className={s.picker}>
+          <header>
+            <p className={s.eyebrow}>Schools &amp; chapters</p>
+            <h1>
+              Build a <em>shortlist</em>
+            </h1>
+            <p>
+              Choose up to {maxItems} programs for a student, class or club.
+              Share the link so they can review the listings together.
+            </p>
+          </header>
+          <form action="/share" className={s.form}>
+            <input type="hidden" name="items" value={ids.join(",")} />
+            {admin && (
+              <fieldset>
+                <legend>Campaign attribution</legend>
+                <label>
+                  Campaign type
+                  <select name="channel" defaultValue={channel}>
+                    <option value="s">No campaign</option>
+                    <option value="c">Chapter</option>
+                    <option value="a">Ambassador</option>
+                    <option value="h">School</option>
+                  </select>
+                </label>
+                <label>
+                  Campaign key
+                  <input
+                    name="campaign"
+                    maxLength={36}
+                    defaultValue={campaign}
+                    aria-describedby="campaign-rules"
+                  />
+                  <small id="campaign-rules">
+                    Use 2–36 lowercase letters, numbers or hyphens. Leave out
+                    names.
+                  </small>
+                </label>
+              </fieldset>
+            )}
+            <label htmlFor="list-search">Search by program or host</label>
+            <div className={s.find}>
+              <Search aria-hidden size={19} />
+              <input
+                id="list-search"
+                type="search"
+                name="q"
+                defaultValue={q}
+                maxLength={80}
+                placeholder="Program or host"
+              />
+              <button type="submit" className="fp-button">
+                {admin ? "Update" : "Search"}
+              </button>
+            </div>
+          </form>
+          {ref ? (
+            <p className={s.info}>
+              This link includes an anonymous referral code for measuring
+              sign-ups.
+            </p>
+          ) : channel !== "s" ? (
+            <p role="alert">Enter a valid campaign key to add attribution.</p>
+          ) : null}
+          <div className={s.selection}>
+            <p aria-live="polite" aria-atomic="true">
+              <strong>{ids.length}</strong> of {maxItems} selected
+            </p>
+            <a href="#print-sheet">
+              QR code and link <ArrowDown size={16} aria-hidden />
+            </a>
           </div>
-        </form>
-        {ref ? (
-          <p className="mt-3 text-sm">
-            This link includes an anonymous referral code for measuring
-            sign-ups.
-          </p>
-        ) : channel !== "s" ? (
-          <p role="alert">Enter a valid campaign key to add attribution.</p>
-        ) : null}
-        {items.length > 0 && (
-          <>
-            <h2 className="mt-6 font-display text-3xl">
-              Selected · {ids.length}
-            </h2>
-            {items.map((x) => (
-              <div
-                key={x.id}
-                className="flex items-center justify-between gap-3 border-b py-2"
-              >
-                <span>{x.title}</span>
-                <Link
-                  className="py-3 font-semibold underline"
-                  href={edit(ids.filter((id) => id !== x.id))}
-                  prefetch={false}
-                  aria-label={"Remove " + x.title}
-                >
-                  Remove
-                </Link>
-              </div>
-            ))}
-          </>
-        )}
-        {q && (
-          <>
-            <h2 className="mt-6 font-display text-3xl">Search results</h2>
-            {!results.length && <p>Try another host or a shorter name.</p>}
-            {results.map((x) => (
-              <div
-                key={x.id}
-                className="flex items-center justify-between gap-4 border-b py-3"
-              >
-                <div>
+          {ids.length === maxItems && (
+            <p className={s.info}>
+              Your shortlist is full. Remove a program to add another.
+            </p>
+          )}
+          {ids.length !== selected.length && (
+            <p className={s.info}>
+              Some listings are no longer available. Only public opportunities
+              appear in the link.
+            </p>
+          )}
+          {items.length > 0 && (
+            <ol aria-label="Selected opportunities" className={s.items}>
+              {items.map((x) => (
+                <li key={x.id}>
+                  <span>{x.title}</span>
                   <Link
-                    href={"/opportunities/" + x.id}
-                    target="_blank"
-                    className="font-bold underline"
+                    href={edit(ids.filter((id) => id !== x.id))}
+                    prefetch={false}
+                    scroll={false}
+                    aria-label={"Remove " + x.title}
                   >
-                    {x.title}
+                    <X size={17} aria-hidden /> <span>Remove</span>
                   </Link>
-                  <p className="text-sm">{x.organization.name}</p>
-                </div>
-                {ids.includes(x.id)
-                  ? "Selected"
-                  : ids.length < maxItems && (
+                </li>
+              ))}
+            </ol>
+          )}
+          {q && (
+            <section className={s.found}>
+              <h2>Search results</h2>
+              {!results.length && <p>Try another host or a shorter name.</p>}
+              <ul className={s.items}>
+                {results.map((x) => (
+                  <li key={x.id}>
+                    <div>
                       <Link
-                        href={edit([...ids, x.id])}
+                        href={"/opportunities/" + x.id}
+                        target="_blank"
+                        rel="noopener noreferrer"
                         prefetch={false}
-                        className="fp-button fp-button-secondary"
-                        aria-label={"Add " + x.title}
                       >
-                        Add
+                        {x.title} <ArrowUpRight size={16} aria-hidden />
+                        <span className="sr-only"> (opens in a new tab)</span>
                       </Link>
+                      <p>{x.organization.name}</p>
+                    </div>
+                    {ids.includes(x.id) ? (
+                      <span className={s.selected}>
+                        <Check size={17} aria-hidden />
+                        Selected
+                      </span>
+                    ) : (
+                      ids.length < maxItems && (
+                        <Link
+                          href={edit([...ids, x.id])}
+                          prefetch={false}
+                          scroll={false}
+                          aria-label={"Add " + x.title}
+                        >
+                          <Plus size={17} aria-hidden />
+                          Add
+                        </Link>
+                      )
                     )}
-              </div>
-            ))}
-          </>
-        )}
-        <h2 className="mt-8 font-display text-3xl">For counselors</h2>
-        <p className="my-3">
-          Ask students to compare two hosts’ age rules, costs and travel
-          requirements. Check each host’s page together before setting a
-          reminder. Share the link alongside the QR code so everyone can open
-          it.
-        </p>
-        <Link className="font-bold underline" href="/opportunities/guides">
-          Browse opportunity guides
-        </Link>
-      </section>
-      <ShareTools path={sharedPath(ids, ref)} count={ids.length} />
+                  </li>
+                ))}
+              </ul>
+              {results.length === 10 && (
+                <p className={s.info}>
+                  Showing the first ten results. Use more of the title to narrow
+                  the list.
+                </p>
+              )}
+            </section>
+          )}
+        </section>
+        <ShareTools path={sharedPath(ids, ref)} count={ids.length} />
+        <section className={s.counselors}>
+          <ModelImage
+            src="/model/atelier/review-table-sm.webp"
+            width={230}
+            height={155}
+            alt=""
+            loading="lazy"
+          />
+          <div>
+            <h2>For counselors</h2>
+            <p>
+              Ask students to compare two hosts’ age rules, costs and travel
+              requirements. Check each host’s page together before setting a
+              reminder. Share the link alongside the QR code so everyone can
+              open it.
+            </p>
+            <Link href="/opportunities/guides">
+              Browse opportunity guides <ArrowUpRight size={17} aria-hidden />
+            </Link>
+          </div>
+        </section>
+      </div>
     </div>
   );
 }

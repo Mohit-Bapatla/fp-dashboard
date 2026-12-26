@@ -1,47 +1,59 @@
 import Link from "next/link";
+import { ArrowRight, Plus } from "lucide-react";
 import { createPublicMetadata } from "@/lib/public-metadata";
 import { liveGuides } from "@/lib/public/guide-counts";
+import { Advice } from "@/components/field-guide/advice";
+import { CollectionData } from "@/components/marketing/discovery";
+import s from "@/components/field-guide/advice.module.css";
 
+const title = "Healthcare opportunity guides";
 export const metadata = createPublicMetadata({
-  title: "Healthcare opportunity guides",
+  title,
   description:
     "Browse handpicked topics by grade, funding, discipline and location. Compare current FP Discover listings.",
   path: "/opportunities/guides",
 });
+
 export default async function Guides() {
   const guides = await liveGuides();
+  const topics = guides.map(({ title, slug, intro, count, tip }) => ({
+    title,
+    slug,
+    intro,
+    count,
+    tip,
+  }));
   return (
-    <div className="mx-auto max-w-5xl px-5 py-12">
-      <p className="fp-overline">FP Discover</p>
-      <h1 className="my-4 font-display text-5xl tracking-tight">
-        Healthcare opportunity guides
-      </h1>
-      <p className="mb-8 max-w-prose">
-        Each guide brings together current listings and questions to ask before
-        you apply. A listing can appear in more than one guide.
-      </p>
-      {guides.map((g) => (
-        <article key={g.slug} className="border-t border-primary/25 py-6">
-          <h2 className="font-display text-3xl">
-            <Link
-              prefetch={false}
-              className="text-primary hover:underline"
-              href={"/opportunities/guides/" + g.slug}
-            >
-              {g.title} →
-            </Link>
-          </h2>
-          <p className="mt-2 max-w-prose">{g.intro}</p>
-        </article>
-      ))}
-      {!guides.length && <p>No guides have enough current listings yet.</p>}
-      <div className="mt-5 flex flex-wrap gap-3">
-        <Link className="fp-button" href="/opportunities">
-          All opportunities
-        </Link>
-        <Link className="fp-button fp-button-secondary" href="/share">
-          Create a collection
-        </Link>
+    <div className={"fp-studio " + s.guides}>
+      <CollectionData
+        path="/opportunities/guides"
+        title={title}
+        links={topics.map((g) => ({
+          title: g.title,
+          href: "/opportunities/guides/" + g.slug,
+        }))}
+      />
+      <div className={s.frame}>
+        <header className={s.heading}>
+          <h1>
+            Healthcare <em>opportunity guides</em>
+          </h1>
+          <div>
+            <p>
+              Each guide brings together current listings and questions to ask
+              before you apply. A listing can appear in more than one guide.
+            </p>
+            <div className={s.links}>
+              <Link className="fp-button" href="/opportunities">
+                All opportunities <ArrowRight size={17} aria-hidden />
+              </Link>
+              <Link className={s.textLink} href="/share">
+                <Plus size={18} aria-hidden /> Create a collection
+              </Link>
+            </div>
+          </div>
+        </header>
+        <Advice topics={topics} />
       </div>
     </div>
   );

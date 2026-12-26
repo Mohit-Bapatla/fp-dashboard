@@ -1,48 +1,66 @@
 "use client";
-import { useState, useSyncExternalStore } from "react";
+
+import { Check, Copy, ChevronDown, Printer } from "lucide-react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { widgetSnippet } from "@/lib/public/collections";
-import { siteConfig } from "@/lib/site-config";
+import s from "./shortlist.module.css";
 
 const subscribe = () => () => {};
-function useShareUrl(path: string) {
-  return (
-    useSyncExternalStore(
-      subscribe,
-      () => location.origin,
-      () => siteConfig.url,
-    ) + path
-  );
-}
+const getOrigin = () => location.origin;
+const pendingOrigin = () => "";
+
 export function CopyLink({ path }: { path: string }) {
-  const url = useShareUrl(path);
-  const [result, setResult] = useState("");
+  // Reset feedback when a different selection replaces this one, including
+  // a change in the referral code. Never resolve a stale request into it.
+  return <CopyAction path={path} key={path} />;
+}
+
+function CopyAction({ path }: { path: string }) {
+  const [state, setState] = useState<"idle" | "pending" | "copied" | "select">(
+    "idle",
+  );
+  const field = useRef<HTMLInputElement>(null);
   return (
-    <div className="my-3">
+    <div className={s.copy}>
       <button
         type="button"
-        className="min-h-11 font-bold text-primary underline underline-offset-4"
+        disabled={state === "pending"}
         onClick={async () => {
           try {
-            await navigator.clipboard.writeText(url);
-            setResult("Link copied");
+            setState("pending");
+            await navigator.clipboard.writeText(location.origin + path);
+            setState("copied");
           } catch {
-            setResult("Select the link to copy it");
+            setState("select");
+            requestAnimationFrame(() => {
+              field.current?.focus();
+              field.current?.select();
+            });
           }
         }}
       >
+        {state === "copied" ? (
+          <Check aria-hidden size={18} />
+        ) : (
+          <Copy aria-hidden size={17} />
+        )}
         Copy link
       </button>
-      <span role="status" className="ml-2 text-sm">
-        {result}
+      <span role="status">
+        {state === "copied"
+          ? "Link copied"
+          : state === "select"
+            ? "Select the link to copy it"
+            : ""}
       </span>
-      {result.startsWith("Select") && (
+      {state === "select" && (
         <input
+          ref={field}
           readOnly
           aria-label="Public URL"
-          className="w-full border p-2"
-          onFocus={(e) => e.target.select()}
-          value={url}
+          onFocus={(e) => e.currentTarget.select()}
+          value={location.origin + path}
         />
       )}
     </div>
@@ -50,50 +68,68 @@ export function CopyLink({ path }: { path: string }) {
 }
 
 export function ShareTools({ path, count }: { path: string; count: number }) {
-  const url = useShareUrl(path);
+  // Never show a production QR code or snippet in a protected preview, even
+  // briefly, while React is hydrating. A relative link is always usable.
+  const origin = useSyncExternalStore(subscribe, getOrigin, pendingOrigin);
+  const url = origin + path;
   return (
-    <aside className="min-w-0 rounded-3xl bg-muted p-6">
-      <h2 className="font-display text-3xl">Ready to share</h2>
-      <p className="my-2 text-sm">
-        {count
-          ? "This collection reflects current listings each time it opens."
-          : "This code opens the full directory."}{" "}
-        Anyone with the link can view it.
-      </p>
-      <QRCodeSVG
-        title="Scan to open FP Discover"
-        className="mx-auto my-4 h-auto w-full max-w-72"
-        marginSize={4}
-        size={288}
-        fgColor="#073c2b"
-        value={url}
-      />
-      <a href={url} className="text-sm underline [overflow-wrap:anywhere]">
-        {url}
-      </a>
-      <CopyLink path={path} />
-      <details>
-        <summary className="cursor-pointer py-3 font-bold">
-          Embed on a school website
-        </summary>
-        <label className="text-sm">
-          Copy this HTML into your site. It needs no scripts or tracking pixels.
-          <textarea
-            className="my-3 w-full rounded-lg border bg-background p-3 font-mono text-xs"
-            rows={6}
-            readOnly
-            onFocus={(e) => e.target.select()}
-            value={widgetSnippet(url, count)}
-          />
-        </label>
-      </details>
-      <button
-        className="fp-button fp-button-secondary print:hidden"
-        type="button"
-        onClick={() => window.print()}
-      >
-        Print QR code
-      </button>
+    <aside id="print-sheet" className={s.slip} aria-labelledby="slip-title">
+      <div className={s.ticket}>
+        <div className={s.mast}>
+          <strong>Future Physicians</strong>
+          <span>{count ? count + " selected" : "Full directory"}</span>
+        </div>
+        <h2 id="slip-title">
+          {count ? "Your shortlist" : "The full directory"}
+        </h2>
+        <p>
+          {count
+            ? "Scan the code or open the link to see which programs are still available."
+            : "Scan the code or open the link to browse all current healthcare opportunities."}
+        </p>
+        <div className={s.qr}>
+          {origin ? (
+            <QRCodeSVG
+              title="Scan to open FP Discover"
+              marginSize={4}
+              size={360}
+              fgColor="#073c2b"
+              value={url}
+            />
+          ) : (
+            <p>The QR code loads with JavaScript.</p>
+          )}
+        </div>
+        <a className={s.address} href={path}>
+          {url}
+        </a>
+      </div>
+      <div className={s.output}>
+        <div className={s.actions}>
+          <CopyLink path={path} />
+          <button type="button" onClick={() => window.print()}>
+            <Printer size={17} aria-hidden />
+            Print QR code
+          </button>
+        </div>
+        {origin && (
+          <details>
+            <summary>
+              Embed on a school website <ChevronDown size={18} aria-hidden />
+            </summary>
+            <label>
+              Copy this HTML into your site. It needs no scripts or tracking
+              pixels.
+              <textarea
+                rows={6}
+                readOnly
+                onFocus={(e) => e.currentTarget.select()}
+                value={widgetSnippet(url, count)}
+              />
+            </label>
+          </details>
+        )}
+      </div>
     </aside>
   );
 }

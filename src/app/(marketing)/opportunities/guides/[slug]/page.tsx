@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { ArrowLeft, BookOpen, ArrowRight } from "lucide-react";
+import { Pager } from "@/components/field-guide/pagination";
+import s from "@/components/field-guide/advice.module.css";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { getPageParam } from "@/lib/pagination";
@@ -30,7 +33,10 @@ export async function generateMetadata(props: Props) {
   const { path, page, guide, totalCount } = await read(props);
   return {
     ...createPublicMetadata({
-      title: guide.title,
+      title:
+        guide.title +
+        " · Application guide" +
+        (page > 1 ? " · Page " + page : ""),
       description: guide.intro,
       path: page === 1 ? path : `${path}?page=${page}`,
     }),
@@ -41,61 +47,58 @@ export default async function Guide(props: Props) {
   const { path, page, guide, items, totalCount, totalPages } =
     await read(props);
   return (
-    <div className="mx-auto max-w-7xl px-5 py-10">
-      <Link
-        className="font-bold text-primary underline"
-        href="/opportunities/guides"
-      >
-        ← All guides
-      </Link>
-      <h1 className="mt-6 mb-4 max-w-4xl font-display text-5xl tracking-tight text-balance">
-        {guide.title}
-      </h1>
-      <p className="max-w-prose leading-7">{guide.intro}</p>
-      <p className="my-4 max-w-prose rounded-2xl bg-muted p-4">
-        <strong>Before applying · </strong>
-        {guide.tip}
-      </p>
-      <div className="flex flex-wrap items-center gap-x-6">
-        <strong>
-          {totalCount} current {totalCount === 1 ? "listing" : "listings"}
-        </strong>
-        <CopyLink path={path} />
-      </div>
-      {!items.length && (
-        <p>
-          Check back for new listings or{" "}
-          <Link className="underline" href="/opportunities">
-            search the directory
+    <div className={"fp-studio " + s.guides}>
+      <header className={s.subject}>
+        <div className={s.frame}>
+          <Link href="/opportunities/guides" className={s.textLink}>
+            <ArrowLeft size={18} aria-hidden /> All guides
           </Link>
-          .
-        </p>
-      )}
-      <PublicList
-        items={items}
-        indexed={page === 1 && totalCount >= minListings}
-      />
-      {totalPages > 1 && (
-        <nav
-          aria-label="Guide pages"
-          className="flex flex-wrap items-center gap-4"
-        >
-          {page > 1 && (
-            <Link
-              className="fp-button fp-button-secondary"
-              href={page === 2 ? path : path + "?page=" + (page - 1)}
-            >
-              Previous
+          <div className={s.spread}>
+            <div>
+              <h1>{guide.title}</h1>
+              <p>{guide.intro}</p>
+            </div>
+            <aside>
+              <h2>
+                <BookOpen size={19} aria-hidden />
+                Before you apply
+              </h2>
+              <p>{guide.tip}</p>
+            </aside>
+          </div>
+        </div>
+      </header>
+      <div className={s.frame + " " + s.current} id="current">
+        <div className={s.toolbar}>
+          <h2>
+            {totalCount} current {totalCount === 1 ? "listing" : "listings"}
+          </h2>
+          <CopyLink path={path} />
+          <Link href="/share" className={s.textLink}>
+            Build a shortlist <ArrowRight size={17} aria-hidden />
+          </Link>
+        </div>
+        {!items.length && (
+          <p className={s.empty}>
+            Check back for new listings or{" "}
+            <Link className={s.textLink} href="/opportunities">
+              search the directory
             </Link>
-          )}
-          Page {page} of {totalPages}
-          {page < totalPages && (
-            <Link className="fp-button" href={path + "?page=" + (page + 1)}>
-              Next
-            </Link>
-          )}
-        </nav>
-      )}
+            .
+          </p>
+        )}
+        <PublicList
+          items={items}
+          indexed={page === 1 && totalCount >= minListings}
+        />
+        <Pager
+          path={path}
+          anchor="#current"
+          label="Guide pages"
+          current={page}
+          total={totalPages}
+        />
+      </div>
     </div>
   );
 }
