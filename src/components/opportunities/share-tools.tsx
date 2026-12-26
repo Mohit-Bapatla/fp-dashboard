@@ -10,13 +10,19 @@ const subscribe = () => () => {};
 const getOrigin = () => location.origin;
 const pendingOrigin = () => "";
 
-export function CopyLink({ path }: { path: string }) {
+export function CopyLink({
+  path,
+  label = "Copy link",
+}: {
+  path: string;
+  label?: string;
+}) {
   // Reset feedback when a different selection replaces this one, including
   // a change in the referral code. Never resolve a stale request into it.
-  return <CopyAction path={path} key={path} />;
+  return <CopyAction path={path} key={path} label={label} />;
 }
 
-function CopyAction({ path }: { path: string }) {
+function CopyAction({ path, label }: { path: string; label: string }) {
   const [state, setState] = useState<"idle" | "pending" | "copied" | "select">(
     "idle",
   );
@@ -45,7 +51,7 @@ function CopyAction({ path }: { path: string }) {
         ) : (
           <Copy aria-hidden size={17} />
         )}
-        Copy link
+        {label}
       </button>
       <span role="status">
         {state === "copied"
@@ -106,7 +112,12 @@ export function ShareTools({ path, count }: { path: string; count: number }) {
       </div>
       <div className={s.output}>
         <div className={s.actions}>
-          <CopyLink path={path} />
+          <CopyLink
+            path={path}
+            label={
+              count ? `Copy shortlist link (${count})` : "Copy directory link"
+            }
+          />
           <button type="button" onClick={() => window.print()}>
             <Printer size={17} aria-hidden />
             Print QR code

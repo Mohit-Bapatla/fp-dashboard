@@ -411,8 +411,24 @@
   .mast {
     font-size: 0.82rem;
   }
+}
+@media (width < 610px) {
+  .recipient .frame {
+    position: relative;
+    padding-block: 1.5rem;
+  }
+  .recipient .eyebrow {
+    padding-right: 24%;
+    min-height: 1.8rem;
+  }
   .recipient img {
-    max-width: 13rem;
+    position: absolute;
+    width: min(22%, 5rem);
+    top: 0.75rem;
+    right: 0;
+  }
+  .recipientLinks {
+    margin-top: 1rem;
   }
 }
 @media (max-width: 370px) {

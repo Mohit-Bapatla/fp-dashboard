@@ -117,7 +117,9 @@ export default async function ExploreSubject(props: Props) {
             <div className={s.legend}>
               <span>By nearest deadline</span>
               <span>
-                {skip + 1}–{skip + listings.length} of {ids.size}
+                {skip + 1}
+                {listings.length > 1 && `–${skip + listings.length}`} of{" "}
+                {ids.size}
               </span>
             </div>
             <ol start={skip + 1}>

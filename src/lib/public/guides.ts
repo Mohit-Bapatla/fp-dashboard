@@ -93,7 +93,7 @@ export const guides: Guide[] = [
     slug: "texas",
     title: "Healthcare opportunities in Texas",
     intro:
-      "Compare programs across Texas. A site in your state may still limit applications to a particular school district, county or campus.",
+      "This guide includes every format listed in Texas, including remote programs. Some hosts limit applications to a school district, county or campus.",
     tip: "Confirm which campus you would attend and whether the host provides housing for out-of-town students.",
     criteria: {
       state: { in: ["TX", "Texas"] },
@@ -104,7 +104,7 @@ export const guides: Guide[] = [
     slug: "houston",
     title: "Healthcare opportunities in Houston",
     intro:
-      "Search Houston hosts for clinical, research and service experiences. Check the exact building and arrival time before choosing a shift.",
+      "Browse programs listed in Houston across all formats. For in-person work, check the building and arrival time before choosing a shift.",
     tip: "If you plan to commute to the Texas Medical Center, check the walk from the nearest stop or parking garage to your assigned site.",
     criteria: {
       city: { equals: "Houston", mode: "insensitive" },
