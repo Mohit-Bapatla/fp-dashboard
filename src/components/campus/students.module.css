@@ -186,7 +186,7 @@
   position: absolute;
   left: 24%;
   top: 53%;
-  transform: translate(-50%, -50%);
+  translate: -50% -50%;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -258,7 +258,7 @@
   }
   .pockets button {
     position: static;
-    transform: none;
+    translate: none;
     border-color: var(--primary);
   }
 }

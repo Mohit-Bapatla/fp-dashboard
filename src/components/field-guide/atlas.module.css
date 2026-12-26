@@ -187,9 +187,11 @@
   transform-origin: 0 50%;
 }
 .order {
+  max-width: 100%;
   position: relative;
 }
 .order select {
+  max-width: 100%;
   min-height: 44px;
   padding-inline: 0.96rem 2.54rem;
   border-radius: 2rem;

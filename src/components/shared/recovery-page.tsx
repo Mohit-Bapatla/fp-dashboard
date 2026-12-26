@@ -1,66 +1,105 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, RotateCcw } from "lucide-react";
+import { ArrowLeft, ArrowRight, RotateCcw } from "lucide-react";
 import { BrandMark } from "./brand-mark";
+import s from "./recovery-page.module.css";
 
 export function RecoveryPage({ retry }: { retry?: () => void }) {
   return (
-    <main className="flex min-h-svh flex-col items-center gap-7 bg-[linear-gradient(175deg,var(--brand-apricot),#fff7df_45%,#e4eedc)] px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-12 text-center">
-      <BrandMark />
-      <section
-        className="my-auto max-w-2xl"
-        role={retry ? "alert" : undefined}
-        aria-labelledby="recovery-title"
-        aria-describedby="recovery-message"
-      >
-        <Image
-          src="/model/beacon.webp"
-          alt=""
-          unoptimized
-          width={566}
-          height={548}
-          className="mx-auto mb-6 h-auto max-h-[min(28svh,16rem)] w-full object-contain drop-shadow-[0_12px_10px_#55380b24]"
-        />
-        <p className="fp-overline">
-          {retry ? "Page error" : "404 · Not found"}
-        </p>
-        <h1
-          className="mt-4 font-display text-[clamp(2.6rem,5.6vw,4.9rem)] leading-none tracking-[-.05em]"
-          id="recovery-title"
-        >
-          {retry ? "Something went wrong." : "This page is not available."}
-        </h1>
-        <p
-          id="recovery-message"
-          className="mx-auto mt-4 max-w-[40ch] text-pretty leading-relaxed text-muted-foreground"
-        >
-          {retry
-            ? "We couldn’t load this page. Try again or return to the campus homepage."
-            : "The link may be incorrect, private, or no longer published."}
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
-          {retry && (
-            <button type="button" onClick={retry} className="fp-button">
-              <RotateCcw aria-hidden size={17} /> Try again
-            </button>
-          )}
-          <Link
-            href="/"
-            className={retry ? "fp-button fp-button-secondary" : "fp-button"}
-          >
-            <ArrowLeft aria-hidden size={17} /> Go home
+    <main className={"fp-studio " + s.page}>
+      <div className={s.frame}>
+        <header className={s.header}>
+          <BrandMark />
+          <Link href="/contact#general-support" prefetch={false}>
+            Get help
           </Link>
-          {!retry && (
-            <Link
-              href="/dashboard"
-              prefetch={false}
-              className="fp-button fp-button-secondary"
-            >
-              Dashboard
-            </Link>
-          )}
+        </header>
+        <div className={s.split}>
+          <div className={s.scene} aria-hidden>
+            <svg focusable="false" viewBox="0 0 600 550" fill="none">
+              <path d="M290 72 3 28v147l287-92Z" fill="#ffd68b" />
+              <path d="M290 72 3 65v59l287-41Z" fill="#fff6c8" />
+              <path
+                d="M80 245q18-2 24 10 6-16 20-15m-27 29q10 0 16 8 4-10 13-11m290-125q14-5 22 10 5-12 18-12"
+                stroke="#506d59"
+                strokeWidth="3"
+                strokeLinecap="round"
+              />
+            </svg>
+            <Image
+              src="/model/beacon.webp"
+              alt=""
+              unoptimized
+              width={566}
+              height={548}
+              loading="eager"
+            />
+          </div>
+          <section
+            role={retry ? "alert" : undefined}
+            aria-labelledby="recovery-title"
+            aria-describedby="recovery-message"
+          >
+            <p className="fp-overline">
+              {retry ? "Page error" : "404 · Not found"}
+            </p>
+            <h1 id="recovery-title">
+              {retry ? (
+                <>
+                  This page <em>couldn’t load.</em>
+                </>
+              ) : (
+                <>
+                  We can’t find <em>this page.</em>
+                </>
+              )}
+            </h1>
+            <p id="recovery-message" className={s.copy}>
+              {retry
+                ? "Try again. If the problem continues, contact Future Physicians for help."
+                : "The link may be incorrect, private or no longer published. Check the address or search the opportunity directory."}
+            </p>
+            {retry ? (
+              <button type="button" onClick={retry} className="fp-button">
+                <RotateCcw aria-hidden size={17} /> Try again
+              </button>
+            ) : (
+              <form
+                action="/opportunities"
+                method="get"
+                role="search"
+                aria-label="Opportunities"
+                className={s.search}
+              >
+                <label className="sr-only" htmlFor="find-opportunity">
+                  Search opportunities
+                </label>
+                <input
+                  id="find-opportunity"
+                  placeholder="Search opportunities"
+                  type="search"
+                  name="q"
+                  maxLength={120}
+                />
+                <button className="fp-button" type="submit">
+                  <span>Search</span>
+                  <ArrowRight aria-hidden size={18} />
+                </button>
+              </form>
+            )}
+            <div className={s.links}>
+              <Link href="/" prefetch={false}>
+                <ArrowLeft aria-hidden size={17} /> Go home
+              </Link>
+              {!retry && (
+                <Link href="/dashboard" prefetch={false}>
+                  Dashboard <ArrowRight size={17} aria-hidden />
+                </Link>
+              )}
+            </div>
+          </section>
         </div>
-      </section>
+      </div>
     </main>
   );
 }

@@ -298,6 +298,9 @@
 .recognition p {
   max-width: 58ch;
 }
+.facts {
+  container: seminar-facts / inline-size;
+}
 .facts dl {
   margin-top: clamp(1.8rem, 4.3vw, 4.5rem);
   display: grid;
@@ -434,5 +437,18 @@
   .player button:hover img,
   .theater .text:hover svg {
     transform: none;
+  }
+}
+
+@container seminar-facts (width < 20.7rem) {
+  .facts dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .facts dd {
+    display: block;
+  }
+  .facts dd span {
+    display: block;
+    margin-top: 0.5rem;
   }
 }

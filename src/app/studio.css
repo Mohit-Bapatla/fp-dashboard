@@ -51,3 +51,11 @@
     --fp-reveal: 0ms;
   }
 }
+
+/* Inside a narrow grid track, allow long headings and unbroken names to
+   contribute a smaller intrinsic minimum. Keep the home edition independent. */
+:where(#main-content)
+  .fp-studio
+  :where(h1, h2, h3, h4, a, p, li, button, span, dt, dd) {
+  overflow-wrap: anywhere;
+}

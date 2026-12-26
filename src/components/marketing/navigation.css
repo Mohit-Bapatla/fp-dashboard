@@ -228,3 +228,125 @@
     display: none;
   }
 }
+
+/* Only interior pages opt in. Container units follow text enlargement,
+   including when the CSS viewport itself hasn't changed. */
+.fp-portal:has(> main .fp-studio):not(:has(.fp-home)) > .fp-mast {
+  container: interior-mast / inline-size;
+}
+@container interior-mast (width < 80rem) {
+  .fp-mast-row > nav {
+    display: none;
+  }
+  .fp-tools > button {
+    display: inline-flex;
+  }
+}
+@container interior-mast (width < 40rem) {
+  .fp-tools > a:not(.fp-browse) {
+    display: none;
+  }
+}
+@container interior-mast (width < 35rem) {
+  .fp-browse .fp-find,
+  .fp-mast-row .fp-browse svg {
+    display: none;
+  }
+  .fp-browse .fp-short {
+    display: inline;
+  }
+  .fp-mast-row .fp-browse {
+    gap: 0.2rem;
+    padding: 0.55rem 0.8rem;
+    font-size: 0.84rem;
+  }
+  .fp-mast .fp-wordmark span {
+    width: 4.6em;
+  }
+  .fp-tools {
+    gap: 0.2rem;
+  }
+}
+@container interior-mast (width < 22.55rem) {
+  .fp-mast-row .fp-wordmark {
+    font-size: 1.09rem;
+  }
+  .fp-mast-row .fp-browse {
+    font-size: 0.79rem;
+    padding-inline: 0.68rem;
+  }
+}
+@container interior-mast (width < 19.9rem) {
+  .fp-mast-row {
+    gap: 0.3rem;
+  }
+  .fp-mast-row .fp-wordmark span {
+    display: none;
+  }
+  .fp-mast-row .fp-tools {
+    flex: 1 1 auto;
+    justify-content: flex-end;
+  }
+  .fp-mast-row .fp-browse {
+    padding-inline: 0.44rem;
+    overflow-wrap: anywhere;
+  }
+  .fp-tools > button {
+    width: clamp(44px, 2.75rem, 54px);
+    height: clamp(44px, 2.75rem, 54px);
+    flex: none;
+  }
+}
+.fp-portal:has(> main .fp-studio):not(:has(.fp-home))
+  > a[href="#main-content"]:not(:focus) {
+  translate: 0 calc(-100% - 1rem);
+}
+:where(body:has(.fp-portal > main .fp-studio):not(:has(.fp-home)))
+  .fp-menu-panel {
+  container: interior-menu / size;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-top: 4rem;
+}
+@container interior-menu (width < 20rem) or (height < 37rem) {
+  .fp-menu-panel > * {
+    flex: none;
+  }
+  .fp-menu-panel nav {
+    overflow: visible;
+    margin-top: 0.5rem;
+  }
+  .fp-menu-panel nav :is(a, summary),
+  .fp-menu-panel > div > a {
+    padding-inline: 0.5rem;
+    overflow-wrap: anywhere;
+  }
+  .fp-menu-panel .fp-menu-title {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    gap: 0.25rem;
+    padding-block: 0.3rem 0.6rem;
+    background: var(--page);
+  }
+  .fp-menu-panel .fp-menu-title button {
+    flex: none;
+    width: 44px;
+    height: 44px;
+  }
+  .fp-menu-title .fp-display {
+    font-size: 1.15rem;
+    overflow-wrap: anywhere;
+  }
+  .fp-menu-title p {
+    display: none;
+  }
+}
+@container interior-menu (width < 13rem) {
+  .fp-menu-panel nav > div:last-child {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fp-menu-title .fp-display {
+    font-size: 1rem;
+  }
+}
