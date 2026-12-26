@@ -5,7 +5,7 @@ export function AccountFormLoading({ signup = false }: { signup?: boolean }) {
     ? clerkEmailCodeLocalization.signUp.start
     : clerkEmailCodeLocalization.signIn.start;
   return (
-    <div aria-busy="true" role="status" className="space-y-6 text-center">
+    <div role="status" className="space-y-6 text-center">
       <div>
         <h1 className="font-display text-[clamp(2rem,4vw,2.8rem)] leading-[1.06] font-[550] tracking-[-.042em]">
           {title}
@@ -15,7 +15,7 @@ export function AccountFormLoading({ signup = false }: { signup?: boolean }) {
         </p>
       </div>
       <span className="sr-only">Loading the secure account form…</span>
-      <div aria-hidden className="space-y-5 motion-safe:animate-pulse">
+      <div aria-hidden className="space-y-5">
         <div className="mt-8 h-12 rounded-full border border-border" />
         <div className="mx-auto h-4 w-10 rounded-md bg-muted" />
         <div className="h-4 w-28 rounded-md bg-muted" />

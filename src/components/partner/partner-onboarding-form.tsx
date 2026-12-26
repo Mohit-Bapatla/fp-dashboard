@@ -1,7 +1,7 @@
 "use client";
 
 import { useSession, useUser } from "@clerk/nextjs";
-import { ArrowRight, Building2, LoaderCircle, ShieldCheck } from "lucide-react";
+import { ArrowRight, LoaderCircle, ShieldCheck } from "lucide-react";
 import { useActionState, useEffect, useRef, useState } from "react";
 
 import { createPartnerWorkspace } from "@/app/(auth)/partner-onboarding/actions";
@@ -43,7 +43,7 @@ function PartnerField({
   const error = errors[name];
 
   return (
-    <div className="text-sm font-medium text-foreground">
+    <div className="text-sm font-semibold text-foreground">
       <label className="block" htmlFor={`partner-${name}`}>
         {label}
         {required ? (
@@ -58,7 +58,7 @@ function PartnerField({
         aria-invalid={Boolean(error)}
         autoComplete={autoComplete}
         className={cn(
-          "mt-2 min-h-11 w-full min-w-0 rounded-lg border border-[#a3b5a6] bg-background px-3 text-base text-foreground placeholder:text-muted-foreground focus:border-primary",
+          "mt-2 min-h-11 w-full min-w-0 rounded-lg border border-[#a3b5a6] bg-background px-3 text-base font-medium text-foreground placeholder:font-normal placeholder:text-muted-foreground focus:border-primary",
           error && "border-red-400 focus:border-red-500 focus:ring-red-100",
         )}
         defaultValue={values[name]}
@@ -237,17 +237,15 @@ export function PartnerOnboardingForm({
         }
         setValidationErrors(null);
       }}
-      className="rounded-2xl border border-border bg-background shadow-[var(--elevation)]"
+      className="min-w-0"
     >
-      <div className="rounded-t-2xl border-b border-border bg-muted/65 p-4 sm:p-6">
-        <h2 className="flex items-center gap-3 font-display text-[1.8rem] leading-tight tracking-tight">
-          <Building2 aria-hidden size={23} className="shrink-0 text-primary" />
+      <div className="pt-6 lg:pt-0">
+        <h2 className="font-display text-[clamp(1.9rem,2.75vw,2.55rem)] leading-tight tracking-tight">
           Organization details
         </h2>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          Fields marked * are required. To claim a listed organization, enter
-          its exact name and your title, then request review using your verified
-          work email.
+          Fields marked * are required. For an existing organization, use its
+          exact name, add your title and choose “Request review” below.
         </p>
       </div>
       {formError ? (
@@ -261,7 +259,7 @@ export function PartnerOnboardingForm({
         </div>
       ) : null}
 
-      <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-6">
+      <div className="grid grid-cols-1 gap-5 py-6 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <PartnerField
             autoComplete="organization"
@@ -284,7 +282,7 @@ export function PartnerOnboardingForm({
         <PartnerField
           autoComplete="organization-title"
           errors={fieldErrors}
-          label="Your title (optional)"
+          label="Your title (required for review)"
           name="title"
           placeholder="Program coordinator"
           values={state.values}
@@ -301,18 +299,17 @@ export function PartnerOnboardingForm({
           />
         </div>
 
-        <div className="sm:col-span-2 rounded-lg border border-border bg-muted/30 p-4">
-          <p className="text-sm font-medium text-foreground">Contact email</p>
-          <p className="mt-1 break-all text-sm text-muted-foreground">
+        <div className="sm:col-span-2 min-w-0 border-l-2 border-primary pl-4">
+          <p className="text-sm font-semibold text-foreground">Contact email</p>
+          <p className="mt-1 [overflow-wrap:anywhere] text-sm text-muted-foreground">
             {contactEmail}
           </p>
           <p className="mt-2 text-xs leading-5 text-muted-foreground">
-            We use the verified email from your signed-in account. It is not
-            editable in this form.
+            Your verified account email. You can’t edit it here.
           </p>
         </div>
 
-        <div className="sm:col-span-2 rounded-lg border border-border bg-[var(--brand-apricot)] p-4 text-sm leading-6 text-foreground">
+        <div className="sm:col-span-2 bg-muted p-4 text-sm leading-6 text-foreground">
           <div className="flex items-center gap-2 font-semibold">
             <ShieldCheck aria-hidden="true" className="size-4" />
             Before students can see a listing
@@ -324,17 +321,7 @@ export function PartnerOnboardingForm({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border p-4 sm:p-6">
-        <p className="text-xs leading-5 text-muted-foreground">
-          Questions? Email{" "}
-          <a
-            className="inline-block max-w-full font-semibold text-primary underline underline-offset-4 hover:no-underline [overflow-wrap:anywhere]"
-            href={`mailto:${siteConfig.emails.partnerships}`}
-          >
-            {siteConfig.emails.partnerships}
-          </a>
-          .
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-5">
         <button
           className="fp-button w-full disabled:opacity-60 sm:w-auto"
           disabled={isPending}
@@ -355,10 +342,20 @@ export function PartnerOnboardingForm({
             </>
           )}
         </button>
+        <p className="text-xs leading-5 text-muted-foreground">
+          Questions? Email{" "}
+          <a
+            className="inline-block max-w-full font-semibold text-primary underline underline-offset-4 hover:no-underline [overflow-wrap:anywhere]"
+            href={`mailto:${siteConfig.emails.partnerships}`}
+          >
+            {siteConfig.emails.partnerships}
+          </a>
+          .
+        </p>
       </div>
-      <div className="border-t p-5">
+      <div className="py-6">
         <button
-          className="fp-button fp-button-secondary"
+          className="inline-flex items-center py-2 text-left font-bold text-primary underline underline-offset-4 disabled:opacity-60"
           type="submit"
           name="requestReview"
           value="yes"

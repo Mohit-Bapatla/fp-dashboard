@@ -22,12 +22,12 @@ export default function AuthError({
     <AccountPage>
       <div aria-labelledby="auth-error-heading" role="alert">
         <p className="fp-overline">Account form unavailable</p>
-        <h2
+        <h1
           className="mt-4 font-display text-4xl leading-tight tracking-tight"
           id="auth-error-heading"
         >
           We couldn’t load the secure account form.
-        </h2>
+        </h1>
         <p className="mt-4 leading-7 text-muted-foreground">
           Try again. If the problem continues, contact support
           {supportReference ? ` and include reference ${supportReference}` : ""}
