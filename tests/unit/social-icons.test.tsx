@@ -23,8 +23,12 @@ describe("Substack newsletter mark", () => {
     const markup = renderToStaticMarkup(<SubstackNewsletterLink />);
 
     expect(markup).toContain(
-      'aria-label="Future Physicians newsletter on Substack"',
+      'aria-label="Read on Substack — Future Physicians newsletter"',
     );
+    expect(markup).toContain(
+      'title="Future Physicians newsletter on Substack"',
+    );
+    expect(markup).toContain("Read on Substack</a>");
     expect(markup).toContain('href="https://futurephysicians.substack.com/"');
     expect(markup).toContain('rel="noopener noreferrer"');
     expect(markup).toContain('target="_blank"');

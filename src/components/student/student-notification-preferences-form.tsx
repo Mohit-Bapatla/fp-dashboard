@@ -331,16 +331,15 @@ export function StudentNotificationPreferencesForm({
       >
         <button
           className="workspace-action"
-          aria-label={pending ? "Saving reminders…" : "Save reminder settings"}
           disabled={disabled || pending}
           type="submit"
         >
           {pending ? (
             "Saving reminders…"
           ) : (
-            <>
-              Save<span className={styles.buttonTail}> reminder settings</span>
-            </>
+            <span>
+              Save <span className={styles.buttonTail}>reminder settings</span>
+            </span>
           )}
         </button>
         {state.error && showResponse && (

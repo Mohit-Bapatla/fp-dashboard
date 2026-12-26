@@ -17,9 +17,11 @@ test("greenhouse milestones reveal exact amounts and retain stable accessible pr
     await expect(marks).toHaveCount(5);
     for (let i = 0; i < 5; i++) {
       const mark = marks.nth(i);
+      await expect(mark).toHaveAccessibleName(`$${(i + 1) * 10}k`);
       await mark.focus();
       const hint = mark.locator(".gd-bubble");
       await expect(hint).toContainText("$" + (i + 1) * 10 + ",000");
+      await expect(mark).toHaveAccessibleDescription(await hint.innerText());
       const bounds = await hint.boundingBox();
       expect(bounds!.x).toBeGreaterThanOrEqual(0);
       expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width);

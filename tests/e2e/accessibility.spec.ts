@@ -82,6 +82,62 @@ test("public routes have no detectable WCAG A/AA axe violations", async ({
   }
 });
 
+test("visible labels are part of the accessible names for speech input", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  const rule = "label-content-name-mismatch";
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const route of ["/", "/support", "/share"]) {
+      await page.goto(route);
+      await page.evaluate(() => document.fonts.ready);
+      // This rule is experimental and off by default even in the WCAG tag scan.
+      const { violations, passes } = await new AxeBuilder({ page })
+        .options({
+          runOnly: { type: "rule", values: [rule] },
+          rules: { [rule]: { enabled: true } },
+        })
+        .analyze();
+      const where = `${route} at ${width}px`;
+      expect
+        .soft(
+          violations.flatMap((item) => item.nodes.map((node) => node.target)),
+          where,
+        )
+        .toEqual([]);
+      expect(
+        passes.some((item) => item.id === rule),
+        where,
+      ).toBe(true);
+
+      if (route === "/" && width === 1440) {
+        const markers = page
+          .getByRole("group", { name: "Explore impact by topic" })
+          .getByRole("link");
+        await expect(markers).toHaveCount(4);
+        for (const marker of await markers.all()) {
+          await marker.focus();
+          await expect(marker).toHaveAttribute("aria-current", "true");
+          const visible = (await marker.innerText())
+            .replace(/\s+/g, " ")
+            .trim();
+          expect(visible.length).toBeGreaterThan(0);
+          expect(await marker.getAttribute("aria-label")).toContain(visible);
+        }
+      }
+      if (route === "/share") {
+        const address = page.locator("#print-sheet a").first();
+        const target = new URL("/opportunities", page.url()).href;
+        await expect(address).toHaveText(target);
+        await expect(address).toHaveAccessibleName(
+          "Open the opportunity directory · " + target,
+        );
+      }
+    }
+  }
+});
+
 test("opportunity search has a specific accessible name and announces results", async ({
   page,
 }) => {

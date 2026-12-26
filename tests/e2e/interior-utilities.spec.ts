@@ -64,7 +64,7 @@ test("enlarged text keeps public navigation and policy actions reachable", async
     await expect(item).toBeInViewport();
     await expect(item).toHaveAttribute("href", "/impact");
     const last = dialog.getByRole("link", {
-      name: "Future Physicians newsletter on Substack",
+      name: "Read on Substack — Future Physicians newsletter",
     });
     await last.focus();
     await expect(last).toBeInViewport();

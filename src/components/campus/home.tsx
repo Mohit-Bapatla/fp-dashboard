@@ -694,6 +694,17 @@ function ImpactMap() {
         >
           {milestones.map((milestone, index) => {
             const Icon = milestoneIcons[index];
+            const qualifier =
+              milestone.id === "funding" ? "Documented or approved" : "";
+            const label = [
+              milestone.name,
+              "·",
+              milestone.captionDate,
+              milestone.caption,
+              qualifier,
+            ]
+              .filter(Boolean)
+              .join(" ");
             return (
               <CampusLink
                 key={milestone.id}
@@ -701,30 +712,24 @@ function ImpactMap() {
                 href={milestone.href}
                 {...scene.target(index)}
                 aria-controls={"impact-" + milestone.id}
-                aria-label={
-                  milestone.name +
-                  " — " +
-                  milestone.landmark +
-                  " · " +
-                  milestone.caption +
-                  " · " +
-                  milestone.action
-                }
+                aria-label={`${label} — ${milestone.landmark} · ${milestone.action}`}
               >
                 <span className="landmark-label">
                   <span className="marker-name">
                     <Icon aria-hidden="true" size={17} />
-                    {milestone.name}
+                    {milestone.name}{" "}
                     <span aria-hidden="true" className="marker-date">
-                      {" "}
                       {"· "}
                       {milestone.captionDate}
                     </span>
-                  </span>
+                  </span>{" "}
                   <span aria-hidden="true" className="quick-figure">
                     {milestone.caption}
-                    {milestone.id === "funding" && (
-                      <small>Documented or approved</small>
+                    {qualifier && (
+                      <>
+                        {" "}
+                        <small>{qualifier}</small>
+                      </>
                     )}
                   </span>
                 </span>

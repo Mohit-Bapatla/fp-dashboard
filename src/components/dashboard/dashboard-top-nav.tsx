@@ -1,9 +1,7 @@
-import { Bell } from "lucide-react";
-import Link from "next/link";
-
 import { prisma } from "@/lib/db/prisma";
 import { loadOptionalWorkflowData } from "@/lib/reliability/workflow-errors";
 import { DashboardAccountMenu } from "./dashboard-account-menu";
+import { DashboardNotificationLink } from "./dashboard-notification-link";
 import type { DashboardRole } from "./role-config";
 import styles from "./dashboard.module.css";
 
@@ -50,19 +48,7 @@ export async function DashboardAccount({
 
   return (
     <div className={styles.account}>
-      <Link
-        aria-label={
-          unreadCount ? `${unreadCount} unread notifications` : "Notifications"
-        }
-        className={styles.bell}
-        href="/dashboard/notifications"
-        prefetch={false}
-      >
-        <Bell aria-hidden size={19} />
-        {unreadCount ? (
-          <span>{unreadCount > 99 ? "99+" : unreadCount}</span>
-        ) : null}
-      </Link>
+      <DashboardNotificationLink unreadCount={unreadCount} />
       <DashboardAccountMenu
         displayName={displayName || "Account"}
         role={role}

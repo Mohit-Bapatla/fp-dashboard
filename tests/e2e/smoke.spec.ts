@@ -17,7 +17,8 @@ const organizationMetrics = [
 
 const impactMethodologyNote =
   "FP did not raise these funds or pay interns directly.";
-const substackAccessibleName = "Future Physicians newsletter on Substack";
+const substackAccessibleName =
+  "Read on Substack — Future Physicians newsletter";
 
 const publicRoutes = [
   "/programs",

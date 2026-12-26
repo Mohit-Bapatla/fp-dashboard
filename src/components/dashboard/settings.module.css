@@ -266,12 +266,6 @@
   }
 }
 
-.preferences .save button {
-  gap: 0;
-}
-.buttonTail {
-  white-space: pre-wrap;
-}
 .preferences .save[data-active] {
   position: sticky;
   bottom: 0;
@@ -289,8 +283,14 @@
   scroll-margin-block-end: 6rem;
 }
 @container settings (width < 26rem) {
+  /* Keep the full button name when only "Save" fits beside the status. */
   .preferences .save[data-active] .buttonTail {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .preferences .save[data-active] p {
     font-size: 0.82rem;

@@ -106,7 +106,11 @@ export function ShareTools({ path, count }: { path: string; count: number }) {
             <p>The QR code loads with JavaScript.</p>
           )}
         </div>
-        <a className={s.address} href={path}>
+        <a
+          className={s.address}
+          href={path}
+          aria-label={`${count ? "Open the shared shortlist" : "Open the opportunity directory"} · ${url}`}
+        >
           {url}
         </a>
       </div>

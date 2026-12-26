@@ -315,6 +315,9 @@ describe("Starting out, settings and updates", () => {
       markup.indexOf("Reminder topics"),
     );
     expect(markup).toContain("Your weekly plan requires email reminders.");
+    expect(markup).toMatch(
+      /Save <span[^>]*>reminder settings<\/span><\/span><\/button>/,
+    );
   });
   it("uses an explicit server timezone and preserves the exact event instant", () => {
     const stamp = render(<StudentEventTime value={instant} />);
@@ -341,7 +344,8 @@ describe("Starting out, settings and updates", () => {
       />,
     );
     expect(markup).toContain("No record linked to this update.");
-    expect(markup).toContain('aria-label="Mark Seminar as read"');
+    expect(markup).toContain('aria-label="Mark as read · Seminar"');
+    expect(markup).toContain("Mark as read</button>");
     expect(markup).not.toContain('aria-label="Open Seminar"');
   });
 });

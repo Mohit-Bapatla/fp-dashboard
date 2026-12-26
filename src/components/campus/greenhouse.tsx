@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Flag, Sprout } from "lucide-react";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { money, type RevenueProgress } from "@/lib/revenue";
 import { GardenArt } from "./artwork";
 import css from "./greenhouse.module.css";
@@ -81,6 +81,7 @@ export function Greenhouse({ revenue }: { revenue: RevenueProgress }) {
 
 function PowerRail({ revenue }: { revenue: Progress }) {
   const [active, setActive] = useState<number | null>(null);
+  const descriptionId = useId();
   const rail = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (active === null) return;
@@ -132,7 +133,8 @@ function PowerRail({ revenue }: { revenue: Progress }) {
             type="button"
             className={css.stop}
             key={value}
-            aria-label={summary}
+            aria-label={label}
+            aria-describedby={`${descriptionId}-${i}`}
             data-lit={reached || undefined}
             style={{ left: (value / revenue.goalCents) * 100 + "%" }}
             onPointerEnter={(event) => {
@@ -157,6 +159,9 @@ function PowerRail({ revenue }: { revenue: Progress }) {
               ) : null}
             </span>
             <span className={css.denomination}>{label}</span>
+            <span id={`${descriptionId}-${i}`} hidden>
+              {summary}
+            </span>
             {active === i && (
               <span className={`gd-bubble ${css.bubble}`} aria-hidden>
                 {summary}

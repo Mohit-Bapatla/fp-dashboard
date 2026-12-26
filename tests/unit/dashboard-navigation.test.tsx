@@ -17,6 +17,7 @@ import {
   type DashboardRole,
 } from "@/components/dashboard/role-config";
 import { countRows, StatusBreakdown } from "@/components/dashboard/overview";
+import { DashboardNotificationLink } from "@/components/dashboard/dashboard-notification-link";
 import { RecordTable } from "@/components/dashboard/record-table";
 import { StudentWelcome, PartnerWelcome } from "@/components/dashboard/welcome";
 import {
@@ -26,6 +27,30 @@ import {
 } from "@/lib/auth/roles";
 
 describe("dashboard navigation", () => {
+  it.each([
+    [undefined, "", "Notifications"],
+    [0, "", "Notifications"],
+    [1, "1", "1 unread notification"],
+    [2, "2", "2 unread notifications"],
+    [99, "99", "99 unread notifications"],
+    [1234, "99+", "99+ notifications · 1,234 unread"],
+  ] as const)(
+    "keeps the visible notification badge in the spoken name for %s unread",
+    (unreadCount, badge, name) => {
+      const link = renderToStaticMarkup(
+        <DashboardNotificationLink unreadCount={unreadCount} />,
+      );
+      expect(link).toContain('href="/dashboard/notifications"');
+      expect(link).toContain(`aria-label="${name}"`);
+      if (badge) {
+        expect(link).toContain(`<span>${badge}</span>`);
+        expect(name).toContain(badge);
+      } else {
+        expect(link).not.toContain("<span>");
+      }
+    },
+  );
+
   it.each(appRoles)("lists only existing destinations for %s", (role) => {
     const home = getDashboardPathForRole(role);
     const navigation = roleNavigation[dashboardRoleForPath(role, home)];

@@ -37,7 +37,7 @@ const expectedFooterIconLinks = [
   ...expectedSocialLinks,
   {
     href: "https://futurephysicians.substack.com/",
-    label: "Future Physicians newsletter on Substack",
+    label: "Read on Substack — Future Physicians newsletter",
   },
 ] as const;
 

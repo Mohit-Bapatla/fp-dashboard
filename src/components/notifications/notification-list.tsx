@@ -109,12 +109,12 @@ export function NotificationList({
                   <form action={markNotificationRead}>
                     <input name="notificationId" type="hidden" value={id} />
                     <SubmitAction
-                      label={"Mark " + title + " as read"}
+                      label={"Mark as read · " + title}
                       className={styles.textButton}
                       pendingLabel="Marking…"
                     >
                       <Check aria-hidden size={16} />
-                      Mark read
+                      Mark as read
                     </SubmitAction>
                   </form>
                 )}
