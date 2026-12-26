@@ -108,13 +108,49 @@
   margin-top: clamp(2.4rem, 4.4vw, 4.5rem);
 }
 .reading blockquote {
-  font: 490 italic clamp(1.44rem, 1.9vw, 1.86rem)/1.41 var(--display);
-  letter-spacing: -0.016em;
   margin-top: 1.25rem;
   padding: clamp(1.35rem, 2.8vw, 2.7rem);
   border-left: 4px solid var(--primary);
   background: var(--fp-sage);
   text-wrap: pretty;
+}
+.reading blockquote p:first-child {
+  margin-top: 0;
+}
+.reading blockquote p {
+  line-height: 1.65;
+}
+.worked {
+  margin-top: 1.25rem;
+  border-block: 1px solid var(--fp-rule);
+}
+.worked div {
+  display: grid;
+  gap: 0.55rem;
+  padding: 1.25rem;
+  grid-template-columns: 1fr;
+}
+.worked div + div {
+  background: var(--fp-sage);
+}
+.worked dt {
+  font-size: 0.92rem;
+  font-weight: 750;
+  color: var(--brand-clay);
+  line-height: 1.65;
+}
+.worked div + div dt {
+  color: var(--primary);
+}
+.worked dd {
+  line-height: 1.65;
+  font-size: clamp(1.045rem, 1.25vw, 1.165rem);
+  text-wrap: pretty;
+}
+@media (min-width: 43rem) {
+  .worked div {
+    grid-template-columns: 6rem minmax(0, 1fr);
+  }
 }
 .sources {
   border-top: 1px solid var(--fp-rule);

@@ -6,7 +6,10 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { getPageParam } from "@/lib/pagination";
 import { guides, minListings } from "@/lib/public/guides";
-import { getGuidePage } from "@/lib/public/opportunities";
+import {
+  getGuidePage,
+  publicOpportunityPageSize,
+} from "@/lib/public/opportunities";
 import { createPublicMetadata } from "@/lib/public-metadata";
 import { PublicList } from "@/components/opportunities/public-list";
 import { CopyLink } from "@/components/opportunities/share-tools";
@@ -89,6 +92,7 @@ export default async function Guide(props: Props) {
         )}
         <PublicList
           items={items}
+          guideStart={(page - 1) * publicOpportunityPageSize + 1}
           indexed={page === 1 && totalCount >= minListings}
         />
         <Pager

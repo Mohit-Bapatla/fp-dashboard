@@ -3,6 +3,8 @@ import { getMarketingViewer } from "@/lib/auth/marketing-viewer";
 import { getDirectoryViewer } from "@/lib/public/directory-viewer";
 import type { PublicOpportunity } from "@/lib/public/opportunities";
 import { siteConfig } from "@/lib/site-config";
+import { GuideEntry } from "@/components/field-guide/guide-entry";
+import s from "@/components/field-guide/entries.module.css";
 import { PublicOpportunityCard } from "./public-opportunity-card";
 
 export async function StructuredData({
@@ -28,9 +30,11 @@ export async function StructuredData({
 export async function PublicList({
   items,
   indexed = false,
+  guideStart,
 }: {
   items: PublicOpportunity[];
   indexed?: boolean;
+  guideStart?: number;
 }) {
   const viewer = await getMarketingViewer();
   const student = await getDirectoryViewer(viewer);
@@ -50,25 +54,40 @@ export async function PublicList({
           }}
         />
       )}
-      <div
-        className={
-          items.length === 1
-            ? "my-8 grid grid-cols-1"
-            : items.length === 2
-              ? "my-8 grid gap-5 md:grid-cols-2"
-              : "my-8 grid gap-5 md:grid-cols-2 xl:grid-cols-3"
-        }
-      >
-        {items.map((item) => (
-          <PublicOpportunityCard
-            key={item.id}
-            now={now}
-            opportunity={item}
-            viewerRole={viewer.role}
-            saved={student?.canSave ? student.saved.has(item.id) : undefined}
-          />
-        ))}
-      </div>
+      {guideStart !== undefined ? (
+        <ol start={guideStart} role="list" className={s.entries}>
+          {items.map((item, i) => (
+            <GuideEntry
+              key={item.id}
+              item={item}
+              position={guideStart + i}
+              now={now}
+              viewerRole={viewer.role}
+              saved={student?.canSave ? student.saved.has(item.id) : undefined}
+            />
+          ))}
+        </ol>
+      ) : (
+        <div
+          className={
+            items.length === 1
+              ? "my-8 grid grid-cols-1"
+              : items.length === 2
+                ? "my-8 grid gap-5 md:grid-cols-2"
+                : "my-8 grid gap-5 md:grid-cols-2 xl:grid-cols-3"
+          }
+        >
+          {items.map((item) => (
+            <PublicOpportunityCard
+              key={item.id}
+              now={now}
+              opportunity={item}
+              viewerRole={viewer.role}
+              saved={student?.canSave ? student.saved.has(item.id) : undefined}
+            />
+          ))}
+        </div>
+      )}
     </>
   );
 }

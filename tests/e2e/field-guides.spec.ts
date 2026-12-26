@@ -23,7 +23,21 @@ test("readers can filter, clear, and open the guide to a research email", async 
   await page.getByRole("link", { name: "Sample email", exact: true }).click();
   await expect(page).toHaveURL(/#part-3$/);
   await expect(page.getByRole("blockquote")).toBeInViewport();
+  await expect(page.getByRole("blockquote").locator("p")).toHaveCount(3);
   await expect(page.locator("#sources a")).toHaveCount(2);
+});
+
+test("readers can compare a skill label to a worked résumé line", async ({
+  page,
+}) => {
+  await page.goto("/resources/research-resume");
+  const example = page
+    .locator("article dl")
+    .filter({ hasText: "Good at data" });
+  await expect(example.locator("dt")).toHaveText(["Original", "Revised"]);
+  await expect(example.locator("dd").last()).toContainText(
+    "Compared three bus routes",
+  );
 });
 
 test("on a phone a section jump closes the outline and lands below the masthead", async ({

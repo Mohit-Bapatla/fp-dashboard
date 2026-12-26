@@ -15,7 +15,7 @@ type Topic = {
   tip: string;
 };
 const subjects: Record<string, keyof typeof photos> = {
-  "high-school-medical-internships": "lawn",
+  "high-school-medical-internships": "labcoach",
   "paid-high-school-research": "lab",
   "summer-hospital-internships": "clinic",
   "physician-shadowing": "clinic",

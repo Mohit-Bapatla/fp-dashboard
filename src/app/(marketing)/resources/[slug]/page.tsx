@@ -155,9 +155,25 @@ export default async function Article(props: Props) {
                   <h2>{section.heading}</h2>
                   {section.text.startsWith("“") &&
                   section.text.endsWith("”") ? (
-                    <blockquote>{section.text}</blockquote>
+                    <blockquote>
+                      {section.text.split("\n\n").map((paragraph) => (
+                        <p key={paragraph}>{paragraph}</p>
+                      ))}
+                    </blockquote>
                   ) : (
                     <p>{section.text}</p>
+                  )}
+                  {section.example && (
+                    <dl className={s.worked}>
+                      <div>
+                        <dt>Original</dt>
+                        <dd>{section.example.original}</dd>
+                      </div>
+                      <div>
+                        <dt>Revised</dt>
+                        <dd>{section.example.revision}</dd>
+                      </div>
+                    </dl>
                   )}
                 </section>
               ))}

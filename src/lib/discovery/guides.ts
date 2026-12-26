@@ -5,7 +5,11 @@ interface Guide {
   collection: string;
   related: string[];
   sources: Array<{ title: string; url: string }>;
-  sections: Array<{ heading: string; text: string }>;
+  sections: Array<{
+    heading: string;
+    text: string;
+    example?: { original: string; revision: string };
+  }>;
   status: "draft" | "review" | "published";
   published?: string;
   reviewed: string;
@@ -112,7 +116,7 @@ const articles: Omit<Guide, "published" | "reviewed" | "status">[] = [
       },
       {
         heading: "Sample email",
-        text: "“I read your group’s summary of how bus schedules affect appointment attendance. How do you compare routes with different service hours? In my statistics class I cleaned transit records and documented missing values. I can commit six hours per week next semester. Could we discuss whether a student could help with a related project?”",
+        text: "“I read your group’s summary of how bus schedules affect appointment attendance. How do you compare routes with different service hours?\n\nIn my statistics class I cleaned transit records and documented missing values. I can commit six hours per week next semester.\n\nCould we discuss whether a student could help with a related project?”",
       },
       {
         heading: "After sending",
@@ -256,7 +260,12 @@ const articles: Omit<Guide, "published" | "reviewed" | "status">[] = [
       },
       {
         heading: "Replace labels with actions",
-        text: "“Good at data” is hard to evaluate. A more useful example is “Compared three bus routes in a spreadsheet, flagged missing weekend times and presented the limits of the comparison to my class.” Use your own tasks and numbers you can support.",
+        text: "A skill label is hard to evaluate. Show the reader what you did. Use your own tasks and numbers you can support.",
+        example: {
+          original: "Good at data",
+          revision:
+            "Compared three bus routes in a spreadsheet, flagged missing weekend times and presented the limits of the comparison to my class.",
+        },
       },
       {
         heading: "Show the level of independence",
