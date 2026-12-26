@@ -425,7 +425,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .interests > div:first-child svg {
-    transition: transform var(--fp-layout) var(--fp-ease);
+    transition: transform var(--fp-hover) var(--fp-ease);
   }
   .interests > div:first-child a:is(:hover, :focus-visible) svg {
     transform: translate(3px, -3px);

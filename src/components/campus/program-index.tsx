@@ -1,7 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowDown } from "lucide-react";
+import { Miniature, type MiniatureName } from "./artwork";
 import s from "./programs.module.css";
 
 function subscribe(change: () => void) {
@@ -16,7 +17,7 @@ const initial = () => null;
 export function ProgramIndex({
   choices,
 }: {
-  choices: { id: string; label: string; short: string }[];
+  choices: { id: string; label: string; short: string; art: MiniatureName }[];
 }) {
   const hash = useSyncExternalStore(subscribe, read, initial);
   const current =
@@ -35,12 +36,17 @@ export function ProgramIndex({
           href={"#" + choice.id}
           aria-current={current?.id === choice.id ? "location" : undefined}
         >
-          <span className={s.number} aria-hidden>
-            0{i + 1}
+          <span className={s.scene}>
+            <Miniature art={choice.art} eager={i === 0} />
           </span>
-          <span className={s.wide}>{choice.label}</span>
-          <span className={s.small}>{choice.short}</span>
-          <ArrowRight size={19} aria-hidden />
+          <span className={s.option}>
+            <span className={s.number} aria-hidden>
+              0{i + 1}
+            </span>
+            <span className={s.wide}>{choice.label}</span>
+            <span className={s.small}>{choice.short}</span>
+            <ArrowDown size={19} aria-hidden />
+          </span>
         </a>
       ))}
     </nav>

@@ -1,4 +1,5 @@
 import { EmphasizedHeading } from "@/components/shared/emphasized-heading";
+import { ArrowDown } from "lucide-react";
 import { seminar } from "@/lib/site-config";
 import { ExperienceArt, GardenArt } from "./artwork";
 import { CampusLink } from "./campus-link";
@@ -39,7 +40,11 @@ const measures = [
 function ImpactReport() {
   const students = impactSources[0];
   return (
-    <section id="organization-impact" aria-labelledby="gd-impact-report">
+    <section
+      className={css.report}
+      id="organization-impact"
+      aria-labelledby="gd-impact-report"
+    >
       <div className={css.lead}>
         <div className={story.wrap}>
           <header className={css.mast}>
@@ -86,7 +91,7 @@ function ImpactReport() {
         <div className={css.index}>
           <StoryLink href="/#impact">Explore the {impactDate} mural</StoryLink>
           <CampusLink href="#seminar-impact">
-            Jump to the seminar report
+            Jump to the seminar report <ArrowDown size={17} aria-hidden />
           </CampusLink>
         </div>
         <div className={css.figures}>

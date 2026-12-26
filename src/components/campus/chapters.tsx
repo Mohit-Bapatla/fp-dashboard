@@ -10,8 +10,7 @@ import { CampusLink } from "./campus-link";
 import { destinations } from "./content";
 import { ModelImage } from "./model-image";
 import { photos } from "./photos";
-import { Readout } from "./preview";
-import { useChapterPreview } from "./use-chapter-preview";
+import { Readout, usePreview } from "./preview";
 import guide from "./guide.module.css";
 import styles from "./chapters.module.css";
 
@@ -123,7 +122,7 @@ function RoomSketch() {
 }
 
 function ChapterSteps() {
-  const { index, show, choice } = useChapterPreview();
+  const { index, show, choice } = usePreview();
   const next = chapterSteps[index + 1];
   const planner = useRef<HTMLAnchorElement>(null);
 
@@ -170,7 +169,7 @@ function ChapterSteps() {
             ))}
           </div>
         </div>
-        <div className={styles.instructions}>
+        <div className={styles.instructions} data-preview-panel>
           <Readout id="room-note" index={index} className={styles.interactive}>
             {chapterSteps.map((stage, position) => (
               <div key={stage.name}>
@@ -187,6 +186,7 @@ function ChapterSteps() {
               <button
                 type="button"
                 className={`${guide.button} ${styles.interactive}`}
+                data-preview-action
                 onClick={(event) => {
                   // The last button becomes an in-page link. Keep keyboard
                   // focus at the same point in the guide when the tag changes.
@@ -207,6 +207,7 @@ function ChapterSteps() {
               <CampusLink
                 href="#first-meeting"
                 className={guide.button}
+                data-preview-action
                 ref={planner}
               >
                 Choose a meeting idea <ArrowDown size={17} aria-hidden />
@@ -289,7 +290,7 @@ const meetingSteps = [
 ];
 
 function FirstMeeting() {
-  const { index, choice } = useChapterPreview();
+  const { index, choice } = usePreview();
   const agendas = meetingSteps.map((topic) => (
     <article key={topic.label}>
       <h3>{topic.title}</h3>

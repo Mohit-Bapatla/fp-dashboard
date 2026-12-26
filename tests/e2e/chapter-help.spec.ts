@@ -141,6 +141,24 @@ test("contact addresses fit small screens, report copy outcomes, and keep native
   await expect(copy).toBeFocused();
 });
 
+test("moving over a chapter option previews it without waiting for the mouse to stop", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/chapters");
+  const service = page
+    .getByRole("group", { name: "Chapter activities" })
+    .getByRole("button", { name: "Service" });
+  await service.scrollIntoViewIfNeeded();
+  // Drive the browser clock so the assertion is independent of runner speed.
+  const now = await page.evaluate(() => Date.now());
+  await page.clock.pauseAt(new Date(now + 10_000));
+  await service.hover();
+  await page.clock.runFor(32);
+  await expect(service).toHaveAttribute("aria-pressed", "true");
+});
+
 test("moving across the chapter key to an action keeps its destination", async ({
   page,
 }) => {
@@ -163,6 +181,33 @@ test("moving across the chapter key to an action keeps its destination", async (
     "href",
     "/opportunities?type=VOLUNTEERING",
   );
+});
+
+test("a click near the edge of a chapter step keeps its action on the way across", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await page.goto("/chapters#chapter-steps");
+  const steps = page.getByRole("group", { name: "Choose a chapter stage" });
+  await page.evaluate(() => document.fonts.ready);
+  await steps.evaluate((group) =>
+    group.scrollIntoView({ block: "center", behavior: "instant" }),
+  );
+  const plan = steps.getByRole("button", { name: "Plan" });
+  const button = await plan.boundingBox();
+  await plan.click({
+    position: { x: button!.width - 6, y: button!.height / 2 },
+  });
+  const action = page.getByRole("button", { name: "See application steps" });
+  await expect(action).toBeVisible();
+  const target = await action.boundingBox();
+  await page.mouse.move(
+    target!.x + target!.width / 2,
+    target!.y + target!.height / 2,
+    { steps: 16 },
+  );
+  await expect(plan).toHaveAttribute("aria-pressed", "true");
+  await expect(action).toBeVisible();
 });
 
 test("chapter activities still work when the book image cannot load", async ({

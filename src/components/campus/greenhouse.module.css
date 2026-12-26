@@ -279,6 +279,20 @@
   }
 }
 
+/* Keep all five labels and markers separate even at double text size. */
+@container (width < 13rem) {
+  .stop {
+    --diameter: min(1.75rem, 15cqi);
+    top: calc((var(--rail) - var(--diameter)) / 2 - 0.5rem);
+  }
+  .node {
+    width: var(--diameter);
+    height: var(--diameter);
+  }
+  .denomination {
+    font-size: min(0.72rem, 6.35cqi);
+  }
+}
 @media (max-width: 869px) {
   .house {
     max-width: 28.75rem;

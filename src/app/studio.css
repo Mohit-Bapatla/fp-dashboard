@@ -1,5 +1,4 @@
-/* Opt-in interaction language. The home campus, masthead and footer keep
-   their original timings, typography and controls. */
+/* The home campus keeps its own interaction and layout rules. */
 .fp-studio img[data-art-unavailable] {
   content: var(--fp-sketch);
   object-fit: contain;
@@ -11,8 +10,8 @@
 }
 .fp-studio {
   --fp-press: 80ms;
-  --fp-hover: 160ms;
-  --fp-enter: 180ms;
+  --fp-hover: var(--fp-public-hover, 160ms);
+  --fp-enter: var(--fp-public-enter, 180ms);
   --fp-exit: 120ms;
   --fp-layout: 240ms;
   --fp-reveal: 420ms;
@@ -21,6 +20,8 @@
   --fp-forest: #0d382f;
   --fp-ink: #113d32;
   --fp-paper: #fffdf6;
+  --fp-cream: #fff5e1;
+  --fp-mint: #d9eae0;
   --fp-sage: #eaf2e3;
   --fp-peach: #ffd399;
   --fp-rule: color-mix(in srgb, var(--fp-ink) 23%, transparent);
@@ -66,6 +67,18 @@
 }
 :where(.fp-studio) :where(button:enabled, a[href], summary) {
   touch-action: manipulation;
+}
+.fp-portal:has(> main .fp-studio):not(:has(.fp-home)) {
+  --fp-public-hover: 80ms;
+  --fp-public-enter: 100ms;
+}
+.fp-portal:has(> main .fp-studio):not(:has(.fp-home))
+  > .fp-mast
+  :where(a, button, svg, #desktop-explore-links) {
+  transition-duration: var(--fp-public-hover);
+}
+.fp-portal main .fp-studio :where(button, a, summary, .fp-button svg) {
+  transition-duration: var(--fp-hover);
 }
 :where(.fp-studio) :where(button:enabled, a[href], summary):active {
   text-decoration-thickness: 0.13em;

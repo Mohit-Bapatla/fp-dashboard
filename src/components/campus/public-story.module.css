@@ -7,7 +7,7 @@
   --note: #37574a;
   --line: var(--fp-rule);
   color: var(--fp-ink);
-  background-color: var(--fp-paper);
+  background-color: var(--fp-cream);
   font: 540 clamp(1rem, 1.22vw, 1.14rem)/1.55 var(--reading);
   letter-spacing: -0.017em;
   -webkit-font-smoothing: antialiased;
@@ -184,7 +184,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .button svg,
   .link svg {
-    transition: transform var(--fp-layout) var(--fp-ease);
+    transition: transform var(--fp-hover) var(--fp-ease);
   }
   .button:is(:hover, :focus-visible) svg,
   .link:is(:hover, :focus-visible) svg {
@@ -196,8 +196,7 @@
 }
 @keyframes read {
   from {
-    opacity: 0.65;
-    transform: translateY(3px);
+    opacity: 0.84;
   }
 }
 @media (forced-colors: active) {

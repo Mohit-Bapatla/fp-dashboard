@@ -5,7 +5,7 @@
   --frame: 40.625rem;
   --quiet: #3b5e51;
   color: var(--fp-ink);
-  background: var(--fp-paper);
+  background: var(--fp-cream);
   font: 540 1rem/1.55 var(--reading);
   letter-spacing: -0.017em;
   overflow-wrap: anywhere;

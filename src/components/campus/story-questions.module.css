@@ -1,5 +1,6 @@
 .questions {
   padding-block: var(--space);
+  background: linear-gradient(112deg, #ffebc9, var(--fp-cream));
 }
 .inner {
   display: grid;

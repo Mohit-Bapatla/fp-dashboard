@@ -1,5 +1,13 @@
 import { EmphasizedHeading } from "@/components/shared/emphasized-heading";
-import { ArrowDown, ArrowRight, ArrowUp } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowRight,
+  ArrowUp,
+  HandHeart,
+  Handshake,
+  MessagesSquare,
+  School,
+} from "lucide-react";
 import { MailAddress } from "./contact-address";
 import { siteConfig } from "@/lib/site-config";
 import { SocialLinks } from "@/components/marketing/social-links";
@@ -11,6 +19,7 @@ import styles from "./contact.module.css";
 const contacts = [
   {
     id: siteConfig.contact.generalSupport.id,
+    icon: MessagesSquare,
     title: "Student & general help",
     description:
       "For help with an account, application or incorrect listing, include the page link and what happened. General questions are welcome too.",
@@ -21,6 +30,7 @@ const contacts = [
   },
   {
     id: "chapter-questions",
+    icon: School,
     title: "School chapters",
     description:
       "To find a chapter, tell student support your school’s name and city. To start one, review the steps and use the official form.",
@@ -29,6 +39,7 @@ const contacts = [
   },
   {
     id: siteConfig.contact.partnerships.id,
+    icon: Handshake,
     title: "Program partnerships",
     description:
       "Tell us what students would do, where the program takes place and who can apply. Include your organization’s website.",
@@ -39,6 +50,7 @@ const contacts = [
   },
   {
     id: siteConfig.contact.fundraising.id,
+    icon: HandHeart,
     title: "Giving & sponsorship",
     description:
       "For a grant, sponsorship, donation or in-kind gift, describe what you’d like to support and any timing or funding restrictions.",
@@ -93,7 +105,10 @@ export function Contact() {
               aria-labelledby={option.id + "-title"}
               tabIndex={-1}
             >
-              <h2 id={option.id + "-title"}>{option.title}</h2>
+              <h2 id={option.id + "-title"}>
+                <option.icon aria-hidden strokeWidth={1.7} />
+                {option.title}
+              </h2>
               {"email" in option ? (
                 <MailAddress email={option.email} href={option.mailto} />
               ) : (

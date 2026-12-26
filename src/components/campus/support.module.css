@@ -381,7 +381,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .stamps button span {
-    transition: transform var(--fp-layout) var(--fp-ease);
+    transition: transform var(--fp-hover) var(--fp-ease);
   }
   .stamps button[aria-pressed="true"] span {
     transform: translateY(-0.24rem) rotate(-4deg);

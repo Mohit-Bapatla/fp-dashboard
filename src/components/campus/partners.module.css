@@ -4,8 +4,8 @@
 .intro {
   background: linear-gradient(
     var(--brand-apricot),
-    #fff7e8 70%,
-    var(--fp-paper)
+    #fff0d7 70%,
+    var(--fp-cream)
   );
   padding-block: clamp(2.1rem, 4.35vw, 5rem) 0;
 }
@@ -349,7 +349,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .rooms img {
-    transition: transform var(--fp-layout) var(--fp-ease);
+    transition: transform var(--fp-hover) var(--fp-ease);
   }
   .rooms [aria-pressed="true"] img {
     transform: translateY(-4px) scale(1.025);

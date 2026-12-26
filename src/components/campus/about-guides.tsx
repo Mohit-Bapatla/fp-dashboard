@@ -2,7 +2,7 @@
 
 import { EmphasizedHeading } from "@/components/shared/emphasized-heading";
 import type { CSSProperties } from "react";
-import { ArrowRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { ObjectArt, SceneArt } from "./artwork";
 import { Readout, usePreview } from "./preview";
 import { StoryLink } from "./story-link";
@@ -71,8 +71,6 @@ export function Pathways() {
                 type="button"
                 aria-label={"Preview " + label}
                 {...choice(position, "path-story")}
-                // Crossing another option en route to the link must not change the destination.
-                onPointerMove={undefined}
               >
                 <span>{label}</span>
               </button>
@@ -151,68 +149,70 @@ export function Commitments() {
   return (
     <section
       id="commitments"
-      className={`${story.wrap} ${css.values}`}
+      className={css.principles}
       aria-labelledby="commitments-heading"
     >
-      <div className={css.terms}>
-        <EmphasizedHeading
-          as="h2"
-          id="commitments-heading"
-          before="What students can"
-          emphasis="expect."
-        />
-        <p>
-          Students choose what to pursue. Hosts decide whom to accept. We help
-          make the options and application steps clear.
-        </p>
-      </div>
-      <div
-        className={`${story.interactive} ${css.list}`}
-        role="group"
-        aria-label="Read our seven commitments"
-        style={{ "--definition-row": index + 2 } as CSSProperties}
-      >
-        {commitments.map(([title], position) => (
-          <button
-            type="button"
-            key={title}
-            {...choice(position, "values-pages", true)}
-          >
-            <span aria-hidden>0{position + 1}</span>
-            {title}
-            <ArrowRight size={19} aria-hidden />
-          </button>
-        ))}
-        <Readout
-          index={index}
-          id="values-pages"
-          className={`${story.interactive} ${css.definition}`}
+      <div className={`${story.wrap} ${css.values}`}>
+        <div className={css.terms}>
+          <EmphasizedHeading
+            as="h2"
+            id="commitments-heading"
+            before="What students can"
+            emphasis="expect."
+          />
+          <p>
+            Students choose what to pursue. Hosts decide whom to accept. We help
+            make the options and application steps clear.
+          </p>
+        </div>
+        <div
+          className={`${story.interactive} ${css.list}`}
+          role="group"
+          aria-label="Read our seven commitments"
+          style={{ "--definition-row": index + 2 } as CSSProperties}
         >
-          {commitments.map(([title, description, art]) => (
-            <div key={title}>
-              <ObjectArt name={art} />
-              <div>
-                <h3>{title}</h3>
-                <p>{description}</p>
+          {commitments.map(([title], position) => (
+            <button
+              type="button"
+              key={title}
+              {...choice(position, "values-pages")}
+            >
+              <span aria-hidden>0{position + 1}</span>
+              {title}
+              <ChevronRight size={20} aria-hidden />
+            </button>
+          ))}
+          <Readout
+            index={index}
+            id="values-pages"
+            className={`${story.interactive} ${css.definition}`}
+          >
+            {commitments.map(([title, description, art]) => (
+              <div key={title}>
+                <ObjectArt name={art} />
+                <div>
+                  <h3>{title}</h3>
+                  <p>{description}</p>
+                </div>
               </div>
-            </div>
-          ))}
-        </Readout>
-      </div>
-      <noscript>
-        <dl>
-          {commitments.map(([title, text]) => (
-            <div key={title}>
-              <dt>{title}</dt>
-              <dd>{text}</dd>
-            </div>
-          ))}
-        </dl>
-      </noscript>
-      <div className={css.reportIssue}>
-        <StoryLink href="/contact#general-support">
-          Report a listing that needs an update
-        </StoryLink>
+            ))}
+          </Readout>
+        </div>
+        <noscript>
+          <dl>
+            {commitments.map(([title, text]) => (
+              <div key={title}>
+                <dt>{title}</dt>
+                <dd>{text}</dd>
+              </div>
+            ))}
+          </dl>
+        </noscript>
+        <div className={css.reportIssue}>
+          <StoryLink href="/contact#general-support">
+            Report a listing that needs an update
+          </StoryLink>
+        </div>
       </div>
     </section>
   );

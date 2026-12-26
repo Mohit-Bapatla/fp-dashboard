@@ -282,12 +282,12 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .rooms button:before {
-    transition: opacity var(--fp-reveal) var(--fp-ease);
+    transition: opacity var(--fp-enter) var(--fp-ease);
   }
   .rooms button span {
     transition:
       background var(--fp-hover),
-      transform var(--fp-layout) var(--fp-ease);
+      transform var(--fp-hover) var(--fp-ease);
   }
   .rooms [aria-pressed="true"] span {
     transform: translateY(-3px);

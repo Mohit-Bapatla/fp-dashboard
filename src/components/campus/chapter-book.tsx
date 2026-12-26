@@ -4,8 +4,7 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { useEffectEvent, useLayoutEffect } from "react";
 import { siteConfig } from "@/lib/site-config";
 import { GardenArt } from "./artwork";
-import { Readout } from "./preview";
-import { useChapterPreview } from "./use-chapter-preview";
+import { Readout, usePreview } from "./preview";
 import { destinations } from "./content";
 import guide from "./guide.module.css";
 import styles from "./chapters.module.css";
@@ -52,7 +51,7 @@ function checkBook(model: HTMLDivElement | null) {
 }
 
 export function ChapterBook() {
-  const { choice, index, show } = useChapterPreview();
+  const { choice, index, show } = usePreview();
   const restore = useEffectEvent(show);
   const remember = useEffectEvent((event: MouseEvent) => {
     if (!(event.target instanceof Element) || !event.target.closest("a[href]"))

@@ -1,5 +1,7 @@
 import { expect, test } from "./fixtures";
 
+const sections = ["directory", "chapters", "event", "interns"];
+
 for (const width of [320, 1440]) {
   test(
     "program anchors, back and forward keep the right destination at " + width,
@@ -8,6 +10,10 @@ for (const width of [320, 1440]) {
       await page.goto("/programs");
       const index = page.getByRole("navigation", { name: "Jump to a program" });
       const check = async (id: string, href: string) => {
+        for (const section of sections) {
+          await expect(page.locator("#" + section + " h2")).toBeVisible();
+          await expect(page.locator("#" + section + " p").last()).toBeVisible();
+        }
         const panel = page.locator("#" + id);
         await expect(panel).toBeVisible();
         await expect(
@@ -43,6 +49,26 @@ for (const width of [320, 1440]) {
   );
 }
 
+test("illustrated program shortcuts respond without navigating or hiding any other program", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/programs");
+  const menu = page.getByRole("navigation", { name: "Jump to a program" });
+  const current = menu.locator('[aria-current="location"]');
+  await expect(current).toHaveAttribute("href", "#directory");
+  for (const section of sections) {
+    const choice = menu.locator('a[href="#' + section + '"]');
+    const illustration = choice.locator("img");
+    await choice.hover();
+    await expect(illustration).not.toHaveCSS("transform", "none");
+    await expect(current).toHaveAttribute("href", "#directory");
+    await expect(page).toHaveURL(/\/programs$/);
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(menu.locator("img").last()).toHaveCSS("transform", "none");
+});
+
 test("the seminar panel has a usable link without script", async ({
   browser,
   baseURL,
@@ -69,6 +95,10 @@ test("the seminar panel has a usable link without script", async ({
     });
     const response = await page.goto("/programs#event");
     expect(response?.status()).toBe(200);
+    for (const section of sections) {
+      await expect(page.locator("#" + section + " h2")).toBeVisible();
+      await expect(page.locator("#" + section + " a").first()).toBeVisible();
+    }
     await expect(page.locator("#event")).toBeVisible();
     await expect(
       page.locator('#event a[href="/events/global-healthcare-seminar-2025"]'),

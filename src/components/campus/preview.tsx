@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  useCallback,
+  useEffect,
   useRef,
   useState,
   type KeyboardEvent,
@@ -9,59 +11,34 @@ import {
   type ReactNode,
 } from "react";
 
-type Sample = {
-  item: HTMLElement;
-  x: number;
-  y: number;
-  fromX: number;
-  fromY: number;
-};
+type Sample = { x: number; y: number };
 
-// A diagonal trip to the preview link may cross a neighboring option.
-// Don't replace that link partway through the trip.
-function movingTowardPanel(
-  previous: Sample,
-  event: PointerEvent,
-  panelId: string,
-) {
-  const { currentTarget, clientX: x, clientY: y } = event;
-  const group = currentTarget
-    .closest("ol,[role=group]")
-    ?.getBoundingClientRect();
-  const target = document.getElementById(panelId);
-  const panel = (
-    target?.closest("[data-preview-panel]") ?? target
-  )?.getBoundingClientRect();
-  if (!group || !panel) return false;
+// Only hesitate when the pointer is actually travelling through a sibling
+// toward the current action. Works for both a row of keys and a map of pins.
+function crossingToAction(previous: Sample, next: Sample, panelId: string) {
+  const panel = document.getElementById(panelId);
+  const area = panel?.closest("[data-preview-panel]") ?? panel;
+  const action = area?.querySelector<HTMLElement>(
+    '[data-shown="true"] a[href], [data-preview-action]',
+  );
+  if (!action) return false;
 
-  const start = previous.item.getBoundingClientRect();
-  const next = currentTarget.getBoundingClientRect();
-  const dx = x - previous.fromX;
-  const dy = y - previous.fromY;
-
-  if (
-    Math.abs(start.top - next.top) < 4 &&
-    panel.top >= group.bottom - 2 &&
-    y > next.top + next.height * 0.65 &&
-    dy > 6 &&
-    y >= previous.y &&
-    Math.abs(x - previous.x) < next.width * 0.76
-  ) {
-    const projectedX = x + ((panel.top - y) * dx) / dy;
-    return projectedX >= panel.left - 10 && projectedX <= panel.right + 10;
-  }
-  if (
-    Math.abs(start.left - next.left) < 4 &&
-    panel.left >= group.right - 2 &&
-    x > next.left + next.width * 0.65 &&
-    dx > 6 &&
-    x >= previous.x &&
-    Math.abs(y - previous.y) < next.height * 0.76
-  ) {
-    const projectedY = y + ((panel.left - x) * dy) / dx;
-    return projectedY >= panel.top - 10 && projectedY <= panel.bottom + 10;
-  }
-  return false;
+  // Intersect the forward ray with the link, allowing for small hand movements.
+  const box = action.getBoundingClientRect();
+  const dx = next.x - previous.x;
+  const dy = next.y - previous.y;
+  const withinX = (x: number) => x >= box.left - 12 && x <= box.right + 12;
+  const withinY = (y: number) => y >= box.top - 12 && y <= box.bottom + 12;
+  const edgeX = dx > 0 ? box.left : box.right;
+  const edgeY = dy > 0 ? box.top : box.bottom;
+  return (
+    (dx !== 0 &&
+      (edgeX - next.x) / dx >= 0 &&
+      withinY(next.y + ((edgeX - next.x) * dy) / dx)) ||
+    (dy !== 0 &&
+      (edgeY - next.y) / dy >= 0 &&
+      withinX(next.x + ((edgeY - next.y) * dx) / dy))
+  );
 }
 
 // On a short screen the explanation can be entirely below the tapped choice.
@@ -110,11 +87,19 @@ function moveFocus(event: KeyboardEvent<HTMLButtonElement>) {
 export function usePreview(initial = 0) {
   const [index, select] = useState(initial);
   const pointer = useRef<Sample | null>(null);
-  function show(next: number) {
-    pointer.current = null;
-    select(next);
+  const pending = useRef<number | undefined>(undefined);
+  const cancel = useCallback(() => {
+    window.clearTimeout(pending.current);
+    pending.current = undefined;
+  }, []);
+  useEffect(() => cancel, [cancel]);
+
+  function show(position: number, sample: Sample | null = null) {
+    cancel();
+    pointer.current = sample;
+    select(position);
   }
-  function choice(position: number, panelId: string, inlineOnMobile = false) {
+  function choice(position: number, panelId: string) {
     return {
       "data-preview": position,
       "aria-controls": panelId,
@@ -123,27 +108,39 @@ export function usePreview(initial = 0) {
       onPointerMove(event: PointerEvent<HTMLButtonElement>) {
         if (
           event.pointerType === "touch" ||
-          (inlineOnMobile && window.matchMedia("(max-width: 849px)").matches) ||
           event.buttons ||
           !window.matchMedia("(any-hover: hover)").matches
         )
           return;
-        const { currentTarget: item, clientX: x, clientY: y } = event;
+        const { clientX: x, clientY: y } = event;
         const previous = pointer.current;
-        if (previous && previous.x === x && previous.y === y) return;
-        if (
-          previous &&
-          (previous.item === item ||
-            movingTowardPanel(previous, event, panelId))
-        ) {
-          previous.x = x;
-          previous.y = y;
+        const next = { x, y };
+        if (previous?.x === x && previous.y === y) return;
+        if (position === index) {
+          pointer.current = next;
           return;
         }
-        pointer.current = { item, x, y, fromX: x, fromY: y };
-        if (position !== index) select(position);
+        if (previous && crossingToAction(previous, next, panelId)) {
+          // Allow for a missed frame or a slow trackpad on the way to the
+          // action. A deliberate pause selects the crossed option. Ordinary
+          // hovers skip this timer entirely.
+          cancel();
+          pending.current = window.setTimeout(() => show(position, next), 100);
+          return;
+        }
+        show(position, next);
       },
+      onPointerDown: cancel,
+      onPointerCancel: cancel,
       onPointerLeave(event: PointerEvent<HTMLButtonElement>) {
+        cancel();
+        // WebKit can dispatch leave and move when scrolling brings a new
+        // option under a stationary mouse. Keep the sample for that move.
+        if (
+          pointer.current?.x === event.clientX &&
+          pointer.current.y === event.clientY
+        )
+          return;
         const group = event.currentTarget.closest("[role=group],ol");
         if (
           !(event.relatedTarget instanceof Element) ||
@@ -153,7 +150,17 @@ export function usePreview(initial = 0) {
       },
       onFocus: () => show(position),
       onClick: (event: MouseEvent<HTMLButtonElement>) => {
-        show(position);
+        // Focus follows pointer-down in some browsers and clears the hover
+        // sample. A click at an edge can land the very next move on a sibling.
+        const touch =
+          "pointerType" in event.nativeEvent &&
+          event.nativeEvent.pointerType === "touch";
+        show(
+          position,
+          event.detail && !touch
+            ? { x: event.clientX, y: event.clientY }
+            : null,
+        );
         // Keyboard and assistive activations have no click count. The live
         // region announces the change without scrolling focus out of view.
         if (event.detail > 0) revealExplanation(panelId);

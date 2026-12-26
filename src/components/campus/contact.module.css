@@ -1,5 +1,6 @@
-.desk {
-  background: var(--fp-paper);
+.desk:global(.fp-studio) {
+  --desk-light: linear-gradient(var(--brand-apricot) 32%, #ffe6bd);
+  background: linear-gradient(144deg, #f0f4df, #e0eddc 62%, var(--fp-mint));
 }
 
 .layout {
@@ -19,7 +20,7 @@
   position: absolute;
   z-index: -1;
   inset: 0 calc(50% - 50vw);
-  background: var(--brand-apricot);
+  background: var(--desk-light);
 }
 
 .welcome h1 {
@@ -71,8 +72,9 @@
 }
 
 .directory article:target {
-  background: var(--fp-sage);
-  box-shadow: 0 0 0 0.73rem var(--fp-sage);
+  background: #fdf4d9;
+  box-shadow: 0 0 0 0.73rem #fdf4d9;
+  border-radius: 0.35rem;
   border-color: transparent;
 }
 
@@ -81,9 +83,18 @@
 }
 
 .directory h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
   font-size: clamp(1.75rem, 3vw, 2.75rem);
   letter-spacing: -0.04em;
   line-height: 1.12;
+}
+
+.directory h2 svg {
+  width: 0.76em;
+  height: 0.76em;
+  color: var(--brand-clay);
 }
 
 .directory p {
@@ -133,6 +144,7 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
+  background-color: #fffdf69c;
   color: var(--primary);
 }
 
@@ -165,8 +177,8 @@
 
 @media (hover: hover) {
   .address button:hover {
-    background: var(--fp-sage);
-    box-shadow: inset 0 0 0 1px var(--fp-rule);
+    color: var(--fp-paper);
+    background: var(--primary);
   }
 }
 
@@ -253,7 +265,7 @@
     position: absolute;
     inset: 0 57% 0 calc(50% - 50vw);
     z-index: -1;
-    background: var(--brand-apricot);
+    background: var(--desk-light);
   }
 
   .welcome {
@@ -272,7 +284,7 @@
   .welcome img {
     width: min(100%, 27rem);
     margin-block: clamp(1.8rem, 3.5vw, 3.8rem);
-    justify-self: start;
+    justify-self: center;
   }
 
   .shortcuts {

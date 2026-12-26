@@ -1,5 +1,6 @@
 .theater {
   container: theater / inline-size;
+  background: var(--fp-cream);
 }
 .frame {
   width: var(--fp-frame);
@@ -37,7 +38,7 @@
 }
 .theater a svg {
   flex: none;
-  transition: transform var(--fp-layout) var(--fp-ease);
+  transition: transform var(--fp-hover) var(--fp-ease);
 }
 .theater .text {
   text-decoration: underline;
@@ -128,7 +129,7 @@
   bottom: 5%;
   left: 16%;
   filter: drop-shadow(0 20px 8px #0003);
-  transition: transform var(--fp-reveal) var(--fp-ease);
+  transition: transform var(--fp-enter) var(--fp-ease);
 }
 .poster:hover img,
 .poster:focus-visible img {
@@ -245,7 +246,7 @@
   overflow: hidden;
 }
 .player img {
-  transition: transform 0.55s var(--fp-ease);
+  transition: transform var(--fp-enter) var(--fp-ease);
 }
 .player button:hover img {
   transform: scale(1.033);
@@ -435,6 +436,16 @@
   }
 }
 @container theater (width < 18rem) {
+  .player button span {
+    top: 50%;
+    width: max-content;
+    max-width: 92%;
+    white-space: normal;
+    text-wrap: balance;
+    line-height: 1.18;
+    padding: 0.42rem 0.55rem;
+    gap: 0.35rem;
+  }
   .bill section {
     display: grid;
     gap: 0.4rem;

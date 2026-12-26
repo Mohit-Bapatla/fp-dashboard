@@ -56,6 +56,33 @@ test.describe("public stories", () => {
     );
   });
 
+  test("hover changes paths and commitments without a click or a moving target", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/about#pathways");
+    const paths = page.getByRole("group", { name: "Preview a path" });
+    const link = page.locator("#path-story").getByRole("link");
+    for (const path of ["Chapters", "Opportunities", "Partners"]) {
+      const pin = paths.getByRole("button", { name: "Preview " + path });
+      await pin.hover();
+      await expect(pin).toHaveAttribute("aria-pressed", "true");
+      await expect(link).toHaveAttribute("href", "/" + path.toLowerCase());
+    }
+    const action = await link.boundingBox();
+    await page.mouse.move(action!.x + 12, action!.y + 12, { steps: 32 });
+    await expect(link).toHaveAttribute("href", "/partners");
+    const values = page.getByRole("group", {
+      name: "Read our seven commitments",
+    });
+    const heading = page.locator("#values-pages").getByRole("heading");
+    for (const name of ["Trust", "Service", "Accuracy"]) {
+      await values.getByRole("button", { name }).hover();
+      await expect(heading).toHaveText(name);
+    }
+    await expect(page).toHaveURL(/\/about#pathways$/);
+  });
+
   test("about map and commitments share one explanation per choice", async ({
     page,
   }) => {
