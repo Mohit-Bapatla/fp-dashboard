@@ -115,10 +115,12 @@ describe("explore landing page quality", () => {
     const mask = collections
       .map((p) => (matches(sample(0), p.query) ? "1" : "0"))
       .join("");
-    mocks.raw.mockResolvedValueOnce([{ revision: 1n }]).mockResolvedValueOnce([
-      { mask, n: 24, deadline: null, hosts: null },
-      { mask: null, n: 0, deadline: null, hosts: collections.map(() => 10) },
-    ]);
+    mocks.raw
+      .mockResolvedValueOnce([{ revision: BigInt(1) }])
+      .mockResolvedValueOnce([
+        { mask, n: 24, deadline: null, hosts: null },
+        { mask: null, n: 0, deadline: null, hosts: collections.map(() => 10) },
+      ]);
     const paths = await discoveryPaths();
     const sql = mocks.raw.mock.calls[1][0].sql;
     expect(sql).toContain("o.visibility = 'PUBLIC_DIRECTORY'");

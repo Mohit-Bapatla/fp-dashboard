@@ -9,7 +9,7 @@ afterEach(() => {
 describe("public aggregate freshness", () => {
   it("shares simultaneous aggregate reads, then expires on first deadline or transaction change", async () => {
     vi.useFakeTimers();
-    db.$queryRaw.mockResolvedValue([{ revision: 2n }]);
+    db.$queryRaw.mockResolvedValue([{ revision: BigInt(2) }]);
     let count = 0;
     const load = publicCatalogCache(async (now) => ({
       value: ++count,
@@ -20,13 +20,13 @@ describe("public aggregate freshness", () => {
     expect(await load()).toBe(1);
     vi.advanceTimersByTime(1);
     expect(await load()).toBe(2);
-    db.$queryRaw.mockResolvedValue([{ revision: 3n }]);
+    db.$queryRaw.mockResolvedValue([{ revision: BigInt(3) }]);
     expect(await load()).toBe(3);
     db.$queryRaw.mockRejectedValue(new Error("offline"));
     await expect(load()).rejects.toThrow("offline");
   });
   it("does not cache errors, reuse another aggregate or accept missing revision rows", async () => {
-    db.$queryRaw.mockResolvedValue([{ revision: 0n }]);
+    db.$queryRaw.mockResolvedValue([{ revision: BigInt(0) }]);
     let tries = 0;
     const read = publicCatalogCache(async () => {
       if (!tries++) throw Error("lost connection");

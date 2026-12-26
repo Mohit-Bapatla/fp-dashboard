@@ -12,7 +12,8 @@
   ],
   "git": {
     "deploymentEnabled": {
-      "codex/fp-seo-organic-growth": false
+      "codex/fp-seo-organic-growth": false,
+      "codex/fp-100k-scale": false
     }
   }
 }

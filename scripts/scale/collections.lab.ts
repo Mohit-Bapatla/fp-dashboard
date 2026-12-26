@@ -47,7 +47,7 @@ test("collection counts, overlap and related links match the reference for the e
       expect(
         (await tx.publicCatalogRevision.findUniqueOrThrow({ where: { id: 1 } }))
           .revision,
-      ).toBe(initial.revision + 1n);
+      ).toBe(initial.revision + BigInt(1));
       throw new Error("rollback test");
     }),
   ).rejects.toThrow("rollback test");

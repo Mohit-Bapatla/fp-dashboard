@@ -4,6 +4,7 @@ const POSTGRES_PROTOCOLS = new Set(["postgres:", "postgresql:"]);
 const SUPABASE_POOLER_SUFFIX = ".pooler.supabase.com";
 const SUPABASE_PROJECT_REF_PATTERN = /^[a-z0-9]{20}$/;
 
+export const STAGING_SUPABASE_PROJECT_REF = "fjagysinaodnpxcdgogp";
 export const PRODUCTION_SUPABASE_PROJECT_REF = "ksuzzfzufotrwrxdrynl";
 
 export const RUNTIME_DATABASE_POOL_CONFIG = Object.freeze({
@@ -138,6 +139,15 @@ export function validatePreviewDatabaseIsolation(
     );
   }
 
+  if (
+    expectedProjectRef !== STAGING_SUPABASE_PROJECT_REF ||
+    environment.SUPABASE_URL?.trim().replace(/\/$/, "") !==
+      "https://" + STAGING_SUPABASE_PROJECT_REF + ".supabase.co"
+  ) {
+    refusePreviewConfiguration(
+      "Preview must use the approved staging project.",
+    );
+  }
   const runtimeUrl = parsePostgresUrl(environment.DATABASE_URL, "DATABASE_URL");
 
   if (!isSupabasePoolerHost(runtimeUrl.hostname)) {
@@ -159,6 +169,28 @@ export function validatePreviewDatabaseIsolation(
   );
 
   const directUrl = parsePostgresUrl(environment.DIRECT_URL, "DIRECT_URL");
+  for (const db of [runtimeUrl, directUrl]) {
+    if (
+      db.pathname !== "/postgres" ||
+      [...db.searchParams.keys()].some(
+        (k) =>
+          ![
+            "pgbouncer",
+            "schema",
+            "sslmode",
+            "connection_limit",
+            "pool_timeout",
+            "connect_timeout",
+            "statement_cache_size",
+          ].includes(k),
+      ) ||
+      db.searchParams.getAll("schema").some((s) => s !== "public")
+    ) {
+      refusePreviewConfiguration(
+        "Unexpected database name, schema or connection option.",
+      );
+    }
+  }
   const effectiveRuntimeUrl = createPreviewTransactionUrl(runtimeUrl);
 
   if (directUrl.toString() === effectiveRuntimeUrl.toString()) {

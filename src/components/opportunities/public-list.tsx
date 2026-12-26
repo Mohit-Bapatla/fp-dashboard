@@ -34,6 +34,7 @@ export async function PublicList({
 }) {
   const viewer = await getMarketingViewer();
   const student = await getDirectoryViewer(viewer);
+  const saved = await student?.savedFor(items.map((item) => item.id));
   const now = new Date();
   return (
     <>
@@ -57,7 +58,7 @@ export async function PublicList({
             now={now}
             opportunity={item}
             viewerRole={viewer.role}
-            saved={student?.canSave ? student.saved.has(item.id) : undefined}
+            saved={saved?.has(item.id)}
           />
         ))}
       </div>

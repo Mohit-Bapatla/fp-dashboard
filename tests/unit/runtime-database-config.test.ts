@@ -120,6 +120,23 @@ describe("runtime database configuration", () => {
     );
   });
 
+  it("rejects a coherent but unrelated project and any host override", () => {
+    const wrong = JSON.parse(
+      JSON.stringify(previewEnvironment).replaceAll(
+        previewProjectRef,
+        "aaaaaaaaaaaaaaaaaaaa",
+      ),
+    );
+    expect(() => validatePreviewDatabaseIsolation(wrong)).toThrow(
+      /approved staging/,
+    );
+    expect(() =>
+      validatePreviewDatabaseIsolation({
+        ...previewEnvironment,
+        DATABASE_URL: previewEnvironment.DATABASE_URL + "&host=localhost",
+      }),
+    ).toThrow(/connection option/);
+  });
   it("does not impose Preview identity rules outside Vercel Preview", () => {
     expect(() =>
       validatePreviewDatabaseIsolation({
