@@ -6,8 +6,8 @@ const mocks = vi.hoisted(() => ({
   run: vi.fn(),
 }));
 
-vi.mock("@/lib/jobs/opportunity-maintenance", () => ({
-  runOpportunityMaintenance: mocks.run,
+vi.mock("@/lib/jobs/discover-sources", () => ({
+  scanSources: mocks.run,
 }));
 vi.mock("@/lib/security/rate-limit", () => ({
   enforcePublicRateLimit: mocks.rateLimit,

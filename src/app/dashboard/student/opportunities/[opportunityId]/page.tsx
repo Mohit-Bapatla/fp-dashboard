@@ -10,11 +10,7 @@ import { getOpportunityMatchExplanation } from "@/lib/matching/explanations";
 import { getOpportunityMatchScore } from "@/lib/matching/match-score";
 import { evaluateOpportunityEligibility } from "@/lib/matching/opportunity-eligibility";
 import { isSafeExternalUrl } from "@/lib/security/safe-url";
-import {
-  cosineSimilarity,
-  getEmbeddingVectorForEntity,
-  parseEmbedding,
-} from "@/lib/matching/vector-similarity";
+import { getSimilarOpportunities } from "@/lib/matching/similar-opportunities";
 import { assertStudentAccess } from "@/lib/student/authorization";
 import { canSubmitExistingApplication } from "@/lib/student/application-workspace";
 import {
@@ -29,7 +25,6 @@ import {
   isStudentOpportunityPreparable,
   isStudentOpportunitySubmittable,
   studentAccessibleReadOnlyOpportunityWhere,
-  studentDirectoryOpportunityWhere,
 } from "@/lib/opportunities/student-visibility";
 
 type StudentOpportunityDetailPageProps = {
@@ -248,7 +243,7 @@ export default async function StudentOpportunityDetailPage({
       />
       {opportunity.visibility === "PUBLIC_DIRECTORY" ? (
         <Suspense fallback={null}>
-          <SimilarMatches id={opportunity.id} />
+          <SimilarMatches subject={opportunity} />
         </Suspense>
       ) : null}
     </>
@@ -257,40 +252,11 @@ export default async function StudentOpportunityDetailPage({
 
 // Filter candidates before loading vectors, and never run a separate database
 // lookup for each positive similarity. This section can stream after the listing.
-async function SimilarMatches({ id }: { id: string }) {
-  const vector = await getEmbeddingVectorForEntity({
-    entityId: id,
-    entityType: "OPPORTUNITY",
-  });
-  if (!vector.length) return null;
-  const listings = await prisma.opportunity.findMany({
-    where: { ...studentDirectoryOpportunityWhere(), id: { not: id } },
-    select: {
-      id: true,
-      organization: { select: { name: true } },
-      specialty: true,
-      title: true,
-      type: true,
-    },
-  });
-  if (!listings.length) return null;
-  const records = await prisma.embeddingRecord.findMany({
-    where: {
-      entityType: "OPPORTUNITY",
-      entityId: { in: listings.map((item) => item.id) },
-    },
-    select: { embedding: true, entityId: true },
-  });
-  const scores = new Map(
-    records.map((record) => [
-      record.entityId,
-      cosineSimilarity(vector, parseEmbedding(record.embedding)),
-    ]),
-  );
-  const matches = listings
-    .map((listing) => ({ ...listing, similarity: scores.get(listing.id) ?? 0 }))
-    .filter((item) => item.similarity > 0)
-    .sort((a, b) => b.similarity - a.similarity)
-    .slice(0, 3);
+async function SimilarMatches({
+  subject,
+}: {
+  subject: Parameters<typeof getSimilarOpportunities>[0];
+}) {
+  const matches = await getSimilarOpportunities(subject);
   return matches.length ? <SimilarOpportunities listings={matches} /> : null;
 }

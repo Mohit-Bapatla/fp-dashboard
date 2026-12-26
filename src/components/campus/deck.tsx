@@ -12,13 +12,13 @@ import {
 import Link from "next/link";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { SaveHeart } from "@/components/opportunities/save-heart";
-import type { DiscoverListing } from "./listing";
-import { ListingDialog, OpportunityCard } from "./discover/card";
+import type { DiscoverCard, DeckPage } from "./listing";
+import { useDiscoverWindow, undoLimit } from "./discover/window";
+import { DiscoverDetails, OpportunityCard } from "./discover/card";
 import { DeckControls } from "./discover/controls";
 import {
   emptyFilters,
-  filterChoices,
-  filterListings,
+  type Options,
   filterQuery,
   readFilters,
   type Filters,
@@ -28,26 +28,29 @@ import { listingHref, useDiscoverLocation } from "./discover/navigation";
 import { useSavedListings, type SaveAction } from "./discover/saves";
 import styles from "./discover/deck.module.css";
 
+const formatCount = new Intl.NumberFormat("en-US").format;
+
 type Turn = {
-  item: DiscoverListing;
+  item: DiscoverCard;
+  filterKey: string;
   nextId?: string;
   action: Decision;
   added: boolean;
 };
 
 type SwipeDeckProps = {
-  rows: DiscoverListing[];
-  initial: string[];
+  options: Options;
+  viewer: string;
+  initial: DeckPage;
   initialQuery: string;
-  asOf: number;
   persistAction: SaveAction;
 };
 
 export function SwipeDeck({
-  rows,
+  options: choices,
+  viewer,
   initial,
   initialQuery,
-  asOf,
   persistAction,
 }: SwipeDeckProps) {
   const {
@@ -60,23 +63,30 @@ export function SwipeDeck({
     closeDetails,
     flush,
   } = useDiscoverLocation(initialQuery);
-  const choices = useMemo(() => filterChoices(rows), [rows]);
   const filters = useMemo(
     () => readFilters(new URLSearchParams(filterKey), choices),
     [filterKey, choices],
   );
-  const matches = useMemo(
-    () => filterListings(rows, filters, asOf),
-    [rows, filters, asOf],
-  );
-  const index = complete
-    ? matches.length
-    : Math.max(
-        0,
-        matches.findIndex((item) => item.id === cardId),
-      );
-  const item = matches[index];
-  const next = matches[index + 1];
+  const scope = filterQuery(filters).toString();
+  const {
+    rows,
+    item,
+    nextId,
+    index,
+    total,
+    saved: initialSaved,
+    confirm,
+    loading,
+    error,
+    retry,
+  } = useDiscoverWindow({
+    viewer,
+    initial,
+    filterKey: scope,
+    cardId,
+    complete,
+    move: (id) => navigateDeck(filters, "card", id),
+  });
   const expanded = item && hash === "listing-" + encodeURIComponent(item.id);
   const {
     saved,
@@ -85,21 +95,28 @@ export function SwipeDeck({
     pending,
     visitSaved,
     isPending,
+    canChange,
     confirmedIds,
     receipt,
     clearReceipt,
-  } = useSavedListings(initial, persistAction);
-  const alreadySaved = item && saved.has(item.id);
+  } = useSavedListings(initialSaved, persistAction, confirm);
+  const alreadySaved = Boolean(item && saved.has(item.id));
   const [turns, setTurns] = useState<Turn[]>([]);
   const [leaving, setLeaving] = useState<(Turn & { offset: number }) | null>(
     null,
   );
   const [announcement, announce] = useState("");
   const last = turns.at(-1);
+  const previous = last ? rows.findIndex((row) => row.id === last.item.id) : -1;
+  // The advertised successor can expire in transit. Undo is still valid
+  // when the newly verified batch places us directly after the last card.
   const canUndo =
     last &&
-    last.nextId === item?.id &&
-    matches.some((row) => row.id === last.item.id);
+    last.filterKey === scope &&
+    (!last.added || canChange(last.item.id)) &&
+    previous >= 0 &&
+    (last.nextId === (item?.id ?? (loading ? cardId : undefined)) ||
+      (!loading && rows[previous + 1]?.id === item?.id));
   const addedToSaved = Boolean(
     canUndo &&
     last?.added &&
@@ -111,15 +128,17 @@ export function SwipeDeck({
   const hasFilters = filterQuery(filters).size > 0;
 
   function turn(action: Decision, offset = 0) {
-    if (!item || expanded) return;
+    if (!item || expanded || error === "refresh") return;
     const added = action === "save" && !alreadySaved;
-    const step = { item, nextId: next?.id, action, added };
+    if (added && !canChange(item.id)) return;
+    const step = { item, nextId, action, added, filterKey: scope };
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setLeaving({ ...step, offset });
     }
-    if (!next) deck.current?.focus({ preventScroll: true });
-    setTurns((history) => [...history, step]);
-    navigateDeck(filters, "card", next?.id);
+    if (!nextId || !rows.some((row) => row.id === nextId))
+      deck.current?.focus({ preventScroll: true });
+    setTurns((history) => [...history, step].slice(-undoLimit));
+    navigateDeck(filters, "card", nextId);
     if (added) save(item.id, true);
     const actionLabel =
       action === "skip"
@@ -133,7 +152,7 @@ export function SwipeDeck({
   }
 
   function undo() {
-    if (!last || !canUndo || expanded) return;
+    if (!last || !canUndo || expanded || error === "refresh") return;
     if (turns.length === 1 || !item) {
       deck.current?.focus({ preventScroll: true });
     }
@@ -197,6 +216,19 @@ export function SwipeDeck({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  if (error === "refresh")
+    return (
+      <div className={styles.error} role="alert">
+        <span>Reload to check your account and continue.</span>
+        <button
+          className={styles.secondary}
+          type="button"
+          onClick={() => window.location.reload()}
+        >
+          Reload
+        </button>
+      </div>
+    );
   return (
     <div
       className={`fp-studio ${styles.discover}`}
@@ -209,8 +241,8 @@ export function SwipeDeck({
         <DeckControls
           filters={filters}
           options={choices}
-          rows={rows}
-          asOf={asOf}
+          viewer={viewer}
+          total={total}
           apply={apply}
           pending={pending}
           visitSaved={visitSaved}
@@ -223,18 +255,22 @@ export function SwipeDeck({
           aria-describedby="discover-hint"
           ref={deck}
         >
-          {matches.length > 0 && (
+          {(total > 0 || loading) && (
             <div className={styles.meter}>
               <span>
-                {item
-                  ? `Card ${index + 1} of ${matches.length}`
-                  : matches.length
-                    ? `${matches.length} reviewed`
-                    : "No matches"}
+                {loading
+                  ? error
+                    ? "Unable to load"
+                    : "Loading cards…"
+                  : item
+                    ? `Card ${formatCount(index + 1)} of ${formatCount(total)}`
+                    : total
+                      ? `${formatCount(total)} reviewed`
+                      : "No matches"}
               </span>
               <progress
                 value={index}
-                max={matches.length || 1}
+                max={total || 1}
                 aria-label="Reviewed opportunities"
               />
               <button
@@ -254,7 +290,7 @@ export function SwipeDeck({
             ref={surface}
             className={styles.surface}
             data-card={expanded ? undefined : item?.id}
-            data-next={Boolean(next)}
+            data-next={Boolean(nextId)}
           >
             {item ? (
               <div className={styles.front} key={item.id}>
@@ -271,7 +307,22 @@ export function SwipeDeck({
               </div>
             ) : (
               <div className={styles.empty}>
-                {matches.length ? (
+                {loading ? (
+                  <>
+                    <h2>
+                      {error ? "Can’t load more cards" : "Loading cards…"}
+                    </h2>
+                    {error && (
+                      <button
+                        className={styles.secondary}
+                        type="button"
+                        onClick={retry}
+                      >
+                        Try again
+                      </button>
+                    )}
+                  </>
+                ) : total ? (
                   <>
                     <BookOpen size={34} aria-hidden />
                     <h2>You’ve reviewed every match.</h2>
@@ -384,6 +435,7 @@ export function SwipeDeck({
                 type="button"
                 className={styles.primary}
                 onClick={() => turn("save")}
+                disabled={!alreadySaved && !canChange(item.id)}
                 aria-keyshortcuts="ArrowRight"
               >
                 <SaveHeart filled={confirmedIds.has(item.id)} />
@@ -406,9 +458,13 @@ export function SwipeDeck({
           >
             <span className="sr-only">
               {announcement}{" "}
-              {item
-                ? `Card ${index + 1} of ${matches.length}. ${item.title}.`
-                : `${matches.length} matches.`}
+              {loading
+                ? error
+                  ? "Unable to load"
+                  : "Loading cards…"
+                : item
+                  ? `Card ${formatCount(index + 1)} of ${formatCount(total)}. ${item.title}.`
+                  : `${formatCount(total)} matches.`}
             </span>
             {pending ? (
               "Updating Saved…"
@@ -423,6 +479,20 @@ export function SwipeDeck({
               </span>
             ) : null}
           </p>
+          {item && !canChange(item.id) && (
+            <p className={styles.error} role="status">
+              Wait for pending saves or retry an earlier change before saving
+              more.
+            </p>
+          )}
+          {error && !loading && (
+            <div className={styles.error} role="alert">
+              <span>Couldn’t load the next cards.</span>
+              <button className={styles.link} type="button" onClick={retry}>
+                Retry
+              </button>
+            </div>
+          )}
           {Array.from(failures, ([id, desired]) => (
             <div className={styles.error} role="alert" key={id}>
               <span>
@@ -452,7 +522,7 @@ export function SwipeDeck({
                 </p>
                 <p>Skipping keeps earlier saves.</p>
               </>
-            ) : matches.length ? (
+            ) : total && !loading ? (
               <p>Restarting keeps your saved opportunities.</p>
             ) : null}
           </div>
@@ -466,8 +536,10 @@ export function SwipeDeck({
         </div>
       </div>
       {expanded && (
-        <ListingDialog
-          item={item}
+        <DiscoverDetails
+          key={item.id}
+          viewer={viewer}
+          id={item.id}
           href={listingHref(filters, item.id)}
           applyHref={listingHref(filters, item.id, "apply")}
           saved={confirmedIds.has(item.id)}
@@ -475,6 +547,7 @@ export function SwipeDeck({
           clearReceipt={clearReceipt}
           toggle={() => save(item.id, !alreadySaved)}
           dismiss={closeDetails}
+          blocked={!canChange(item.id)}
           pending={isPending(item.id)}
           failed={failures.has(item.id)}
           retry={() => save(item.id, failures.get(item.id) ?? !alreadySaved)}

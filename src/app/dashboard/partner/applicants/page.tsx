@@ -1,4 +1,11 @@
 import {
+  partnerOrganizationWhere,
+  partnerOpportunityWhere,
+} from "@/lib/partner/membership";
+import { CatalogPicker } from "@/components/dashboard/catalog-picker";
+import { searchPartnerOpportunities } from "@/app/dashboard/choice-actions";
+import { getOpportunityChoices } from "@/lib/dashboard/catalog-choices";
+import {
   submittedApplicationScope,
   submittedStatuses,
 } from "@/lib/applications/submission";
@@ -24,7 +31,7 @@ import {
   getTotalPages,
   buildPageHref,
 } from "@/lib/pagination";
-import { getCurrentPartnerContext } from "@/lib/partner/context";
+import { getCurrentPartnerOverview } from "@/lib/partner/context";
 import {
   loadOptionalWorkflowData,
   logWorkflowFailure,
@@ -60,14 +67,13 @@ function getStatusFilter(value: string | undefined) {
 export default async function PartnerApplicantsPage({
   searchParams,
 }: PartnerApplicantsPageProps) {
-  const context = await getCurrentPartnerContext();
+  const context = await getCurrentPartnerOverview();
   const params = await searchParams;
   const status = getStatusFilter(params.status);
   const page = getPageParam(params.page);
   const pagination = getPagination(page);
-  const { organizationIds } = context;
 
-  if (organizationIds.length === 0) {
+  if (!context.primaryOrganization) {
     return (
       <div className="space-y-5 sm:space-y-6">
         <DashboardHeading title="Applicants" />
@@ -81,45 +87,14 @@ export default async function PartnerApplicantsPage({
     );
   }
 
-  const opportunities = await prisma.opportunity.findMany({
-    where: {
-      visibility: "PUBLIC_DIRECTORY",
-      organizationId: {
-        in: organizationIds,
-      },
-      organization: {
-        isSystemPlaceholder: false,
-      },
-    },
-    orderBy: [
-      {
-        title: "asc",
-      },
-    ],
-    select: {
-      id: true,
-      title: true,
-      organization: {
-        select: {
-          name: true,
-        },
-      },
-    },
-  });
-  const ownedOpportunityIds = new Set(
-    opportunities.map((opportunity) => opportunity.id),
+  const opportunities = await getOpportunityChoices(
+    { role: "partner", userId: context.user.id },
+    { selectedId: params.opportunityId },
   );
-  const opportunityId =
-    params.opportunityId && ownedOpportunityIds.has(params.opportunityId)
-      ? params.opportunityId
-      : "";
+  const opportunityId = opportunities.selected?.id ?? "";
   const scope = {
     ...submittedApplicationScope,
-    opportunity: {
-      visibility: "PUBLIC_DIRECTORY" as const,
-      organizationId: { in: organizationIds },
-      organization: { isSystemPlaceholder: false },
-    },
+    opportunity: partnerOpportunityWhere(context.user.id),
   };
   const where = {
     ...scope,
@@ -183,15 +158,7 @@ export default async function PartnerApplicantsPage({
             interviewRequests: {
               where: {
                 application: {
-                  opportunity: {
-                    visibility: "PUBLIC_DIRECTORY",
-                    organizationId: {
-                      in: organizationIds,
-                    },
-                    organization: {
-                      isSystemPlaceholder: false,
-                    },
-                  },
+                  opportunity: partnerOpportunityWhere(context.user.id),
                 },
               },
               orderBy: {
@@ -220,21 +187,8 @@ export default async function PartnerApplicantsPage({
             },
             serviceHourRecords: {
               where: {
-                opportunity: {
-                  visibility: "PUBLIC_DIRECTORY",
-                  organizationId: {
-                    in: organizationIds,
-                  },
-                  organization: {
-                    isSystemPlaceholder: false,
-                  },
-                },
-                partnerOrganization: {
-                  id: {
-                    in: organizationIds,
-                  },
-                  isSystemPlaceholder: false,
-                },
+                opportunity: partnerOpportunityWhere(context.user.id),
+                partnerOrganization: partnerOrganizationWhere(context.user.id),
               },
               orderBy: {
                 updatedAt: "desc",
@@ -597,22 +551,17 @@ export default async function PartnerApplicantsPage({
       </StatGroup>
 
       <section className="workspace-panel">
-        <form key={redirectTo} className="workspace-filters">
-          <label className="text-sm font-medium text-foreground">
-            Opportunity
-            <select
-              className="workspace-field mt-2"
-              defaultValue={opportunityId}
-              name="opportunityId"
-            >
-              <option value="">All opportunities</option>
-              {opportunities.map((opportunity) => (
-                <option key={opportunity.id} value={opportunity.id}>
-                  {opportunity.title} - {opportunity.organization.name}
-                </option>
-              ))}
-            </select>
-          </label>
+        <form
+          key={context.user.id + ":" + redirectTo}
+          className="workspace-filters"
+        >
+          <CatalogPicker
+            label="Opportunity"
+            emptyLabel="All opportunities"
+            name="opportunityId"
+            initial={opportunities}
+            searchAction={searchPartnerOpportunities}
+          />
           <label className="text-sm font-medium text-foreground">
             Status
             <select

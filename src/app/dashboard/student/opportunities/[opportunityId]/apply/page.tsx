@@ -1,4 +1,9 @@
 import { SubmitAction } from "@/components/dashboard/submit-action";
+import {
+  emptyWorkspaceOptions,
+  readWorkspaceOptions,
+  workspaceViewer,
+} from "@/lib/student/workspace-options";
 import { ArrowUpRight, CheckCircle2, FileText, UserRound } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -69,6 +74,7 @@ export default async function StudentOpportunityApplyPage({
       id: true,
       title: true,
       deadline: true,
+      endsAt: true,
       opensAt: true,
       isRolling: true,
       location: true,
@@ -92,42 +98,23 @@ export default async function StudentOpportunityApplyPage({
     notFound();
   }
 
-  const [resumes, existingApplication] = profile
-    ? await Promise.all([
-        prisma.resume.findMany({
-          where: {
+  const existingApplication = profile
+    ? await prisma.application.findUnique({
+        where: {
+          studentProfileId_opportunityId: {
             studentProfileId: profile.id,
+            opportunityId: opportunity.id,
           },
-          orderBy: {
-            updatedAt: "desc",
-          },
-          select: {
-            id: true,
-            fileName: true,
-            updatedAt: true,
-          },
-        }),
-        prisma.application.findUnique({
-          where: {
-            studentProfileId_opportunityId: {
-              studentProfileId: profile.id,
-              opportunityId: opportunity.id,
-            },
-          },
-          select: {
-            id: true,
-            status: true,
-            applicationMethod: true,
-            submittedAt: true,
-            resume: {
-              select: {
-                fileName: true,
-              },
-            },
-          },
-        }),
-      ])
-    : [[], null];
+        },
+        select: {
+          id: true,
+          status: true,
+          applicationMethod: true,
+          submittedAt: true,
+          resumeId: true,
+        },
+      })
+    : null;
 
   // A URL alone cannot establish that an application was submitted.
   const isSuccess =
@@ -147,6 +134,18 @@ export default async function StudentOpportunityApplyPage({
     submissionAllowed,
   });
   const isAlreadyApplied = decision.kind === "BLOCKED";
+  // Pin the plan's own attachment even when it falls beyond the first page.
+  // The owner-scoped reader also supplies the filename shown after submission.
+  const resumes =
+    profile &&
+    (decision.kind === "INTERNAL_SUBMISSION" || existingApplication?.resumeId)
+      ? await readWorkspaceOptions(
+          profile.id,
+          { kind: "resume", page: 1, search: "" },
+          existingApplication?.resumeId,
+        )
+      : emptyWorkspaceOptions;
+  const viewer = profile ? workspaceViewer(userId, profile.id) : "";
   const officialApplicationUrl = isSafeExternalUrl(
     opportunity.officialApplicationUrl,
   )
@@ -208,7 +207,7 @@ export default async function StudentOpportunityApplyPage({
               )}
             </li>
           ) : null}
-          <li className="font-bold text-primary">
+          <li className="text-balance font-bold text-primary">
             {isPrivateStudentOpportunity && opportunity.deadline
               ? "Deadline you entered · "
               : null}
@@ -252,9 +251,9 @@ export default async function StudentOpportunityApplyPage({
                 ? `The status is ${formatOpportunityEnum(existingApplication.status).toLowerCase()}. Open your workspace to review the next step.`
                 : "View your applications to review the next step."}
           </p>
-          {existingApplication?.resume?.fileName ? (
+          {resumes.selected?.label ? (
             <p className="text-sm">
-              Attached resume · {existingApplication.resume.fileName}
+              Attached resume · {resumes.selected.label}
             </p>
           ) : null}
           <div className="flex flex-wrap gap-3">
@@ -346,7 +345,7 @@ export default async function StudentOpportunityApplyPage({
               : "Official application link unavailable"
           }
         />
-      ) : resumes.length === 0 ? (
+      ) : resumes.items.length === 0 ? (
         <section className="space-y-4">
           <EmptyState
             description="Upload a PDF or DOCX resume to your profile, then return to apply."
@@ -368,6 +367,7 @@ export default async function StudentOpportunityApplyPage({
           <StudentApplicationForm
             organizationName={organizationName}
             opportunityTitle={opportunity.title}
+            key={viewer + opportunity.id}
             detailHref={detailHref}
             directoryQuery={returnParams.toString()}
             opportunityId={opportunity.id}
@@ -375,6 +375,10 @@ export default async function StudentOpportunityApplyPage({
               query.source === "recommendation" ? "recommendation" : ""
             }
             resumes={resumes}
+            resumeViewer={viewer}
+            missingAttachment={Boolean(
+              existingApplication?.resumeId && !resumes.selected,
+            )}
           />
         </section>
       )}

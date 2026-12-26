@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   auditCreate: vi.fn(),
-  buildCandidates: vi.fn(),
+  storeInput: vi.fn(),
+  active: vi.fn(),
+  suggestions: vi.fn(),
   buildDigestEmail: vi.fn(),
   buildSummaryEmail: vi.fn(),
   getWeeklyPlan: vi.fn(),
@@ -33,8 +35,13 @@ vi.mock("@/lib/email/student-reminders", () => ({
   buildStudentReminderSummaryEmail: mocks.buildSummaryEmail,
   buildStudentWeeklyDigestEmail: mocks.buildDigestEmail,
 }));
-vi.mock("@/lib/notifications/student-reminder-rules", () => ({
-  buildStudentReminderCandidates: mocks.buildCandidates,
+vi.mock("@/lib/matching/recommendations", () => ({
+  getRecommendedOpportunities: mocks.suggestions,
+}));
+vi.mock("@/lib/jobs/student-reminder-batches", () => ({
+  reminderProfilePageSize: 100,
+  reminderProfilesWithHistory: mocks.active,
+  storeStudentReminders: mocks.storeInput,
 }));
 vi.mock("@/lib/student/weekly-plan", () => ({
   getStudentWeeklyPlan: mocks.getWeeklyPlan,
@@ -85,7 +92,9 @@ describe("student reminder workflow delivery claims", () => {
     vi.clearAllMocks();
     vi.spyOn(console, "info").mockImplementation(() => undefined);
     mocks.studentFindMany.mockResolvedValue([student]);
-    mocks.buildCandidates.mockReturnValue([]);
+    mocks.storeInput.mockResolvedValue({ created: 0, deduped: 0 });
+    mocks.active.mockResolvedValue(new Set(["profile-1"]));
+    mocks.suggestions.mockResolvedValue([]);
     mocks.getWeeklyPlan.mockResolvedValue({ items: [{ id: "weekly-item" }] });
     mocks.notificationCreateMany.mockResolvedValue({ count: 0 });
     mocks.notificationUpdateMany.mockResolvedValue({ count: 1 });
@@ -163,5 +172,81 @@ describe("student reminder workflow delivery claims", () => {
     expect(mocks.notificationUpdateMany).toHaveBeenCalledWith(
       expect.objectContaining({ data: { emailedAt: null } }),
     );
+  });
+  it("omits contact fields when the campaign gate is closed and avoids nested histories", async () => {
+    vi.stubEnv("STUDENT_REMINDER_EMAIL_ENABLED", "");
+    mocks.storeInput.mockResolvedValueOnce({ created: 14, deduped: 9 });
+    const run = await runStudentReminderWorkflows({
+      now: new Date("2027-01-05T12:00:00Z"),
+    });
+    expect(run).toMatchObject({ notificationsCreated: 14, deduped: 9 });
+    const { select, take } = mocks.studentFindMany.mock.calls[0][0];
+    expect(take).toBe(100);
+    expect(select).not.toHaveProperty("applications");
+    expect(select).not.toHaveProperty("savedOpportunities");
+    expect(select.user.select).toEqual({
+      id: true,
+      email: false,
+      firstName: false,
+    });
+    expect(mocks.sendEmail).not.toHaveBeenCalled();
+  });
+  it("allows opt-in discovery even for users with no prior history", async () => {
+    vi.stubEnv("STUDENT_REMINDER_EMAIL_ENABLED", "");
+    mocks.active.mockResolvedValueOnce(new Set());
+    mocks.studentFindMany.mockResolvedValueOnce([
+      {
+        ...student,
+        notificationPreference: {
+          ...student.notificationPreference,
+          discoveryAlertsEnabled: true,
+          emailEnabled: false,
+        },
+      },
+    ]);
+    mocks.suggestions.mockResolvedValueOnce([
+      {
+        opportunity: { id: "new", title: "Research" },
+        match: { score: 50, reasons: ["Topic"] },
+      },
+    ]);
+    await runStudentReminderWorkflows({
+      now: new Date("2027-01-05T12:00:00Z"),
+    });
+    expect(mocks.storeInput).toHaveBeenCalledWith(
+      expect.objectContaining({
+        studentProfileId: "profile-1",
+        userId: "user-1",
+        discovery: expect.objectContaining({
+          opportunityId: "new",
+          type: "DISCOVERY_MATCH",
+          deduplicationKey: "discovery-v1:user-1:2027-01-05",
+        }),
+      }),
+    );
+    expect(mocks.sendEmail).not.toHaveBeenCalled();
+  });
+  it("keeps keyset paging and skips input cursors for pages of empty accounts", async () => {
+    vi.stubEnv("STUDENT_REMINDER_EMAIL_ENABLED", "");
+    mocks.active.mockResolvedValue(new Set());
+    const page = Array.from({ length: 100 }, (_, i) => ({
+      ...student,
+      id: "test-" + String(i).padStart(3, "0"),
+    }));
+    mocks.studentFindMany
+      .mockResolvedValueOnce(page)
+      .mockResolvedValueOnce([{ ...student, id: "test-100" }]);
+    const run = await runStudentReminderWorkflows({
+      now: new Date("2027-01-05T12:00:00Z"),
+    });
+    expect(run.scannedStudents).toBe(101);
+    expect(mocks.studentFindMany.mock.calls[1][0].where).toEqual({
+      id: { gt: "test-099" },
+    });
+    expect(mocks.active.mock.calls.map(([ids]) => ids.length)).toEqual([
+      100, 1,
+    ]);
+    expect(mocks.storeInput).not.toHaveBeenCalled();
+    expect(mocks.sendEmail).not.toHaveBeenCalled();
   });
 });

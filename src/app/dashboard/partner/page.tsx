@@ -1,23 +1,19 @@
+import { partnerOpportunityWhere } from "@/lib/partner/membership";
 import { submittedApplicationScope } from "@/lib/applications/submission";
 import { PartnerOverview } from "@/components/dashboard/partner-overview";
 import type { StatusCounts } from "@/components/dashboard/overview";
 import { PartnerWelcome } from "@/components/dashboard/welcome";
 import { PartnerDashboardSummary } from "@/components/partner/partner-dashboard-summary";
 import { prisma } from "@/lib/db/prisma";
-import { getCurrentPartnerContext } from "@/lib/partner/context";
+import { getCurrentPartnerOverview } from "@/lib/partner/context";
 import { loadOptionalWorkflowData } from "@/lib/reliability/workflow-errors";
 
 export default async function PartnerDashboardPage() {
-  const context = await getCurrentPartnerContext();
-  const { organizationIds, primaryOrganization } = context;
-  if (organizationIds.length === 0 || !primaryOrganization)
-    return <PartnerWelcome />;
+  const context = await getCurrentPartnerOverview();
+  const { primaryOrganization } = context;
+  if (!primaryOrganization) return <PartnerWelcome />;
 
-  const where = {
-    visibility: "PUBLIC_DIRECTORY" as const,
-    organizationId: { in: organizationIds },
-    organization: { isSystemPlaceholder: false },
-  };
+  const where = partnerOpportunityWhere(context.user.id);
   const loadStatuses = () =>
     prisma.opportunity.groupBy({
       by: ["status"],
@@ -63,7 +59,7 @@ export default async function PartnerDashboardPage() {
   const summary = (
     <PartnerDashboardSummary
       organization={primaryOrganization}
-      organizationCount={organizationIds.length}
+      organizationCount={context.organizationCount}
     />
   );
   const verified = primaryOrganization.verificationStatus === "VERIFIED";

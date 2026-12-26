@@ -1,4 +1,5 @@
 import { SubmitAction } from "@/components/dashboard/submit-action";
+import { formatOfficialDeadline } from "@/lib/opportunities/official-deadline";
 import {
   ArrowUpRight,
   CheckCircle2,
@@ -373,7 +374,7 @@ export default async function VerificationQueuePage({
               item.deadline < now &&
               ["OPEN", "ROLLING"].includes(item.availabilityStatus) && (
                 <p className="mt-1 text-sm text-warning">
-                  Deadline passed on {date.format(item.deadline)}.
+                  Deadline passed on {formatOfficialDeadline(item.deadline)}.
                 </p>
               )}
             {item.nextVerificationAt && item.nextVerificationAt <= soon && (

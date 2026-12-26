@@ -1,6 +1,7 @@
 import { ArrowRight, CalendarClock, CalendarDays } from "lucide-react";
 import Link from "next/link";
 
+import { formatOfficialDeadline } from "@/lib/opportunities/official-deadline";
 import type {
   ApplicationTaskProgress,
   ApplicationTaskLike,
@@ -10,12 +11,10 @@ import styles from "./application-workspace.module.css";
 
 function DateValue({ value }: { value: Date | null }) {
   if (!value) return <>Not specified</>;
+  const iso = value.toISOString();
   return (
-    <time dateTime={value.toISOString().slice(0, 10)}>
-      {new Intl.DateTimeFormat("en", {
-        dateStyle: "medium",
-        timeZone: "UTC",
-      }).format(value)}
+    <time dateTime={iso.endsWith("T00:00:00.000Z") ? iso.slice(0, 10) : iso}>
+      {formatOfficialDeadline(value)}
     </time>
   );
 }

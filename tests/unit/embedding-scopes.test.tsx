@@ -34,7 +34,7 @@ describe("Staff embedding refresh scope", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     mocks.access.mockResolvedValue({ userId: "synthetic" });
-    mocks.actor.mockResolvedValue({ id: "test" });
+    mocks.actor.mockResolvedValue({ id: "test", role: "STAFF" });
     mocks.refresh.mockResolvedValue({
       missing: 1,
       stale: 0,
@@ -78,12 +78,9 @@ describe("Staff embedding refresh scope", () => {
     "keeps the exact explicit scope %s",
     async (scope) => {
       expect((await submit(scope)).scope).toEqual(scope);
-      expect(mocks.refresh).toHaveBeenCalledExactlyOnceWith(scope);
-      expect(mocks.audit).toHaveBeenCalledWith(
-        expect.objectContaining({
-          metadata: expect.objectContaining({ scope }),
-        }),
-      );
+      expect(mocks.refresh).toHaveBeenCalledExactlyOnceWith(scope, "test");
+      // The batch transaction owns the audit now. The action must not double-log.
+      expect(mocks.audit).not.toHaveBeenCalled();
       expect(mocks.revalidate).toHaveBeenCalledTimes(2);
     },
   );

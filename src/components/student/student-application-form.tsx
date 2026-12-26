@@ -11,6 +11,11 @@ import {
   applicationStatementMaxLength,
   emptyStudentApplicationActionState,
 } from "@/lib/student/application-validation";
+import { WorkspaceSelect } from "@/components/student/workspace-select";
+import type {
+  WorkspaceOption,
+  WorkspaceOptions,
+} from "@/lib/student/workspace-options";
 import { formatResumeDate } from "@/lib/student/resume-date";
 
 type StudentApplicationFormProps = {
@@ -20,11 +25,9 @@ type StudentApplicationFormProps = {
   opportunityTitle: string;
   organizationName: string;
   recommendationSource?: string;
-  resumes: Array<{
-    id: string;
-    fileName: string;
-    updatedAt: Date;
-  }>;
+  resumes: WorkspaceOptions;
+  resumeViewer: string;
+  missingAttachment?: boolean;
 };
 
 export function StudentApplicationForm({
@@ -35,14 +38,17 @@ export function StudentApplicationForm({
   organizationName,
   recommendationSource,
   resumes,
+  resumeViewer,
+  missingAttachment = false,
 }: StudentApplicationFormProps) {
   const [state, action] = useActionState(
     submitStudentApplication,
     emptyStudentApplicationActionState,
   );
-  const [resumeId, setResumeId] = useState(resumes[0]?.id ?? "");
+  const [selectedResume, setSelectedResume] = useState<WorkspaceOption | null>(
+    resumes.selected ?? (missingAttachment ? null : (resumes.items[0] ?? null)),
+  );
   const [statement, setStatement] = useState("");
-  const selectedResume = resumes.find((resume) => resume.id === resumeId);
   const formRef = useRetainedForm();
   const formErrorRef = useRef<HTMLParagraphElement>(null);
 
@@ -98,45 +104,68 @@ export function StudentApplicationForm({
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
           Choose a resume to attach to your application.
         </p>
-        <div
-          aria-describedby={
-            state.fieldErrors.resumeId ? "resumeId-error" : undefined
-          }
-          aria-invalid={Boolean(state.fieldErrors.resumeId)}
-          aria-labelledby="resume-selection-label"
-          aria-required="true"
-          className="mt-4 space-y-3"
-          role="radiogroup"
-        >
-          {resumes.map((resume) => (
-            <label
-              className="flex cursor-pointer gap-3 rounded-xl border border-border p-4 transition-colors hover:bg-muted has-checked:border-primary has-checked:bg-[var(--fp-sage)]"
-              key={resume.id}
-            >
-              <input
-                aria-describedby={
-                  state.fieldErrors.resumeId ? "resumeId-error" : undefined
-                }
-                className="mt-0.5 size-5 shrink-0 accent-primary"
-                checked={resume.id === resumeId}
-                onChange={() => setResumeId(resume.id)}
-                id={`resume-${resume.id}`}
-                name="resumeId"
-                required
-                type="radio"
-                value={resume.id}
-              />
-              <span className="min-w-0">
-                <span className="block text-sm font-semibold text-foreground">
-                  {resume.fileName}
+        {missingAttachment && !selectedResume && (
+          <p className="mt-2 text-sm text-muted-foreground" role="status">
+            The resume saved in your plan is unavailable. Choose a file before
+            applying.
+          </p>
+        )}
+        {resumes.hasNext ? (
+          <div className="mt-4">
+            <WorkspaceSelect
+              initial={resumes}
+              viewer={resumeViewer}
+              label="Resume file"
+              placeholder="Choose a resume"
+              name="resumeId"
+              selection={{ value: selectedResume, onChange: setSelectedResume }}
+              invalid={Boolean(state.fieldErrors.resumeId)}
+              required
+            />
+          </div>
+        ) : (
+          <div
+            aria-describedby={
+              state.fieldErrors.resumeId ? "resumeId-error" : undefined
+            }
+            aria-invalid={Boolean(state.fieldErrors.resumeId)}
+            aria-labelledby="resume-selection-label"
+            aria-required="true"
+            className="mt-4 space-y-3"
+            role="radiogroup"
+          >
+            {resumes.items.map((resume) => (
+              <label
+                className="flex cursor-pointer gap-3 rounded-xl border border-border p-4 transition-colors hover:bg-muted has-checked:border-primary has-checked:bg-[var(--fp-sage)]"
+                key={resume.id}
+              >
+                <input
+                  aria-describedby={
+                    state.fieldErrors.resumeId ? "resumeId-error" : undefined
+                  }
+                  className="mt-0.5 size-5 shrink-0 accent-primary"
+                  checked={resume.id === selectedResume?.id}
+                  onChange={() => setSelectedResume(resume)}
+                  id={`resume-${resume.id}`}
+                  name="resumeId"
+                  required
+                  type="radio"
+                  value={resume.id}
+                />
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-foreground">
+                    {resume.label}
+                  </span>
+                  {resume.updatedAt && (
+                    <span className="mt-1 block text-sm text-muted-foreground">
+                      Updated {formatResumeDate(resume.updatedAt)}
+                    </span>
+                  )}
                 </span>
-                <span className="mt-1 block text-sm text-muted-foreground">
-                  Updated {formatResumeDate(resume.updatedAt)}
-                </span>
-              </span>
-            </label>
-          ))}
-        </div>
+              </label>
+            ))}
+          </div>
+        )}
         {state.fieldErrors.resumeId ? (
           <p className="mt-2 text-sm text-error" id="resumeId-error">
             {state.fieldErrors.resumeId}
@@ -189,7 +218,7 @@ export function StudentApplicationForm({
         <p className="text-muted-foreground">
           {selectedResume ? (
             <>
-              You’ll send {selectedResume.fileName}
+              You’ll send {selectedResume.label}
               {statement.trim() ? " and your statement" : ""} with your
               application.
             </>
@@ -206,7 +235,7 @@ export function StudentApplicationForm({
             heading: "Submit this application?",
             subject: opportunityTitle + " · " + organizationName,
             confirm: "Submit application",
-            explanation: `You’re sending ${selectedResume?.fileName}${statement.trim() ? " and your statement" : ""} with this application.`,
+            explanation: `You’re sending ${selectedResume?.label ?? "your resume"}${statement.trim() ? " and your statement" : ""} with this application.`,
           }}
         >
           Submit application

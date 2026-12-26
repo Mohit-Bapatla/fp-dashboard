@@ -11,11 +11,10 @@ import {
   formatRateLimitMessage,
 } from "@/lib/security/rate-limit";
 import {
-  calculateApplicationProgress,
-  getApplicationNextAction,
   parseTaskDueDate,
   requiresAuthoritativeApplicationAction,
 } from "@/lib/student/application-tasks";
+import { applicationDerivedFields } from "@/lib/student/task-summary";
 import { canSubmitExistingApplication } from "@/lib/student/application-workspace";
 import { assertStudentAccess } from "@/lib/student/authorization";
 import {
@@ -94,10 +93,11 @@ async function getMutationContext(action: string, limit: number) {
 async function refreshApplicationDerivedState(
   tx: Prisma.TransactionClient,
   applicationId: string,
+  studentProfileId: string,
   lastActivityAt: Date,
 ) {
   const application = await tx.application.findUnique({
-    where: { id: applicationId },
+    where: { id: applicationId, studentProfileId },
     select: {
       opportunityId: true,
       studentProfileId: true,
@@ -106,6 +106,7 @@ async function refreshApplicationDerivedState(
           applicationMethod: true,
           availabilityStatus: true,
           deadline: true,
+          endsAt: true,
           opensAt: true,
           sourceType: true,
           status: true,
@@ -116,43 +117,24 @@ async function refreshApplicationDerivedState(
       },
     },
   });
-  if (!application) return;
-
-  const tasks = await tx.applicationTask.findMany({
-    where: { applicationId },
-    select: {
-      applicationId: true,
-      completedAt: true,
-      dueAt: true,
-      id: true,
-      required: true,
-      sortOrder: true,
-      status: true,
-      title: true,
-      type: true,
-    },
-  });
-  const nextAction = getApplicationNextAction(
-    tasks,
+  if (!application) throw new Error("Application ownership changed.");
+  const fields = await applicationDerivedFields(
+    tx,
+    studentProfileId,
     {
-      applicationId,
+      id: applicationId,
       canSubmit: isStudentOpportunitySubmittable(
         application.opportunity,
-        application.studentProfileId,
+        studentProfileId,
         lastActivityAt,
       ),
       opportunityId: application.opportunityId,
     },
     lastActivityAt,
   );
-
   await tx.application.update({
-    where: { id: applicationId },
-    data: {
-      completionPercent: calculateApplicationProgress(tasks),
-      lastActivityAt,
-      nextAction: nextAction?.task.title ?? null,
-    },
+    where: { id: applicationId, studentProfileId },
+    data: { ...fields, lastActivityAt },
   });
 }
 
@@ -244,7 +226,12 @@ export async function updateStudentApplicationTaskStatus(
         status: requestedStatus,
       },
     });
-    await refreshApplicationDerivedState(tx, task.applicationId, now);
+    await refreshApplicationDerivedState(
+      tx,
+      task.applicationId,
+      context.profileId,
+      now,
+    );
     await tx.auditLog.create({
       data: {
         action:
@@ -326,7 +313,12 @@ export async function createStudentCustomApplicationTask(
         },
         select: { id: true },
       });
-      await refreshApplicationDerivedState(tx, application.id, now);
+      await refreshApplicationDerivedState(
+        tx,
+        application.id,
+        context.profileId,
+        now,
+      );
       await tx.auditLog.create({
         data: {
           action: "APPLICATION_TASK_CREATED",
@@ -410,7 +402,12 @@ export async function updateStudentCustomApplicationTask(
           title,
         },
       });
-      await refreshApplicationDerivedState(tx, task.applicationId, now);
+      await refreshApplicationDerivedState(
+        tx,
+        task.applicationId,
+        context.profileId,
+        now,
+      );
       await tx.auditLog.create({
         data: {
           action: "APPLICATION_TASK_UPDATED",
@@ -473,7 +470,12 @@ export async function deleteStudentCustomApplicationTask(
   const now = new Date();
   await prisma.$transaction(async (tx) => {
     await tx.applicationTask.delete({ where: { id: task.id } });
-    await refreshApplicationDerivedState(tx, task.applicationId, now);
+    await refreshApplicationDerivedState(
+      tx,
+      task.applicationId,
+      context.profileId,
+      now,
+    );
     await tx.auditLog.create({
       data: {
         action: "APPLICATION_TASK_DELETED",
@@ -528,7 +530,12 @@ export async function updateStudentApplicationTaskDueDate(
       where: { id: task.id },
       data: { dueAt: dueDate.value },
     });
-    await refreshApplicationDerivedState(tx, task.applicationId, now);
+    await refreshApplicationDerivedState(
+      tx,
+      task.applicationId,
+      context.profileId,
+      now,
+    );
     await tx.auditLog.create({
       data: {
         action: "APPLICATION_TASK_DUE_DATE_UPDATED",

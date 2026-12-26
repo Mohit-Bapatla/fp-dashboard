@@ -47,6 +47,9 @@ vi.mock("@/app/dashboard/service-hours/actions", () => ({
 vi.mock("@/app/dashboard/student/onboarding/actions", () => ({
   saveStudentProfile: noSubmission,
 }));
+vi.mock("@/app/dashboard/student/workspace-options", () => ({
+  findWorkspaceOptions: noSubmission,
+}));
 vi.mock("@/app/dashboard/student/settings/notification-actions", () => ({
   updateStudentNotificationPreferences: noSubmission,
 }));
@@ -73,7 +76,13 @@ describe("Student applications", () => {
         opportunityId="one"
         opportunityTitle="Health seminar"
         organizationName="Example College"
-        resumes={[{ id: "file", fileName: "Draft.pdf", updatedAt: instant }]}
+        resumeViewer="student"
+        resumes={{
+          items: [{ id: "file", label: "Draft.pdf", updatedAt: instant }],
+          page: 1,
+          hasNext: false,
+          selected: null,
+        }}
       />,
     );
     expect(markup).toContain(

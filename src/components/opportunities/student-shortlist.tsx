@@ -5,13 +5,13 @@ import { ArrowRight, Bell, CalendarClock } from "lucide-react";
 import { startApplicationWorkspace } from "@/app/dashboard/student/applications/workspace-actions";
 import { FollowOpportunity } from "@/components/student/student-opportunity-actions";
 import { getStudentOpportunityOnboardingHref } from "@/components/student/student-opportunity-detail";
-import type { Prisma } from "@/generated/prisma/client";
+import { PaginationControls } from "@/components/dashboard/pagination-controls";
 import type { EligibilityResult } from "@/lib/matching/opportunity-eligibility";
 import {
   isOpportunityPreparable,
   isOpportunitySubmittable,
 } from "@/lib/opportunities/student-visibility";
-import type { directorySelect } from "@/lib/student/opportunity-directory";
+import type { getStudentSavedPage } from "@/lib/student/saved-page";
 import { ComparisonProvider, ComparisonSlot, CompareButton } from "./compare";
 import { EligibilityBadge } from "./eligibility-badge";
 import { OpportunityRelationshipBadge } from "./opportunity-relationship-badge";
@@ -30,13 +30,8 @@ import {
 import { SaveOpportunity } from "./save-opportunity";
 import styles from "./student-browser.module.css";
 
-type SavedListing = Prisma.OpportunityGetPayload<{
-  select: typeof directorySelect & {
-    status: true;
-    verificationStatus: true;
-    lastVerifiedAt: true;
-  };
-}>;
+type SavedPage = Awaited<ReturnType<typeof getStudentSavedPage>>;
+type SavedListing = SavedPage["items"][number]["opportunity"];
 
 type Entry = {
   opportunity: SavedListing;
@@ -50,12 +45,24 @@ export function StudentShortlist({
   now,
   entries,
   hasProfile,
+  pagination,
 }: {
   now: Date;
   entries: Entry[];
   hasProfile: boolean;
+  pagination?: Omit<SavedPage, "items">;
 }) {
-  const following = entries.filter((entry) => entry.followReopening).length;
+  const {
+    page,
+    totalCount,
+    totalPages,
+    alerts: following,
+  } = pagination ?? {
+    page: 1,
+    totalCount: entries.length,
+    totalPages: 1,
+    alerts: entries.filter((entry) => entry.followReopening).length,
+  };
   return (
     <div className={`fp-studio ${styles.shortlist}`}>
       <RestoreListingPosition />
@@ -66,10 +73,10 @@ export function StudentShortlist({
           </h1>
           {!!entries.length && (
             <p>
-              {entries.length} saved
+              {totalCount.toLocaleString("en-US")} saved
               <span>
                 <Bell size={15} aria-hidden />
-                {following} with alerts on
+                {following.toLocaleString("en-US")} with alerts on
               </span>
             </p>
           )}
@@ -115,18 +122,28 @@ export function StudentShortlist({
         </section>
       ) : (
         <ComparisonProvider
-          availableIds={entries.map(({ opportunity }) => opportunity.id)}
+          key={totalCount}
+          visibleIds={entries.map(({ opportunity }) => opportunity.id)}
         >
+          <ComparisonSlot />
           {entries.map((entry) => (
             <SavedEntry
               key={entry.opportunity.id}
               entry={entry}
               now={now}
-              compare={entries.length > 1}
+              page={page}
+              compare={totalCount > 1}
             />
           ))}
         </ComparisonProvider>
       )}
+      <PaginationControls
+        page={page}
+        totalPages={totalPages}
+        totalCount={totalCount}
+        pathname="/dashboard/student/saved"
+        searchParams={{}}
+      />
     </div>
   );
 }
@@ -135,10 +152,12 @@ function SavedEntry({
   entry: { opportunity, eligibility, followReopening },
   now,
   compare,
+  page,
 }: {
   entry: Entry;
   now: Date;
   compare: boolean;
+  page: number;
 }) {
   const note =
     eligibility.blockingReasons[0] ??
@@ -157,7 +176,8 @@ function SavedEntry({
     (submittable
       ? formatOpportunityEnum(opportunity.availabilityStatus)
       : "Applications unavailable");
-  const href = `${browse}/${opportunity.id}?from=saved`;
+  const source = page === 1 ? "from=saved" : `from=saved&page=${page}`;
+  const href = `${browse}/${opportunity.id}?${source}`;
   return (
     <article
       className={styles.entry}
@@ -187,7 +207,10 @@ function SavedEntry({
           <OpportunityRelationshipBadge
             relationshipType={opportunity.relationshipType}
           />
-          <EligibilityBadge category={eligibility.category} />
+          <EligibilityBadge
+            category={eligibility.category}
+            insufficientInformation={eligibility.insufficientInformation}
+          />
         </div>
         {note && <p className={styles.note}>{note}</p>}
       </div>

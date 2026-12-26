@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { formatOfficialDeadline } from "@/lib/opportunities/official-deadline";
 
 import { DashboardHeading } from "./dashboard-heading";
 import { OverviewPanel, QuickLinks } from "./overview";
@@ -39,10 +40,6 @@ type StudentPlannerProps = {
   deadlines: UpcomingDeadline[];
 };
 
-const dateFormat = new Intl.DateTimeFormat("en-US", {
-  dateStyle: "medium",
-  timeZone: "UTC",
-});
 const monthFormat = new Intl.DateTimeFormat("en-US", {
   month: "short",
   timeZone: "UTC",
@@ -65,24 +62,34 @@ function Deadlines({ items }: { items: UpcomingDeadline[] }) {
       </div>
       {items.length ? (
         <ol>
-          {items.map(({ id, title, href, date, source }) => (
-            <li key={id}>
-              <Link prefetch={false} href={href}>
-                <time dateTime={date.toISOString().slice(0, 10)}>
-                  <span className="sr-only">{dateFormat.format(date)}</span>
-                  <span aria-hidden>{monthFormat.format(date)}</span>
-                  <strong aria-hidden>{date.getUTCDate()}</strong>
-                </time>
-                <span>
-                  <strong>{title}</strong>
-                  <span className={styles.source}>
-                    {source} <span aria-hidden>· {date.getUTCFullYear()}</span>
+          {items.map(({ id, title, href, date, source }) => {
+            const iso = date.toISOString();
+            const timed = date.getTime() % 86_400_000 !== 0;
+            return (
+              <li key={id}>
+                <Link prefetch={false} href={href}>
+                  <time dateTime={timed ? iso : iso.slice(0, 10)}>
+                    <span className="sr-only">
+                      {formatOfficialDeadline(date)}
+                    </span>
+                    <span aria-hidden>{monthFormat.format(date)}</span>
+                    <strong aria-hidden>{date.getUTCDate()}</strong>
+                  </time>
+                  <span>
+                    <strong>{title}</strong>
+                    <span className={styles.source}>
+                      {source}{" "}
+                      <span aria-hidden>
+                        · {date.getUTCFullYear()}
+                        {timed && ` · ${iso.slice(11, 16)} UTC`}
+                      </span>
+                    </span>
                   </span>
-                </span>
-                <ArrowUpRight size={17} aria-hidden />
-              </Link>
-            </li>
-          ))}
+                  <ArrowUpRight size={17} aria-hidden />
+                </Link>
+              </li>
+            );
+          })}
         </ol>
       ) : (
         <p>
@@ -153,7 +160,7 @@ export function StudentPlanner({
       {deadlines.length > 0 && (
         <a href="#deadlines" className={styles.nextDeadline}>
           <CalendarDays aria-hidden size={17} /> Next application deadline ·{" "}
-          {dateFormat.format(deadlines[0].date)}
+          {formatOfficialDeadline(deadlines[0].date)}
           <ArrowRight aria-hidden size={16} />
         </a>
       )}

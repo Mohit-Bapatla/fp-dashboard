@@ -1,10 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getRecommendedOpportunities } from "@/lib/matching/recommendations";
 
-const db = vi.hoisted(() => ({ profile: vi.fn(), list: vi.fn() }));
+const db = vi.hoisted(() => ({
+  profile: vi.fn(),
+  list: vi.fn(),
+  page: vi.fn(),
+  embeddings: vi.fn(),
+}));
+vi.mock("@/lib/matching/recommendation-profile", () => ({
+  getRecommendationProfile: db.profile,
+}));
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
-    studentProfile: { findUnique: db.profile },
+    $queryRaw: db.page,
+    embeddingRecord: { findMany: db.embeddings },
     opportunity: { findMany: db.list },
   },
 }));
@@ -38,6 +47,9 @@ const row = {
 };
 describe("student discovery", () => {
   beforeEach(() => {
+    vi.clearAllMocks();
+    db.page.mockResolvedValue([{ id: "a" }]);
+    db.embeddings.mockResolvedValue([]);
     db.profile.mockResolvedValue(profile);
     db.list.mockResolvedValue([row]);
   });
@@ -130,5 +142,94 @@ describe("student discovery", () => {
     expect(
       await getRecommendedOpportunities("me", { section: "saved", now }),
     ).toHaveLength(1);
+  });
+
+  it("rejects a fee when avoiding fees and never infers free", async () => {
+    db.profile.mockResolvedValue({ ...profile, feePreference: "AVOID_FEES" });
+    db.list.mockResolvedValue([
+      row,
+      { ...row, id: "tuition", paidStatus: "tuition: $499" },
+      { ...row, id: "fee", paidStatus: "Fee required" },
+    ]);
+    expect(
+      (await getRecommendedOpportunities("me", { now })).map(
+        (item) => item.opportunity.id,
+      ),
+    ).toEqual(["a"]);
+    db.profile.mockResolvedValue({ ...profile, feePreference: "FREE_ONLY" });
+    db.list.mockResolvedValue([
+      { ...row, paidStatus: "Unpaid" },
+      { ...row, id: "b", paidStatus: null },
+    ]);
+    expect(await getRecommendedOpportunities("me", { now })).toEqual([]);
+  });
+  it("limits new opportunities to the requested interval", async () => {
+    db.list.mockResolvedValue([
+      row,
+      { ...row, id: "past", publishedAt: new Date(+now - 86400001) },
+      { ...row, id: "future", publishedAt: new Date(+now + 1) },
+      { ...row, id: "new", publishedAt: new Date(+now - 86400000) },
+    ]);
+    const result = await getRecommendedOpportunities("me", {
+      section: "new",
+      now,
+      since: new Date(+now - 86400000),
+    });
+    expect(result.map((item) => item.opportunity.id)).toEqual(["new"]);
+  });
+  it("never relaxes an explicit remote-only constraint", async () => {
+    db.profile.mockResolvedValue({
+      ...profile,
+      remotePreference: "Remote only",
+    });
+    db.list.mockResolvedValue([
+      row,
+      { ...row, id: "remote", remoteType: "Virtual" },
+      { ...row, id: "unknown", remoteType: null },
+    ]);
+    expect(
+      (await getRecommendedOpportunities("me", { now })).map(
+        (item) => item.opportunity.id,
+      ),
+    ).toEqual(["remote"]);
+  });
+  it("uses existing vectors only for bounded, selected candidates", async () => {
+    db.embeddings
+      .mockResolvedValueOnce([
+        {
+          entityType: "STUDENT_PROFILE",
+          embedding: [1, 0],
+          model: "lab",
+          dimensions: 2,
+        },
+      ])
+      .mockResolvedValueOnce([{ entityId: "a", embedding: [1, 0] }]);
+    const result = await getRecommendedOpportunities("me", { now });
+    expect(result[0].vectorSimilarity).toBe(1);
+    expect(db.embeddings).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        take: 1,
+        where: {
+          entityType: "OPPORTUNITY",
+          entityId: { in: ["a"] },
+          model: "lab",
+          dimensions: 2,
+        },
+      }),
+    );
+    expect(result[0].opportunity).not.toHaveProperty("description");
+  });
+  it("does not read any other profile or produce a default deck for a missing profile ID", async () => {
+    db.profile.mockResolvedValue(null);
+    expect(await getRecommendedOpportunities("other", { now })).toEqual([]);
+    expect(db.profile).toHaveBeenCalledWith("other");
+    expect(db.page).not.toHaveBeenCalled();
+    expect(db.embeddings).not.toHaveBeenCalled();
+  });
+  it("does not run any candidate detail queries for an empty ID page", async () => {
+    db.page.mockResolvedValue([]);
+    expect(await getRecommendedOpportunities("me", { now })).toEqual([]);
+    expect(db.list).not.toHaveBeenCalled();
+    expect(db.embeddings).not.toHaveBeenCalled();
   });
 });

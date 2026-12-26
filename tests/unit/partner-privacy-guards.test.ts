@@ -43,7 +43,6 @@ vi.mock("@/lib/db/prisma", () => ({
 }));
 vi.mock("@/lib/partner/context", () => ({
   getCurrentPartnerContext: vi.fn().mockResolvedValue({
-    organizationIds: ["org-public"],
     user: { id: "partner-user" },
   }),
 }));
@@ -104,6 +103,14 @@ const publicOpportunityGuard = {
   visibility: "PUBLIC_DIRECTORY",
 };
 
+const partnerOpportunityGuard = {
+  visibility: "PUBLIC_DIRECTORY",
+  organization: {
+    isSystemPlaceholder: false,
+    members: { some: { userId: "partner-user" } },
+  },
+};
+
 describe("placeholder privacy guards", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -127,7 +134,7 @@ describe("placeholder privacy guards", () => {
       expect.objectContaining({
         where: expect.objectContaining({
           ...submittedApplicationScope,
-          opportunity: expect.objectContaining(publicOpportunityGuard),
+          opportunity: expect.objectContaining(partnerOpportunityGuard),
         }),
       }),
     );
@@ -144,7 +151,7 @@ describe("placeholder privacy guards", () => {
       expect.objectContaining({
         where: expect.objectContaining({
           ...submittedApplicationScope,
-          opportunity: expect.objectContaining(publicOpportunityGuard),
+          opportunity: expect.objectContaining(partnerOpportunityGuard),
         }),
       }),
     );
@@ -160,7 +167,7 @@ describe("placeholder privacy guards", () => {
       expect.objectContaining({
         where: expect.objectContaining({
           ...submittedApplicationScope,
-          opportunity: expect.objectContaining(publicOpportunityGuard),
+          opportunity: expect.objectContaining(partnerOpportunityGuard),
         }),
       }),
     );
@@ -184,8 +191,7 @@ describe("placeholder privacy guards", () => {
           ...submittedApplicationScope,
           id: "draft-id",
           opportunity: {
-            ...publicOpportunityGuard,
-            organizationId: { in: ["org-public"] },
+            ...partnerOpportunityGuard,
           },
         },
       }),
@@ -202,7 +208,7 @@ describe("placeholder privacy guards", () => {
 
     expect(mocks.opportunityFindFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining(publicOpportunityGuard),
+        where: expect.objectContaining(partnerOpportunityGuard),
       }),
     );
   });
@@ -237,6 +243,7 @@ describe("placeholder privacy guards", () => {
       where: {
         id: "org-public",
         isSystemPlaceholder: false,
+        members: { some: { userId: "partner-user" } },
       },
     });
     expect(mocks.opportunityCreate).toHaveBeenCalledWith(

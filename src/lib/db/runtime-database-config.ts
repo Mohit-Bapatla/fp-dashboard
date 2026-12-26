@@ -1,10 +1,11 @@
 import type { PoolConfig } from "pg";
+import { previewRoots } from "./supabase-ca";
 
 const POSTGRES_PROTOCOLS = new Set(["postgres:", "postgresql:"]);
 const SUPABASE_POOLER_SUFFIX = ".pooler.supabase.com";
-const STAGING_PROJECT_REF = "fjagysinaodnpxcdgogp";
 const SUPABASE_PROJECT_REF_PATTERN = /^[a-z0-9]{20}$/;
 
+export const STAGING_SUPABASE_PROJECT_REF = "fjagysinaodnpxcdgogp";
 export const PRODUCTION_SUPABASE_PROJECT_REF = "ksuzzfzufotrwrxdrynl";
 
 export const RUNTIME_DATABASE_POOL_CONFIG = Object.freeze({
@@ -52,19 +53,6 @@ function parsePostgresUrl(
     );
   }
 
-  // pg parses query parameters after the main authority. A conflicting
-  // connection target must never be able to override the validated pooler.
-  for (const key of parsed.searchParams.keys()) {
-    if (
-      /^(host|hostaddr|user|port|service|database|dbname|connectionString)$/i.test(
-        key,
-      )
-    ) {
-      refusePreviewConfiguration(
-        "Connection target overrides are not allowed.",
-      );
-    }
-  }
   return parsed;
 }
 
@@ -83,6 +71,10 @@ function createPreviewTransactionUrl(sourceUrl: URL) {
   const transactionUrl = new URL(sourceUrl);
   transactionUrl.port = "6543";
   transactionUrl.searchParams.set("pgbouncer", "true");
+  // A compatibility flag may change the driver meaning of "require". Always
+  // verify the pooled server certificate and the approved hostname.
+  transactionUrl.searchParams.delete("uselibpqcompat");
+  transactionUrl.searchParams.set("sslmode", "verify-full");
 
   return transactionUrl;
 }
@@ -152,10 +144,15 @@ export function validatePreviewDatabaseIsolation(
     );
   }
 
-  if (expectedProjectRef !== STAGING_PROJECT_REF) {
-    refusePreviewConfiguration("Unexpected staging project.");
+  if (
+    expectedProjectRef !== STAGING_SUPABASE_PROJECT_REF ||
+    environment.SUPABASE_URL?.trim().replace(/\/$/, "") !==
+      "https://" + STAGING_SUPABASE_PROJECT_REF + ".supabase.co"
+  ) {
+    refusePreviewConfiguration(
+      "Unexpected staging project. Preview must use the approved staging project.",
+    );
   }
-
   const runtimeUrl = parsePostgresUrl(environment.DATABASE_URL, "DATABASE_URL");
 
   if (!isSupabasePoolerHost(runtimeUrl.hostname)) {
@@ -177,6 +174,47 @@ export function validatePreviewDatabaseIsolation(
   );
 
   const directUrl = parsePostgresUrl(environment.DIRECT_URL, "DIRECT_URL");
+  // Validate option values without logging any part of the credentials.
+  // Neither pg-connection-string nor Prisma may take connection targets,
+  // local certificate paths or startup commands from arbitrary query strings.
+  const numeric = /^\d{1,7}$/;
+  const options: Record<string, RegExp> = {
+    pgbouncer: /^(true|false)$/,
+    schema: /^public$/,
+    sslmode: /^(require|verify-ca|verify-full)$/,
+    ssl: /^(true|1)$/,
+    sslaccept: /^strict$/,
+    uselibpqcompat: /^(true|false)$/,
+    channel_binding: /^(require|prefer)$/,
+    application_name: /^[a-zA-Z0-9_.:/ -]{1,63}$/,
+    client_encoding: /^utf-?8$/i,
+    connection_limit: numeric,
+    pool_timeout: numeric,
+    connect_timeout: numeric,
+    socket_timeout: numeric,
+    statement_timeout: numeric,
+    statement_cache_size: numeric,
+  };
+  for (const [label, db] of [
+    ["runtime", runtimeUrl],
+    ["direct", directUrl],
+  ] as const) {
+    if (db.pathname !== "/postgres" || db.hash)
+      refusePreviewConfiguration(
+        label + " must identify the postgres database without a fragment.",
+      );
+    for (const [key, value] of db.searchParams) {
+      if (!Object.hasOwn(options, key))
+        refusePreviewConfiguration(
+          label +
+            " has an unsupported connection option. Target overrides are forbidden.",
+        );
+      if (db.searchParams.getAll(key).length !== 1 || !options[key].test(value))
+        refusePreviewConfiguration(
+          label + " has an invalid connection option for " + key + ".",
+        );
+    }
+  }
   const effectiveRuntimeUrl = createPreviewTransactionUrl(runtimeUrl);
 
   if (directUrl.toString() === effectiveRuntimeUrl.toString()) {
@@ -222,10 +260,33 @@ export function resolveRuntimeDatabaseUrl(
   return createPreviewTransactionUrl(new URL(sourceUrl)).toString();
 }
 
-export function createRuntimePoolConfig(connectionString: string): PoolConfig {
-  return {
+export function createRuntimePoolConfig(
+  connectionString: string,
+  environment: RuntimeDatabaseEnvironment = process.env,
+): PoolConfig {
+  const config: PoolConfig = {
     connectionString,
     ...RUNTIME_DATABASE_POOL_CONFIG,
     application_name: "fp-dashboard-runtime",
+  };
+  if (environment.VERCEL_ENV !== "preview") return config;
+  const approved = resolveRuntimeDatabaseUrl(environment, "");
+  if (approved !== connectionString)
+    refusePreviewConfiguration(
+      "The pool connection must match the verified runtime.",
+    );
+  const url = new URL(approved);
+  // node-postgres parses URL options after the explicit PoolConfig and its
+  // sslmode option would replace the complete trust configuration below.
+  for (const key of ["ssl", "sslmode", "sslaccept", "uselibpqcompat"])
+    url.searchParams.delete(key);
+  return {
+    ...config,
+    connectionString: url.toString(),
+    ssl: {
+      ca: [...previewRoots],
+      rejectUnauthorized: true,
+      servername: url.hostname,
+    },
   };
 }

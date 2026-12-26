@@ -1,3 +1,4 @@
+import { partnerOpportunityWhere } from "@/lib/partner/membership";
 import { submittedApplicationScope } from "@/lib/applications/submission";
 import { redirect } from "next/navigation";
 import { PaginationControls } from "@/components/dashboard/pagination-controls";
@@ -16,7 +17,7 @@ import { EmptyState } from "@/components/dashboard/empty-state";
 import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
 import { PartnerOpportunityManagementList } from "@/components/partner/partner-opportunity-management-list";
 import type { OpportunityStatus } from "@/generated/prisma/enums";
-import { getCurrentPartnerContext } from "@/lib/partner/context";
+import { getCurrentPartnerOverview } from "@/lib/partner/context";
 import { prisma } from "@/lib/db/prisma";
 
 type PartnerOpportunitiesPageProps = {
@@ -53,15 +54,14 @@ function getStatusFilter(value: string | undefined) {
 export default async function PartnerOpportunitiesPage({
   searchParams,
 }: PartnerOpportunitiesPageProps) {
-  const context = await getCurrentPartnerContext();
+  const context = await getCurrentPartnerOverview();
   const params = await searchParams;
   const page = getPageParam(params.page);
   const pagination = getPagination(page);
   const pathname = "/dashboard/partner/opportunities";
   const status = getStatusFilter(params.status);
-  const { organizationIds } = context;
 
-  if (organizationIds.length === 0) {
+  if (!context.primaryOrganization) {
     return (
       <div className="space-y-5 sm:space-y-6">
         <DashboardHeading title="Opportunities" />
@@ -75,15 +75,7 @@ export default async function PartnerOpportunitiesPage({
     );
   }
 
-  const directory = {
-    visibility: "PUBLIC_DIRECTORY" as const,
-    organizationId: {
-      in: organizationIds,
-    },
-    organization: {
-      isSystemPlaceholder: false,
-    },
-  };
+  const directory = partnerOpportunityWhere(context.user.id);
   const where = { ...directory, ...(status ? { status } : {}) };
   const filters = {
     ...(status ? { status } : {}),

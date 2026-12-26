@@ -30,9 +30,9 @@ export default async function StudentEventDetailPage({
     },
     include: {
       registrations: {
-        where: {
-          studentProfileId: studentProfileId ?? "__missing__",
-        },
+        where: studentProfileId ? { studentProfileId } : { id: { in: [] } },
+        select: { id: true, status: true },
+        take: 1,
       },
       _count: {
         select: {

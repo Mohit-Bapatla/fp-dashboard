@@ -1,5 +1,10 @@
 "use client";
 
+import { CatalogPicker } from "@/components/dashboard/catalog-picker";
+import { searchOrganizations } from "@/app/dashboard/choice-actions";
+import type { ChoicePage } from "@/lib/dashboard/catalog-choices";
+import { useRetainedForm } from "@/components/dashboard/use-retained-form";
+
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { useHydrated } from "@/hooks/use-hydrated";
@@ -23,13 +28,12 @@ import {
 type PartnerOrganizationOption = {
   id: string;
   name: string;
-  status: string;
 };
 
 type OpportunityFormProps = {
   currentPath: string;
   initialValues: OpportunityFormValues;
-  organizations: PartnerOrganizationOption[];
+  organizations: ChoicePage;
 };
 
 function formatEnumLabel(value: string) {
@@ -102,15 +106,14 @@ export function OpportunityForm({
     Pick<PartnerOrganizationOption, "id" | "name">[]
   >([]);
   const created = partnerState.createdOrganization;
-  const additions = (
+  const additions =
     created && !earlierHosts.some((host) => host.id === created.id)
       ? [...earlierHosts, created]
-      : earlierHosts
-  ).filter((host) => !organizations.some((option) => option.id === host.id));
-  const hostSelection = useRef<HTMLSelectElement>(null);
+      : earlierHosts;
+  const [host, setHost] = useState(organizations.selected);
   const confirmation = useRef<HTMLDivElement>(null);
   const values = opportunityState.values;
-  const opportunityFormRef = useRef<HTMLFormElement>(null);
+  const opportunityFormRef = useRetainedForm();
   const opportunityFormErrorRef = useRef<HTMLParagraphElement>(null);
   const partnerFormRef = useRef<HTMLFormElement>(null);
   const partnerFormErrorRef = useRef<HTMLParagraphElement>(null);
@@ -129,7 +132,11 @@ export function OpportunityForm({
     if (opportunityState.formError) {
       opportunityFormErrorRef.current?.focus();
     }
-  }, [opportunityState.fieldErrors, opportunityState.formError]);
+  }, [
+    opportunityFormRef,
+    opportunityState.fieldErrors,
+    opportunityState.formError,
+  ]);
 
   useEffect(() => {
     if (created) {
@@ -213,38 +220,18 @@ export function OpportunityForm({
               />
             </label>
             <div>
-              <label className="text-sm font-medium text-foreground">
-                Host organization <span aria-hidden="true">*</span>
-                <select
-                  aria-describedby={
-                    opportunityState.fieldErrors.organizationId
-                      ? "admin-opportunity-organization-error"
-                      : undefined
-                  }
-                  aria-invalid={Boolean(
-                    opportunityState.fieldErrors.organizationId,
-                  )}
-                  className={inputClassName(
-                    Boolean(opportunityState.fieldErrors.organizationId),
-                  )}
-                  defaultValue={values.organizationId}
-                  id="admin-opportunity-organization"
-                  ref={hostSelection}
-                  name="organizationId"
-                  required
-                >
-                  <option value="">Select organization</option>
-                  {[...additions, ...organizations].map((organization) => (
-                    <option key={organization.id} value={organization.id}>
-                      {organization.name}
-                    </option>
-                  ))}
-                </select>
-                <FieldError
-                  id="admin-opportunity-organization-error"
-                  message={opportunityState.fieldErrors.organizationId}
-                />
-              </label>
+              <CatalogPicker
+                label="Host organization"
+                emptyLabel="Select organization"
+                name="organizationId"
+                id="admin-opportunity-organization"
+                initial={organizations}
+                recent={additions.map(({ id, name }) => ({ id, label: name }))}
+                selection={{ value: host, change: setHost }}
+                searchAction={searchOrganizations}
+                error={opportunityState.fieldErrors.organizationId}
+                required
+              />
               <a className="workspace-link mt-2 text-sm" href="#host-record">
                 Add a new host organization
               </a>
@@ -903,10 +890,10 @@ export function OpportunityForm({
                 type="button"
                 className="workspace-action"
                 onClick={() => {
-                  if (hostSelection.current) {
-                    hostSelection.current.value = created.id;
-                    hostSelection.current.focus();
-                  }
+                  setHost({ id: created.id, label: created.name });
+                  document
+                    .getElementById("admin-opportunity-organization")
+                    ?.focus();
                 }}
               >
                 Use this host

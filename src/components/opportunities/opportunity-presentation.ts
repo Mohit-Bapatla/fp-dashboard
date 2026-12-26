@@ -1,3 +1,4 @@
+import { formatOfficialDeadline } from "@/lib/opportunities/official-deadline";
 import type { GradeLevelCode } from "@/generated/prisma/enums";
 import {
   formatGradeLevelCode,
@@ -97,9 +98,11 @@ export function deadlineLabel({
   availabilityStatus: string;
 }) {
   if (isRolling || availabilityStatus === "ROLLING")
-    return "Rolling applications";
+    return deadline
+      ? `Rolling until ${formatOfficialDeadline(deadline)}`
+      : "Rolling applications";
   return deadline
-    ? `Due ${formatOpportunityDate(deadline)}`
+    ? `Due ${formatOfficialDeadline(deadline)}`
     : "No published deadline";
 }
 
@@ -155,13 +158,26 @@ export function requirementLabel(value: string) {
 
 // A host may publish narrative eligibility rules without giving precise
 // grade codes. Don't infer membership or mark that guidance as missing.
-export function listingEducationLabel(listing: {
+type ListingEducation = {
   acceptedGradeLevels: GradeLevelCode[];
   eligibilityRequirements?: string | null;
-}) {
+  hasEligibilityRequirements?: boolean;
+};
+
+export function linkEducationDetails(listing: ListingEducation) {
+  return (
+    !listing.acceptedGradeLevels.length &&
+    Boolean(
+      listing.hasEligibilityRequirements ||
+      listing.eligibilityRequirements?.trim(),
+    )
+  );
+}
+
+export function listingEducationLabel(listing: ListingEducation) {
   if (listing.acceptedGradeLevels.length)
     return educationLabel(listing.acceptedGradeLevels);
-  return listing.eligibilityRequirements?.trim()
+  return linkEducationDetails(listing)
     ? "See eligibility details"
     : "Confirm grade level with host";
 }

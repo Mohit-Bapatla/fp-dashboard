@@ -94,6 +94,7 @@
   font-weight: 760;
   min-width: 0;
 }
+.picker input,
 .picker select {
   display: block;
   width: 100%;
@@ -106,8 +107,14 @@
   padding-inline: 0.65rem;
   margin-top: 0.38rem;
   font-weight: 540;
+  font-size: 1rem;
+}
+.picker .note button {
+  color: var(--primary);
+  text-decoration: underline;
 }
 .picker .note {
+  overflow-wrap: anywhere;
   font-size: 0.86rem;
   color: var(--muted-foreground);
 }

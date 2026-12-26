@@ -4,27 +4,53 @@ import { ArrowRight, X } from "lucide-react";
 import Link from "next/link";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { groupLocations, locationGroup, states } from "./location-options";
+import { useLocationSearch } from "./location-search";
 import styles from "./location-map.module.css";
 
 export default function LocationMap({
   locations,
+  searchable = false,
   current,
   dismiss,
   apply,
 }: {
   locations: string[];
+  searchable?: boolean;
   current: string;
   dismiss: () => void;
   apply: (location: string) => void;
 }) {
   const [area, setArea] = useState(current ? locationGroup(current) : "");
-  const [selected, setSelected] = useState(current);
+  const [selection, setSelected] = useState<string | null>(current);
+  const [term, setTerm] = useState("");
+  const { page, counts, loading, failed, retry } = useLocationSearch(
+    searchable,
+    area,
+    term,
+  );
   const [activeTile, setActiveTile] = useState("");
   const groups = useMemo(() => groupLocations(locations), [locations]);
-  const firstTile = states.find(([code]) => groups.has(code))?.[0];
-  const focusedTile =
-    activeTile || (area && area !== "other" ? area : firstTile);
-  const choices = area ? (groups.get(area) ?? []) : locations;
+  function countFor(code: string) {
+    return counts
+      ? (counts[code] ?? 0)
+      : searchable
+        ? 0
+        : (groups.get(code)?.length ?? 0);
+  }
+  const firstTile = states.find(([code]) => countFor(code))?.[0];
+  const focusedTile = countFor(activeTile)
+    ? activeTile
+    : area && area !== "other" && countFor(area)
+      ? area
+      : firstTile;
+  const choices = searchable
+    ? (page?.locations ?? [])
+    : area
+      ? (groups.get(area) ?? [])
+      : locations;
+  const total = page?.total ?? choices.length;
+  const selected = selection ?? (area && total === 1 ? choices[0] : "");
+  const search = useRef<HTMLInputElement>(null);
   const location = useRef<HTMLSelectElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
@@ -36,8 +62,8 @@ export default function LocationMap({
   function choose(code: string) {
     setArea(code);
     setActiveTile(code === "other" ? "" : code);
-    const options = groups.get(code);
-    setSelected(options?.length === 1 ? options[0] : "");
+    setTerm("");
+    setSelected(null);
   }
 
   return (
@@ -64,8 +90,9 @@ export default function LocationMap({
         <div className={styles.body}>
           <section aria-label="Location choices" className={styles.picker}>
             <p>
-              Choose a location directly, or narrow the list using a state or
-              the map.
+              {searchable
+                ? "Choose a location or search within a state or region."
+                : "Choose a location directly, or narrow the list using a state or the map."}
             </p>
             <label>
               State or region
@@ -74,13 +101,13 @@ export default function LocationMap({
                 onChange={(e) => choose(e.currentTarget.value)}
               >
                 <option value="">All locations</option>
-                {groups.has("other") && (
+                {(countFor("other") > 0 || area === "other") && (
                   <option value="other">
                     International and other locations
                   </option>
                 )}
                 {states.map(([code, name]) =>
-                  groups.has(code) ? (
+                  countFor(code) || area === code ? (
                     <option key={code} value={code}>
                       {name}
                     </option>
@@ -88,6 +115,23 @@ export default function LocationMap({
                 )}
               </select>
             </label>
+            {searchable && (
+              <label>
+                Search locations
+                <input
+                  type="search"
+                  ref={search}
+                  maxLength={256}
+                  value={term}
+                  placeholder="City or region"
+                  autoComplete="off"
+                  onChange={(e) => {
+                    setTerm(e.currentTarget.value);
+                    setSelected("");
+                  }}
+                />
+              </label>
+            )}
             <label>
               Directory location
               <select
@@ -95,15 +139,37 @@ export default function LocationMap({
                 value={selected}
                 onChange={(e) => setSelected(e.currentTarget.value)}
               >
-                <option value="">Choose a location</option>
+                <option value="">
+                  {loading ? "Loading…" : "Choose a location"}
+                </option>
+                {selected && !choices.includes(selected) && (
+                  <option value={selected}>{selected}</option>
+                )}
                 {choices.map((value) => (
                   <option key={value}>{value}</option>
                 ))}
               </select>
             </label>
             <p className={styles.note} aria-live="polite">
-              {selected ||
-                `${choices.length.toLocaleString("en-US")} locations. Choose a location to apply this filter.`}
+              {failed ? (
+                <>
+                  Couldn’t load locations. Close the map and search under
+                  Filters, or{" "}
+                  <button type="button" onClick={retry}>
+                    retry
+                  </button>
+                  .
+                </>
+              ) : loading ? (
+                "Loading locations…"
+              ) : (
+                selected ||
+                (total === 0
+                  ? "No matching locations. Try a different search."
+                  : total > choices.length
+                    ? `Showing ${choices.length} of ${total.toLocaleString("en-US")} locations. Type to narrow the list.`
+                    : `${total.toLocaleString("en-US")} ${total === 1 ? "location" : "locations"}. Choose a location to apply this filter.`)
+              )}
             </p>
             <Link
               href="/explore#locations"
@@ -120,7 +186,7 @@ export default function LocationMap({
               role="group"
             >
               {states.map(([code, name, column, row]) => {
-                const count = groups.get(code)?.length ?? 0;
+                const count = countFor(code);
                 const position = { gridColumn: column, gridRow: row };
                 return (
                   <button
@@ -154,7 +220,7 @@ export default function LocationMap({
                           ([id, , x, y]) =>
                             x === column + step * dx &&
                             y === row + step * dy &&
-                            groups.has(id),
+                            countFor(id),
                         );
                         if (match) {
                           setActiveTile(match[0]);
@@ -167,17 +233,27 @@ export default function LocationMap({
                         }
                       }
                     }}
-                    title={count ? name : `${name} · No location options`}
+                    title={
+                      count || (searchable && !counts)
+                        ? name
+                        : `${name} · No location options`
+                    }
                     style={position}
-                    aria-label={`${name} (${code}), ${count} ${count === 1 ? "location" : "locations"}`}
+                    aria-label={
+                      searchable && !counts
+                        ? name
+                        : `${name} (${code}), ${count} ${count === 1 ? "location" : "locations"}`
+                    }
                     aria-pressed={area === code}
                     onClick={() => {
                       choose(code);
                       // State tiles narrow the same list. Keep the exact location control
                       // reachable after activating a tile on a short screen.
-                      if ((groups.get(code)?.length ?? 0) > 1) {
-                        location.current?.focus({ preventScroll: true });
-                        location.current?.scrollIntoView({
+                      if (count > 1) {
+                        const target =
+                          count > 64 ? search.current : location.current;
+                        target?.focus({ preventScroll: true });
+                        target?.scrollIntoView({
                           block: "nearest",
                           behavior: "instant",
                         });
@@ -190,10 +266,20 @@ export default function LocationMap({
               })}
             </div>
             <p className={styles.legend}>
-              U.S. locations in the full directory.
-              {states.some(([code]) => !groups.has(code))
-                ? " Dashed states have no matching location label."
-                : ""}
+              {searchable && !counts ? (
+                failed ? (
+                  "State counts unavailable."
+                ) : (
+                  "Loading state counts…"
+                )
+              ) : (
+                <>
+                  U.S. locations in the full directory.
+                  {states.some(([code]) => !countFor(code))
+                    ? " Dashed states have no matching location label."
+                    : ""}
+                </>
+              )}
             </p>
           </div>
         </div>

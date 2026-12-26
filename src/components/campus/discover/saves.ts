@@ -2,7 +2,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 export type SaveAction = (id: string, save: boolean) => Promise<boolean>;
-type Change = { desired: boolean; failed: boolean };
+type Change = { desired: boolean; failed: boolean; uncertain?: boolean };
+const maxUnconfirmed = 8;
 type Changes = Map<string, Change>;
 
 /**
@@ -17,7 +18,7 @@ export async function syncSave(
   publish: (confirmed?: boolean) => void,
 ) {
   const pending = changes.get(id);
-  if (pending?.failed && pending.desired !== desired) {
+  if (pending?.failed && !pending.uncertain && pending.desired !== desired) {
     changes.delete(id);
     publish();
     return;
@@ -28,7 +29,7 @@ export async function syncSave(
     return;
   }
 
-  const change = { desired, failed: false };
+  const change: Change = { desired, failed: false };
   changes.set(id, change);
   publish();
   for (;;) {
@@ -47,6 +48,7 @@ export async function syncSave(
         changes.delete(id);
       } else {
         change.failed = true;
+        if (confirmed === undefined) change.uncertain = true;
       }
       publish();
       return;
@@ -58,24 +60,18 @@ export async function syncSave(
   }
 }
 
-export function useSavedListings(initial: string[], persist: SaveAction) {
+export function useSavedListings(
+  initial: string[],
+  persist: SaveAction,
+  confirm: (id: string, saved: boolean) => void,
+) {
   const router = useRouter();
   const queue = useRef<Changes>(new Map());
   const openingSaved = useRef(false);
   const [changes, setChanges] = useState<Changes>(new Map());
   const [receipt, setReceipt] = useState<string | null>(null);
-  const [confirmed, setConfirmed] = useState(() => ({
-    source: initial,
-    ids: new Set(initial),
-  }));
-
-  // A refreshed server component can arrive without remounting the deck.
-  // Retain active writes but use the new account snapshot for every other ID.
-  if (confirmed.source !== initial) {
-    setConfirmed({ source: initial, ids: new Set(initial) });
-  }
-
-  const saved = new Set(confirmed.ids);
+  const confirmedIds = new Set(initial);
+  const saved = new Set(confirmedIds);
   const failures = new Map<string, boolean>();
   for (const [id, change] of changes) {
     if (change.failed) failures.set(id, change.desired);
@@ -91,23 +87,20 @@ export function useSavedListings(initial: string[], persist: SaveAction) {
   }
 
   function save(id: string, desired: boolean) {
-    if (!queue.current.has(id) && saved.has(id) === desired) return;
+    if (
+      !queue.current.has(id) &&
+      (saved.has(id) === desired || queue.current.size >= maxUnconfirmed)
+    )
+      return;
     setReceipt(null);
     void syncSave(queue.current, id, desired, persist, (result) => {
+      if (result !== undefined) confirm(id, result);
       if (
         result &&
         !queue.current.has(id) &&
         !window.matchMedia("(prefers-reduced-motion: reduce)").matches
       )
         setReceipt(id);
-      if (result !== undefined) {
-        setConfirmed((current) => {
-          const ids = new Set(current.ids);
-          if (result) ids.add(id);
-          else ids.delete(id);
-          return { ...current, ids };
-        });
-      }
       const snapshot = new Map<string, Change>();
       for (const [key, value] of queue.current) snapshot.set(key, { ...value });
       setChanges(snapshot);
@@ -131,18 +124,12 @@ export function useSavedListings(initial: string[], persist: SaveAction) {
     return () => window.removeEventListener("beforeunload", warn);
   }, [pending]);
 
-  useEffect(() => {
-    function refresh() {
-      if (document.visibilityState === "visible" && !queue.current.size) {
-        router.refresh();
-      }
-    }
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
+  useEffect(
+    () => () => {
       openingSaved.current = false;
-      document.removeEventListener("visibilitychange", refresh);
-    };
-  }, [router]);
+    },
+    [],
+  );
 
   return {
     saved,
@@ -150,10 +137,13 @@ export function useSavedListings(initial: string[], persist: SaveAction) {
     pending,
     failures,
     visitSaved,
-    confirmedIds: confirmed.ids,
+    confirmedIds,
     receipt,
     clearReceipt() {
       setReceipt(null);
+    },
+    canChange(id: string) {
+      return changes.has(id) || changes.size < maxUnconfirmed;
     },
     isPending(id: string) {
       return changes.has(id) && !failures.has(id);

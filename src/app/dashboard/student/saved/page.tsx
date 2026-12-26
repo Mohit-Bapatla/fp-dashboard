@@ -1,41 +1,34 @@
 import { StudentShortlist } from "@/components/opportunities/student-shortlist";
-import { prisma } from "@/lib/db/prisma";
+import { getPageParam } from "@/lib/pagination";
 import { evaluateOpportunityEligibility } from "@/lib/matching/opportunity-eligibility";
 import { assertStudentAccess } from "@/lib/student/authorization";
-import { directorySelect } from "@/lib/student/opportunity-directory";
+import { getStudentSavedPage } from "@/lib/student/saved-page";
 import { getCurrentStudentProfile } from "@/lib/student/profile";
 import { getCompletedStudentProfile } from "@/lib/student/profile-completion";
-import { savedDirectoryOpportunityWhere } from "@/lib/opportunities/student-visibility";
 
-export default async function StudentSavedPage() {
+export default async function StudentSavedPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string | string[] }>;
+}) {
   const { userId } = await assertStudentAccess();
   const user = await getCurrentStudentProfile(userId);
   const profile = getCompletedStudentProfile(user.studentProfile);
-  const saved = profile
-    ? await prisma.savedOpportunity.findMany({
-        where: {
-          studentProfileId: profile.id,
-          dismissedAt: null,
-          opportunity: savedDirectoryOpportunityWhere(),
-        },
-        orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
-        select: {
-          followReopening: true,
-          opportunity: {
-            select: {
-              ...directorySelect,
-              status: true,
-              verificationStatus: true,
-              lastVerifiedAt: true,
-            },
-          },
-        },
-      })
-    : [];
+  const {
+    items: saved,
+    page,
+    totalPages,
+    totalCount,
+    alerts,
+  } = await getStudentSavedPage(
+    profile?.id ?? null,
+    getPageParam((await searchParams).page),
+  );
   const now = new Date();
   return (
     <StudentShortlist
       now={now}
+      pagination={{ page, totalPages, totalCount, alerts }}
       hasProfile={Boolean(profile)}
       entries={saved.map(({ opportunity, followReopening }) => ({
         opportunity,

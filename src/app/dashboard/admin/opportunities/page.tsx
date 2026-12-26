@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { PaginationControls } from "@/components/dashboard/pagination-controls";
-import { countRows } from "@/components/dashboard/overview";
+import { getAdminOpportunityPage } from "@/lib/admin/opportunity-page";
+import { dashboardSearch, dashboardSearchLimit } from "@/lib/dashboard/search";
 import {
   getPageParam,
   getPagination,
@@ -17,13 +18,11 @@ import type {
   OpportunityStatus,
   OpportunityType,
 } from "@/generated/prisma/enums";
-import { Prisma } from "@/generated/prisma/client";
 import { assertAdminAccess } from "@/lib/admin/authorization";
 import {
   opportunityStatusOptions,
   opportunityTypeOptions,
 } from "@/lib/admin/opportunity-validation";
-import { prisma } from "@/lib/db/prisma";
 
 type AdminOpportunitiesPageProps = {
   searchParams: Promise<{
@@ -59,7 +58,7 @@ export default async function AdminOpportunitiesPage({
   const page = getPageParam(params.page);
   const pagination = getPagination(page);
   const pathname = "/dashboard/admin/opportunities";
-  const query = typeof params.q === "string" ? params.q.trim() : "";
+  const query = dashboardSearch(params.q);
   const status = getFilterValue<OpportunityStatus>(
     params.status,
     opportunityStatusOptions,
@@ -68,102 +67,25 @@ export default async function AdminOpportunitiesPage({
     params.type,
     opportunityTypeOptions,
   );
-  const directory = {
-    organization: { isSystemPlaceholder: false },
-    visibility: "PUBLIC_DIRECTORY",
-  } satisfies Prisma.OpportunityWhereInput;
-  const where: Prisma.OpportunityWhereInput = { ...directory };
-
-  if (query) {
-    where.OR = [
-      {
-        title: {
-          contains: query,
-          mode: "insensitive",
-        },
-      },
-      {
-        specialty: {
-          contains: query,
-          mode: "insensitive",
-        },
-      },
-      {
-        location: {
-          contains: query,
-          mode: "insensitive",
-        },
-      },
-      {
-        organization: {
-          name: {
-            contains: query,
-            mode: "insensitive",
-          },
-        },
-      },
-    ];
-  }
-
-  if (status) {
-    where.status = status;
-  }
-
-  if (type) {
-    where.type = type;
-  }
-
   const filters = {
     ...(status ? { status } : {}),
     ...(type ? { type } : {}),
     ...(query ? { q: query } : {}),
   };
-  const [opportunities, statuses, filteredCount, partnerCount] =
-    await Promise.all([
-      prisma.opportunity.findMany({
-        where,
-        skip: pagination.skip,
-        take: pagination.take,
-        orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
-        select: {
-          id: true,
-          title: true,
-          type: true,
-          specialty: true,
-          status: true,
-          location: true,
-          remoteType: true,
-          paidStatus: true,
-          deadline: true,
-          capacity: true,
-          updatedAt: true,
-          organization: {
-            select: {
-              name: true,
-            },
-          },
-        },
-      }),
-      prisma.opportunity.groupBy({
-        by: ["status"],
-        where: directory,
-        _count: { _all: true },
-      }),
-      prisma.opportunity.count({ where }),
-      prisma.partnerOrganization.count({
-        where: { isSystemPlaceholder: false },
-      }),
-    ]);
+  const {
+    opportunities,
+    totalCount,
+    filteredCount,
+    publishedCount,
+    draftCount,
+    partnerCount,
+  } = await getAdminOpportunityPage({ page, query, status, type });
   const totalPages = getTotalPages(filteredCount, pagination.pageSize);
   if (page > totalPages)
     redirect(
       buildPageHref({ page: totalPages, pathname, searchParams: filters }),
     );
   const redirectTo = buildPageHref({ page, pathname, searchParams: filters });
-  const totalCount = countRows(statuses);
-  const publishedCount = countRows(statuses, "PUBLISHED");
-  const draftCount = countRows(statuses, "DRAFT");
-
   return (
     <div className="space-y-5 sm:space-y-6">
       <DashboardHeading
@@ -222,6 +144,7 @@ export default async function AdminOpportunitiesPage({
               className="workspace-field mt-2"
               defaultValue={query}
               name="q"
+              maxLength={dashboardSearchLimit}
               aria-describedby="opportunities-search-hint"
               placeholder="Title or partner"
             />

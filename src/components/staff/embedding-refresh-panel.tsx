@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { SubmitAction } from "@/components/dashboard/submit-action";
-import { useRetainedForm } from "@/components/dashboard/use-retained-form";
+
 import { embeddingScopes } from "@/lib/matching/embedding-scopes";
 
 import {
@@ -20,12 +20,8 @@ export function EmbeddingRefreshPanel() {
     refreshEmbeddingsAction,
     initialState,
   );
-  const form = useRetainedForm();
-  const { result } = state;
-  const outstanding = result
-    ? result.missing + result.stale - result.created - result.updated
-    : 0;
-
+  const [scope, setScope] = useState("");
+  const result = state.scope === scope ? state.result : null;
   return (
     <section className="workspace-panel">
       <h2 className="workspace-title">Refresh missing or stale records</h2>
@@ -34,10 +30,11 @@ export function EmbeddingRefreshPanel() {
         className="mt-2 max-w-prose text-sm leading-6 text-muted-foreground"
       >
         Choose the smallest group you need. A refresh can send record text to
-        OpenAI and incur usage charges. Up-to-date records are skipped.
+        OpenAI and incur usage charges. A batch includes up to eight new or
+        changed records, or two per type across all groups. Current and empty
+        records are skipped.
       </p>
       <form
-        ref={form}
         action={action}
         className="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_auto]"
       >
@@ -45,7 +42,8 @@ export function EmbeddingRefreshPanel() {
           Refresh scope
           <select
             className="workspace-field mt-2"
-            defaultValue=""
+            value={scope}
+            onChange={(event) => setScope(event.target.value)}
             name="scope"
             aria-describedby="scope-help"
             required
@@ -74,12 +72,12 @@ export function EmbeddingRefreshPanel() {
               confirm: "Refresh embeddings",
             }}
           >
-            Review refresh
+            {result?.more ? "Review next batch" : "Review refresh"}
           </SubmitAction>
         </div>
       </form>
 
-      {state.error ? (
+      {state.error && (!state.scope || state.scope === scope) ? (
         <p
           role="alert"
           className="mt-4 rounded-md border border-error/40 bg-error/10 px-3 py-2 text-sm text-error"
@@ -88,29 +86,45 @@ export function EmbeddingRefreshPanel() {
         </p>
       ) : null}
 
-      {state.result && state.scope ? (
-        <div role="status" className="mt-5">
-          <h3 className="text-sm font-semibold">
-            Last refresh · {embeddingScopes[state.scope]}
-          </h3>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-            <ResultPill
-              label="Initially missing"
-              value={state.result.missing}
-            />
-            <ResultPill label="Initially stale" value={state.result.stale} />
-            <ResultPill label="Created" value={state.result.created} />
-            <ResultPill label="Updated" value={state.result.updated} />
-            <ResultPill label="Skipped" value={state.result.skipped} />
+      <div role="status" aria-live="polite">
+        {result && state.scope && (
+          <div className="mt-5 text-sm leading-6">
+            <h3 className="font-semibold">
+              Last batch · {embeddingScopes[state.scope]}
+            </h3>
+            {result.busy ? (
+              <p>
+                Another batch is running. Wait a minute before trying again.
+              </p>
+            ) : result.unavailable ? (
+              <p>
+                The embedding provider is unavailable. Deterministic matching
+                remains active.
+              </p>
+            ) : (
+              <>
+                <div className="mt-3 grid gap-3 sm:grid-cols-3 xl:grid-cols-6">
+                  <ResultPill label="Missing" value={result.missing} />
+                  <ResultPill label="Stale" value={result.stale} />
+                  <ResultPill label="Created" value={result.created} />
+                  <ResultPill label="Updated" value={result.updated} />
+                  <ResultPill label="Skipped" value={result.skipped} />
+                  <ResultPill label="Failed" value={result.failed} />
+                </div>
+                <p className="mt-2 text-muted-foreground">
+                  {result.failed
+                    ? "The provider did not return a vector. Check its status before retrying. Earlier successful updates are saved."
+                    : result.skipped
+                      ? "Some sources changed during this batch. Continue to check them again."
+                      : result.more
+                        ? "More records need an update. Review the next batch to continue."
+                        : "No more nonempty records need a refresh in this group."}
+                </p>
+              </>
+            )}
           </div>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Skipped includes records that were already current.
-            {outstanding > 0 &&
-              ` ${outstanding} ${outstanding === 1 ? "record still needs" : "records still need"} an update.`}
-            {state.result.unavailable && " OpenAI was unavailable."}
-          </p>
-        </div>
-      ) : null}
+        )}
+      </div>
     </section>
   );
 }

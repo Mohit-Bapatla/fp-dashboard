@@ -8,9 +8,9 @@ import {
 import { guides, findGuide } from "@/lib/discovery/guides";
 import { discoveryPaths, highlights, resourcePaths } from "@/lib/discovery";
 
-const mocks = vi.hoisted(() => ({ findMany: vi.fn() }));
+const mocks = vi.hoisted(() => ({ findMany: vi.fn(), raw: vi.fn() }));
 vi.mock("@/lib/db/prisma", () => ({
-  prisma: { opportunity: { findMany: mocks.findMany } },
+  prisma: { $queryRaw: mocks.raw, opportunity: { findMany: mocks.findMany } },
 }));
 beforeEach(() => {
   mocks.findMany.mockReset();
@@ -112,7 +112,22 @@ describe("explore landing page quality", () => {
   });
   it("uses the student directory visibility guard for both classification and examples", async () => {
     mocks.findMany.mockResolvedValue(rows);
+    const mask = collections
+      .map((p) => (matches(sample(0), p.query) ? "1" : "0"))
+      .join("");
+    mocks.raw
+      .mockResolvedValueOnce([{ revision: BigInt(1) }])
+      .mockResolvedValueOnce([
+        { mask, n: 24, deadline: null, hosts: null },
+        { mask: null, n: 0, deadline: null, hosts: collections.map(() => 10) },
+      ]);
     const paths = await discoveryPaths();
+    const sql = mocks.raw.mock.calls[1][0].sql;
+    expect(sql).toContain("o.visibility = 'PUBLIC_DIRECTORY'");
+    expect(sql).toContain("org.\"verificationStatus\" = 'VERIFIED'");
+    expect(sql).toContain('NOT org."isSystemPlaceholder"');
+    expect(sql).toContain("o.deadline >=");
+    expect(sql).toContain("GROUP BY mask");
     expect(paths).toContain("/explore/research");
     expect(paths).not.toContain("/explore/remote");
     await highlights(find("high-school-research"));
@@ -143,7 +158,7 @@ describe("explore landing page quality", () => {
     }
   });
   it("propagates database failures rather than writing a misleading static sitemap", async () => {
-    mocks.findMany.mockRejectedValue(new Error("offline"));
+    mocks.raw.mockRejectedValueOnce(new Error("offline"));
     await expect(discoveryPaths()).rejects.toThrow("offline");
   });
 });

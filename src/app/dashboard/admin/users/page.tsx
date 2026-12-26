@@ -186,7 +186,7 @@ export default async function AdminUsersPage({
           helper="Awaiting an organization link"
           href={
             partnerUsersWithoutOrg > 0
-              ? "/dashboard/admin/partners#link-partners"
+              ? "/dashboard/admin/partners?pending=1#link-partners"
               : undefined
           }
           label="Pending partners"

@@ -36,6 +36,7 @@
   font: 550 clamp(1.2rem, 1.7vw, 1.65rem)/1.18 var(--display);
   letter-spacing: -0.03em;
   font-variant-numeric: lining-nums;
+  text-wrap: balance;
 }
 .ledger a {
   color: var(--primary);

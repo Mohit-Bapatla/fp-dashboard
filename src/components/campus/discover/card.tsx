@@ -1,3 +1,4 @@
+import { formatOfficialDeadline } from "@/lib/opportunities/official-deadline";
 import {
   ArrowUpRight,
   BadgeCheck,
@@ -14,7 +15,8 @@ import {
   gradeLevelCodes,
 } from "@/lib/matching/grade-levels";
 import { SaveHeart } from "@/components/opportunities/save-heart";
-import type { DiscoverListing } from "../listing";
+import { useDeckRequest } from "./network";
+import type { DiscoverCard, DiscoverListing } from "../listing";
 import { DeckDialog } from "./dialog";
 import { matchLabels, methodLabels, typeName } from "./filters";
 import styles from "./deck.module.css";
@@ -60,13 +62,21 @@ function levels(grades: GradeLevelCode[]) {
   return labels.join(", ");
 }
 
-function age({ minimumAge: min, maximumAge: max }: DiscoverListing) {
+function age({ minimumAge: min, maximumAge: max }: DiscoverCard) {
   if (min !== null) return max === null ? `Age ${min}+` : `Ages ${min}–${max}`;
   return max !== null ? `Age ${max} or younger` : "";
 }
 
-function facts(item: DiscoverListing) {
-  const deadline = item.deadline !== null ? calendar.format(item.deadline) : "";
+function matchLabel(item: DiscoverCard) {
+  if (!item.eligibility) return "Check eligibility in Details";
+  return item.eligibility === "POSSIBLE_MATCH" && item.insufficientInformation
+    ? "Insufficient information"
+    : matchLabels[item.eligibility];
+}
+
+function facts(item: DiscoverCard) {
+  const deadline =
+    item.deadline !== null ? formatOfficialDeadline(item.deadline) : "";
   return [
     {
       icon: MapPin,
@@ -103,7 +113,7 @@ function facts(item: DiscoverListing) {
   ];
 }
 
-function Facts({ item }: { item: DiscoverListing }) {
+function Facts({ item }: { item: DiscoverCard }) {
   return (
     <dl className={styles.facts}>
       {facts(item).map(({ label, icon: Icon, value }) => (
@@ -123,7 +133,7 @@ export function OpportunityCard({
   item,
   href,
 }: {
-  item: DiscoverListing;
+  item: DiscoverCard;
   href?: string;
 }) {
   return (
@@ -167,7 +177,7 @@ export function OpportunityCard({
       <p className={styles.summary}>{item.summary || item.description}</p>
       <Facts item={item} />
       <p className={styles.fit} data-match={item.eligibility}>
-        <span>{matchLabels[item.eligibility]}</span>
+        <span>{matchLabel(item)}</span>
         <span>Host decides eligibility</span>
       </p>
     </article>
@@ -178,6 +188,7 @@ export function ListingDialog({
   item,
   saved,
   confirmed,
+  blocked = false,
   clearReceipt,
   toggle,
   href,
@@ -190,6 +201,7 @@ export function ListingDialog({
   item: DiscoverListing;
   saved: boolean;
   confirmed?: boolean;
+  blocked?: boolean;
   clearReceipt?: () => void;
   toggle: () => void;
   href: string;
@@ -204,13 +216,19 @@ export function ListingDialog({
       title="Opportunity details"
       dismiss={dismiss}
       notice={
-        failed && (
-          <div role="alert" className={styles.notice}>
-            Couldn’t confirm the change.
-            <button type="button" className={styles.link} onClick={retry}>
-              Retry
-            </button>
-          </div>
+        blocked ? (
+          <p className={styles.notice} role="status">
+            Wait for pending saves or retry earlier changes before saving more.
+          </p>
+        ) : (
+          failed && (
+            <div role="alert" className={styles.notice}>
+              Couldn’t confirm the change.
+              <button type="button" className={styles.link} onClick={retry}>
+                Retry
+              </button>
+            </div>
+          )
         )
       }
       actions={
@@ -221,10 +239,10 @@ export function ListingDialog({
             aria-label={`${pending ? "Updating" : saved ? "Saved" : "Save"} ${item.title}`}
             title={saved ? "Remove from Saved" : "Save opportunity"}
             aria-busy={pending}
-            aria-disabled={pending}
+            aria-disabled={blocked || pending}
             className={styles.secondary}
             onClick={() => {
-              if (!pending) toggle();
+              if (!blocked && !pending) toggle();
             }}
             onAnimationEnd={clearReceipt}
           >
@@ -272,8 +290,8 @@ export function ListingDialog({
             "Check the host’s current requirements before applying."}
         </p>
         <p className={styles.match}>
-          <strong>{matchLabels[item.eligibility]}.</strong> This check uses your
-          profile. The host decides eligibility.
+          <strong>{matchLabel(item)}.</strong> This check uses your profile. The
+          host decides eligibility.
         </p>
         <h4>{methodLabels[item.applicationMethod]}</h4>
         {item.opening && <p>{item.opening.message}</p>}
@@ -293,6 +311,51 @@ export function ListingDialog({
           {pending ? "Updating Saved…" : saved ? "Saved" : ""}
         </p>
       </div>
+    </DeckDialog>
+  );
+}
+
+export function DiscoverDetails({
+  viewer,
+  id,
+  ...props
+}: Omit<Parameters<typeof ListingDialog>[0], "item"> & {
+  viewer: string;
+  id: string;
+}) {
+  const query = new URLSearchParams({ mode: "detail", card: id });
+  const {
+    value,
+    error: requestError,
+    retry,
+  } = useDeckRequest<DiscoverListing>(viewer, query.toString());
+  if (value?.id === id) return <ListingDialog item={value} {...props} />;
+  const error = requestError ?? (value ? "retry" : undefined);
+  return (
+    <DeckDialog
+      title="Opportunity details"
+      dismiss={props.dismiss}
+      actions={
+        error ? (
+          <button
+            className={styles.secondary}
+            type="button"
+            onClick={
+              error === "refresh" ? () => window.location.reload() : retry
+            }
+          >
+            {error === "refresh" ? "Reload" : "Retry"}
+          </button>
+        ) : null
+      }
+    >
+      <p role="status">
+        {error === "refresh"
+          ? "Reload to check your account."
+          : error
+            ? "Couldn’t load this listing. It may have closed."
+            : "Loading details…"}
+      </p>
     </DeckDialog>
   );
 }

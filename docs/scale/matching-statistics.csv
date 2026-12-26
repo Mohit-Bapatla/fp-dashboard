@@ -1,0 +1,197 @@
+size,trial,name,rows,withoutMs,withMs,withoutHits,withoutReads,withHits,withReads,withoutTempWrites,withTempWrites,withoutAccess,withAccess
+10000,first,section-all,154,1.08,1.03,1483,0,1568,0,0,0,Opportunity_directory_recent_idx | Opportunity_status_deadline_idx | Bitmap Heap Scan,Opportunity_directory_recent_idx | Opportunity_status_deadline_idx | Bitmap Heap Scan
+10000,first,section-closing,93,1.23,1.33,642,0,642,0,0,0,Bitmap Heap Scan | Bitmap Heap Scan | Bitmap Heap Scan,Bitmap Heap Scan | Bitmap Heap Scan | Bitmap Heap Scan
+10000,first,section-new,48,0.57,0.58,956,0,1041,0,0,0,Bitmap Heap Scan | Bitmap Heap Scan | Bitmap Heap Scan,Bitmap Heap Scan | Bitmap Heap Scan | Bitmap Heap Scan
+10000,first,section-paid,154,8.3,4.64,10422,0,3078,0,0,0,Bitmap Heap Scan | Bitmap Heap Scan | Bitmap Heap Scan,Bitmap Heap Scan | Opportunity_status_deadline_idx | Bitmap Heap Scan
+10000,first,section-free,103,5.79,6.65,6327,0,4629,0,0,0,Bitmap Heap Scan | Bitmap Heap Scan | Bitmap Heap Scan,Bitmap Heap Scan | Bitmap Heap Scan | Bitmap Heap Scan
+10000,first,section-near,113,7.08,6.16,7116,0,4662,0,0,0,Bitmap Heap Scan | Bitmap Heap Scan | Bitmap Heap Scan,Bitmap Heap Scan | Bitmap Heap Scan | Bitmap Heap Scan
+10000,first,section-remote,106,7.91,6.94,6645,0,4644,0,0,0,Bitmap Heap Scan | Bitmap Heap Scan | Bitmap Heap Scan,Bitmap Heap Scan | Bitmap Heap Scan | Bitmap Heap Scan
+10000,first,section-saved,154,0.93,1.22,1481,0,1566,0,0,0,Opportunity_directory_recent_idx | Opportunity_status_deadline_idx | Bitmap Heap Scan,Opportunity_directory_recent_idx | Opportunity_status_deadline_idx | Bitmap Heap Scan
+10000,first,section-opening,78,4.11,5.98,2206,0,2294,0,0,0,Bitmap Heap Scan | Bitmap Heap Scan | Bitmap Heap Scan,Bitmap Heap Scan | Bitmap Heap Scan | Bitmap Heap Scan
+10000,first,broad-newest-forward,12,0.02,0.02,42,0,45,0,0,0,Opportunity_directory_recent_idx,Opportunity_directory_recent_idx
+10000,first,broad-newest-reverse,12,0.02,0.02,40,0,46,0,0,0,Opportunity_directory_recent_idx,Opportunity_directory_recent_idx
+10000,first,broad-deadline-forward,12,0.03,0.04,42,0,198,0,0,0,Opportunity_directory_deadline_idx,Opportunity_directory_deadline_idx
+10000,first,broad-deadline-reverse,12,0.01,0.02,39,0,44,0,0,0,Opportunity_directory_deadline_idx,Opportunity_directory_deadline_idx
+10000,first,broad-recently-verified-forward,12,0.02,0.02,42,0,48,0,0,0,Opportunity_directory_verified_idx,Opportunity_directory_verified_idx
+10000,first,broad-recently-verified-reverse,12,0.01,0.02,40,0,63,0,0,0,Opportunity_directory_verified_idx,Opportunity_directory_verified_idx
+10000,first,broad-relevance-forward,12,0.95,1.68,1120,0,1452,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+10000,first,broad-relevance-reverse,12,0.86,2.48,1120,0,1452,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+10000,first,paid-newest-forward,12,1.61,1.88,6208,0,6334,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+10000,first,paid-newest-reverse,12,1.54,1.65,6208,0,6334,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+10000,first,paid-deadline-forward,12,1.63,1.56,6208,0,6334,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+10000,first,paid-deadline-reverse,12,1.78,1.74,6208,0,6334,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+10000,first,paid-recently-verified-forward,12,1.68,1.63,6208,0,6334,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+10000,first,paid-recently-verified-reverse,12,1.81,1.58,6208,0,6334,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+10000,first,paid-relevance-forward,12,1.61,0.97,1510,0,1636,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+10000,first,paid-relevance-reverse,12,1.03,0.98,1510,0,1636,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+10000,first,remote-newest-forward,12,1.13,1.28,4348,0,4830,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+10000,first,remote-newest-reverse,12,1.2,1.31,4348,0,4830,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+10000,first,remote-deadline-forward,12,1.19,1.29,4348,0,4830,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+10000,first,remote-deadline-reverse,12,1.13,1.2,4348,0,4830,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+10000,first,remote-recently-verified-forward,12,1.45,1.27,4348,0,4830,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+10000,first,remote-recently-verified-reverse,12,1.12,1.34,4348,0,4830,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+10000,first,remote-relevance-forward,12,0.66,1.27,1174,0,1656,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+10000,first,remote-relevance-reverse,12,0.68,1,1174,0,1656,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+10000,first,narrow-newest-forward,7,0.03,0.03,66,0,66,0,0,0,Opportunity_directory_type_idx,Opportunity_directory_type_idx
+10000,first,narrow-newest-reverse,7,0.02,0.03,66,0,66,0,0,0,Opportunity_directory_type_idx,Opportunity_directory_type_idx
+10000,first,narrow-deadline-forward,7,0.03,0.03,66,0,66,0,0,0,Opportunity_directory_type_idx,Opportunity_directory_type_idx
+10000,first,narrow-deadline-reverse,7,0.03,0.03,66,0,66,0,0,0,Opportunity_directory_type_idx,Opportunity_directory_type_idx
+10000,first,narrow-recently-verified-forward,7,0.03,0.03,66,0,66,0,0,0,Opportunity_directory_type_idx,Opportunity_directory_type_idx
+10000,first,narrow-recently-verified-reverse,7,0.03,0.03,66,0,66,0,0,0,Opportunity_directory_type_idx,Opportunity_directory_type_idx
+10000,first,narrow-relevance-forward,7,0.03,0.04,66,0,66,0,0,0,Opportunity_directory_type_idx,Opportunity_directory_type_idx
+10000,first,narrow-relevance-reverse,7,0.03,0.04,66,0,66,0,0,0,Opportunity_directory_type_idx,Opportunity_directory_type_idx
+10000,first,absent-newest-forward,0,0.05,0.07,145,0,165,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+10000,first,absent-newest-reverse,0,0.05,0.07,145,0,165,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+10000,first,absent-deadline-forward,0,0.05,0.06,145,0,165,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+10000,first,absent-deadline-reverse,0,0.05,0.05,145,0,165,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+10000,first,absent-recently-verified-forward,0,0.05,0.05,145,0,165,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+10000,first,absent-recently-verified-reverse,0,0.05,0.05,145,0,165,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+10000,first,absent-relevance-forward,0,0.06,0.07,145,0,165,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+10000,first,absent-relevance-reverse,0,0.06,0.08,145,0,165,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,first,section-all,160,5.3,5.4,8837,0,8949,0,0,0,Opportunity_directory_recent_idx | Opportunity_directory_deadline_idx | Bitmap Heap Scan,Opportunity_directory_recent_idx | Opportunity_directory_deadline_idx | Bitmap Heap Scan
+100000,first,section-closing,148,6.29,6.34,4150,0,4150,0,0,0,Bitmap Heap Scan | Opportunity_status_deadline_idx | Bitmap Heap Scan,Bitmap Heap Scan | Opportunity_status_deadline_idx | Bitmap Heap Scan
+100000,first,section-new,117,1.88,3.37,3765,0,6670,0,0,0,Opportunity_directory_recent_idx | Opportunity_directory_deadline_idx | Bitmap Heap Scan,Bitmap Heap Scan | Opportunity_directory_deadline_idx | Bitmap Heap Scan
+100000,first,section-paid,159,78.46,3.78,70519,36382,6459,0,0,0,Bitmap Heap Scan | Bitmap Heap Scan | Bitmap Heap Scan,Opportunity_directory_recent_idx | Opportunity_status_deadline_idx | Bitmap Heap Scan
+100000,first,section-free,158,55.59,3.28,42569,21836,6565,0,0,0,Bitmap Heap Scan | Seq Scan | Bitmap Heap Scan,Opportunity_directory_recent_idx | Opportunity_status_deadline_idx | Bitmap Heap Scan
+100000,first,section-near,160,57.92,3.2,48526,23421,6274,0,0,0,Seq Scan | Bitmap Heap Scan | Bitmap Heap Scan,Opportunity_directory_recent_idx | Opportunity_status_deadline_idx | Bitmap Heap Scan
+100000,first,section-remote,160,75.86,3.18,29830,36838,6081,0,0,0,Bitmap Heap Scan | Bitmap Heap Scan | Bitmap Heap Scan,Opportunity_directory_recent_idx | Opportunity_status_deadline_idx | Bitmap Heap Scan
+100000,first,section-saved,160,6.89,5.54,8841,0,8953,0,0,0,Opportunity_directory_recent_idx | Opportunity_directory_deadline_idx | Bitmap Heap Scan,Opportunity_directory_recent_idx | Opportunity_directory_deadline_idx | Bitmap Heap Scan
+100000,first,section-opening,145,24.93,22.13,14741,0,14855,0,0,0,Bitmap Heap Scan | Opportunity_status_deadline_idx | Bitmap Heap Scan,Bitmap Heap Scan | Opportunity_status_deadline_idx | Bitmap Heap Scan
+100000,first,broad-newest-forward,12,0.02,0.02,40,0,41,0,0,0,Opportunity_directory_recent_idx,Opportunity_directory_recent_idx
+100000,first,broad-newest-reverse,12,0.02,0.02,43,0,45,0,0,0,Opportunity_directory_recent_idx,Opportunity_directory_recent_idx
+100000,first,broad-deadline-forward,12,0.17,0.18,76,0,427,0,0,0,Opportunity_directory_deadline_idx,Opportunity_directory_deadline_idx
+100000,first,broad-deadline-reverse,12,0.02,0.02,40,0,40,0,0,0,Opportunity_directory_deadline_idx,Opportunity_directory_deadline_idx
+100000,first,broad-recently-verified-forward,12,0.02,0.02,40,0,40,0,0,0,Opportunity_directory_verified_idx,Opportunity_directory_verified_idx
+100000,first,broad-recently-verified-reverse,12,0.02,0.02,40,0,59,0,0,0,Opportunity_directory_verified_idx,Opportunity_directory_verified_idx
+100000,first,broad-relevance-forward,12,10.69,10.98,11200,0,11480,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,first,broad-relevance-reverse,12,9.7,9.98,11200,0,11480,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,first,paid-newest-forward,12,20.78,16.95,62840,238,63246,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,first,paid-newest-reverse,12,18.21,16.69,63078,0,63246,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,first,paid-deadline-forward,12,18.89,17.1,63078,0,63246,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,first,paid-deadline-reverse,12,18.94,16.27,63078,0,63246,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,first,paid-recently-verified-forward,12,18.44,16.16,63078,0,63246,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,first,paid-recently-verified-reverse,12,18.48,17.09,63078,0,63246,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,first,paid-relevance-forward,12,9.86,10.51,15162,0,15330,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,first,paid-relevance-reverse,12,9.85,9.42,15162,0,15330,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,first,remote-newest-forward,12,12.48,12.35,43603,0,44342,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,first,remote-newest-reverse,12,13.43,12.16,43603,0,44342,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,first,remote-deadline-forward,12,13.1,12.37,43603,0,44342,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,first,remote-deadline-reverse,12,14.74,11.84,43603,0,44342,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,first,remote-recently-verified-forward,12,12.92,11.58,43603,0,44342,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,first,remote-recently-verified-reverse,12,12.94,11.69,43603,0,44342,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,first,remote-relevance-forward,12,7.41,7.05,11662,0,12401,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,first,remote-relevance-reverse,12,7.57,7.85,11662,0,12401,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,first,narrow-newest-forward,12,0.17,0.16,596,0,596,0,0,0,Opportunity_directory_type_idx,Opportunity_directory_type_idx
+100000,first,narrow-newest-reverse,12,0.16,0.16,596,0,596,0,0,0,Opportunity_directory_type_idx,Opportunity_directory_type_idx
+100000,first,narrow-deadline-forward,12,0.16,0.16,596,0,596,0,0,0,Opportunity_directory_type_idx,Opportunity_directory_type_idx
+100000,first,narrow-deadline-reverse,12,0.16,0.16,596,0,596,0,0,0,Opportunity_directory_type_idx,Opportunity_directory_type_idx
+100000,first,narrow-recently-verified-forward,12,0.16,0.16,596,0,596,0,0,0,Opportunity_directory_type_idx,Opportunity_directory_type_idx
+100000,first,narrow-recently-verified-reverse,12,0.16,0.16,596,0,596,0,0,0,Opportunity_directory_type_idx,Opportunity_directory_type_idx
+100000,first,narrow-relevance-forward,12,0.21,0.21,596,0,596,0,0,0,Opportunity_directory_type_idx,Opportunity_directory_type_idx
+100000,first,narrow-relevance-reverse,12,0.21,0.2,596,0,596,0,0,0,Opportunity_directory_type_idx,Opportunity_directory_type_idx
+100000,first,absent-newest-forward,0,0.01,0.01,2,0,2,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,first,absent-newest-reverse,0,0.01,0.01,2,0,2,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,first,absent-deadline-forward,0,0.01,0.01,2,0,2,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,first,absent-deadline-reverse,0,0.01,0.01,2,0,2,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,first,absent-recently-verified-forward,0,0.01,0.01,2,0,2,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,first,absent-recently-verified-reverse,0,0.01,0.01,2,0,2,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,first,absent-relevance-forward,0,0.01,0.01,2,0,2,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,first,absent-relevance-reverse,0,0.01,0.01,2,0,2,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,repeat,section-all,160,7.12,5.62,9053,0,9150,0,0,0,Opportunity_directory_recent_idx | Opportunity_directory_deadline_idx | Bitmap Heap Scan,Opportunity_directory_recent_idx | Opportunity_directory_deadline_idx | Bitmap Heap Scan
+100000,repeat,section-closing,148,6.63,6.28,4150,0,4150,0,0,0,Bitmap Heap Scan | Opportunity_status_deadline_idx | Bitmap Heap Scan,Bitmap Heap Scan | Opportunity_status_deadline_idx | Bitmap Heap Scan
+100000,repeat,section-new,117,3.56,3.49,6776,0,6914,0,0,0,Bitmap Heap Scan | Opportunity_directory_deadline_idx | Bitmap Heap Scan,Bitmap Heap Scan | Opportunity_directory_deadline_idx | Bitmap Heap Scan
+100000,repeat,section-paid,159,55.64,3.76,94277,13234,6661,0,0,0,Seq Scan | Seq Scan | Bitmap Heap Scan,Opportunity_directory_recent_idx | Opportunity_status_deadline_idx | Bitmap Heap Scan
+100000,repeat,section-free,158,45.97,3.31,52625,12082,6770,0,0,0,Seq Scan | Seq Scan | Bitmap Heap Scan,Opportunity_directory_recent_idx | Opportunity_status_deadline_idx | Bitmap Heap Scan
+100000,repeat,section-near,160,55.5,3.27,50246,22402,6478,0,0,0,Bitmap Heap Scan | Seq Scan | Bitmap Heap Scan,Opportunity_directory_recent_idx | Opportunity_status_deadline_idx | Bitmap Heap Scan
+100000,repeat,section-remote,160,39.39,3.27,59072,8206,6285,0,0,0,Seq Scan | Seq Scan | Bitmap Heap Scan,Opportunity_directory_recent_idx | Opportunity_status_deadline_idx | Bitmap Heap Scan
+100000,repeat,section-saved,160,5.78,5.6,9057,0,9154,0,0,0,Opportunity_directory_recent_idx | Opportunity_directory_deadline_idx | Bitmap Heap Scan,Opportunity_directory_recent_idx | Opportunity_directory_deadline_idx | Bitmap Heap Scan
+100000,repeat,section-opening,145,22.1,22.27,14960,0,15063,0,0,0,Bitmap Heap Scan | Opportunity_status_deadline_idx | Bitmap Heap Scan,Bitmap Heap Scan | Opportunity_status_deadline_idx | Bitmap Heap Scan
+100000,repeat,broad-newest-forward,12,0.02,0.02,42,0,43,0,0,0,Opportunity_directory_recent_idx,Opportunity_directory_recent_idx
+100000,repeat,broad-newest-reverse,12,0.02,0.02,46,0,47,0,0,0,Opportunity_directory_recent_idx,Opportunity_directory_recent_idx
+100000,repeat,broad-deadline-forward,12,0.21,0.23,841,0,1053,0,0,0,Opportunity_directory_deadline_idx,Opportunity_directory_deadline_idx
+100000,repeat,broad-deadline-reverse,12,0.02,0.02,41,0,41,0,0,0,Opportunity_directory_deadline_idx,Opportunity_directory_deadline_idx
+100000,repeat,broad-recently-verified-forward,12,0.02,0.02,41,0,43,0,0,0,Opportunity_directory_verified_idx,Opportunity_directory_verified_idx
+100000,repeat,broad-recently-verified-reverse,12,0.02,0.02,70,0,71,0,0,0,Opportunity_directory_verified_idx,Opportunity_directory_verified_idx
+100000,repeat,broad-relevance-forward,12,11.04,12.73,11604,148,11990,58,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,repeat,broad-relevance-reverse,12,9.79,11.65,11752,0,12048,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,repeat,paid-newest-forward,12,17.35,17.74,63432,0,63622,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,repeat,paid-newest-reverse,12,16.21,18.08,63432,0,63622,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,repeat,paid-deadline-forward,12,17.14,17.25,63432,0,63622,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,repeat,paid-deadline-reverse,12,16.47,18.04,63432,0,63622,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,repeat,paid-recently-verified-forward,12,16.06,17.72,63432,0,63622,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,repeat,paid-recently-verified-reverse,12,16.45,17.34,63432,0,63622,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,repeat,paid-relevance-forward,12,10.1,11.09,15516,0,15706,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,repeat,paid-relevance-reverse,12,9.57,10.35,15516,0,15706,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,repeat,remote-newest-forward,12,12.52,14.04,45129,0,45773,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,repeat,remote-newest-reverse,12,11.96,14.48,45129,0,45773,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,repeat,remote-deadline-forward,12,11.97,13.27,45129,0,45773,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,repeat,remote-deadline-reverse,12,12.13,13.24,45129,0,45773,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,repeat,remote-recently-verified-forward,12,11.84,15.88,45129,0,45773,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,repeat,remote-recently-verified-reverse,12,11.72,18.54,45129,0,45773,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,repeat,remote-relevance-forward,12,7.42,9.51,13188,0,13832,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,repeat,remote-relevance-reverse,12,7.28,12.61,13188,0,13832,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,repeat,narrow-newest-forward,12,0.15,0.18,596,0,596,0,0,0,Opportunity_directory_type_idx,Opportunity_directory_type_idx
+100000,repeat,narrow-newest-reverse,12,0.16,0.16,596,0,596,0,0,0,Opportunity_directory_type_idx,Opportunity_directory_type_idx
+100000,repeat,narrow-deadline-forward,12,0.15,0.17,596,0,596,0,0,0,Opportunity_directory_type_idx,Opportunity_directory_type_idx
+100000,repeat,narrow-deadline-reverse,12,0.15,0.17,596,0,596,0,0,0,Opportunity_directory_type_idx,Opportunity_directory_type_idx
+100000,repeat,narrow-recently-verified-forward,12,0.15,0.18,596,0,596,0,0,0,Opportunity_directory_type_idx,Opportunity_directory_type_idx
+100000,repeat,narrow-recently-verified-reverse,12,0.15,0.17,596,0,596,0,0,0,Opportunity_directory_type_idx,Opportunity_directory_type_idx
+100000,repeat,narrow-relevance-forward,12,0.2,0.24,596,0,596,0,0,0,Opportunity_directory_type_idx,Opportunity_directory_type_idx
+100000,repeat,narrow-relevance-reverse,12,0.2,0.24,596,0,596,0,0,0,Opportunity_directory_type_idx,Opportunity_directory_type_idx
+100000,repeat,absent-newest-forward,0,0.01,0.01,2,0,2,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,repeat,absent-newest-reverse,0,0.01,0.01,2,0,2,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,repeat,absent-deadline-forward,0,0.01,0.01,2,0,2,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,repeat,absent-deadline-reverse,0,0.01,0.01,2,0,2,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,repeat,absent-recently-verified-forward,0,0.01,0.01,2,0,2,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,repeat,absent-recently-verified-reverse,0,0.01,0.01,2,0,2,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,repeat,absent-relevance-forward,0,0.01,0.01,2,0,2,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,repeat,absent-relevance-reverse,0,0.01,0.02,2,0,2,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,reverse,section-all,160,15.68,15.42,9346,0,9252,0,0,0,Opportunity_directory_recent_idx | Opportunity_directory_deadline_idx | Bitmap Heap Scan,Opportunity_directory_recent_idx | Opportunity_directory_deadline_idx | Bitmap Heap Scan
+100000,reverse,section-closing,148,22.02,14.04,4150,0,4150,0,0,0,Bitmap Heap Scan | Opportunity_status_deadline_idx | Bitmap Heap Scan,Bitmap Heap Scan | Opportunity_status_deadline_idx | Bitmap Heap Scan
+100000,reverse,section-new,117,4.61,7.54,4274,0,6980,0,0,0,Opportunity_directory_recent_idx | Opportunity_directory_deadline_idx | Bitmap Heap Scan,Bitmap Heap Scan | Opportunity_directory_deadline_idx | Bitmap Heap Scan
+100000,reverse,section-paid,159,126.62,10.71,90172,18643,6763,0,0,0,Bitmap Heap Scan | Seq Scan | Bitmap Heap Scan,Opportunity_directory_recent_idx | Opportunity_status_deadline_idx | Bitmap Heap Scan
+100000,reverse,section-free,158,71.6,9.18,56791,9176,6872,0,0,0,Seq Scan | Seq Scan | Bitmap Heap Scan,Opportunity_directory_recent_idx | Opportunity_status_deadline_idx | Bitmap Heap Scan
+100000,reverse,section-near,160,106.33,10.77,50871,23042,6580,0,0,0,Bitmap Heap Scan | Seq Scan | Bitmap Heap Scan,Opportunity_directory_recent_idx | Opportunity_status_deadline_idx | Bitmap Heap Scan
+100000,reverse,section-remote,160,91.13,12.24,45866,22716,6387,0,0,0,Bitmap Heap Scan | Seq Scan | Bitmap Heap Scan,Opportunity_directory_recent_idx | Opportunity_status_deadline_idx | Bitmap Heap Scan
+100000,reverse,section-saved,160,10.9,14.32,9350,0,9256,0,0,0,Opportunity_directory_recent_idx | Opportunity_directory_deadline_idx | Bitmap Heap Scan,Opportunity_directory_recent_idx | Opportunity_directory_deadline_idx | Bitmap Heap Scan
+100000,reverse,section-opening,145,36,53.78,15272,0,14827,342,0,0,Bitmap Heap Scan | Opportunity_status_deadline_idx | Bitmap Heap Scan,Bitmap Heap Scan | Opportunity_status_deadline_idx | Bitmap Heap Scan
+100000,reverse,broad-newest-forward,12,0.03,0.1,43,0,43,0,0,0,Opportunity_directory_recent_idx,Opportunity_directory_recent_idx
+100000,reverse,broad-newest-reverse,12,0.03,0.07,47,0,47,0,0,0,Opportunity_directory_recent_idx,Opportunity_directory_recent_idx
+100000,reverse,broad-deadline-forward,12,0.35,0.66,1370,0,1272,0,0,0,Opportunity_directory_deadline_idx,Opportunity_directory_deadline_idx
+100000,reverse,broad-deadline-reverse,12,0.02,0.04,43,0,43,0,0,0,Opportunity_directory_deadline_idx,Opportunity_directory_deadline_idx
+100000,reverse,broad-recently-verified-forward,12,0.03,0.04,44,0,44,0,0,0,Opportunity_directory_verified_idx,Opportunity_directory_verified_idx
+100000,reverse,broad-recently-verified-reverse,12,0.03,0.07,73,0,72,0,0,0,Opportunity_directory_verified_idx,Opportunity_directory_verified_idx
+100000,reverse,broad-relevance-forward,12,20.36,26.43,11629,563,12356,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,reverse,broad-relevance-reverse,12,17.69,30.1,12192,0,12356,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,reverse,paid-newest-forward,12,30.87,34.44,63512,421,63801,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,reverse,paid-newest-reverse,12,35.87,43.11,63933,0,63801,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,reverse,paid-deadline-forward,12,27.85,35.27,63933,0,63801,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,reverse,paid-deadline-reverse,12,28.29,37.8,63933,0,63801,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,reverse,paid-recently-verified-forward,12,26.39,43.01,63933,0,63801,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,reverse,paid-recently-verified-reverse,12,28.05,36.99,63933,0,63801,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,reverse,paid-relevance-forward,12,15.57,23.08,16017,0,15885,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,reverse,paid-relevance-reverse,12,16.37,34.64,16017,0,15885,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,reverse,remote-newest-forward,12,21.44,29.85,46432,275,46344,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,reverse,remote-newest-reverse,12,18.43,25.85,46707,0,46344,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,reverse,remote-deadline-forward,12,18.64,30.35,46707,0,46344,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,reverse,remote-deadline-reverse,12,19.63,31.39,46707,0,46344,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,reverse,remote-recently-verified-forward,12,19.07,29.23,46707,0,46344,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,reverse,remote-recently-verified-reverse,12,19.72,29.24,46707,0,46344,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,reverse,remote-relevance-forward,12,13.52,17.42,14766,0,14403,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,reverse,remote-relevance-reverse,12,12.42,16.92,14766,0,14403,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,reverse,narrow-newest-forward,12,0.21,0.47,596,0,596,0,0,0,Opportunity_directory_type_idx,Opportunity_directory_type_idx
+100000,reverse,narrow-newest-reverse,12,0.2,0.27,596,0,596,0,0,0,Opportunity_directory_type_idx,Opportunity_directory_type_idx
+100000,reverse,narrow-deadline-forward,12,0.2,0.27,596,0,596,0,0,0,Opportunity_directory_type_idx,Opportunity_directory_type_idx
+100000,reverse,narrow-deadline-reverse,12,0.2,0.32,596,0,596,0,0,0,Opportunity_directory_type_idx,Opportunity_directory_type_idx
+100000,reverse,narrow-recently-verified-forward,12,0.2,0.33,596,0,596,0,0,0,Opportunity_directory_type_idx,Opportunity_directory_type_idx
+100000,reverse,narrow-recently-verified-reverse,12,0.2,0.29,596,0,596,0,0,0,Opportunity_directory_type_idx,Opportunity_directory_type_idx
+100000,reverse,narrow-relevance-forward,12,0.26,0.38,596,0,596,0,0,0,Opportunity_directory_type_idx,Opportunity_directory_type_idx
+100000,reverse,narrow-relevance-reverse,12,0.26,0.39,596,0,596,0,0,0,Opportunity_directory_type_idx,Opportunity_directory_type_idx
+100000,reverse,absent-newest-forward,0,0.01,0.01,2,0,2,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,reverse,absent-newest-reverse,0,0.01,0.02,2,0,2,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,reverse,absent-deadline-forward,0,0.01,0.02,2,0,2,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,reverse,absent-deadline-reverse,0,0.01,0.01,2,0,2,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,reverse,absent-recently-verified-forward,0,0.01,0.02,2,0,2,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,reverse,absent-recently-verified-reverse,0,0.01,0.02,2,0,2,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,reverse,absent-relevance-forward,0,0.01,0.02,2,0,2,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan
+100000,reverse,absent-relevance-reverse,0,0.01,0.02,2,0,2,0,0,0,Bitmap Heap Scan,Bitmap Heap Scan

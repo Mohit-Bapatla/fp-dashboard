@@ -9,6 +9,7 @@ import type {
   OpportunityRelationshipType,
   OpportunityVisibility,
 } from "@/generated/prisma/enums";
+import { formatOfficialDeadline } from "@/lib/opportunities/official-deadline";
 import { submittedStatuses } from "@/lib/applications/submission";
 import type { EligibilityCategory } from "@/lib/matching/opportunity-eligibility";
 import type { Section } from "@/lib/matching/recommendations";
@@ -80,7 +81,9 @@ export function ContinueWorkspace({
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
           {formatStatus(recentWorkspace.status)} · Deadline{" "}
-          {formatDate(recentWorkspace.opportunity.deadline)}
+          {recentWorkspace.opportunity.deadline
+            ? formatOfficialDeadline(recentWorkspace.opportunity.deadline)
+            : "No date set"}
         </p>
       </div>
       <div className={styles.continueActions}>
@@ -204,9 +207,10 @@ export function RecommendationCategories({
       <p className="mb-4 text-sm text-muted-foreground">
         {
           {
-            near: "In-person or hybrid options in your state.",
+            near: "In-person or hybrid options in your state. Confirm travel distance with the host.",
             free: "Programs explicitly marked free. Travel and supplies may cost extra.",
-            saved: "More in the same category or specialty as your saves.",
+            saved:
+              "More in the same category or specialty as your recent saves.",
             new: "Published in the last seven days.",
             closing: "Deadlines in the next two weeks.",
             paid: "Opportunities offering wages or a stipend.",
@@ -225,12 +229,14 @@ export function RecommendationCategories({
 
 export function Recommendation({
   category,
+  insufficientInformation,
   children,
   opportunity,
   reasons,
   now,
 }: {
   category: EligibilityCategory;
+  insufficientInformation?: boolean;
   children: React.ReactNode;
   opportunity: Parameters<typeof getOpportunityOpening>[0] & {
     title: string;
@@ -247,7 +253,10 @@ export function Recommendation({
     <article className={styles.suggestion}>
       <div>
         <div className="flex flex-wrap items-center gap-2">
-          <EligibilityBadge category={category} />
+          <EligibilityBadge
+            category={category}
+            insufficientInformation={insufficientInformation}
+          />
           <OpportunityRelationshipBadge
             relationshipType={opportunity.relationshipType}
           />
@@ -278,7 +287,7 @@ export function Recommendation({
         <p className={styles.due}>
           {getOpportunityOpening(opportunity, now)?.label ??
             (opportunity.deadline
-              ? `Deadline ${formatDate(opportunity.deadline)}`
+              ? `Deadline ${formatOfficialDeadline(opportunity.deadline)}`
               : "No published deadline")}
         </p>
       </div>

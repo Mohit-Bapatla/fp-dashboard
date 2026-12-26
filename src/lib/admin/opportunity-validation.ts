@@ -1,3 +1,4 @@
+import { parseCalendarInput } from "@/lib/opportunities/calendar-input";
 import type {
   ApplicationMethod,
   OpportunityAvailabilityStatus,
@@ -426,9 +427,9 @@ export function validateOpportunityForm(formData: FormData) {
 
   const parseDate = (value: string, field: keyof OpportunityFormValues) => {
     if (!value) return null;
-    const parsed = new Date(`${value}T00:00:00`);
-    if (Number.isNaN(parsed.getTime())) errors[field] = "Enter a valid date.";
-    return Number.isNaN(parsed.getTime()) ? null : parsed;
+    const parsed = parseCalendarInput(value);
+    if (!parsed) errors[field] = "Enter a valid date.";
+    return parsed;
   };
   const lastVerifiedAt = parseDate(values.lastVerifiedAt, "lastVerifiedAt");
   const nextVerificationAt = parseDate(

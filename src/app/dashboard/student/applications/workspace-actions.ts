@@ -24,11 +24,8 @@ import {
   isStudentOpportunitySubmittable,
   studentAccessiblePreparationOpportunityWhere,
 } from "@/lib/opportunities/student-visibility";
-import {
-  buildInitialApplicationTasks,
-  calculateApplicationProgress,
-  getApplicationNextAction,
-} from "@/lib/student/application-tasks";
+import { buildInitialApplicationTasks } from "@/lib/student/application-tasks";
+import { applicationDerivedFields } from "@/lib/student/task-summary";
 
 const value = (data: FormData, key: string) => {
   const item = data.get(key);
@@ -77,6 +74,7 @@ export async function startApplicationWorkspace(formData: FormData) {
       availabilityStatus: true,
       relationshipType: true,
       deadline: true,
+      endsAt: true,
       opensAt: true,
       requiredDocuments: true,
       essayQuestionCount: true,
@@ -144,39 +142,22 @@ export async function startApplicationWorkspace(formData: FormData) {
       })),
       skipDuplicates: true,
     });
-    const tasks = await tx.applicationTask.findMany({
-      where: { applicationId: workspace.id },
-      select: {
-        applicationId: true,
-        completedAt: true,
-        dueAt: true,
-        id: true,
-        required: true,
-        sortOrder: true,
-        status: true,
-        title: true,
-        type: true,
-      },
-    });
-    const nextAction = getApplicationNextAction(
-      tasks,
-      {
-        applicationId: workspace.id,
-        canSubmit: isStudentOpportunitySubmittable(
-          opportunity,
-          profile.id,
-          now,
-        ),
-        opportunityId,
-      },
-      now,
-    );
     await tx.application.update({
-      where: { id: workspace.id },
-      data: {
-        completionPercent: calculateApplicationProgress(tasks),
-        nextAction: nextAction?.task.title ?? null,
-      },
+      where: { id: workspace.id, studentProfileId: profile.id },
+      data: await applicationDerivedFields(
+        tx,
+        profile.id,
+        {
+          id: workspace.id,
+          canSubmit: isStudentOpportunitySubmittable(
+            opportunity,
+            profile.id,
+            now,
+          ),
+          opportunityId,
+        },
+        now,
+      ),
     });
     return { ...workspace, planAvailable: true };
   });
@@ -273,6 +254,7 @@ async function persistApplicationPlan(
           applicationMethod: true,
           availabilityStatus: true,
           deadline: true,
+          endsAt: true,
           opensAt: true,
           sourceType: true,
           status: true,
@@ -301,6 +283,7 @@ async function persistApplicationPlan(
       const update = await tx.application.updateMany({
         where: {
           id: application.id,
+          studentProfileId: profile.id,
           updatedAt: expectedUpdatedAt,
         },
         data: {
@@ -323,39 +306,22 @@ async function persistApplicationPlan(
           ? { completedAt: now, status: "COMPLETE" }
           : { completedAt: null, status: "NOT_STARTED" },
       });
-      const tasks = await tx.applicationTask.findMany({
-        where: { applicationId: application.id },
-        select: {
-          applicationId: true,
-          completedAt: true,
-          dueAt: true,
-          id: true,
-          required: true,
-          sortOrder: true,
-          status: true,
-          title: true,
-          type: true,
-        },
-      });
-      const nextAction = getApplicationNextAction(
-        tasks,
-        {
-          applicationId: application.id,
-          canSubmit: isStudentOpportunitySubmittable(
-            application.opportunity,
-            profile.id,
-            now,
-          ),
-          opportunityId: application.opportunityId,
-        },
-        now,
-      );
       await tx.application.update({
-        where: { id: application.id },
-        data: {
-          completionPercent: calculateApplicationProgress(tasks),
-          nextAction: nextAction?.task.title ?? null,
-        },
+        where: { id: application.id, studentProfileId: profile.id },
+        data: await applicationDerivedFields(
+          tx,
+          profile.id,
+          {
+            id: application.id,
+            canSubmit: isStudentOpportunitySubmittable(
+              application.opportunity,
+              profile.id,
+              now,
+            ),
+            opportunityId: application.opportunityId,
+          },
+          now,
+        ),
       });
       return true;
     });

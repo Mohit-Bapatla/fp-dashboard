@@ -1,9 +1,25 @@
+import { programHasEnded } from "@/lib/opportunities/program-end";
 import "server-only";
 
 import type { OpportunityType } from "@/generated/prisma/enums";
+import { getRecommendationProfile } from "@/lib/matching/recommendation-profile";
 import { prisma } from "@/lib/db/prisma";
 import { getOpportunityMatchScore } from "@/lib/matching/match-score";
 import { evaluateOpportunityEligibility } from "@/lib/matching/opportunity-eligibility";
+import {
+  storedSimilarities,
+  similarityToBoost,
+} from "@/lib/matching/vector-similarity";
+import {
+  day,
+  explicitlyRemote,
+  localLabels,
+  paidLabels,
+  remoteLabels,
+  simple,
+  recommendationCandidateLimit,
+  recommendationCandidateSql,
+} from "@/lib/matching/recommendation-candidates";
 import { studentDirectoryOpportunityWhere } from "@/lib/opportunities/student-visibility";
 
 export const recommendationSections = {
@@ -24,9 +40,7 @@ type Options = {
   section?: Section;
   since?: Date;
 };
-const day = 86_400_000;
-const signals = { select: { type: true, specialty: true } } as const;
-const simple = (value?: string | null) => value?.trim().toLowerCase() ?? "";
+
 const topicWords = (value?: string | null) =>
   simple(value)
     .split(/[^a-z]+/)
@@ -47,72 +61,16 @@ const topicWords = (value?: string | null) =>
         ].includes(w),
     );
 
-export async function getRecommendedOpportunities(
+async function getProfile(
   studentProfileId: string | null,
-  { quick, now = new Date(), section = "all", since }: Options = {},
+  quick: Options["quick"],
 ) {
   const profile = studentProfileId
-    ? await prisma.studentProfile.findUnique({
-        where: {
-          id: studentProfileId,
-        },
-        select: {
-          applications: {
-            select: {
-              opportunityId: true,
-              opportunity: signals,
-            },
-          },
-          savedOpportunities: {
-            select: {
-              opportunityId: true,
-              dismissedAt: true,
-              opportunity: signals,
-            },
-          },
-          paidOnlyPreference: true,
-          feePreference: true,
-          preferredSeasons: true,
-          graduationYear: true,
-          major: true,
-          careerGoals: true,
-          experienceLevel: true,
-          user: {
-            select: {
-              recommendationEvents: {
-                where: { eventType: { in: ["CLICK", "IMPRESSION"] } },
-                orderBy: { createdAt: "desc" },
-                take: 75,
-                select: { opportunityId: true, eventType: true },
-              },
-            },
-          },
-          availability: true,
-          city: true,
-          country: true,
-          interestedSpecialties: true,
-          locationPreference: true,
-          opportunityTypes: true,
-          remotePreference: true,
-          state: true,
-          ageYears: true,
-          gradeYear: true,
-          certifications: true,
-          resumes: {
-            orderBy: {
-              updatedAt: "desc",
-            },
-            select: {
-              extractedSkills: true,
-              id: true,
-            },
-            take: 1,
-          },
-        },
-      })
+    ? await getRecommendationProfile(studentProfileId)
     : {
         gradeYear: quick?.grade ?? null,
         opportunityTypes: quick?.topic ? [quick.topic] : [],
+        maximumTravelMiles: null,
         paidOnlyPreference: null,
         feePreference: null,
         preferredSeasons: [],
@@ -135,65 +93,83 @@ export async function getRecommendedOpportunities(
         resumes: [],
       };
 
-  if (!profile) {
-    return [];
-  }
+  return profile;
+}
 
-  const appliedOpportunityIds = new Set(
-    profile.applications.map((application) => application.opportunityId),
+export async function getRecommendedOpportunities(
+  studentProfileId: string | null,
+  { quick, now = new Date(), section = "all", since }: Options = {},
+) {
+  if (studentProfileId !== null && !studentProfileId.trim()) return [];
+  const profile = await getProfile(studentProfileId, quick);
+  if (!profile) return [];
+  const selection = recommendationCandidateSql({
+    studentProfileId,
+    profile,
+    section,
+    now,
+    since,
+  });
+  if (!selection) return [];
+  const ids = (await prisma.$queryRaw<Array<{ id: string }>>(selection)).map(
+    (row) => row.id,
   );
-  const savedOpportunityIds = profile.savedOpportunities.map(
-    (saved) => saved.opportunityId,
-  );
-  const opportunities = await prisma.opportunity.findMany({
-    where: {
-      ...studentDirectoryOpportunityWhere(now),
-      ...(section === "new"
-        ? { publishedAt: { gte: since ?? new Date(+now - 7 * day), lte: now } }
-        : {}),
-      id: {
-        notIn: [...Array.from(appliedOpportunityIds), ...savedOpportunityIds],
+  if (!ids.length) return [];
+  const [opportunities, similarities] = await Promise.all([
+    prisma.opportunity.findMany({
+      where: {
+        ...studentDirectoryOpportunityWhere(now),
+        id: { in: ids },
+        ...(studentProfileId
+          ? {
+              savedByStudents: { none: { studentProfileId } },
+              applications: { none: { studentProfileId } },
+            }
+          : {}),
       },
-    },
-    select: {
-      paidStatus: true,
-      lastVerifiedAt: true,
-      minimumGpa: true,
-      requiredExperience: true,
-      residencyRequirement: true,
-      citizenshipRequirement: true,
-      eligibilityUnknowns: true,
-      parentPermissionRequired: true,
-      workAuthorizationRequired: true,
-      deadline: true,
-      description: true,
-      eligibilityRequirements: true,
-      id: true,
-      location: true,
-      opensAt: true,
-      publishedAt: true,
-      remoteType: true,
-      specialty: true,
-      title: true,
-      type: true,
-      availabilityStatus: true,
-      minimumAge: true,
-      maximumAge: true,
-      acceptedGradeLevels: true,
-      requiredCertifications: true,
-      city: true,
-      state: true,
-      country: true,
-      geographicScope: true,
-      scheduleRequirements: true,
-      relationshipType: true,
-      organization: {
-        select: {
-          name: true,
+      take: recommendationCandidateLimit,
+      select: {
+        paidStatus: true,
+        lastVerifiedAt: true,
+        minimumGpa: true,
+        requiredExperience: true,
+        residencyRequirement: true,
+        citizenshipRequirement: true,
+        eligibilityUnknowns: true,
+        parentPermissionRequired: true,
+        workAuthorizationRequired: true,
+        deadline: true,
+        endsAt: true,
+        description: true,
+        eligibilityRequirements: true,
+        id: true,
+        location: true,
+        opensAt: true,
+        publishedAt: true,
+        remoteType: true,
+        specialty: true,
+        title: true,
+        type: true,
+        availabilityStatus: true,
+        minimumAge: true,
+        maximumAge: true,
+        acceptedGradeLevels: true,
+        requiredCertifications: true,
+        city: true,
+        state: true,
+        country: true,
+        geographicScope: true,
+        scheduleRequirements: true,
+        relationshipType: true,
+        organization: {
+          select: {
+            name: true,
+          },
         },
       },
-    },
-  });
+    }),
+    storedSimilarities(studentProfileId, profile.resumes[0]?.id, ids),
+  ]);
 
   const events = profile.user?.recommendationEvents ?? [];
   const clicked = new Set(
@@ -204,19 +180,21 @@ export async function getRecommendedOpportunities(
   const interests = topicWords([profile.major, profile.careerGoals].join(" "));
   const ranked = opportunities
     .flatMap((opportunity) => {
+      if (programHasEnded(opportunity.endsAt, now)) return [];
       const eligibility = evaluateOpportunityEligibility({
         opportunity,
         student: profile,
         now,
       });
       if (eligibility.category === "NOT_ELIGIBLE") return [];
+      if (
+        studentProfileId === null &&
+        quick?.topic &&
+        opportunity.type !== quick.topic
+      )
+        return [];
       const cost = simple(opportunity.paidStatus);
-      const paid = [
-        "paid",
-        "stipend",
-        "stipend available",
-        "salaried",
-      ].includes(cost);
+      const paid = paidLabels.includes(cost);
       const free = cost === "free";
       if (
         (profile.paidOnlyPreference && !paid) ||
@@ -225,13 +203,10 @@ export async function getRecommendedOpportunities(
           /^(fee|fee required|paid by student|tuition)/.test(cost))
       )
         return [];
-      const remote = ["remote", "virtual", "online"].includes(
-        simple(opportunity.remoteType),
-      );
+      const remote = remoteLabels.includes(simple(opportunity.remoteType));
+      if (explicitlyRemote(profile.remotePreference) && !remote) return [];
       const near =
-        ["in person", "in-person", "hybrid", "onsite", "on-site"].includes(
-          simple(opportunity.remoteType),
-        ) &&
+        localLabels.includes(simple(opportunity.remoteType)) &&
         Boolean(
           profile.state && simple(opportunity.state) === simple(profile.state),
         );
@@ -261,7 +236,11 @@ export async function getRecommendedOpportunities(
           saved: similar,
           closing,
           opening,
-          new: true,
+          new: Boolean(
+            opportunity.publishedAt &&
+            +opportunity.publishedAt <= +now &&
+            +opportunity.publishedAt >= +(since ?? new Date(+now - 7 * day)),
+          ),
           remote,
         }[section]
       )
@@ -289,6 +268,15 @@ export async function getRecommendedOpportunities(
       if (similar)
         boost(10, "Shares a category or specialty with a saved opportunity.");
       if (near) boost(12, "Located in your state.");
+      if (profile.maximumTravelMiles) {
+        if (remote) boost(8, "Remote format may reduce travel.");
+        else if (
+          near &&
+          profile.city &&
+          simple(opportunity.city) === simple(profile.city)
+        )
+          boost(8, "In your city. Check the travel distance with the host.");
+      }
       if (interests.some((w) => text.includes(w)))
         boost(9, "Mentions a topic from your major or career goals.");
       if (
@@ -317,10 +305,26 @@ export async function getRecommendedOpportunities(
       )
         boost(3, "Verified in the last 30 days.");
       if (eligibility.category === "STRONG_MATCH") score += 15;
+      const vectorSimilarity = similarities.get(opportunity.id) ?? 0;
+      score += similarityToBoost(vectorSimilarity, 8);
       return [
         {
           eligibility,
-          opportunity,
+          vectorSimilarity,
+          opportunity: {
+            id: opportunity.id,
+            title: opportunity.title,
+            type: opportunity.type,
+            organization: opportunity.organization,
+            relationshipType: opportunity.relationshipType,
+            availabilityStatus: opportunity.availabilityStatus,
+            opensAt: opportunity.opensAt,
+            deadline: opportunity.deadline,
+            publishedAt: opportunity.publishedAt,
+            location: opportunity.location,
+            paidStatus: opportunity.paidStatus,
+            remoteType: opportunity.remoteType,
+          },
           rank: score,
           match: {
             ...match,

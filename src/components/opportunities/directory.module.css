@@ -325,6 +325,7 @@
 }
 
 .select select,
+.select input,
 .sheetBody input {
   appearance: none;
   cursor: pointer;
@@ -336,6 +337,13 @@
   padding: 0.5rem 2rem 0.5rem 0.8rem;
   font-weight: 500;
   text-overflow: ellipsis;
+}
+
+.select input {
+  cursor: text;
+  min-width: 0;
+  width: 100%;
+  padding-right: 0.75rem;
 }
 
 .select svg {
@@ -387,12 +395,18 @@
   right: 0.1rem;
   color: var(--primary);
 }
+.fields .field:has(input),
 .fields .field:has(option:checked:not([value=""])) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0;
   padding-top: 0.5rem;
 }
+.fields .field:has(input) {
+  gap: 0.35rem;
+  padding-block: 0.55rem;
+}
+.fields .field:has(input) > span:first-child,
 .fields .field:has(option:checked:not([value=""])) > span:first-child {
   position: static;
   max-width: 100%;

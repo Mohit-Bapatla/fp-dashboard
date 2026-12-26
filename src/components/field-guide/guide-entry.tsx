@@ -8,7 +8,10 @@ import {
   MapPin,
 } from "lucide-react";
 import type { AppRole } from "@/lib/auth/roles";
-import type { PublicOpportunity } from "@/lib/public/opportunities";
+import type {
+  PublicOpportunity,
+  PublicOpportunitySummary,
+} from "@/lib/public/opportunities";
 import {
   comparisonItem,
   ListingSave,
@@ -23,7 +26,7 @@ export function GuideEntry({
   position,
   now,
 }: {
-  item: PublicOpportunity;
+  item: PublicOpportunity | PublicOpportunitySummary;
   viewerRole: AppRole | null;
   saved?: boolean;
   position: number;

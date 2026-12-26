@@ -30,11 +30,11 @@ export default async function Explore() {
           ({ page: { query: q } }) =>
             (q.location ? 3 : q.grade ? 1 : q.pay || q.mode ? 2 : 0) === i,
         )
-        .map(({ page, ids, hosts }) => ({
+        .map(({ page, count, hosts }) => ({
           title: page.query.location?.name ?? page.title,
           code: page.query.location?.code,
           href: "/explore/" + page.slug,
-          count: ids.size,
+          count,
           hosts,
         }))
         .sort((a, b) => a.title.localeCompare(b.title, "en-US")),

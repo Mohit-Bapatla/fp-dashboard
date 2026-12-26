@@ -22,25 +22,31 @@ export default async function StaffEmbeddingsPage() {
         <StatCard
           helper="Supported records eligible for embeddings."
           label="Eligible"
-          value={coverage.total.toString()}
+          value={coverage.total.toLocaleString("en-US")}
         />
         <StatCard
           helper="Records without an embedding yet."
           label="Missing"
-          value={coverage.missing.toString()}
+          value={coverage.missing.toLocaleString("en-US")}
         />
         <StatCard
           helper="Records whose content changed since the last embedding."
           label="Stale"
-          value={coverage.stale.toString()}
+          value={coverage.stale.toLocaleString("en-US")}
         />
         <StatCard
           helper="Records with current embedding content hashes."
           label="Up to date"
-          value={coverage.upToDate.toString()}
+          value={coverage.upToDate.toLocaleString("en-US")}
         />
       </StatGroup>
 
+      {coverage.noContent ? (
+        <p className="text-sm text-muted-foreground">
+          {coverage.noContent.toLocaleString("en-US")} records have no matching
+          text yet. Add source information before refreshing them.
+        </p>
+      ) : null}
       <EmbeddingRefreshPanel />
     </div>
   );

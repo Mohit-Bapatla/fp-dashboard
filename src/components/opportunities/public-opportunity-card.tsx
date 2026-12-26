@@ -25,6 +25,7 @@ import {
   ageLabel,
   deadlineLabel,
   listingEducationLabel,
+  linkEducationDetails,
   listingExcerpt,
   formatOpportunityEnum,
   getOpportunityOpening,
@@ -67,7 +68,10 @@ export type OpportunitySummary = Pick<
   | "paidStatus"
   | "specialty"
 > &
-  ApplicationPath & { eligibilityRequirements?: string | null };
+  ApplicationPath & {
+    eligibilityRequirements?: string | null;
+    hasEligibilityRequirements?: boolean;
+  };
 
 export function getPublicApplicationMethod(opportunity: ApplicationPath) {
   return getEffectiveApplicationMethod(
@@ -167,15 +171,25 @@ export function ListingSave({
 
 type ListingFacts = Omit<OpportunitySummary, "organization">;
 
-function locationLabel(opportunity: ListingFacts) {
+type ComparisonFacts = Omit<ListingFacts, "description" | "shortDescription"> &
+  Partial<Pick<ListingFacts, "description" | "shortDescription">>;
+
+function locationLabel(opportunity: ComparisonFacts) {
   const location = opportunityLocation(opportunity);
   return opportunity.remoteType && opportunity.remoteType !== location
     ? `${location} · ${opportunity.remoteType}`
     : location;
 }
 
+function specialtyLabel(opportunity: Pick<ListingFacts, "type" | "specialty">) {
+  const specialty = opportunity.specialty?.trim();
+  return specialty && specialty.toUpperCase() !== opportunity.type
+    ? specialty
+    : null;
+}
+
 export function comparisonItem(
-  opportunity: ListingFacts & { organization: { name: string } },
+  opportunity: ComparisonFacts & { organization: { name: string } },
   now: Date,
   href: string,
   availability?: string,
@@ -186,7 +200,7 @@ export function comparisonItem(
     title: opportunity.title,
     host: opportunity.organization.name,
     href,
-    type: [formatOpportunityEnum(opportunity.type), opportunity.specialty]
+    type: [formatOpportunityEnum(opportunity.type), specialtyLabel(opportunity)]
       .filter(Boolean)
       .join(" · "),
     availability:
@@ -195,8 +209,7 @@ export function comparisonItem(
       formatOpportunityEnum(opportunity.availabilityStatus),
     deadline: deadlineLabel(opportunity),
     location: locationLabel(opportunity),
-    ...(!opportunity.acceptedGradeLevels.length &&
-      opportunity.eligibilityRequirements?.trim() && { linkEducation: true }),
+    ...(linkEducationDetails(opportunity) && { linkEducation: true }),
     education: [listingEducationLabel(opportunity), age]
       .filter(Boolean)
       .join(" · "),
@@ -209,7 +222,7 @@ export function ListingFacts({
   opportunity,
   href,
 }: {
-  opportunity: ListingFacts;
+  opportunity: ComparisonFacts;
   href: string;
 }) {
   const age = ageLabel(opportunity.minimumAge, opportunity.maximumAge);
@@ -228,8 +241,7 @@ export function ListingFacts({
           <span className="sr-only">Education and age requirements</span>
         </dt>
         <dd>
-          {!opportunity.acceptedGradeLevels.length &&
-          opportunity.eligibilityRequirements?.trim() ? (
+          {linkEducationDetails(opportunity) ? (
             <Link
               href={href + "#requirements"}
               prefetch={false}
@@ -317,6 +329,7 @@ export function PublicOpportunityCard({
   const query = params ?? new URLSearchParams();
   const detailHref = directoryHref(path, query);
   const summary = opportunity.shortDescription || opportunity.description;
+  const specialty = specialtyLabel(opportunity);
   const opening = getOpportunityOpening(opportunity, now);
   const applyHref =
     scope === "student"
@@ -334,7 +347,7 @@ export function PublicOpportunityCard({
             <OpportunityIllustration type={opportunity.type} size={54} />
             <div>
               <span>{formatOpportunityEnum(opportunity.type)}</span>
-              {opportunity.specialty && <span>{opportunity.specialty}</span>}
+              {specialty && <span>{specialty}</span>}
             </div>
           </div>
           <ListingSave
@@ -368,7 +381,10 @@ export function PublicOpportunityCard({
                 <span className="text-warning">{opening.label}</span>
               ) : null}
               {eligibility ? (
-                <EligibilityBadge category={eligibility.category} />
+                <EligibilityBadge
+                  category={eligibility.category}
+                  insufficientInformation={eligibility.insufficientInformation}
+                />
               ) : null}
             </div>
           ) : null}

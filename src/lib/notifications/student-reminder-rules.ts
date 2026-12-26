@@ -1,3 +1,5 @@
+import { programHasEnded } from "@/lib/opportunities/program-end";
+import { taskLink } from "@/lib/student/task-link";
 import type { StudentNotificationType } from "@/generated/prisma/enums";
 import { getOpeningTiming } from "@/lib/opportunities/opening";
 import {
@@ -19,6 +21,8 @@ export type StudentReminderCandidate = {
 };
 
 export type StudentReminderApplication = {
+  // A paginated caller may have processed this application's meetings already.
+  hasScheduledInterviewTomorrow?: boolean;
   id: string;
   interviewRequests?: Array<{
     id: string;
@@ -29,6 +33,7 @@ export type StudentReminderApplication = {
   opportunity: {
     availabilityStatus: string;
     deadline: Date | null;
+    endsAt?: Date | null;
     id: string;
     opensAt: Date | null;
     title: string;
@@ -54,6 +59,7 @@ export type StudentReminderSavedOpportunity = {
     verificationStatus?: string;
     availabilityStatus: string;
     deadline: Date | null;
+    endsAt?: Date | null;
     id: string;
     opensAt: Date | null;
     title: string;
@@ -77,6 +83,7 @@ function watchStatus(o: Watched, now: Date) {
   if (
     (o.status && o.status !== "PUBLISHED") ||
     (o.verificationStatus && o.verificationStatus !== "VERIFIED") ||
+    programHasEnded(o.endsAt, now) ||
     (o.deadline && o.deadline < now)
   )
     return "CLOSED";
@@ -243,6 +250,7 @@ export function buildStudentReminderCandidates({
     if (
       preference.deadlineAlertsEnabled &&
       preSubmissionStatuses.has(application.status) &&
+      !programHasEnded(opportunity.endsAt, now) &&
       opportunity.deadline
     ) {
       const days = deadlineOffset(opportunity.deadline, now, timezone);
@@ -296,7 +304,10 @@ export function buildStudentReminderCandidates({
       }
     }
 
-    let hasScheduledInterviewTomorrow = false;
+    let hasScheduledInterviewTomorrow = Boolean(
+      preference.interviewReminderEnabled &&
+      application.hasScheduledInterviewTomorrow,
+    );
     if (preference.interviewReminderEnabled) {
       for (const interview of application.interviewRequests ?? []) {
         if (interview.status !== "SCHEDULED") continue;
@@ -350,7 +361,7 @@ export function buildStudentReminderCandidates({
             ? "RECOMMENDATION_REQUEST"
             : "RECOMMENDATION_DEADLINE";
         add({
-          actionUrl: `${actionUrl}#task-${task.id}`,
+          actionUrl: taskLink(actionUrl, task.id),
           applicationId: application.id,
           applicationTaskId: task.id,
           body: `${deadlineBody(days, task.dueAt)} Contact information and message content stay private.`,
@@ -376,7 +387,7 @@ export function buildStudentReminderCandidates({
         !hasScheduledInterviewTomorrow
       ) {
         add({
-          actionUrl: `${actionUrl}#task-${task.id}`,
+          actionUrl: taskLink(actionUrl, task.id),
           applicationId: application.id,
           applicationTaskId: task.id,
           body: "Your interview preparation task is due tomorrow. Review the confirmed interview details before acting.",
@@ -399,7 +410,7 @@ export function buildStudentReminderCandidates({
           ? "POST_INTERVIEW_THANK_YOU"
           : "POST_SUBMISSION_FOLLOW_UP";
         add({
-          actionUrl: `${actionUrl}#task-${task.id}`,
+          actionUrl: taskLink(actionUrl, task.id),
           applicationId: application.id,
           applicationTaskId: task.id,
           body: interviewFollowUp
@@ -422,7 +433,7 @@ export function buildStudentReminderCandidates({
 
       if (task.type === "REPORT_OUTCOME" && days === 0) {
         add({
-          actionUrl: `${actionUrl}#task-${task.id}`,
+          actionUrl: taskLink(actionUrl, task.id),
           applicationId: application.id,
           applicationTaskId: task.id,
           body: "Outcome reporting is optional. Open your private workspace if you want to update this application.",
@@ -441,7 +452,7 @@ export function buildStudentReminderCandidates({
 
       if (task.required && days < 0) {
         add({
-          actionUrl: `${actionUrl}#task-${task.id}`,
+          actionUrl: taskLink(actionUrl, task.id),
           applicationId: application.id,
           applicationTaskId: task.id,
           body: `A required task for ${opportunity.title} is overdue. Open the workspace to review it.`,
@@ -560,7 +571,8 @@ export function buildStudentReminderCandidates({
 
     for (const source of openingSources) {
       const opportunity = source.opportunity;
-      if (!opportunity.opensAt) continue;
+      if (!opportunity.opensAt || programHasEnded(opportunity.endsAt, now))
+        continue;
       const timing = getOpeningTiming(opportunity, now);
 
       const days = differenceInStudentCalendarDays(

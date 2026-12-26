@@ -31,6 +31,7 @@ export type StudentApplicationTaskListItem = ApplicationTaskLike & {
 
 type StudentApplicationTaskListProps = {
   groups: ApplicationTaskGroups<StudentApplicationTaskListItem>;
+  paginated?: boolean;
   now: Date;
   timezone?: string;
   inWorkspace?: boolean;
@@ -73,6 +74,7 @@ export function StudentApplicationTaskList({
   now,
   timezone = "UTC",
   inWorkspace = false,
+  paginated = false,
 }: StudentApplicationTaskListProps) {
   const GroupHeading = inWorkspace ? "h3" : "h2";
   if (!sections.some(({ key }) => groups[key].length)) {
@@ -95,7 +97,11 @@ export function StudentApplicationTaskList({
           >
             <header>
               <GroupHeading id={`tasks-${section.key}`}>
-                {section.title} <span>({tasks.length})</span>
+                {section.title}{" "}
+                <span>
+                  ({tasks.length}
+                  {paginated ? " on this page" : ""})
+                </span>
               </GroupHeading>
               <p>{section.description}</p>
             </header>

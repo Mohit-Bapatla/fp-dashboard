@@ -1,3 +1,5 @@
+import { X509Certificate } from "node:crypto";
+import { Client } from "pg";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -120,6 +122,89 @@ describe("runtime database configuration", () => {
     );
   });
 
+  it("rejects a coherent but unrelated project and any host override", () => {
+    const wrong = JSON.parse(
+      JSON.stringify(previewEnvironment).replaceAll(
+        previewProjectRef,
+        "aaaaaaaaaaaaaaaaaaaa",
+      ),
+    );
+    expect(() => validatePreviewDatabaseIsolation(wrong)).toThrow(
+      /approved staging/,
+    );
+    expect(() =>
+      validatePreviewDatabaseIsolation({
+        ...previewEnvironment,
+        DATABASE_URL: previewEnvironment.DATABASE_URL + "&host=localhost",
+      }),
+    ).toThrow(/connection option/);
+  });
+  it("retains bounded connection metadata while always verifying pooled TLS", () => {
+    const url = new URL(
+      resolveRuntimeDatabaseUrl(
+        {
+          ...previewEnvironment,
+          DATABASE_URL:
+            previewEnvironment.DATABASE_URL +
+            "&application_name=fp-dashboard&uselibpqcompat=true&socket_timeout=15",
+        },
+        "",
+      ),
+    );
+    expect(url.searchParams.get("sslmode")).toBe("verify-full");
+    expect(url.searchParams.has("uselibpqcompat")).toBe(false);
+    expect(url.searchParams.get("application_name")).toBe("fp-dashboard");
+  });
+  it.each([
+    "host=internal",
+    "sslmode=disable",
+    "sslrootcert=local",
+    "options=-c",
+    "schema=private",
+    "user=other",
+    "port=6543",
+    "application_name=%00",
+    "client_encoding=unknown",
+    "ssl=false",
+    "connection_limit=unbounded",
+    "__proto__=x",
+    "uselibpqcompat=banana",
+  ])("refuses conflicting or unsafe connection option %s in both URLs", (q) => {
+    for (const k of ["DATABASE_URL", "DIRECT_URL"] as const) {
+      expect(() =>
+        validatePreviewDatabaseIsolation({
+          ...previewEnvironment,
+          [k]: previewEnvironment[k] + "&" + q,
+        }),
+      ).toThrow(/connection option/);
+    }
+  });
+  it("pins Supabase public CAs and hostname in the actual preview pg client", () => {
+    const url = resolveRuntimeDatabaseUrl(previewEnvironment, "");
+    const config = createRuntimePoolConfig(url, previewEnvironment);
+    const client = new Client(config);
+    expect(client.ssl).toMatchObject({
+      rejectUnauthorized: true,
+      servername: "aws-0-ca-central-1.pooler.supabase.com",
+    });
+    const tls = config.ssl;
+    if (!tls || typeof tls !== "object" || !Array.isArray(tls.ca))
+      throw new Error("Missing CA");
+    expect(
+      tls.ca.map((c) =>
+        new X509Certificate(c).fingerprint256.replaceAll(":", ""),
+      ),
+    ).toEqual([
+      "807025AD50D4ED219D2C9C7D299C004F824EB00CF7F65AFEF607D07B72E6CAFA",
+      "5F9B77951A7AA1303F9B58EEA9BFA89E358CFDC15F9786FF10D4930A722C9AE2",
+    ]);
+    expect(() =>
+      createRuntimePoolConfig(
+        previewEnvironment.DIRECT_URL,
+        previewEnvironment,
+      ),
+    ).toThrow(/match the verified runtime/);
+  });
   it("does not impose Preview identity rules outside Vercel Preview", () => {
     expect(() =>
       validatePreviewDatabaseIsolation({

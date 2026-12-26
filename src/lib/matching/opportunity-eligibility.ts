@@ -1,3 +1,4 @@
+import { programHasEnded } from "@/lib/opportunities/program-end";
 import {
   formatGradeLevelCode,
   parseGradeLevelCode,
@@ -8,6 +9,9 @@ export type EligibilityCategory =
 
 export type EligibilityResult = {
   category: EligibilityCategory;
+  // Remains in the possible-match filter, but never treat a preference as
+  // evidence that the host's age, grade or other requirements are met.
+  insufficientInformation?: boolean;
   confirmedMatches: string[];
   concerns: string[];
   unknowns: string[];
@@ -28,6 +32,8 @@ export type EligibilityStudent = {
 export type EligibilityOpportunity = {
   availabilityStatus?: string | null;
   deadline?: Date | null;
+  endsAt?: Date | null;
+  visibility?: string | null;
   minimumGpa?: number | null;
   residencyRequirement?: string | null;
   citizenshipRequirement?: string | null;
@@ -48,7 +54,7 @@ export type EligibilityOpportunity = {
   type?: string | null;
 };
 
-function normalize(value: string | null | undefined) {
+export function normalizeEligibility(value: string | null | undefined) {
   return (
     value
       ?.trim()
@@ -60,17 +66,31 @@ function overlaps(
   values: string[] | undefined,
   target: string | null | undefined,
 ) {
-  const normalizedTarget = normalize(target);
+  const normalizedTarget = normalizeEligibility(target);
   return Boolean(
     normalizedTarget &&
     values?.some((value) => {
-      const normalizedValue = normalize(value);
+      const normalizedValue = normalizeEligibility(value);
       return (
         normalizedValue === normalizedTarget ||
         normalizedValue.includes(normalizedTarget) ||
         normalizedTarget.includes(normalizedValue)
       );
     }),
+  );
+}
+
+export const nationwideScopes = [
+  "united states nationwide",
+  "nationwide",
+  "national",
+  "usa",
+  "united states",
+];
+
+export function isUsLocation(country: string | null | undefined) {
+  return ["unitedstates", "unitedstatesofamerica", "us", "usa"].includes(
+    normalizeEligibility(country),
   );
 }
 
@@ -99,6 +119,11 @@ export function evaluateOpportunityEligibility({
     opportunity.deadline.getTime() < now.getTime()
   ) {
     blockingReasons.push("The deadline has passed.");
+  } else if (
+    opportunity.visibility !== "STUDENT_PRIVATE" &&
+    programHasEnded(opportunity.endsAt, now)
+  ) {
+    blockingReasons.push("This program has ended.");
   }
 
   if (opportunity.minimumAge == null && opportunity.maximumAge == null) {
@@ -176,15 +201,11 @@ export function evaluateOpportunityEligibility({
   if (opportunity.eligibilityUnknowns?.length)
     unknowns.push("Some eligibility details still need confirmation.");
   if (
-    /^(united states nationwide|nationwide|national|usa|united states)$/i.test(
-      opportunity.geographicScope?.trim() ?? "",
+    nationwideScopes.includes(
+      opportunity.geographicScope?.trim().toLowerCase() ?? "",
     )
   ) {
-    if (
-      !["unitedstates", "unitedstatesofamerica", "us", "usa"].includes(
-        normalize(student?.country),
-      )
-    )
+    if (!isUsLocation(student?.country))
       unknowns.push("Check whether you meet the US location requirement.");
   } else if (opportunity.geographicScope) {
     const requiredLocation = [
@@ -243,6 +264,8 @@ export function evaluateOpportunityEligibility({
     );
   }
 
+  const insufficientInformation =
+    confirmedMatches.length === 0 && blockingReasons.length === 0;
   if (
     student &&
     overlaps(student.interestedSpecialties, opportunity.specialty)
@@ -255,6 +278,7 @@ export function evaluateOpportunityEligibility({
 
   return {
     blockingReasons,
+    insufficientInformation,
     category:
       blockingReasons.length > 0
         ? "NOT_ELIGIBLE"

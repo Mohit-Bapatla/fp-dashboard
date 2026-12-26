@@ -1,4 +1,6 @@
 "use server";
+import type { Prisma } from "@/generated/prisma/client";
+import { partnerOpportunityWhere } from "@/lib/partner/membership";
 
 import { submittedApplicationScope } from "@/lib/applications/submission";
 import { auth } from "@clerk/nextjs/server";
@@ -71,7 +73,7 @@ export async function createInterviewRequest(formData: FormData) {
   const slots = parseSlots(getString(formData, "slots"));
   const redirectTo = getSafeRedirect(formData);
 
-  if (!applicationId || context.organizationIds.length === 0) {
+  if (!applicationId) {
     redirect(redirectTo);
   }
 
@@ -79,15 +81,7 @@ export async function createInterviewRequest(formData: FormData) {
     where: {
       id: applicationId,
       ...submittedApplicationScope,
-      opportunity: {
-        visibility: "PUBLIC_DIRECTORY",
-        organizationId: {
-          in: context.organizationIds,
-        },
-        organization: {
-          isSystemPlaceholder: false,
-        },
-      },
+      opportunity: partnerOpportunityWhere(context.user.id),
       status: {
         not: "WITHDRAWN",
       },
@@ -116,39 +110,33 @@ export async function createInterviewRequest(formData: FormData) {
     redirect(redirectTo);
   }
 
-  const interview = await prisma.interviewRequest.create({
-    data: {
-      applicationId: application.id,
-      createdById: context.user.id,
-      location: location || null,
-      meetingLink: meetingLink || null,
-      notes: notes || null,
-      proposedSlots: {
-        create: slots,
-      },
-    },
-    select: {
-      id: true,
-    },
-  });
-
-  await Promise.all([
-    prisma.application.update({
+  // Commit the scoped status change and interview together. A stale or
+  // revoked application never generates an interview or a notification.
+  const interview = await prisma.$transaction(async (tx) => {
+    const saved = await tx.application.updateMany({
       where: {
         id: application.id,
         ...submittedApplicationScope,
         status: application.status,
-        opportunity: {
-          visibility: "PUBLIC_DIRECTORY",
-          organizationId: { in: context.organizationIds },
-          organization: { isSystemPlaceholder: false },
-        },
+        opportunity: partnerOpportunityWhere(context.user.id),
       },
+      data: { reviewedAt: new Date(), status: "INTERVIEW" },
+    });
+    if (saved.count !== 1) return null;
+    return tx.interviewRequest.create({
       data: {
-        reviewedAt: new Date(),
-        status: "INTERVIEW",
+        applicationId: application.id,
+        createdById: context.user.id,
+        location: location || null,
+        meetingLink: meetingLink || null,
+        notes: notes || null,
+        proposedSlots: { create: slots },
       },
-    }),
+      select: { id: true },
+    });
+  });
+  if (!interview) redirect(redirectTo);
+  await Promise.all([
     createNotifications([application.studentProfile.user.id], {
       body: `A partner requested an interview for ${application.opportunity.title}.`,
       title: "Interview requested",
@@ -174,25 +162,18 @@ export async function cancelInterviewRequest(formData: FormData) {
   const interviewId = getString(formData, "interviewId");
   const redirectTo = getSafeRedirect(formData);
 
-  const interview = await prisma.interviewRequest.findFirst({
-    where: {
-      id: interviewId,
-      application: {
-        ...submittedApplicationScope,
-        opportunity: {
-          visibility: "PUBLIC_DIRECTORY",
-          organizationId: {
-            in: context.organizationIds,
-          },
-          organization: {
-            isSystemPlaceholder: false,
-          },
-        },
-      },
-      status: {
-        notIn: ["CANCELED", "COMPLETED"],
-      },
+  const where = {
+    id: interviewId,
+    application: {
+      ...submittedApplicationScope,
+      opportunity: partnerOpportunityWhere(context.user.id),
     },
+    status: {
+      notIn: ["CANCELED", "COMPLETED"],
+    },
+  } satisfies Prisma.InterviewRequestWhereInput;
+  const interview = await prisma.interviewRequest.findFirst({
+    where,
     select: {
       id: true,
       application: {
@@ -220,17 +201,17 @@ export async function cancelInterviewRequest(formData: FormData) {
     redirect(redirectTo);
   }
 
+  const saved = await prisma.interviewRequest.updateMany({
+    where,
+    data: {
+      canceledAt: new Date(),
+      canceledById: context.user.id,
+      status: "CANCELED",
+    },
+  });
+  if (saved.count !== 1) redirect(redirectTo);
+
   await Promise.all([
-    prisma.interviewRequest.update({
-      where: {
-        id: interview.id,
-      },
-      data: {
-        canceledAt: new Date(),
-        canceledById: context.user.id,
-        status: "CANCELED",
-      },
-    }),
     createNotifications([interview.application.studentProfile.user.id], {
       body: `The interview request for ${interview.application.opportunity.title} was canceled.`,
       title: "Interview canceled",
@@ -253,25 +234,18 @@ export async function completeInterviewRequest(formData: FormData) {
   const interviewId = getString(formData, "interviewId");
   const redirectTo = getSafeRedirect(formData);
 
-  const interview = await prisma.interviewRequest.findFirst({
-    where: {
-      id: interviewId,
-      application: {
-        ...submittedApplicationScope,
-        opportunity: {
-          visibility: "PUBLIC_DIRECTORY",
-          organizationId: {
-            in: context.organizationIds,
-          },
-          organization: {
-            isSystemPlaceholder: false,
-          },
-        },
-      },
-      status: {
-        in: ["SCHEDULED", "STUDENT_RESPONDED", "REQUESTED"],
-      },
+  const where = {
+    id: interviewId,
+    application: {
+      ...submittedApplicationScope,
+      opportunity: partnerOpportunityWhere(context.user.id),
     },
+    status: {
+      in: ["SCHEDULED", "STUDENT_RESPONDED", "REQUESTED"],
+    },
+  } satisfies Prisma.InterviewRequestWhereInput;
+  const interview = await prisma.interviewRequest.findFirst({
+    where,
     select: {
       id: true,
       application: {
@@ -299,16 +273,16 @@ export async function completeInterviewRequest(formData: FormData) {
     redirect(redirectTo);
   }
 
+  const saved = await prisma.interviewRequest.updateMany({
+    where,
+    data: {
+      completedAt: new Date(),
+      status: "COMPLETED",
+    },
+  });
+  if (saved.count !== 1) redirect(redirectTo);
+
   await Promise.all([
-    prisma.interviewRequest.update({
-      where: {
-        id: interview.id,
-      },
-      data: {
-        completedAt: new Date(),
-        status: "COMPLETED",
-      },
-    }),
     createNotifications([interview.application.studentProfile.user.id], {
       body: `The interview for ${interview.application.opportunity.title} was marked complete.`,
       title: "Interview completed",
@@ -377,9 +351,9 @@ export async function respondToInterviewRequest(formData: FormData) {
       },
       id: true,
       proposedSlots: {
-        select: {
-          id: true,
-        },
+        where: { id: slotId },
+        take: 1,
+        select: { id: true, startsAt: true },
       },
     },
   });
@@ -391,6 +365,7 @@ export async function respondToInterviewRequest(formData: FormData) {
   const selectedSlot = interview.proposedSlots.find(
     (slot) => slot.id === slotId,
   );
+  if (slotId && !selectedSlot) redirect(redirectTo);
   const status = response === "decline" ? "DECLINED" : "SCHEDULED";
 
   await prisma.$transaction(async (tx) => {
@@ -419,7 +394,10 @@ export async function respondToInterviewRequest(formData: FormData) {
       },
       data: {
         respondedAt: new Date(),
-        scheduledAt: status === "SCHEDULED" ? new Date() : null,
+        scheduledAt:
+          status === "SCHEDULED"
+            ? (selectedSlot?.startsAt ?? new Date())
+            : null,
         selectedSlotId: selectedSlot?.id ?? null,
         status,
         studentResponseNotes: notes || null,

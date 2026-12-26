@@ -11,51 +11,35 @@ import { CalendarDays } from "lucide-react";
 import { EmptyState } from "@/components/dashboard/empty-state";
 
 import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
-import { prisma } from "@/lib/db/prisma";
+import { readStudentEvents } from "@/lib/student/activity-pages";
+import { PaginationControls } from "@/components/dashboard/pagination-controls";
+import { buildPageHref } from "@/lib/pagination";
 import { canRegisterForEvent, formatEventLabel } from "@/lib/events/events";
 import { assertStudentAccess } from "@/lib/student/authorization";
 import { getCurrentStudentProfile } from "@/lib/student/profile";
 import { getCompletedStudentProfile } from "@/lib/student/profile-completion";
 
-export default async function StudentEventsPage() {
+export default async function StudentEventsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string | string[] }>;
+}) {
   const { userId } = await assertStudentAccess();
   const user = await getCurrentStudentProfile(userId);
   const studentProfileId = getCompletedStudentProfile(user.studentProfile)?.id;
 
-  const events = await prisma.programEvent.findMany({
-    where: {
-      status: "PUBLISHED",
-    },
-    orderBy: {
-      startAt: "asc",
-    },
-    include: {
-      registrations: {
-        where: {
-          studentProfileId: studentProfileId ?? "__missing__",
-        },
-      },
-      _count: {
-        select: {
-          registrations: {
-            where: {
-              status: {
-                in: ["REGISTERED", "ATTENDED"],
-              },
-            },
-          },
-        },
-      },
-    },
+  const { events, pagination, upcomingCount, registeredCount } =
+    await readStudentEvents(
+      studentProfileId,
+      (await searchParams).page,
+      new Date(),
+    );
+  const pathname = "/dashboard/student/events";
+  const redirectTo = buildPageHref({
+    pathname,
+    page: pagination.page,
+    searchParams: {},
   });
-  const upcomingCount = events.filter(
-    (event) => event.startAt > new Date(),
-  ).length;
-  const registeredCount = events.filter((event) =>
-    event.registrations.some((registration) =>
-      ["REGISTERED", "WAITLISTED", "ATTENDED"].includes(registration.status),
-    ),
-  ).length;
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -68,7 +52,7 @@ export default async function StudentEventsPage() {
           <StatGroup>
             <StatCard
               label="Published events"
-              value={events.length.toString()}
+              value={pagination.totalCount.toString()}
             />
             <StatCard label="Upcoming" value={upcomingCount.toString()} />
             <StatCard
@@ -77,9 +61,15 @@ export default async function StudentEventsPage() {
               value={registeredCount.toString()}
             />
           </StatGroup>
-          <section className={styles.schedule}>
+          <section className={styles.schedule} id="event-results">
             {events.map((event) => {
-              const registration = event.registrations.at(0);
+              const registration =
+                event.registrationId && event.registrationStatus
+                  ? {
+                      id: event.registrationId,
+                      status: event.registrationStatus,
+                    }
+                  : undefined;
               return (
                 <StudentEvent
                   key={event.id}
@@ -100,7 +90,7 @@ export default async function StudentEventsPage() {
                       title={event.title}
                       canRegister={canRegisterForEvent(event)}
                       registration={registration}
-                      redirectTo="/dashboard/student/events"
+                      redirectTo={redirectTo}
                     />
                   }
                 >
@@ -118,7 +108,7 @@ export default async function StudentEventsPage() {
                     label="Capacity"
                     value={
                       event.capacity
-                        ? `${event._count.registrations} of ${event.capacity} seats taken`
+                        ? `${event.occupied}/${event.capacity} seats taken`
                         : "Unlimited"
                     }
                   />
@@ -126,6 +116,15 @@ export default async function StudentEventsPage() {
               );
             })}
           </section>
+          <PaginationControls
+            page={pagination.page}
+            totalCount={pagination.totalCount}
+            totalPages={pagination.totalPages}
+            pathname={pathname}
+            label="Event pages"
+            anchor="event-results"
+            searchParams={{}}
+          />
         </>
       ) : (
         <EmptyState

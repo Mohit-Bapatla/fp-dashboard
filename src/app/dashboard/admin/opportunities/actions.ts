@@ -1,5 +1,6 @@
 "use server";
 
+import { retainKnownTime } from "@/lib/opportunities/calendar-input";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
@@ -129,6 +130,11 @@ export async function saveOpportunity(
       select: {
         id: true,
         publishedAt: true,
+        deadline: true,
+        opensAt: true,
+        startsAt: true,
+        endsAt: true,
+        updatedAt: true,
         status: true,
         title: true,
         relationshipType: true,
@@ -146,12 +152,45 @@ export async function saveOpportunity(
       };
     }
 
-    await prisma.opportunity.update({
+    const times = {
+      deadline: retainKnownTime(
+        validation.data.deadline,
+        existingOpportunity.deadline,
+      ),
+      opensAt: retainKnownTime(
+        validation.data.opensAt,
+        existingOpportunity.opensAt,
+      ),
+      startsAt: retainKnownTime(
+        validation.data.startsAt,
+        existingOpportunity.startsAt,
+      ),
+      endsAt: retainKnownTime(
+        validation.data.endsAt,
+        existingOpportunity.endsAt,
+      ),
+    };
+    if (
+      (times.opensAt && times.deadline && times.deadline < times.opensAt) ||
+      (times.startsAt && times.endsAt && times.endsAt < times.startsAt)
+    ) {
+      return {
+        fieldErrors: {},
+        formError:
+          "These dates conflict with a saved opening, deadline or program time. Review the dates before saving.",
+        values: validation.values,
+      };
+    }
+    const saved = await prisma.opportunity.updateMany({
       where: {
         id: opportunityId,
+        updatedAt: existingOpportunity.updatedAt,
+        visibility: "PUBLIC_DIRECTORY",
+        organization: { isSystemPlaceholder: false },
       },
       data: {
         ...validation.data,
+        ...times,
         publishedAt:
           validation.data.status === "PUBLISHED" &&
           !existingOpportunity.publishedAt
@@ -159,6 +198,12 @@ export async function saveOpportunity(
             : undefined,
       },
     });
+    if (saved.count !== 1)
+      return {
+        fieldErrors: {},
+        formError: "The opportunity changed. Reload it before saving.",
+        values: validation.values,
+      };
     await createAuditLog({
       action: "OPPORTUNITY_UPDATED",
       actorId,

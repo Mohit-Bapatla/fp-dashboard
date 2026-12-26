@@ -13,7 +13,8 @@
   "git": {
     "deploymentEnabled": {
       "codex/fp-seo-organic-growth": false,
-      "codex/fp-campus-studio": false
+      "codex/fp-campus-studio": false,
+      "codex/fp-100k-scale": false
     }
   }
 }

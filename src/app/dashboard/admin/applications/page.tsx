@@ -1,3 +1,12 @@
+import { CatalogPicker } from "@/components/dashboard/catalog-picker";
+import {
+  searchOrganizations,
+  searchAdminOpportunities,
+} from "@/app/dashboard/choice-actions";
+import {
+  getOpportunityChoices,
+  getOrganizationChoices,
+} from "@/lib/dashboard/catalog-choices";
 import {
   submittedApplicationScope,
   submittedStatuses,
@@ -62,50 +71,14 @@ export default async function AdminApplicationsPage({
   const page = getPageParam(params.page);
   const pagination = getPagination(page);
   const [organizations, opportunities] = await Promise.all([
-    prisma.partnerOrganization.findMany({
-      where: { isSystemPlaceholder: false },
-      orderBy: {
-        name: "asc",
-      },
-      select: {
-        id: true,
-        name: true,
-      },
-    }),
-    prisma.opportunity.findMany({
-      where: {
-        organization: { isSystemPlaceholder: false },
-        visibility: "PUBLIC_DIRECTORY",
-      },
-      orderBy: {
-        title: "asc",
-      },
-      select: {
-        id: true,
-        title: true,
-        organizationId: true,
-        organization: {
-          select: {
-            name: true,
-          },
-        },
-      },
-    }),
+    getOrganizationChoices(false, { selectedId: params.organizationId }),
+    getOpportunityChoices(
+      { role: "admin" },
+      { selectedId: params.opportunityId },
+    ),
   ]);
-  const organizationIds = new Set(
-    organizations.map((organization) => organization.id),
-  );
-  const opportunityIds = new Set(
-    opportunities.map((opportunity) => opportunity.id),
-  );
-  const organizationId =
-    params.organizationId && organizationIds.has(params.organizationId)
-      ? params.organizationId
-      : "";
-  const opportunityId =
-    params.opportunityId && opportunityIds.has(params.opportunityId)
-      ? params.opportunityId
-      : "";
+  const organizationId = organizations.selected?.id ?? "";
+  const opportunityId = opportunities.selected?.id ?? "";
   const where: Prisma.ApplicationWhereInput = {
     ...submittedApplicationScope,
     opportunity: {
@@ -390,36 +363,20 @@ export default async function AdminApplicationsPage({
                 ))}
               </select>
             </label>
-            <label className="text-sm font-medium text-foreground">
-              Partner
-              <select
-                className="workspace-field mt-2"
-                defaultValue={organizationId}
-                name="organizationId"
-              >
-                <option value="">All partners</option>
-                {organizations.map((organization) => (
-                  <option key={organization.id} value={organization.id}>
-                    {organization.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="text-sm font-medium text-foreground">
-              Opportunity
-              <select
-                className="workspace-field mt-2"
-                defaultValue={opportunityId}
-                name="opportunityId"
-              >
-                <option value="">All opportunities</option>
-                {opportunities.map((opportunity) => (
-                  <option key={opportunity.id} value={opportunity.id}>
-                    {opportunity.title} - {opportunity.organization.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <CatalogPicker
+              label="Partner"
+              emptyLabel="All partners"
+              name="organizationId"
+              initial={organizations}
+              searchAction={searchOrganizations}
+            />
+            <CatalogPicker
+              label="Opportunity"
+              emptyLabel="All opportunities"
+              name="opportunityId"
+              initial={opportunities}
+              searchAction={searchAdminOpportunities}
+            />
           </ApplicationFilters>
           <div className="flex flex-wrap gap-3">
             <button className="workspace-action" type="submit">

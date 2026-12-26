@@ -1,4 +1,10 @@
 "use server";
+import { retainKnownTime } from "@/lib/opportunities/calendar-input";
+import {
+  partnerOrganizationWhere,
+  whenPartnerRecordExists,
+  partnerOpportunityWhere,
+} from "@/lib/partner/membership";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -32,13 +38,6 @@ function revalidatePartnerOpportunityPaths() {
   revalidatePath("/dashboard/notifications");
 }
 
-function hasOrganizationAccess(
-  organizationIds: string[],
-  organizationId: string,
-) {
-  return organizationIds.includes(organizationId);
-}
-
 export async function savePartnerOpportunity(
   _previousState: PartnerOpportunityActionState,
   formData: FormData,
@@ -68,25 +67,10 @@ export async function savePartnerOpportunity(
     };
   }
 
-  if (
-    !hasOrganizationAccess(
-      context.organizationIds,
-      validation.data.organizationId,
-    )
-  ) {
-    return {
-      fieldErrors: {
-        organizationId: "Choose one of your linked organizations.",
-      },
-      formError: "You cannot manage opportunities for that organization.",
-      values: validation.values,
-    };
-  }
-
   const manageableOrganization = await prisma.partnerOrganization.findFirst({
     where: {
       id: validation.data.organizationId,
-      isSystemPlaceholder: false,
+      ...partnerOrganizationWhere(context.user.id),
     },
     select: {
       id: true,
@@ -104,21 +88,30 @@ export async function savePartnerOpportunity(
   }
 
   const opportunityId = validation.values.opportunityId;
+  const { organizationId, ...listing } = validation.data;
+  const organization = {
+    connect: {
+      id: organizationId,
+      ...partnerOrganizationWhere(context.user.id),
+    },
+  };
+  const stale = {
+    fieldErrors: {},
+    formError:
+      "The opportunity or organization changed. Reload the page and try again.",
+    values: validation.values,
+  };
 
   if (opportunityId) {
     const existingOpportunity = await prisma.opportunity.findFirst({
       where: {
         id: opportunityId,
-        visibility: "PUBLIC_DIRECTORY",
-        organizationId: {
-          in: context.organizationIds,
-        },
-        organization: {
-          isSystemPlaceholder: false,
-        },
+        ...partnerOpportunityWhere(context.user.id),
       },
       select: {
         id: true,
+        deadline: true,
+        updatedAt: true,
         status: true,
       },
     });
@@ -142,14 +135,26 @@ export async function savePartnerOpportunity(
       };
     }
 
-    await prisma.opportunity.update({
-      where: {
-        id: existingOpportunity.id,
-      },
-      data: {
-        ...validation.data,
-      },
-    });
+    const saved = await whenPartnerRecordExists(
+      prisma.opportunity.update({
+        where: {
+          id: existingOpportunity.id,
+          status: existingOpportunity.status,
+          updatedAt: existingOpportunity.updatedAt,
+          ...partnerOpportunityWhere(context.user.id),
+        },
+        data: {
+          ...listing,
+          deadline: retainKnownTime(
+            listing.deadline,
+            existingOpportunity.deadline,
+          ),
+          organization,
+        },
+        select: { id: true },
+      }),
+    );
+    if (!saved) return stale;
     await createAuditLog({
       action: "OPPORTUNITY_UPDATED",
       actorId: context.user.id,
@@ -169,17 +174,21 @@ export async function savePartnerOpportunity(
     );
   }
 
-  const opportunity = await prisma.opportunity.create({
-    data: {
-      ...validation.data,
-      sourceType: "FP_CATALOG",
-      status: "DRAFT",
-      visibility: "PUBLIC_DIRECTORY",
-    },
-    select: {
-      id: true,
-    },
-  });
+  const opportunity = await whenPartnerRecordExists(
+    prisma.opportunity.create({
+      data: {
+        ...listing,
+        organization,
+        sourceType: "FP_CATALOG",
+        status: "DRAFT",
+        visibility: "PUBLIC_DIRECTORY",
+      },
+      select: {
+        id: true,
+      },
+    }),
+  );
+  if (!opportunity) return stale;
   await createAuditLog({
     action: "OPPORTUNITY_CREATED",
     actorId: context.user.id,
@@ -222,13 +231,7 @@ export async function submitPartnerOpportunityForApproval(formData: FormData) {
   const opportunity = await prisma.opportunity.findFirst({
     where: {
       id: opportunityId,
-      visibility: "PUBLIC_DIRECTORY",
-      organizationId: {
-        in: context.organizationIds,
-      },
-      organization: {
-        isSystemPlaceholder: false,
-      },
+      ...partnerOpportunityWhere(context.user.id),
       status: {
         in: ["DRAFT", "REJECTED"],
       },
@@ -240,14 +243,15 @@ export async function submitPartnerOpportunityForApproval(formData: FormData) {
   });
 
   if (opportunity) {
-    await prisma.opportunity.update({
+    const saved = await prisma.opportunity.updateMany({
       where: {
         id: opportunity.id,
+        status: { in: ["DRAFT", "REJECTED"] },
+        ...partnerOpportunityWhere(context.user.id),
       },
-      data: {
-        status: "PENDING_APPROVAL",
-      },
+      data: { status: "PENDING_APPROVAL" },
     });
+    if (saved.count !== 1) redirect(redirectTo);
     const adminUsers = await getUsersByRoles(["ADMIN", "SUPER_ADMIN"]);
 
     await Promise.all([
@@ -300,13 +304,7 @@ async function updatePublishedPartnerOpportunityStatus(
     const opportunity = await prisma.opportunity.findFirst({
       where: {
         id: opportunityId,
-        visibility: "PUBLIC_DIRECTORY",
-        organizationId: {
-          in: context.organizationIds,
-        },
-        organization: {
-          isSystemPlaceholder: false,
-        },
+        ...partnerOpportunityWhere(context.user.id),
         status: "PUBLISHED",
       },
       select: {
@@ -317,14 +315,15 @@ async function updatePublishedPartnerOpportunityStatus(
     });
 
     if (opportunity) {
-      await prisma.opportunity.update({
+      const saved = await prisma.opportunity.updateMany({
         where: {
           id: opportunity.id,
+          status: "PUBLISHED",
+          ...partnerOpportunityWhere(context.user.id),
         },
-        data: {
-          status,
-        },
+        data: { status },
       });
+      if (saved.count !== 1) redirect(redirectTo);
       await createAuditLog({
         action: `OPPORTUNITY_${status}`,
         actorId: context.user.id,

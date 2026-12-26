@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import styles from "./task-plan.module.css";
+import { useRetainedForm } from "@/components/dashboard/use-retained-form";
 import { SubmitAction } from "@/components/dashboard/submit-action";
 
 import {
@@ -45,6 +46,7 @@ export function StudentTaskControls({
     updateStudentApplicationTaskStatus,
     initialState,
   );
+  const editForm = useRetainedForm();
   const [editState, editAction, editPending] = useActionState(
     updateStudentCustomApplicationTask,
     initialState,
@@ -135,6 +137,7 @@ export function StudentTaskControls({
             Edit or delete private task
           </summary>
           <form
+            ref={editForm}
             action={editAction}
             onSubmit={() => setLastAction("edit")}
             className="mt-4 grid gap-4"

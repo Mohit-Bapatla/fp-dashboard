@@ -1,4 +1,16 @@
 import { WorkspacePlanForm } from "@/components/student/workspace-plan-form";
+import { PaginationControls } from "@/components/dashboard/pagination-controls";
+import { WorkspaceTaskAnchor } from "@/components/student/workspace-task-anchor";
+import { getPageParam } from "@/lib/pagination";
+import { workspaceOpportunityAccess } from "@/lib/student/owned-records";
+import { readTaskSummaries } from "@/lib/student/task-summary";
+import { readStudentTaskPage } from "@/lib/student/task-page";
+import { WorkspaceSelect } from "@/components/student/workspace-select";
+import {
+  emptyWorkspaceOptions,
+  readWorkspaceOptions,
+  workspaceViewer,
+} from "@/lib/student/workspace-options";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 import { SubmitAction } from "@/components/dashboard/submit-action";
 import { ApplicationWorkspaceOverview } from "@/components/student/application-workspace-overview";
@@ -12,10 +24,7 @@ import {
   applicationDateLabel,
   getOpportunityOpening,
 } from "@/components/opportunities/opportunity-presentation";
-import {
-  StudentApplicationTaskList,
-  type StudentApplicationTaskListItem,
-} from "@/components/student/student-application-task-list";
+import { StudentApplicationTaskList } from "@/components/student/student-application-task-list";
 import { prisma } from "@/lib/db/prisma";
 import {
   isStudentOpportunityPreparable,
@@ -23,11 +32,6 @@ import {
 } from "@/lib/opportunities/student-visibility";
 import { loadOptionalWorkflowData } from "@/lib/reliability/workflow-errors";
 import { isSafeExternalUrl } from "@/lib/security/safe-url";
-import {
-  getApplicationNextAction,
-  getApplicationTaskProgress,
-  groupApplicationTasks,
-} from "@/lib/student/application-tasks";
 import {
   canSubmitExistingApplication,
   getOfficialApplicationAction,
@@ -58,7 +62,12 @@ export default async function ApplicationWorkspacePage({
   searchParams,
 }: {
   params: Promise<{ applicationId: string }>;
-  searchParams: Promise<{ reference?: string; workspace?: string }>;
+  searchParams: Promise<{
+    reference?: string;
+    workspace?: string;
+    tasksPage?: string;
+    task?: string;
+  }>;
 }) {
   const { userId } = await assertStudentAccess();
   const user = await getCurrentStudentProfile(userId);
@@ -67,12 +76,40 @@ export default async function ApplicationWorkspacePage({
   if (!profile) notFound();
 
   const application = await prisma.application.findFirst({
-    where: { id: applicationId, studentProfileId: profile.id },
-    include: {
-      tasks: { orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] },
-      resume: { select: { fileName: true } },
+    where: {
+      id: applicationId,
+      studentProfileId: profile.id,
+      opportunity: workspaceOpportunityAccess(profile.id),
+    },
+    select: {
+      id: true,
+      applicationMethod: true,
+      completionPercent: true,
+      opportunityId: true,
+      privateNotes: true,
+      resumeId: true,
+      status: true,
+      targetDeadline: true,
+      updatedAt: true,
       opportunity: {
-        include: { organization: { select: { name: true } } },
+        select: {
+          applicationMethod: true,
+          availabilityStatus: true,
+          deadline: true,
+          endsAt: true,
+          officialApplicationUrl: true,
+          officialSourceUrl: true,
+          opensAt: true,
+          organization: { select: { name: true } },
+          relationshipType: true,
+          sourceType: true,
+          status: true,
+          studentOrganizationName: true,
+          studentOwnerProfileId: true,
+          title: true,
+          verificationStatus: true,
+          visibility: true,
+        },
       },
     },
   });
@@ -80,13 +117,13 @@ export default async function ApplicationWorkspacePage({
   const [resumeResult, notificationPreferenceResult] = await Promise.all([
     loadOptionalWorkflowData({
       action: "load_application_resumes",
-      fallback: [],
+      fallback: emptyWorkspaceOptions,
       load: () =>
-        prisma.resume.findMany({
-          where: { studentProfileId: profile.id },
-          orderBy: { updatedAt: "desc" },
-          select: { fileName: true, id: true },
-        }),
+        readWorkspaceOptions(
+          profile.id,
+          { kind: "resume", page: 1, search: "" },
+          application.resumeId,
+        ),
       route: "/dashboard/student/applications/[applicationId]",
       userId: user.id,
     }),
@@ -99,6 +136,7 @@ export default async function ApplicationWorkspacePage({
     }),
   ]);
   const resumes = resumeResult.value;
+  const viewer = workspaceViewer(userId, profile.id);
   const notificationPreference = notificationPreferenceResult.value;
   const resumesAvailable = resumeResult.available;
   const preferencesAvailable = notificationPreferenceResult.available;
@@ -144,35 +182,39 @@ export default async function ApplicationWorkspacePage({
   const sourceLinkLabel = isPrivateStudentOpportunity
     ? "Open student-provided link"
     : "View official source";
-  const progress = getApplicationTaskProgress(
-    application.tasks,
-    application.completionPercent,
-  );
-  const nextAction = getApplicationNextAction(
-    application.tasks,
-    {
-      applicationId: application.id,
-      canSubmit: submissionAllowed,
-      opportunityId: application.opportunityId,
-    },
-    now,
-    notificationPreference.timezone,
-  );
-  const taskItems: StudentApplicationTaskListItem[] = application.tasks.map(
-    (task) => ({
-      ...task,
-      applicationStatus: application.status,
-      opportunityId: application.opportunityId,
-      opportunityTitle: application.opportunity.title,
-      organizationName,
+  const path =
+    "/dashboard/student/applications/" + encodeURIComponent(application.id);
+  const timezone = notificationPreference.timezone;
+  const target =
+    typeof workspaceParams.task === "string" &&
+    workspaceParams.task.length <= 256
+      ? workspaceParams.task
+      : undefined;
+  const [summaries, tasks] = await Promise.all([
+    readTaskSummaries({
+      studentProfileId: profile.id,
+      applications: [
+        {
+          id: application.id,
+          opportunityId: application.opportunityId,
+          completionPercent: application.completionPercent,
+          canSubmit: submissionAllowed,
+        },
+      ],
+      now,
+      timezone,
     }),
-  );
-  const taskGroups = groupApplicationTasks(
-    taskItems,
-    now,
-    notificationPreference.timezone,
-  );
-  const hasStructuredPlan = application.tasks.some((task) => task.taskKey);
+    readStudentTaskPage({
+      studentProfileId: profile.id,
+      workspace: { applicationId: application.id, target },
+      page: getPageParam(workspaceParams.tasksPage),
+      now,
+      timezone,
+    }),
+  ]);
+  const summary = summaries.get(application.id);
+  if (!summary) notFound();
+  const { progress, nextAction, hasStructuredPlan } = summary;
   const opening = isStudentOpportunityPreparable(
     application.opportunity,
     profile.id,
@@ -281,45 +323,31 @@ export default async function ApplicationWorkspacePage({
               type="date"
             />
           </label>
-          <label className="block text-sm font-medium">
-            Resume for this application
-            {resumesAvailable ? (
-              <select
-                className="workspace-field mt-2"
-                defaultValue={application.resumeId ?? ""}
+          {resumesAvailable ? (
+            <WorkspaceSelect
+              key={viewer + application.id + (application.resumeId ?? "")}
+              initial={resumes}
+              viewer={viewer}
+              name="resumeId"
+              label="Resume for this application"
+              placeholder="No resume selected"
+            />
+          ) : (
+            <div className="text-sm">
+              <p className="font-medium">Resume for this application</p>
+              <input
+                type="hidden"
                 name="resumeId"
-              >
-                <option value="">No resume selected</option>
-                {application.resumeId &&
-                  !resumes.some(
-                    (resume) => resume.id === application.resumeId,
-                  ) && (
-                    <option value={application.resumeId}>
-                      Keep attached resume
-                    </option>
-                  )}
-                {resumes.map((resume) => (
-                  <option key={resume.id} value={resume.id}>
-                    {resume.fileName}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <>
-                <input
-                  type="hidden"
-                  name="resumeId"
-                  value={application.resumeId ?? ""}
-                />
-                <span className="mt-2 block text-sm font-normal" role="status">
-                  Resume choices could not be loaded.{" "}
-                  {application.resumeId
-                    ? "Saving will keep your attached resume."
-                    : "No resume is attached."}
-                </span>
-              </>
-            )}
-          </label>
+                value={application.resumeId ?? ""}
+              />
+              <p className="mt-2" role="status">
+                Resume choices could not be loaded.{" "}
+                {application.resumeId
+                  ? "Saving will keep your attached resume."
+                  : "No resume is attached."}
+              </p>
+            </div>
+          )}
         </div>
         <label className="mt-4 block text-sm font-medium">
           Private notes
@@ -339,7 +367,7 @@ export default async function ApplicationWorkspacePage({
         </p>
       )}
 
-      <section className="pt-3">
+      <section className="pt-3" id="application-tasks">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="workspace-title">Application tasks</h2>
@@ -359,10 +387,30 @@ export default async function ApplicationWorkspacePage({
         <div className="mt-6">
           <StudentApplicationTaskList
             inWorkspace
-            groups={taskGroups}
+            groups={tasks.groups}
+            paginated={tasks.totalPages > 1}
             now={now}
             timezone={notificationPreference.timezone}
           />
+          {tasks.totalPages > 1 && (
+            <>
+              <WorkspaceTaskAnchor
+                path={path}
+                page={tasks.page}
+                target={target}
+              />
+              <PaginationControls
+                page={tasks.page}
+                totalPages={tasks.totalPages}
+                totalCount={tasks.totalCount}
+                pageKey="tasksPage"
+                anchor="application-tasks"
+                pathname={path}
+                label="Application task pages"
+                searchParams={{}}
+              />
+            </>
+          )}
         </div>
       </section>
 

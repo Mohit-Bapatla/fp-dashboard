@@ -62,19 +62,38 @@ export function matches(
 
 // Jaccard similarity catches nearly identical inventories, not narrow subsets of a broad subject.
 export function evaluate(rows: Candidate[], pool = collections) {
+  const groups = pool.map((page) => rows.filter((r) => matches(r, page.query)));
+  const ids = groups.map((group) => new Set(group.map((r) => r.id)));
+  const hosts = groups.map(
+    (group) => new Set(group.map((r) => r.organizationId)).size,
+  );
+  const overlaps = ids.map((group) =>
+    ids.map((other) => {
+      let n = 0;
+      for (const id of group) if (other.has(id)) n++;
+      return n;
+    }),
+  );
+  return rankCollections(pool, hosts, overlaps);
+}
+
+export function rankCollections(
+  pool: Collection[],
+  hostCounts: number[],
+  overlaps: number[][],
+) {
   const active: Array<{
     page: Collection;
-    ids: Set<string>;
+    count: number;
     hosts: number;
     related: string[];
     canonical: string;
   }> = [];
   const suppressed: Array<{ slug: string; reason: string }> = [];
-  for (const page of pool) {
-    const subset = rows.filter((r) => matches(r, page.query));
-    const ids = new Set(subset.map((r) => r.id));
-    const hosts = new Set(subset.map((r) => r.organizationId)).size;
-    if (ids.size < page.minListings || hosts < page.minHosts) {
+  for (const [i, page] of pool.entries()) {
+    const count = overlaps[i][i],
+      hosts = hostCounts[i];
+    if (count < page.minListings || hosts < page.minHosts) {
       suppressed.push({ slug: page.slug, reason: "inventory" });
       continue;
     }
@@ -84,14 +103,10 @@ export function evaluate(rows: Candidate[], pool = collections) {
         old.page.slug === page.slug
       )
         return true;
-      if (
-        Math.min(old.ids.size, ids.size) <
-        0.8 * Math.max(old.ids.size, ids.size)
-      )
+      if (Math.min(old.count, count) < 0.8 * Math.max(old.count, count))
         return false;
-      let shared = 0;
-      for (const id of ids) if (old.ids.has(id)) shared++;
-      return shared >= 0.8 * (ids.size + old.ids.size - shared);
+      const shared = overlaps[i][pool.indexOf(old.page)];
+      return shared >= 0.8 * (count + old.count - shared);
     });
     if (duplicate) {
       suppressed.push({
@@ -102,7 +117,7 @@ export function evaluate(rows: Candidate[], pool = collections) {
     }
     active.push({
       page,
-      ids,
+      count,
       hosts,
       related: [],
       canonical: siteConfig.url + "/explore/" + page.slug,
@@ -112,11 +127,10 @@ export function evaluate(rows: Candidate[], pool = collections) {
     entry.related = active
       .filter((other) => entry !== other && !other.page.query.location)
       .map((other) => {
-        let n = 0;
-        for (const id of entry.ids) if (other.ids.has(id)) n++;
+        const n = overlaps[pool.indexOf(entry.page)][pool.indexOf(other.page)];
         return {
           slug: other.page.slug,
-          score: n / (entry.ids.size + other.ids.size - n),
+          score: n / (entry.count + other.count - n),
         };
       })
       .filter((pair) => pair.score > 0)

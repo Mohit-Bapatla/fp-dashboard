@@ -12,6 +12,7 @@ import {
 type ServiceHourPanelProps = {
   applicationId: string;
   records: ServiceHourRecordView[];
+  totalHours?: number;
   redirectTo: string;
 } & (
   | { mode: "student"; subject?: never }
@@ -36,11 +37,13 @@ export function ServiceHourPanel({
   applicationId,
   mode,
   records,
+  totalHours: allHours,
   redirectTo,
   subject,
 }: ServiceHourPanelProps) {
   const latestRecord = records.at(0) ?? null;
-  const totalHours = records.reduce((sum, record) => sum + record.hours, 0);
+  const totalHours =
+    allHours ?? records.reduce((sum, record) => sum + record.hours, 0);
 
   return (
     <section

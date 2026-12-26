@@ -28,6 +28,7 @@ import {
   formatGradeLevelCode,
   gradeLevelCodes,
 } from "@/lib/matching/grade-levels";
+import type { DirectoryFacet } from "@/lib/public/directory-facets";
 import type { PublicOpportunityFilterOptions } from "@/lib/public/opportunities";
 import {
   type DirectoryFilters,
@@ -43,6 +44,7 @@ import {
   PublicOpportunityFilterHistorySync,
   RestoreListingPosition,
 } from "./public-opportunity-filter-history-sync";
+import { SearchableFacet } from "./searchable-facet";
 import { ComparisonProvider, ComparisonSlot } from "./compare";
 import styles from "./directory.module.css";
 
@@ -53,6 +55,7 @@ type Field = {
   name: Exclude<keyof DirectoryFilters, "q" | "sort">;
   label: string;
   choices: readonly Choice[];
+  searchable?: DirectoryFacet;
 };
 
 function filterFields(
@@ -133,6 +136,9 @@ function filterFields(
         ["NOT_ELIGIBLE", "May not qualify"],
       ],
     });
+  for (const field of fields) {
+    field.searchable = options.searchable?.find((name) => name === field.name);
+  }
   return fields;
 }
 
@@ -145,19 +151,34 @@ function FilterFields({
   filters: DirectoryFilters;
   form?: string;
 }) {
-  return fields.map(({ name, label, choices }) => (
+  return fields.map(({ name, label, choices, searchable }) => (
     <label key={name} className={styles.field}>
       <span>{label}</span>
       <span className={styles.select}>
-        <select defaultValue={filters[name]} name={name} form={form}>
-          <option value="">All</option>
-          {choices.map(([value, text]) => (
-            <option key={value} value={value}>
-              {text}
-            </option>
-          ))}
-        </select>
-        <ChevronDown size={16} aria-hidden="true" />
+        {searchable ? (
+          <SearchableFacet
+            field={searchable}
+            options={choices.map(([value]) => value)}
+            defaultValue={filters[name]}
+            form={form}
+          />
+        ) : (
+          <>
+            <select defaultValue={filters[name]} name={name} form={form}>
+              <option value="">All</option>
+              {filters[name] &&
+              !choices.some(([value]) => value === filters[name]) ? (
+                <option value={filters[name]}>{filters[name]}</option>
+              ) : null}
+              {choices.map(([value, text]) => (
+                <option key={value} value={value}>
+                  {text}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={16} aria-hidden="true" />
+          </>
+        )}
       </span>
     </label>
   ));
@@ -194,9 +215,7 @@ function Sort({
           onChange={onChange}
           form={form}
         >
-          {scope === "student" && filters.q ? (
-            <option value="relevance">Relevance</option>
-          ) : null}
+          {filters.q ? <option value="relevance">Relevance</option> : null}
           {scope === "student" ? (
             <option value="recent">Newest</option>
           ) : (
@@ -396,7 +415,7 @@ export function OpportunityDirectory({
   if (filters.q)
     chips.unshift({ name: "q", label: "Search", value: filters.q });
   const path = directoryPath(scope);
-  const key = directoryParams(filters).toString();
+  const key = directoryParams(filters, 1, scope).toString();
 
   function navigate(href: string) {
     setSheetQuery(null);
@@ -432,7 +451,7 @@ export function OpportunityDirectory({
     if (!filters.q && values.q && values.sort === "recent")
       values.sort = "relevance";
     const next = getDirectoryFilters(values, options, scope);
-    navigate(directoryHref(path, directoryParams(next)));
+    navigate(directoryHref(path, directoryParams(next, 1, scope)));
   }
 
   function reset() {
@@ -531,6 +550,7 @@ export function OpportunityDirectory({
             <LocationMap
               current={filters.location}
               locations={options.locations}
+              searchable={options.searchable?.includes("location")}
               dismiss={closeMap}
               apply={(location) => {
                 if (!toolbar.current) return;
@@ -661,7 +681,7 @@ export function OpportunityDirectory({
           {chips.length ? (
             <div className={styles.chips}>
               {chips.map(({ name, label, value }) => {
-                const next = directoryParams(filters);
+                const next = directoryParams(filters, 1, scope);
                 next.delete(name);
                 return (
                   <button

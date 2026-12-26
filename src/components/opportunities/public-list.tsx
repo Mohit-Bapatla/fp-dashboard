@@ -1,7 +1,10 @@
 import { headers } from "next/headers";
 import { getMarketingViewer } from "@/lib/auth/marketing-viewer";
 import { getDirectoryViewer } from "@/lib/public/directory-viewer";
-import type { PublicOpportunity } from "@/lib/public/opportunities";
+import type {
+  PublicOpportunity,
+  PublicOpportunitySummary,
+} from "@/lib/public/opportunities";
 import { siteConfig } from "@/lib/site-config";
 import { GuideEntry } from "@/components/field-guide/guide-entry";
 import s from "@/components/field-guide/entries.module.css";
@@ -32,12 +35,13 @@ export async function PublicList({
   indexed = false,
   guideStart,
 }: {
-  items: PublicOpportunity[];
+  items: (PublicOpportunity | PublicOpportunitySummary)[];
   indexed?: boolean;
   guideStart?: number;
 }) {
   const viewer = await getMarketingViewer();
   const student = await getDirectoryViewer(viewer);
+  const saved = await student?.savedFor(items.map(({ id }) => id));
   const now = new Date();
   return (
     <>
@@ -63,7 +67,7 @@ export async function PublicList({
               position={guideStart + i}
               now={now}
               viewerRole={viewer.role}
-              saved={student?.canSave ? student.saved.has(item.id) : undefined}
+              saved={saved?.has(item.id)}
             />
           ))}
         </ol>
@@ -83,7 +87,7 @@ export async function PublicList({
               now={now}
               opportunity={item}
               viewerRole={viewer.role}
-              saved={student?.canSave ? student.saved.has(item.id) : undefined}
+              saved={saved?.has(item.id)}
             />
           ))}
         </div>

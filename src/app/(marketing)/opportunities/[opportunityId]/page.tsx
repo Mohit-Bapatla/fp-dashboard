@@ -1,3 +1,4 @@
+import { metadataDescription } from "@/lib/public/opportunity-description";
 import {
   ComparisonProvider,
   ComparisonSlot,
@@ -32,7 +33,6 @@ import {
 } from "@/components/opportunities/public-opportunity-card";
 import {
   formatOpportunityDate,
-  formatOpportunityEnum,
   getOpportunityOpening,
 } from "@/components/opportunities/opportunity-presentation";
 import directory from "@/components/opportunities/directory.module.css";
@@ -49,6 +49,7 @@ import {
   getPublicOpportunities,
   getPublicOpportunity,
   type PublicOpportunity,
+  type PublicOpportunitySummary,
 } from "@/lib/public/opportunities";
 import { createPublicMetadata } from "@/lib/public-metadata";
 import { siteConfig } from "@/lib/site-config";
@@ -67,32 +68,6 @@ type PublicOpportunityPageProps = {
 };
 
 const getOpportunity = cache(getPublicOpportunity);
-
-function metadataDescription(opportunity: PublicOpportunity) {
-  const description =
-    opportunity.shortDescription ||
-    opportunity.description ||
-    `Review this verified ${formatOpportunityEnum(opportunity.type).toLowerCase()} opportunity from ${opportunity.organization.name}.`;
-  const location = opportunity.location?.trim();
-  const date = opportunity.deadline?.toISOString().slice(0, 10);
-  const prefix = [
-    location && !description.includes(location) ? location : null,
-    date ? "Deadline " + date : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-  const summary = description.replace(/\s+/g, " ").trim();
-  const text = [prefix, summary].filter(Boolean).join(". ");
-  if (text.length <= 160) return text;
-  const lead = text
-    .slice(0, 159)
-    .replace(/\s+\S*$/, "")
-    .trimEnd();
-  const sentence = lead.lastIndexOf(". ");
-  return sentence >= 100
-    ? lead.slice(0, sentence + 1)
-    : lead.replace(/[,;:]$/, "") + "…";
-}
 
 export async function generateMetadata({
   params,
@@ -144,7 +119,9 @@ export default async function PublicOpportunityPage({
   });
   const profile = student?.profile;
   const now = new Date();
-  const eligibilityFor = (item: PublicOpportunity) =>
+  const eligibilityFor = (
+    item: PublicOpportunitySummary | PublicOpportunity,
+  ) =>
     profile
       ? evaluateOpportunityEligibility({
           opportunity: item,
@@ -163,6 +140,10 @@ export default async function PublicOpportunityPage({
         rank[b.eligibility?.category ?? "POSSIBLE_MATCH"],
     )
     .slice(0, 3);
+  const saved = await student?.savedFor([
+    opportunity.id,
+    ...similar.map(({ item }) => item.id),
+  ]);
   const submissionAllowed = isOpportunitySubmittable(opportunity, now);
   const opening = getOpportunityOpening(opportunity, now);
   const method = getPublicApplicationMethod(opportunity);
@@ -247,7 +228,12 @@ export default async function PublicOpportunityPage({
                 summary={opportunity.shortDescription}
               >
                 {eligibility ? (
-                  <EligibilityBadge category={eligibility.category} />
+                  <EligibilityBadge
+                    category={eligibility.category}
+                    insufficientInformation={
+                      eligibility.insufficientInformation
+                    }
+                  />
                 ) : null}
               </OpportunityHeading>
               <aside
@@ -308,11 +294,7 @@ export default async function PublicOpportunityPage({
                         params={paramsToKeep}
                         opportunity={opportunity}
                         viewerRole={viewer.role}
-                        saved={
-                          student?.canSave
-                            ? student.saved.has(opportunity.id)
-                            : undefined
-                        }
+                        saved={saved?.has(opportunity.id)}
                       />
                     </>
                   ) : viewer.userId ? (
@@ -390,9 +372,7 @@ export default async function PublicOpportunityPage({
                     opportunity={item}
                     eligibility={eligibility}
                     viewerRole={viewer.role}
-                    saved={
-                      student?.canSave ? student.saved.has(item.id) : undefined
-                    }
+                    saved={saved?.has(item.id)}
                   />
                 ))}
               </div>
@@ -427,7 +407,10 @@ function EligibilityPanel({
       </h2>
       {eligibility ? (
         <>
-          <EligibilityBadge category={eligibility.category} />
+          <EligibilityBadge
+            category={eligibility.category}
+            insufficientInformation={eligibility.insufficientInformation}
+          />
           {eligibility.confirmedMatches.length ? (
             <ul className="mt-4">
               {eligibility.confirmedMatches.map((item) => (

@@ -581,6 +581,8 @@ model PartnerMember {
 }
 
 model Opportunity {
+  /// PostgreSQL STORED generated column. Apply migration history, never db push.
+  directorySearch              Unsupported("tsvector")?                 @default(dbgenerated())
   id                           String                                   @id @default(cuid())
   organizationId               String
   organization                 PartnerOrganization                      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -1433,4 +1435,9 @@ model DiscoverSource {
   details   Json?
 
   @@index([due])
+}
+
+model PublicCatalogRevision {
+  id       Int    @id @default(1)
+  revision BigInt @default(0)
 }

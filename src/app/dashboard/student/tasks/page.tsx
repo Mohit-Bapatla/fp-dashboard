@@ -1,20 +1,22 @@
+import { WorkspaceSelect } from "@/components/student/workspace-select";
+import {
+  readWorkspaceOptions,
+  workspaceViewer,
+} from "@/lib/student/workspace-options";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 import { ListChecks, UserRound } from "lucide-react";
 import Link from "next/link";
 
 import { EmptyState } from "@/components/dashboard/empty-state";
-import {
-  StudentApplicationTaskList,
-  type StudentApplicationTaskListItem,
-} from "@/components/student/student-application-task-list";
+import { StudentApplicationTaskList } from "@/components/student/student-application-task-list";
 import { StudentCustomTaskForm } from "@/components/student/student-custom-task-form";
 import type { ApplicationTaskType } from "@/generated/prisma/enums";
-import { prisma } from "@/lib/db/prisma";
+import { PaginationControls } from "@/components/dashboard/pagination-controls";
+import { getPageParam } from "@/lib/pagination";
+import { readStudentTaskPage } from "@/lib/student/task-page";
 import {
   applicationTaskTypes,
-  filterApplicationTasks,
   formatApplicationTaskType,
-  groupApplicationTasks,
   taskCompletionFilters,
   taskDueFilters,
   type TaskCompletionFilter,
@@ -30,6 +32,7 @@ type StudentTasksPageProps = {
     applicationId?: string;
     completion?: string;
     due?: string;
+    page?: string;
     type?: string;
   }>;
 };
@@ -82,111 +85,35 @@ export default async function StudentTasksPage({
   }
 
   const params = await searchParams;
-  const [applications, tasks, notificationPreference] = await Promise.all([
-    prisma.application.findMany({
-      where: { studentProfileId: profile.id },
-      orderBy: { lastActivityAt: "desc" },
-      select: {
-        id: true,
-        opportunity: {
-          select: {
-            studentOrganizationName: true,
-            title: true,
-            organization: { select: { name: true } },
-          },
-        },
-      },
-    }),
-    prisma.applicationTask.findMany({
-      where: {
-        application: {
-          studentProfileId: profile.id,
-        },
-      },
-      orderBy: [{ dueAt: "asc" }, { sortOrder: "asc" }, { createdAt: "asc" }],
-      select: {
-        applicationId: true,
-        completedAt: true,
-        createdAt: true,
-        description: true,
-        dueAt: true,
-        id: true,
-        required: true,
-        sortOrder: true,
-        source: true,
-        status: true,
-        studentControlled: true,
-        title: true,
-        type: true,
-        updatedAt: true,
-        application: {
-          select: {
-            status: true,
-            opportunityId: true,
-            opportunity: {
-              select: {
-                studentOrganizationName: true,
-                title: true,
-                organization: { select: { name: true } },
-              },
-            },
-          },
-        },
-      },
-    }),
+  const [applications, notificationPreference] = await Promise.all([
+    readWorkspaceOptions(
+      profile.id,
+      { kind: "application", page: 1, search: "" },
+      typeof params.applicationId === "string"
+        ? params.applicationId
+        : undefined,
+    ),
     getStudentNotificationPreference(profile.id),
   ]);
-  const applicationIds = new Set(
-    applications.map((application) => application.id),
-  );
-  const applicationId =
-    params.applicationId && applicationIds.has(params.applicationId)
-      ? params.applicationId
-      : undefined;
+  const viewer = workspaceViewer(userId, profile.id);
+  const applicationId = applications.selected?.id;
   const type = selectedTaskType(params.type);
   const due = selectedDueFilter(params.due);
   const completion = selectedCompletionFilter(params.completion);
   const now = new Date();
-  const taskItems: StudentApplicationTaskListItem[] = tasks.map((task) => ({
-    applicationId: task.applicationId,
-    applicationStatus: task.application.status,
-    completedAt: task.completedAt,
-    createdAt: task.createdAt,
-    description: task.description,
-    dueAt: task.dueAt,
-    id: task.id,
-    opportunityId: task.application.opportunityId,
-    opportunityTitle: task.application.opportunity.title,
-    organizationName:
-      task.application.opportunity.studentOrganizationName ??
-      task.application.opportunity.organization.name,
-    required: task.required,
-    sortOrder: task.sortOrder,
-    source: task.source,
-    status: task.status,
-    studentControlled: task.studentControlled,
-    title: task.title,
-    type: task.type,
-    updatedAt: task.updatedAt,
-  }));
-  const filteredTasks = filterApplicationTasks(
-    taskItems,
-    { applicationId, completion, due, type },
+  const tasks = await readStudentTaskPage({
+    studentProfileId: profile.id,
+    filters: { applicationId, completion, due, type },
+    page: getPageParam(params.page),
     now,
-    notificationPreference.timezone,
-  );
-  const groups = groupApplicationTasks(
-    filteredTasks,
-    now,
-    notificationPreference.timezone,
-  );
-  const applicationOptions = applications.map((application) => ({
-    id: application.id,
-    label: `${application.opportunity.title} - ${
-      application.opportunity.studentOrganizationName ??
-      application.opportunity.organization.name
-    }`,
-  }));
+    timezone: notificationPreference.timezone,
+  });
+  const selectedFilters = {
+    ...(applicationId ? { applicationId } : {}),
+    ...(type ? { type } : {}),
+    ...(due === "ALL" ? {} : { due }),
+    ...(completion === "ALL" ? {} : { completion }),
+  };
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -199,16 +126,16 @@ export default async function StudentTasksPage({
           <ListChecks aria-hidden="true" className="h-5 w-5 text-primary" />
           <div>
             <p className="text-sm font-semibold text-foreground">
-              {filteredTasks.length} visible
+              {tasks.visible} of {tasks.totalCount} matching
             </p>
             <p className="text-xs text-muted-foreground">
-              {tasks.length} total tasks
+              {tasks.totalTasks} total tasks
             </p>
           </div>
         </div>
       </DashboardHeading>
 
-      {applications.length > 0 ? (
+      {applications.items.length > 0 ? (
         <details
           className="workspace-panel workspace-disclosure"
           open={Boolean(
@@ -217,20 +144,14 @@ export default async function StudentTasksPage({
         >
           <summary>Filter tasks</summary>
           <form className="mt-3 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <FilterLabel label="Application">
-              <select
-                className="workspace-field mt-2"
-                defaultValue={applicationId ?? ""}
-                name="applicationId"
-              >
-                <option value="">All applications</option>
-                {applicationOptions.map((application) => (
-                  <option key={application.id} value={application.id}>
-                    {application.label}
-                  </option>
-                ))}
-              </select>
-            </FilterLabel>
+            <WorkspaceSelect
+              key={viewer + (applicationId ?? "")}
+              initial={applications}
+              viewer={viewer}
+              name="applicationId"
+              label="Application"
+              placeholder="All applications"
+            />
             <FilterLabel label="Task type">
               <select
                 className="workspace-field mt-2"
@@ -286,18 +207,22 @@ export default async function StudentTasksPage({
         </details>
       ) : null}
 
-      {applications.length > 0 ? (
+      {applications.items.length > 0 ? (
         <details className="workspace-panel workspace-disclosure">
           <summary>Add a private task</summary>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
             Custom task titles and descriptions remain inside your application
             workspace and are not included in audit logs.
           </p>
-          <StudentCustomTaskForm applications={applicationOptions} />
+          <StudentCustomTaskForm
+            key={viewer}
+            applications={{ ...applications, selected: null }}
+            viewer={viewer}
+          />
         </details>
       ) : null}
 
-      {applications.length === 0 ? (
+      {applications.items.length === 0 ? (
         <EmptyState
           action={{
             href: "/dashboard/student/opportunities",
@@ -307,7 +232,7 @@ export default async function StudentTasksPage({
           icon={ListChecks}
           title="No application tasks yet"
         />
-      ) : filteredTasks.length === 0 ? (
+      ) : tasks.totalCount === 0 ? (
         <section className="space-y-4 rounded-xl border border-dashed border-border bg-background p-6 text-center">
           <h2 className="workspace-title">No tasks match these filters</h2>
           <p className="text-sm text-muted-foreground">
@@ -322,11 +247,23 @@ export default async function StudentTasksPage({
           </Link>
         </section>
       ) : (
-        <StudentApplicationTaskList
-          groups={groups}
-          now={now}
-          timezone={notificationPreference.timezone}
-        />
+        <div id="task-results" className="space-y-5">
+          <StudentApplicationTaskList
+            paginated={tasks.totalPages > 1}
+            groups={tasks.groups}
+            now={now}
+            timezone={notificationPreference.timezone}
+          />
+          <PaginationControls
+            page={tasks.page}
+            totalCount={tasks.totalCount}
+            totalPages={tasks.totalPages}
+            label="Task pages"
+            anchor="task-results"
+            pathname="/dashboard/student/tasks"
+            searchParams={selectedFilters}
+          />
+        </div>
       )}
     </div>
   );

@@ -116,6 +116,12 @@
   font-variant-numeric: tabular-nums;
   font-weight: 760;
 }
+.deadline span:last-child {
+  min-width: 0;
+  max-width: 100%;
+  text-wrap: balance;
+  line-height: 1.32;
+}
 .deadline strong {
   font: 540 clamp(2.1rem, 3.25vw, 3.35rem)/0.96 var(--display);
   letter-spacing: -0.055em;

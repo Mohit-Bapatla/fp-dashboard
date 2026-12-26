@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen } from "lucide-react";
 import { CollectionData } from "@/components/marketing/discovery";
+import { formatOfficialDeadline } from "@/lib/opportunities/official-deadline";
 import { Pager } from "@/components/field-guide/pagination";
 import { createPublicMetadata } from "@/lib/public-metadata";
 import { findCollection, highlights } from "@/lib/discovery";
@@ -22,7 +23,7 @@ async function getEntry({ params, searchParams }: Props) {
   const entry = await findCollection(slug);
   if (!entry) notFound();
   const current = getPageParam((await searchParams).page);
-  const total = getTotalPages(entry.ids.size, size);
+  const total = getTotalPages(entry.count, size);
   if (current > total) notFound();
   const path = `/explore/${entry.page.slug}` as const;
   const canonical = current === 1 ? path : (`${path}?page=${current}` as const);
@@ -53,10 +54,8 @@ function Deadline({
     return (
       <span className={s.undated}>{rolling ? "Rolling" : "Check date"}</span>
     );
-  const date = deadline.toLocaleDateString("en-US", {
-    dateStyle: "long",
-    timeZone: "UTC",
-  });
+  const date = formatOfficialDeadline(deadline);
+  const clock = date.split(" · ")[1];
   return (
     <time className={s.deadline} dateTime={deadline.toISOString()}>
       <span className="sr-only">Deadline {date}</span>
@@ -68,12 +67,13 @@ function Deadline({
       </span>
       <strong aria-hidden>{deadline.getUTCDate()}</strong>
       <span aria-hidden>{deadline.getUTCFullYear()}</span>
+      {clock && <span aria-hidden>{clock}</span>}
     </time>
   );
 }
 
 export default async function ExploreSubject(props: Props) {
-  const { page, hosts, ids, related, current, total, path, canonical } =
+  const { page, hosts, count, related, current, total, path, canonical } =
     await getEntry(props);
   const skip = (current - 1) * size;
   const listings = await highlights(page, size, skip);
@@ -103,7 +103,7 @@ export default async function ExploreSubject(props: Props) {
         <div className={s.frame + " " + s.spread}>
           <section className={s.entries} id="listings">
             <h2>
-              {ids.size} listings from {hosts} hosts
+              {count} listings from {hosts} hosts
             </h2>
             <p>
               {page.query.location
@@ -118,8 +118,7 @@ export default async function ExploreSubject(props: Props) {
               <span>By nearest deadline</span>
               <span>
                 {skip + 1}
-                {listings.length > 1 && `–${skip + listings.length}`} of{" "}
-                {ids.size}
+                {listings.length > 1 && `–${skip + listings.length}`} of {count}
               </span>
             </div>
             <ol start={skip + 1}>

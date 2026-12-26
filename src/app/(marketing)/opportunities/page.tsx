@@ -1,7 +1,5 @@
 import { JsonLd } from "@/components/marketing/json-ld";
 import { siteConfig } from "@/lib/site-config";
-import { prisma } from "@/lib/db/prisma";
-import { studentDirectoryOpportunityWhere } from "@/lib/opportunities/student-visibility";
 
 import { DashboardEntryButton } from "@/components/marketing/dashboard-entry-button";
 import {
@@ -14,14 +12,14 @@ import { PublicOpportunityCard } from "@/components/opportunities/public-opportu
 import styles from "@/components/opportunities/directory.module.css";
 import { getMarketingViewer } from "@/lib/auth/marketing-viewer";
 import { evaluateOpportunityEligibility } from "@/lib/matching/opportunity-eligibility";
-import { getPageParam, getPagination, getTotalPages } from "@/lib/pagination";
+import { getPageParam } from "@/lib/pagination";
 import { getDirectoryViewer } from "@/lib/public/directory-viewer";
 import {
-  getPublicOpportunitiesForEligibility,
+  getPublicDirectoryCount,
   getPublicOpportunityPage,
   getPublicOpportunityFilterOptions,
   publicOpportunityPageSize,
-  type PublicOpportunity,
+  type PublicOpportunitySummary,
 } from "@/lib/public/opportunities";
 import { createPublicMetadata } from "@/lib/public-metadata";
 import {
@@ -46,10 +44,7 @@ export async function generateMetadata({
     !extra &&
     !ambiguous &&
     page > 1 &&
-    (page - 1) * publicOpportunityPageSize >=
-      (await prisma.opportunity.count({
-        where: studentDirectoryOpportunityWhere(),
-      }));
+    (page - 1) * publicOpportunityPageSize >= (await getPublicDirectoryCount());
   const indexedPage = !extra && !ambiguous && page > 1 && !beyondEnd;
   const suffix = indexedPage ? " – Page " + page : "";
   return {
@@ -102,7 +97,7 @@ async function PublicOpportunitiesContent({
   const requestedPage = getPageParam(params.page);
   const query = getDirectoryQuery(filters);
   const now = new Date();
-  const withEligibility = (opportunity: PublicOpportunity) => ({
+  const withEligibility = (opportunity: PublicOpportunitySummary) => ({
     opportunity,
     eligibility: student
       ? evaluateOpportunityEligibility({
@@ -113,34 +108,19 @@ async function PublicOpportunitiesContent({
       : null,
   });
 
-  let listings: ReturnType<typeof withEligibility>[];
-  let page: number;
-  let totalCount: number;
-  let totalPages: number;
+  const { opportunities, totalCount, totalPages, page } =
+    await getPublicOpportunityPage(
+      { ...query, page: requestedPage },
+      filters.eligibility && student
+        ? { student: student.profile, category: filters.eligibility }
+        : undefined,
+    );
+  const listings = opportunities.map(withEligibility);
 
-  if (filters.eligibility) {
-    const matched = (await getPublicOpportunitiesForEligibility(query))
-      .map(withEligibility)
-      .filter(
-        ({ eligibility }) => eligibility?.category === filters.eligibility,
-      );
-    totalCount = matched.length;
-    totalPages = getTotalPages(totalCount, publicOpportunityPageSize);
-    page = Math.min(requestedPage, totalPages);
-    const { skip, take } = getPagination(page, publicOpportunityPageSize);
-    listings = matched.slice(skip, skip + take);
-  } else {
-    const result = await getPublicOpportunityPage({
-      ...query,
-      page: requestedPage,
-    });
-    listings = result.opportunities.map(withEligibility);
-    page = result.page;
-    totalCount = result.totalCount;
-    totalPages = result.totalPages;
-  }
-
-  const canonical = directoryParams(filters, page);
+  const saved = await student?.savedFor(
+    listings.map(({ opportunity }) => opportunity.id),
+  );
+  const canonical = directoryParams(filters, page, "public");
   const filtered = Array.from(canonical.keys()).some(
     (key) => key !== "sort" && key !== "page",
   );
@@ -180,9 +160,7 @@ async function PublicOpportunitiesContent({
               opportunity={opportunity}
               eligibility={eligibility}
               viewerRole={viewer.role}
-              saved={
-                student?.canSave ? student.saved.has(opportunity.id) : undefined
-              }
+              saved={saved?.has(opportunity.id)}
               params={canonical}
             />
           ))}

@@ -229,7 +229,12 @@ export function StudentOpportunityDetail({
             {hasProfile ? (
               <>
                 {!isPrivate && (
-                  <EligibilityBadge category={eligibility.category} />
+                  <EligibilityBadge
+                    category={eligibility.category}
+                    insufficientInformation={
+                      eligibility.insufficientInformation
+                    }
+                  />
                 )}
                 {eligibility.confirmedMatches.length ? (
                   <ul className="mt-3">
@@ -277,7 +282,12 @@ export function StudentOpportunityDetail({
                   profile and resume.
                 </p>
                 {isPrivate && (
-                  <EligibilityBadge category={eligibility.category} />
+                  <EligibilityBadge
+                    category={eligibility.category}
+                    insufficientInformation={
+                      eligibility.insufficientInformation
+                    }
+                  />
                 )}
                 <MatchExplanationPanel explanation={explanation} />
               </details>

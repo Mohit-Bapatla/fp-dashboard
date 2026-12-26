@@ -28,7 +28,6 @@ vi.mock("@/lib/db/prisma", () => ({
 }));
 vi.mock("@/lib/partner/context", () => ({
   getCurrentPartnerContext: vi.fn().mockResolvedValue({
-    organizationIds: ["org-a"],
     user: { id: "partner-a" },
   }),
 }));
@@ -141,8 +140,10 @@ describe("partner application status reliability", () => {
         ...submittedApplicationScope,
         opportunity: {
           visibility: "PUBLIC_DIRECTORY",
-          organizationId: { in: ["org-a"] },
-          organization: { isSystemPlaceholder: false },
+          organization: {
+            isSystemPlaceholder: false,
+            members: { some: { userId: "partner-a" } },
+          },
         },
         status: "UNDER_REVIEW",
       },
@@ -176,7 +177,10 @@ describe("partner application status reliability", () => {
         where: expect.objectContaining({
           id: "application-a",
           opportunity: expect.objectContaining({
-            organizationId: { in: ["org-a"] },
+            organization: {
+              isSystemPlaceholder: false,
+              members: { some: { userId: "partner-a" } },
+            },
             visibility: "PUBLIC_DIRECTORY",
           }),
         }),

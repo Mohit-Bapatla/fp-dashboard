@@ -1,71 +1,110 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Prisma } from "@/generated/prisma/client";
 import { getAdvancedAnalytics } from "@/lib/analytics/advanced-analytics";
-import { submittedApplicationScope } from "@/lib/applications/submission";
+import {
+  getAdminOpportunityVolume,
+  getPartnerOpportunityVolume,
+  getPartnerAverageReviewDays,
+} from "@/lib/analytics/opportunity-volume";
+import { submittedStatuses } from "@/lib/applications/submission";
 
 const db = vi.hoisted(() => ({
   count: vi.fn(),
-  submissions: vi.fn(),
-  opportunities: vi.fn(),
-  profiles: vi.fn(),
-  tasks: vi.fn(),
+  raw: vi.fn(),
 }));
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
     user: { count: db.count },
-    application: { count: db.submissions },
-    studentProfile: { findMany: db.profiles },
     placementRequest: { count: db.count },
-    opportunity: { findMany: db.opportunities },
-    outreachTask: { findMany: db.tasks },
+    $queryRaw: db.raw,
   },
 }));
+
+function submittedQueries() {
+  return db.raw.mock.calls
+    .map(([strings, ...values]) => ({
+      sql: (strings as TemplateStringsArray)
+        .map((fragment, i) => fragment + (values[i]?.sql ?? ""))
+        .join(""),
+      values: values.flatMap((v: Prisma.Sql) => v?.values ?? [v]),
+    }))
+    .filter(({ sql }) => sql.includes('"Application"'));
+}
 
 describe("submission analytics", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     db.count.mockResolvedValue(0);
-    db.submissions.mockResolvedValue(0);
-    db.opportunities.mockResolvedValue([]);
-    db.profiles.mockResolvedValue([]);
-    db.tasks.mockResolvedValue([]);
+    db.raw.mockImplementation(async (fragments: TemplateStringsArray) => {
+      const sql = fragments.join("");
+      if (sql.includes('"withResume"'))
+        return [{ completed: 4, withResume: 1, withSubmission: 3 }];
+      if (sql.includes("AS submitted"))
+        return [{ submitted: 12, reviewed: 8, interview: 4, accepted: 2 }];
+      if (sql.includes("AS days")) return [{ days: null }];
+      return [];
+    });
   });
   it.each(["7d", "30d", "all"] as const)(
-    "uses a single submission period for %s counts and rankings",
+    "uses the same submission period for %s counts and rankings",
     async (range) => {
-      await getAdvancedAnalytics(range);
-      expect(db.submissions).toHaveBeenCalledTimes(4);
-      const { submittedAt } = db.submissions.mock.calls[0][0].where;
-      if (range === "all") expect(submittedAt).toEqual({ not: null });
-      else expect(submittedAt).toEqual({ gte: expect.any(Date) });
-      const period = { ...submittedApplicationScope, submittedAt };
-      const opportunity = {
-        visibility: "PUBLIC_DIRECTORY",
-        organization: { isSystemPlaceholder: false },
-      };
-      for (const [{ where }] of db.submissions.mock.calls) {
-        expect(where).toMatchObject({ ...period, opportunity });
-        expect(where).not.toHaveProperty("createdAt");
-        expect(where).not.toHaveProperty("updatedAt");
+      const report = await getAdvancedAnalytics(range);
+      expect(report.applicationFunnel.map((x) => x.value)).toEqual([
+        12, 8, 4, 2,
+      ]);
+      expect(report.studentFunnel.map((x) => x.value)).toEqual([0, 4, 1, 3]);
+      const queries = submittedQueries();
+      expect(queries).toHaveLength(3);
+      for (const { sql, values } of queries) {
+        expect(sql).toContain("o.visibility = 'PUBLIC_DIRECTORY'");
+        expect(sql).toContain('NOT org."isSystemPlaceholder"');
+        expect(sql).toContain('a."submittedAt" IS NOT NULL');
+        expect(sql).toContain("a.status IN");
+        expect(values).toEqual(expect.arrayContaining(submittedStatuses));
+        expect(values).not.toContain("DRAFT");
+        expect(sql).not.toMatch(/a\."(createdAt|updatedAt)"/);
       }
-      expect(db.opportunities.mock.calls[0][0]).toMatchObject({
-        where: { ...opportunity, applications: { some: period } },
-        select: { _count: { select: { applications: { where: period } } } },
-      });
-      expect(
-        db.profiles.mock.calls[0][0].select.applications.where,
-      ).toMatchObject({ ...submittedApplicationScope, opportunity });
+      const period = queries.filter(({ sql }) =>
+        sql.includes('a."submittedAt" >='),
+      );
+      if (range === "all") expect(period).toHaveLength(0);
+      else {
+        expect(period).toHaveLength(2);
+        const cutoff = db.count.mock.calls[0][0].where.createdAt.gte as Date;
+        for (const { values } of period)
+          expect(values).toContain(cutoff.toISOString());
+      }
     },
   );
-  it("ranks by submitted volume before taking the top ten", async () => {
-    db.opportunities.mockResolvedValue(
-      Array.from({ length: 12 }, (_, index) => ({
-        title: String(index + 1),
-        _count: { applications: index + 1 },
-      })),
-    );
-    const metrics = await getAdvancedAnalytics("all");
-    expect(
-      metrics.opportunityApplicantCounts.map(({ value }) => value),
-    ).toEqual([12, 11, 10, 9, 8, 7, 6, 5, 4, 3]);
+  it("ranks genuine submission volume before limiting, and only pads the overview with zeroes", async () => {
+    await getAdminOpportunityVolume({ kind: "period", cutoff: null });
+    await getAdminOpportunityVolume({ kind: "overview" });
+    const [period, overview] = submittedQueries();
+    for (const q of [period, overview]) {
+      expect(q.sql).toMatch(
+        /GROUP BY a\."opportunityId"[\s\S]*ORDER BY totals\.applications DESC, o\.title, o\.id\s+LIMIT 10/,
+      );
+    }
+    expect(period.sql).not.toContain("UNION ALL");
+    expect(overview.sql).toContain("NOT EXISTS");
+    expect(overview.sql).toContain("10 - (SELECT count(*) FROM ranked)");
+  });
+  it("treats unlinked partners as empty and binds organization scope in both reports", async () => {
+    expect(await getPartnerOpportunityVolume("", 1)).toEqual([]);
+    expect(await getPartnerAverageReviewDays("")).toBeNull();
+    expect(db.raw).not.toHaveBeenCalled();
+    const actor = "' OR 1=1 --";
+    await getPartnerOpportunityVolume(actor, 2);
+    await getPartnerAverageReviewDays(actor);
+    const queries = submittedQueries();
+    expect(queries).toHaveLength(2);
+    for (const { sql, values } of queries) {
+      expect(sql).toContain('FROM "PartnerMember" m');
+      expect(sql).toContain('m."organizationId" = o."organizationId"');
+      expect(sql).toContain('m."userId" =');
+      expect(sql).not.toContain(actor);
+      expect(values).toContain(actor);
+      expect(values).toEqual(expect.arrayContaining(submittedStatuses));
+    }
   });
 });

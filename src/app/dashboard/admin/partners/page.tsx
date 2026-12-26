@@ -1,7 +1,16 @@
 import { OrganizationRecordForm } from "@/components/admin/organization-record-form";
 import { SubmitAction } from "@/components/dashboard/submit-action";
-import { isOpportunityDiscoverable } from "@/lib/opportunities/student-visibility";
-import { submittedApplicationScope } from "@/lib/applications/submission";
+import {
+  getAdminPartnerSummaries,
+  getPendingPartnerLinks,
+} from "@/lib/admin/partner-summary";
+import {
+  dashboardSearch,
+  dashboardSearchLimit,
+  literalContains,
+} from "@/lib/dashboard/search";
+import { CatalogPicker } from "@/components/dashboard/catalog-picker";
+import { searchVerifiedOrganizations } from "@/app/dashboard/choice-actions";
 import { redirect } from "next/navigation";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 
@@ -26,7 +35,6 @@ import {
   getPagination,
   getTotalPages,
   buildPageHref,
-  getSearchTerm,
 } from "@/lib/pagination";
 
 type AdminPartnersPageProps = {
@@ -37,6 +45,8 @@ type AdminPartnersPageProps = {
     partnerSaved?: string;
     partnerLinked?: string;
     page?: string | string[];
+    pendingPage?: string | string[];
+    pending?: string;
     q?: string | string[];
     status?: string;
   }>;
@@ -74,7 +84,8 @@ export default async function AdminPartnersPage({
   await assertAdminAccess();
 
   const params = await searchParams;
-  const query = getSearchTerm(params.q);
+  const query = dashboardSearch(params.q);
+  const contains = literalContains(query);
   const status = getStatusFilter(params.status);
   const page = getPageParam(params.page);
   const pagination = getPagination(page);
@@ -86,43 +97,43 @@ export default async function AdminPartnersPage({
     where.OR = [
       {
         name: {
-          contains: query,
+          contains,
           mode: "insensitive",
         },
       },
       {
         contactEmail: {
-          contains: query,
+          contains,
           mode: "insensitive",
         },
       },
       {
         type: {
-          contains: query,
+          contains,
           mode: "insensitive",
         },
       },
       {
         location: {
-          contains: query,
+          contains,
           mode: "insensitive",
         },
       },
       {
         city: {
-          contains: query,
+          contains,
           mode: "insensitive",
         },
       },
       {
         state: {
-          contains: query,
+          contains,
           mode: "insensitive",
         },
       },
       {
         country: {
-          contains: query,
+          contains,
           mode: "insensitive",
         },
       },
@@ -139,8 +150,7 @@ export default async function AdminPartnersPage({
     filteredCount,
     partneredCount,
     opportunityCount,
-    pendingPartnerUsers,
-    organizationOptions,
+    pending,
   ] = await Promise.all([
     prisma.partnerOrganization.findMany({
       where,
@@ -169,38 +179,7 @@ export default async function AdminPartnersPage({
           select: { title: true, status: true, dueAt: true, completedAt: true },
         },
         createdAt: true,
-        _count: {
-          select: {
-            members: true,
-            opportunities: { where: { visibility: "PUBLIC_DIRECTORY" } },
-          },
-        },
-        opportunities: {
-          where: { visibility: "PUBLIC_DIRECTORY" },
-          select: {
-            id: true,
-            title: true,
-            relationshipType: true,
-            verificationStatus: true,
-            status: true,
-            deadline: true,
-            availabilityStatus: true,
-            opensAt: true,
-            _count: {
-              select: {
-                applications: {
-                  where: {
-                    ...submittedApplicationScope,
-                    opportunity: {
-                      visibility: "PUBLIC_DIRECTORY",
-                      organization: { isSystemPlaceholder: false },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
+        _count: { select: { members: true } },
       },
     }),
     prisma.partnerOrganization.count({
@@ -222,37 +201,17 @@ export default async function AdminPartnersPage({
         organization: { isSystemPlaceholder: false },
       },
     }),
-    prisma.user.findMany({
-      where: {
-        role: "PARTNER",
-        partnerMemberships: {
-          none: {},
-        },
-      },
-      orderBy: {
-        createdAt: "desc",
-      },
-      select: {
-        id: true,
-        email: true,
-        firstName: true,
-        lastName: true,
-      },
-    }),
-    prisma.partnerOrganization.findMany({
-      where: { isSystemPlaceholder: false, verificationStatus: "VERIFIED" },
-      orderBy: {
-        name: "asc",
-      },
-      select: {
-        id: true,
-        name: true,
-      },
-    }),
+    getPendingPartnerLinks(getPageParam(params.pendingPage)),
   ]);
   const totalPages = getTotalPages(filteredCount, pagination.pageSize);
   const pathname = "/dashboard/admin/partners";
+  const { users: pendingPartnerUsers, organizations: organizationOptions } =
+    pending;
+  const pendingOpen =
+    params.pending === "1" || pending.page > 1 || Boolean(params.linkError);
   const filters: Record<string, string> = {
+    ...(pendingOpen ? { pending: "1" } : {}),
+    ...(pending.page > 1 ? { pendingPage: String(pending.page) } : {}),
     ...(query ? { q: query } : {}),
     ...(status ? { status } : {}),
   };
@@ -279,37 +238,35 @@ export default async function AdminPartnersPage({
       : params.partnerSaved === "1"
         ? "Partner organization saved."
         : null;
-  const partnerItems: AdminPartnerListItem[] = partners.map((partner) => ({
-    id: partner.id,
-    name: partner.name,
-    status: partner.status,
-    type: partner.type,
-    location: partner.location,
-    city: partner.city,
-    state: partner.state,
-    country: partner.country,
-    contactEmail: partner.contactEmail,
-    website: partner.website,
-    focus: [partner.healthcareFocus, ...partner.specialtyAreas]
-      .filter(Boolean)
-      .join(", "),
-    verificationStatus: partner.verificationStatus,
-    lastContactedAt: partner.lastContactedAt,
-    nextFollowUpAt: partner.nextFollowUpAt,
-    tasks: partner.outreachTasks,
-    listings: partner.opportunities.slice(0, 6),
-    livePartnerOffer: partner.opportunities.some(
-      (o) =>
-        o.relationshipType === "FP_PARTNER" && isOpportunityDiscoverable(o),
-    ),
-    createdAt: partner.createdAt,
-    memberCount: partner._count.members,
-    opportunityCount: partner._count.opportunities,
-    applicationCount: partner.opportunities.reduce(
-      (total, opportunity) => total + opportunity._count.applications,
-      0,
-    ),
-  }));
+  const summaries = await getAdminPartnerSummaries(partners.map((p) => p.id));
+  const partnerItems: AdminPartnerListItem[] = partners.map((partner) => {
+    const summary = summaries.get(partner.id);
+    return {
+      id: partner.id,
+      name: partner.name,
+      status: partner.status,
+      type: partner.type,
+      location: partner.location,
+      city: partner.city,
+      state: partner.state,
+      country: partner.country,
+      contactEmail: partner.contactEmail,
+      website: partner.website,
+      focus: [partner.healthcareFocus, ...partner.specialtyAreas]
+        .filter(Boolean)
+        .join(", "),
+      verificationStatus: partner.verificationStatus,
+      lastContactedAt: partner.lastContactedAt,
+      nextFollowUpAt: partner.nextFollowUpAt,
+      tasks: partner.outreachTasks,
+      listings: summary?.listings ?? [],
+      livePartnerOffer: summary?.livePartnerOffer ?? false,
+      createdAt: partner.createdAt,
+      memberCount: partner._count.members,
+      opportunityCount: summary?.opportunityCount ?? 0,
+      applicationCount: summary?.applicationCount ?? 0,
+    };
+  });
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -436,20 +393,26 @@ export default async function AdminPartnersPage({
           </OrganizationRecordForm>
         </details>
 
-        <details className="workspace-panel workspace-disclosure">
+        <details
+          className="workspace-panel workspace-disclosure scroll-mt-24"
+          id="pending-accounts"
+          open={pendingOpen}
+        >
           <summary id="link-partners">
             <span className="workspace-title">
               Approve and link partner users
             </span>
             <span className="workspace-badge workspace-info">
-              {pendingPartnerUsers.length} pending
+              {pending.count} pending
             </span>
           </summary>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
             Link an account only after confirming the person’s authority at a
             verified organization.
           </p>
-          {pendingPartnerUsers.length > 0 && organizationOptions.length > 0 ? (
+          {pendingPartnerUsers.length > 0 &&
+          organizationOptions &&
+          organizationOptions.items.length > 0 ? (
             <div className="mt-5 space-y-4">
               {pendingPartnerUsers.map((user) => (
                 <form
@@ -468,21 +431,14 @@ export default async function AdminPartnersPage({
                     {user.email}
                   </p>
                   <div className="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,0.7fr)] md:items-end">
-                    <label className="text-sm font-medium text-foreground">
-                      Organization
-                      <select
-                        className="workspace-field mt-2"
-                        name="organizationId"
-                        required
-                      >
-                        <option value="">Select verified organization</option>
-                        {organizationOptions.map((organization) => (
-                          <option key={organization.id} value={organization.id}>
-                            {organization.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                    <CatalogPicker
+                      label="Organization"
+                      name="organizationId"
+                      required
+                      emptyLabel="Select verified organization"
+                      initial={organizationOptions}
+                      searchAction={searchVerifiedOrganizations}
+                    />
                     <label className="text-sm font-medium text-foreground">
                       Title
                       <input
@@ -522,6 +478,20 @@ export default async function AdminPartnersPage({
                   </div>
                 </form>
               ))}
+              <PaginationControls
+                page={pending.page}
+                pageKey="pendingPage"
+                anchor="pending-accounts"
+                label="Pending partner account pages"
+                pathname={pathname}
+                searchParams={{
+                  ...filters,
+                  pending: "1",
+                  ...(page > 1 ? { page: String(page) } : {}),
+                }}
+                totalCount={pending.count}
+                totalPages={pending.totalPages}
+              />
             </div>
           ) : (
             <div className="mt-5 rounded-lg border border-dashed border-border bg-muted/30 p-4 text-sm leading-6 text-muted-foreground">
@@ -554,6 +524,7 @@ export default async function AdminPartnersPage({
               className="workspace-field mt-2"
               defaultValue={query}
               name="q"
+              maxLength={dashboardSearchLimit}
               aria-describedby="partners-search-hint"
               placeholder="Name or contact"
             />
