@@ -1,0 +1,270 @@
+// Local PostgreSQL only. All writes target one guarded, throwaway transaction.
+// No authentication, mail, scheduled jobs or notification endpoints are invoked.
+import { resolve } from "node:path";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { afterAll, expect, test, vi } from "vitest";
+import { PrismaClient, type Prisma } from "@/generated/prisma/client";
+
+import { getRecommendationReport } from "@/lib/analytics/recommendation-report";
+import { getAdvancedAnalytics } from "@/lib/analytics/advanced-analytics";
+import {
+  getAdminOpportunityVolume,
+  getPartnerOpportunityVolume,
+  getPartnerAverageReviewDays,
+} from "@/lib/analytics/opportunity-volume";
+import { getStudentProfileCompletion } from "@/lib/student/profile-completion";
+const fixture = vi.hoisted(() => ({
+  tx: undefined as Prisma.TransactionClient | undefined,
+}));
+vi.mock("@/lib/db/prisma", () => ({
+  get prisma() {
+    if (!fixture.tx) throw Error("Lab transaction required");
+    return fixture.tx;
+  },
+}));
+
+const db = new PrismaClient({
+  adapter: new PrismaPg({
+    database: "fp_scale_1000",
+    user: "fp_lab",
+    host: resolve(".scale/sock"),
+    port: 58417,
+    max: 1,
+  }),
+});
+afterAll(async () => db.$disconnect());
+
+async function guard(client: Prisma.TransactionClient) {
+  const identity = await client.$queryRaw`
+    SELECT current_database() AS db, current_user AS role, current_setting('data_directory') AS path,
+      inet_server_addr() IS NULL AND current_setting('listen_addresses') = '' AS local`;
+  expect(identity).toEqual([
+    {
+      db: "fp_scale_1000",
+      role: "fp_lab",
+      path: resolve(".scale/pg"),
+      local: true,
+    },
+  ]);
+}
+
+const partner = "lab-reporting-partner";
+const other = "lab-reporting-other";
+const placeholder = "lab-reporting-placeholder";
+const listings = Array.from({ length: 24 }, (_, i) => ({
+  id: "reported-" + (i + 1),
+  title: "Reported " + (i + 1),
+  organizationId: partner,
+  type: "RESEARCH" as const,
+}));
+const now = Date.now();
+const date = (daysAgo: number) => new Date(now - daysAgo * 86400000);
+
+async function seedReports(tx: Prisma.TransactionClient) {
+  await guard(tx);
+  await tx.partnerOrganization.createMany({
+    data: [partner, other, placeholder].map((id) => ({
+      id,
+      name: id,
+      isSystemPlaceholder: id === placeholder,
+      verificationStatus: "VERIFIED" as const,
+    })),
+  });
+  await guard(tx);
+  await tx.opportunity.createMany({
+    data: [
+      ...listings,
+      {
+        id: "hidden",
+        title: "Private workspace",
+        organizationId: partner,
+        type: "RESEARCH",
+        visibility: "STUDENT_PRIVATE",
+        sourceType: "STUDENT_ADDED",
+        studentOwnerProfileId: "profile-14",
+        studentOrganizationName: "Lab private host",
+        studentSourceUrlNormalized: "https://sample.example.org/private",
+      },
+      {
+        id: "placeholder",
+        title: "Placeholder workspace",
+        organizationId: placeholder,
+        type: "RESEARCH",
+      },
+      {
+        id: "another",
+        title: "Other host",
+        organizationId: other,
+        type: "RESEARCH",
+      },
+    ],
+  });
+  const applications: Prisma.ApplicationCreateManyInput[] = [];
+  for (let i = 1; i <= 12; i++) {
+    for (let j = 1; j <= i; j++) {
+      applications.push({
+        opportunityId: "reported-" + i,
+        studentProfileId: "profile-" + j,
+        status: j === 1 ? "ACCEPTED" : "SUBMITTED",
+        submittedAt: date(5),
+        reviewedAt: j === 1 ? (i === 1 ? date(7) : date(2)) : null,
+      });
+    }
+  }
+  for (let j = 1; j <= 20; j++) {
+    for (const id of ["hidden", "placeholder", "reported-14", "reported-15"]) {
+      if (id === "hidden" && j !== 14) continue;
+      applications.push({
+        opportunityId: id,
+        studentProfileId: "profile-" + j,
+        status: id === "reported-14" ? "DRAFT" : "INTERVIEW",
+        submittedAt: id === "reported-15" ? null : date(6),
+        reviewedAt: date(1),
+      });
+    }
+  }
+  applications.push({
+    opportunityId: "another",
+    studentProfileId: "profile-1",
+    status: "INTERVIEW",
+    submittedAt: date(42),
+    reviewedAt: date(2),
+  });
+  await guard(tx);
+  await tx.application.createMany({ data: applications });
+  await guard(tx);
+  await tx.studentProfile.updateMany({
+    where: {
+      id: { in: ["profile-1", "profile-2", "profile-3", "profile-14"] },
+    },
+    data: {
+      school: "Lab School",
+      careerGoals: "Example",
+      availability: ["Summer"],
+    },
+  });
+  await guard(tx);
+  await tx.studentProfile.update({
+    where: { id: "profile-3" },
+    data: { school: "\u2009\t\n\u00a0\ufeff" },
+  });
+  await guard(tx);
+  await tx.outreachTask.createMany({
+    data: [0, 0, 1, 30, 40].map((offset, i) => ({
+      title: "Lab task " + i,
+      completedAt: date(offset),
+    })),
+  });
+}
+
+async function assertReports(tx: Prisma.TransactionClient) {
+  const profiles = await tx.studentProfile.findMany({ take: 100 });
+  const complete = profiles.filter(
+    (p) => getStudentProfileCompletion(p).isComplete,
+  );
+  expect(complete).toHaveLength(3);
+  const ranking = await getAdminOpportunityVolume({ kind: "overview" });
+  expect(ranking.map((r) => r.applications)).toEqual([
+    12, 11, 10, 9, 8, 7, 6, 5, 4, 3,
+  ]);
+  const report = await getAdvancedAnalytics("7d");
+  expect(report.applicationFunnel.map((r) => r.value)).toEqual([
+    78, 12, 12, 12,
+  ]);
+  expect(report.studentFunnel.slice(1).map((r) => r.value)).toEqual([
+    complete.length,
+    1,
+    2,
+  ]);
+  expect(report.opportunityApplicantCounts.map((r) => r.value)).toEqual([
+    12, 11, 10, 9, 8, 7, 6, 5, 4, 3,
+  ]);
+  expect(report.staffTaskCompletion.map((r) => r.value)).toEqual([1, 2]);
+  const lifetime = await getAdvancedAnalytics("all");
+  expect(lifetime.applicationFunnel.map((r) => r.value)).toEqual([
+    79, 13, 13, 12,
+  ]);
+  expect(lifetime.staffTaskCompletion.map((r) => r.value)).toEqual([
+    1, 1, 1, 2,
+  ]);
+  expect(await getPartnerOpportunityVolume([], 1)).toEqual([]);
+  expect(await getPartnerOpportunityVolume([placeholder], 1)).toEqual([]);
+  expect(await getPartnerOpportunityVolume(["' OR 1=1 --"], 1)).toEqual([]);
+  const first = await getPartnerOpportunityVolume([partner], 1);
+  const second = await getPartnerOpportunityVolume([partner], 2);
+  expect(first).toHaveLength(20);
+  expect(second).toHaveLength(4);
+  expect([...first, ...second].map((r) => r.id).sort()).toEqual(
+    listings.map((l) => l.id).sort(),
+  );
+  expect(first.slice(0, 10)).toEqual(ranking);
+  expect(await getPartnerOpportunityVolume([partner], "top")).toEqual(ranking);
+  expect(await getPartnerAverageReviewDays([partner])).toBe(3);
+  expect(await getPartnerAverageReviewDays([other])).toBe(40);
+  expect(await getPartnerAverageReviewDays([placeholder])).toBeNull();
+  const draft = await tx.application.findFirstOrThrow({
+    where: { status: "DRAFT" },
+    select: { id: true },
+  });
+  await guard(tx);
+  await tx.recommendationEvent.createMany({
+    data: [
+      {
+        source: "reporting",
+        eventType: "APPLICATION",
+        applicationId: draft.id,
+        matchScore: 59,
+      },
+      { source: "reporting", eventType: "APPLICATION", matchScore: 60 },
+      { source: "reporting", eventType: "IMPRESSION", matchScore: 79 },
+      { source: "reporting", eventType: "CLICK", matchScore: 80 },
+      { source: "reporting", eventType: "SEARCH_RESULTS" },
+    ],
+  });
+  expect(await getRecommendationReport()).toMatchObject({
+    applications: 2,
+    impressions: 1,
+    clicks: 1,
+    searchEvents: 1,
+    low: 1,
+    medium: 2,
+    high: 1,
+    scoreAverage: 69.5,
+    applicationStatusCounts: [
+      { label: "DRAFT", value: 1 },
+      { label: "UNKNOWN", value: 1 },
+    ],
+  });
+}
+
+test("submission ranking, cohort statistics and organization boundaries", async (context) => {
+  if (process.env.PGDATABASE !== "fp_scale_1000") return context.skip();
+  await guard(db);
+  const before = await db.opportunity.count();
+  expect(before).toBe(1000);
+  const rollback = new Error("Intentional reporting lab rollback");
+  try {
+    await db.$transaction(
+      async (tx) => {
+        fixture.tx = tx;
+        const overview = await getAdminOpportunityVolume({ kind: "overview" });
+        expect(overview).toHaveLength(10);
+        expect(overview.every((row) => row.applications === 0)).toBe(true);
+        expect(
+          await getAdminOpportunityVolume({ kind: "period", cutoff: null }),
+        ).toHaveLength(0);
+        await seedReports(tx);
+        await assertReports(tx);
+        throw rollback;
+      },
+      { timeout: 60000 },
+    );
+  } catch (error) {
+    if (error !== rollback) throw error;
+  } finally {
+    fixture.tx = undefined;
+  }
+  await guard(db);
+  expect(await db.opportunity.count()).toBe(before);
+  expect(await db.outreachTask.count()).toBe(0);
+});

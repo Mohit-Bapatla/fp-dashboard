@@ -1,3 +1,7 @@
+import {
+  getPartnerAverageReviewDays,
+  getPartnerOpportunityVolume,
+} from "@/lib/analytics/opportunity-volume";
 import { submittedApplicationScope } from "@/lib/applications/submission";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 import { BarChart3, Clock } from "lucide-react";
@@ -6,32 +10,6 @@ import { EmptyState } from "@/components/dashboard/empty-state";
 import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
 import { getCurrentPartnerContext } from "@/lib/partner/context";
 import { prisma } from "@/lib/db/prisma";
-
-function getAverageDays(
-  items: Array<{
-    createdAt: Date;
-    reviewedAt: Date | null;
-    submittedAt: Date | null;
-  }>,
-) {
-  const values = items
-    .map((item) => {
-      const start = item.submittedAt ?? item.createdAt;
-      const end = item.reviewedAt;
-
-      return end ? end.getTime() - start.getTime() : null;
-    })
-    .filter((value): value is number => value !== null && value >= 0);
-
-  if (values.length === 0) {
-    return "n/a";
-  }
-
-  const averageMs =
-    values.reduce((sum, value) => sum + value, 0) / values.length;
-
-  return `${Math.round(averageMs / (1000 * 60 * 60 * 24))}d`;
-}
 
 function formatEnumLabel(value: string) {
   return value
@@ -59,36 +37,14 @@ export default async function PartnerSuccessPage() {
   }
 
   const [
-    opportunities,
+    topOpportunities,
     applicationStatusCounts,
     interviewStatusCounts,
     serviceHours,
     feedbackAverage,
-    timedApplications,
-    acceptedCount,
+    reviewDays,
   ] = await Promise.all([
-    prisma.opportunity.findMany({
-      where: {
-        visibility: "PUBLIC_DIRECTORY",
-        organizationId: {
-          in: context.organizationIds,
-        },
-        organization: {
-          isSystemPlaceholder: false,
-        },
-      },
-      orderBy: [{ title: "asc" }, { id: "asc" }],
-      select: {
-        id: true,
-        status: true,
-        title: true,
-        _count: {
-          select: {
-            applications: { where: submittedApplicationScope },
-          },
-        },
-      },
-    }),
+    getPartnerOpportunityVolume(context.organizationIds, "top"),
     prisma.application.groupBy({
       by: ["status"],
       where: {
@@ -157,48 +113,11 @@ export default async function PartnerSuccessPage() {
         rating: true,
       },
     }),
-    prisma.application.findMany({
-      where: {
-        ...submittedApplicationScope,
-        opportunity: {
-          visibility: "PUBLIC_DIRECTORY",
-          organizationId: {
-            in: context.organizationIds,
-          },
-          organization: {
-            isSystemPlaceholder: false,
-          },
-        },
-        status: {
-          in: ["INTERVIEW", "ACCEPTED"],
-        },
-      },
-      select: {
-        createdAt: true,
-        reviewedAt: true,
-        submittedAt: true,
-      },
-    }),
-    prisma.application.count({
-      where: {
-        ...submittedApplicationScope,
-        opportunity: {
-          visibility: "PUBLIC_DIRECTORY",
-          organizationId: {
-            in: context.organizationIds,
-          },
-          organization: {
-            isSystemPlaceholder: false,
-          },
-        },
-        status: "ACCEPTED",
-      },
-    }),
+    getPartnerAverageReviewDays(context.organizationIds),
   ]);
-  // A relation orderBy would count drafts even when _count is filtered.
-  const topOpportunities = opportunities
-    .sort((a, b) => b._count.applications - a._count.applications)
-    .slice(0, 10);
+  const acceptedCount =
+    applicationStatusCounts.find((row) => row.status === "ACCEPTED")?._count
+      ._all ?? 0;
   const totalApplications = applicationStatusCounts.reduce(
     (sum, item) => sum + item._count._all,
     0,
@@ -226,7 +145,7 @@ export default async function PartnerSuccessPage() {
         <StatCard
           helper="Approximate submitted-to-reviewed duration."
           label="Time to interview/accept"
-          value={getAverageDays(timedApplications)}
+          value={reviewDays === null ? "n/a" : `${reviewDays}d`}
         />
         <StatCard
           helper="Verified hours connected to your organization."
@@ -262,7 +181,7 @@ export default async function PartnerSuccessPage() {
         <Breakdown
           items={topOpportunities.map((opportunity) => ({
             label: `${opportunity.title} | ${formatEnumLabel(opportunity.status)}`,
-            value: opportunity._count.applications,
+            value: opportunity.applications,
           }))}
           title="Opportunity performance"
         />

@@ -1,3 +1,7 @@
+import { getPartnerOpportunityVolume } from "@/lib/analytics/opportunity-volume";
+import { PaginationControls } from "@/components/dashboard/pagination-controls";
+import { getPageParam, getTotalPages, buildPageHref } from "@/lib/pagination";
+import { redirect } from "next/navigation";
 import { submittedApplicationScope } from "@/lib/applications/submission";
 import {
   StatusBreakdown,
@@ -20,7 +24,11 @@ function formatEnumLabel(value: string) {
     .join(" ");
 }
 
-export default async function PartnerAnalyticsPage() {
+export default async function PartnerAnalyticsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string | string[] }>;
+}) {
   const context = await getCurrentPartnerContext();
   const { organizationIds, primaryOrganization } = context;
 
@@ -38,6 +46,8 @@ export default async function PartnerAnalyticsPage() {
     );
   }
 
+  const page = getPageParam((await searchParams).page);
+  const pathname = "/dashboard/partner/analytics";
   const [
     opportunityStatusCounts,
     applicantStatusCounts,
@@ -76,40 +86,14 @@ export default async function PartnerAnalyticsPage() {
         _all: true,
       },
     }),
-    prisma.opportunity.findMany({
-      where: {
-        visibility: "PUBLIC_DIRECTORY",
-        organizationId: {
-          in: organizationIds,
-        },
-        organization: {
-          isSystemPlaceholder: false,
-        },
-      },
-      orderBy: [{ title: "asc" }, { id: "asc" }],
-      select: {
-        id: true,
-        status: true,
-        title: true,
-        organization: {
-          select: {
-            name: true,
-          },
-        },
-        _count: {
-          select: {
-            applications: { where: submittedApplicationScope },
-          },
-        },
-      },
-    }),
+    getPartnerOpportunityVolume(organizationIds, page),
   ]);
   const opportunityCount = countRows(opportunityStatusCounts);
   const applicationCount = countRows(applicantStatusCounts);
   const publishedCount = countRows(opportunityStatusCounts, "PUBLISHED");
-  applicationsPerOpportunity.sort(
-    (a, b) => b._count.applications - a._count.applications,
-  );
+  const totalPages = getTotalPages(opportunityCount);
+  if (page > totalPages)
+    redirect(buildPageHref({ pathname, page: totalPages, searchParams: {} }));
   const draftCount = countRows(opportunityStatusCounts, "DRAFT");
   const pendingCount = countRows(opportunityStatusCounts, "PENDING_APPROVAL");
   const interviewCount = countRows(applicantStatusCounts, "INTERVIEW");
@@ -174,12 +158,12 @@ export default async function PartnerAnalyticsPage() {
                     {opportunity.title}
                   </p>
                   <p className="mt-1 text-xs font-medium text-muted-foreground">
-                    {opportunity.organization.name} |{" "}
+                    {opportunity.organizationName} |{" "}
                     {formatEnumLabel(opportunity.status)}
                   </p>
                 </div>
                 <p className="text-sm font-semibold text-foreground">
-                  {opportunity._count.applications}
+                  {opportunity.applications}
                 </p>
               </div>
             ))}
@@ -190,6 +174,13 @@ export default async function PartnerAnalyticsPage() {
             created.
           </p>
         )}
+        <PaginationControls
+          page={page}
+          pathname={pathname}
+          searchParams={{}}
+          totalCount={opportunityCount}
+          totalPages={totalPages}
+        />
       </section>
     </div>
   );

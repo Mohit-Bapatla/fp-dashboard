@@ -2,7 +2,7 @@ import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 
 import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
 import { assertAdminAccess } from "@/lib/admin/authorization";
-import { prisma } from "@/lib/db/prisma";
+import { getRecommendationReport } from "@/lib/analytics/recommendation-report";
 import { getEmbeddingCoverage } from "@/lib/matching/embedding-refresh";
 
 function getRate(numerator: number, denominator: number) {
@@ -24,112 +24,20 @@ function formatEnumLabel(value: string) {
 export default async function AdminRecommendationEvaluationPage() {
   await assertAdminAccess();
 
-  const [
+  const [report, embeddingCoverage] = await Promise.all([
+    getRecommendationReport(),
+    getEmbeddingCoverage(),
+  ]);
+  const {
     impressions,
     clicks,
     applications,
     searchEvents,
-    scoreAverage,
-    scoreEvents,
-    applicationEvents,
-    embeddingCoverage,
+    scoreBuckets,
+    applicationStatusCounts,
     eventsBySource,
-  ] = await Promise.all([
-    prisma.recommendationEvent.count({
-      where: {
-        eventType: "IMPRESSION",
-      },
-    }),
-    prisma.recommendationEvent.count({
-      where: {
-        eventType: "CLICK",
-      },
-    }),
-    prisma.recommendationEvent.count({
-      where: {
-        eventType: "APPLICATION",
-      },
-    }),
-    prisma.recommendationEvent.count({
-      where: {
-        eventType: "SEARCH_RESULTS",
-      },
-    }),
-    prisma.recommendationEvent.aggregate({
-      where: {
-        matchScore: {
-          not: null,
-        },
-      },
-      _avg: {
-        matchScore: true,
-      },
-    }),
-    prisma.recommendationEvent.findMany({
-      where: {
-        matchScore: {
-          not: null,
-        },
-      },
-      select: {
-        matchScore: true,
-      },
-    }),
-    prisma.recommendationEvent.findMany({
-      where: {
-        eventType: "APPLICATION",
-      },
-      select: {
-        application: {
-          select: {
-            status: true,
-          },
-        },
-        matchScore: true,
-      },
-    }),
-    getEmbeddingCoverage(),
-    prisma.recommendationEvent.groupBy({
-      by: ["source"],
-      _count: {
-        _all: true,
-      },
-      orderBy: {
-        _count: {
-          source: "desc",
-        },
-      },
-      take: 8,
-    }),
-  ]);
-  const averageScore = scoreAverage._avg.matchScore
-    ? `${Math.round(scoreAverage._avg.matchScore)}%`
-    : "0%";
-  const scoreBuckets = [
-    {
-      label: "80-100",
-      value: scoreEvents.filter((event) => (event.matchScore ?? 0) >= 80)
-        .length,
-    },
-    {
-      label: "60-79",
-      value: scoreEvents.filter(
-        (event) =>
-          (event.matchScore ?? 0) >= 60 && (event.matchScore ?? 0) < 80,
-      ).length,
-    },
-    {
-      label: "0-59",
-      value: scoreEvents.filter((event) => (event.matchScore ?? 0) < 60).length,
-    },
-  ];
-  const applicationStatusCounts = applicationEvents.reduce((counts, event) => {
-    const status = event.application?.status ?? "UNKNOWN";
-
-    counts.set(status, (counts.get(status) ?? 0) + 1);
-
-    return counts;
-  }, new Map<string, number>());
+  } = report;
+  const averageScore = `${Math.round(report.scoreAverage ?? 0)}%`;
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -170,12 +78,10 @@ export default async function AdminRecommendationEvaluationPage() {
       <section className="grid gap-4 xl:grid-cols-3">
         <BreakdownCard items={scoreBuckets} title="Score distribution" />
         <BreakdownCard
-          items={Array.from(applicationStatusCounts.entries()).map(
-            ([label, value]) => ({
-              label: formatEnumLabel(label),
-              value,
-            }),
-          )}
+          items={applicationStatusCounts.map(({ label, value }) => ({
+            label: formatEnumLabel(label),
+            value,
+          }))}
           title="Application event statuses"
         />
         <BreakdownCard

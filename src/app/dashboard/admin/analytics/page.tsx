@@ -1,3 +1,4 @@
+import { getAdminOpportunityVolume } from "@/lib/analytics/opportunity-volume";
 import Link from "next/link";
 import { submittedApplicationScope } from "@/lib/applications/submission";
 import {
@@ -134,9 +135,7 @@ export default async function AdminAnalyticsPage() {
     }),
     prisma.partnerOrganization.findMany({
       where: { isSystemPlaceholder: false },
-      orderBy: {
-        name: "asc",
-      },
+      orderBy: [{ name: "asc" }, { id: "asc" }],
       take: 10,
       select: {
         id: true,
@@ -148,28 +147,7 @@ export default async function AdminAnalyticsPage() {
         },
       },
     }),
-    prisma.opportunity.findMany({
-      where: {
-        visibility: "PUBLIC_DIRECTORY",
-        organization: { isSystemPlaceholder: false },
-      },
-
-      select: {
-        id: true,
-        status: true,
-        title: true,
-        organization: {
-          select: {
-            name: true,
-          },
-        },
-        _count: {
-          select: {
-            applications: { where: submittedApplicationScope },
-          },
-        },
-      },
-    }),
+    getAdminOpportunityVolume({ kind: "overview" }),
     prisma.application.findMany({
       where: {
         ...submittedApplicationScope,
@@ -185,6 +163,7 @@ export default async function AdminAnalyticsPage() {
         {
           createdAt: "desc",
         },
+        { id: "asc" },
       ],
       take: 10,
       select: {
@@ -325,19 +304,12 @@ export default async function AdminAnalyticsPage() {
         />
         <SimpleCountList
           empty="Application counts will appear after opportunities receive applications."
-          items={opportunityApplicationCounts
-            .sort(
-              (a, b) =>
-                b._count.applications - a._count.applications ||
-                a.title.localeCompare(b.title),
-            )
-            .slice(0, 10)
-            .map((opportunity) => ({
-              id: opportunity.id,
-              label: opportunity.title,
-              meta: `${opportunity.organization.name} | ${formatEnumLabel(opportunity.status)}`,
-              value: opportunity._count.applications,
-            }))}
+          items={opportunityApplicationCounts.map((opportunity) => ({
+            id: opportunity.id,
+            label: opportunity.title,
+            meta: `${opportunity.organizationName} | ${formatEnumLabel(opportunity.status)}`,
+            value: opportunity.applications,
+          }))}
           title="Applications per opportunity"
         />
       </section>
