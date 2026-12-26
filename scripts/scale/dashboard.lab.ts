@@ -9,6 +9,10 @@ import {
   getOpportunityChoices,
   getOrganizationChoices,
 } from "@/lib/dashboard/catalog-choices";
+import {
+  getAdminPartnerSummaries,
+  getPendingPartnerLinks,
+} from "@/lib/admin/partner-summary";
 import { getAdminOpportunityPage } from "@/lib/admin/opportunity-page";
 import { getModerationPage } from "@/lib/moderation/queue";
 import { getRecommendationReport } from "@/lib/analytics/recommendation-report";
@@ -505,6 +509,72 @@ async function assertListingPages(tx: Prisma.TransactionClient) {
   }
 }
 
+async function assertPartnerSummaries(tx: Prisma.TransactionClient) {
+  const before = await getAdminPartnerSummaries([
+    partner,
+    other,
+    placeholder,
+    "queue-host-1",
+  ]);
+  expect(before.get(partner)).toMatchObject({
+    opportunityCount: 48,
+    applicationCount: 78,
+    livePartnerOffer: false,
+  });
+  expect(before.get(other)).toMatchObject({
+    opportunityCount: 1,
+    applicationCount: 1,
+    livePartnerOffer: false,
+  });
+  expect(before.has(placeholder)).toBe(false);
+  expect(before.get("queue-host-1")).toMatchObject({
+    opportunityCount: 0,
+    applicationCount: 0,
+    livePartnerOffer: false,
+    listings: [],
+  });
+  await guard(tx);
+  await tx.opportunity.update({
+    where: { id: "reported-24" },
+    data: {
+      status: "PUBLISHED",
+      verificationStatus: "VERIFIED",
+      relationshipType: "FP_PARTNER",
+      availabilityStatus: "OPENING_SOON",
+      deadline: date(-1),
+      updatedAt: date(200),
+    },
+  });
+  const summary = (await getAdminPartnerSummaries([partner])).get(partner);
+  expect(summary?.livePartnerOffer).toBe(true);
+  expect(summary?.listings).toHaveLength(6);
+  expect(summary?.listings.map((r) => r.id)).not.toContain("reported-24");
+  expect(
+    (await getAdminPartnerSummaries([partner], date(-2))).get(partner)
+      ?.livePartnerOffer,
+  ).toBe(false);
+  await guard(tx);
+  await tx.user.createMany({
+    data: Array.from({ length: 16 }, (_, index) => ({
+      id: "pending-user-" + index,
+      role: "PARTNER" as const,
+      clerkUserId: "pending-clerk-" + index,
+      email: "pending-" + index + "@example.invalid",
+    })),
+  });
+  const pages = await Promise.all(
+    [1, 2, 3].map((n) => getPendingPartnerLinks(n)),
+  );
+  expect(pages[0].count).toBe(17);
+  expect(pages[0].organizations?.items).toHaveLength(20);
+  expect(pages[0].organizations?.hasNext).toBe(true);
+  expect(pages.map((p) => p.users.length)).toEqual([8, 8, 1]);
+  expect(new Set(pages.flatMap((p) => p.users.map((row) => row.id))).size).toBe(
+    17,
+  );
+  expect((await getPendingPartnerLinks(999)).page).toBe(3);
+}
+
 test("submission ranking, cohort statistics and organization boundaries", async (context) => {
   if (process.env.PGDATABASE !== "fp_scale_1000") return context.skip();
   await guard(db);
@@ -526,6 +596,7 @@ test("submission ranking, cohort statistics and organization boundaries", async 
         await assertModeration(tx);
         await assertChoices(tx);
         await assertListingPages(tx);
+        await assertPartnerSummaries(tx);
         throw rollback;
       },
       { timeout: 60000 },
