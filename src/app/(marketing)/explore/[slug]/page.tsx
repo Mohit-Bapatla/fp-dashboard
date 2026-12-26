@@ -1,3 +1,4 @@
+import { formatOfficialDeadline } from "@/lib/opportunities/official-deadline";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import {
@@ -48,13 +49,7 @@ export default async function ExploreSubject(props: Props) {
         : row.availabilityStatus === "ROLLING"
           ? "Rolling"
           : null,
-      row.deadline
-        ? "Deadline " +
-          row.deadline.toLocaleDateString("en-US", {
-            timeZone: "UTC",
-            dateStyle: "medium",
-          })
-        : null,
+      row.deadline ? "Deadline " + formatOfficialDeadline(row.deadline) : null,
     ]
       .filter(Boolean)
       .join(" · "),

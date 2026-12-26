@@ -1,3 +1,4 @@
+import { formatOfficialDeadline } from "@/lib/opportunities/official-deadline";
 import { Edit3, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -121,7 +122,7 @@ export function ListingTable<Row extends DashboardListing>({
       width: "8rem",
       render: (row) => (
         <>
-          {row.deadline ? dateFormatter.format(row.deadline) : "Not set"}
+          {row.deadline ? formatOfficialDeadline(row.deadline) : "Not set"}
           <p>Updated {dateFormatter.format(row.updatedAt)}</p>
         </>
       ),

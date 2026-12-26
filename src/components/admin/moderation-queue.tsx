@@ -1,3 +1,4 @@
+import { formatOfficialDeadline } from "@/lib/opportunities/official-deadline";
 import type { ReactNode } from "react";
 import {
   archiveModeratedOpportunity,
@@ -64,9 +65,7 @@ function formatDate(value: Date | null) {
     return "Not set";
   }
 
-  return new Intl.DateTimeFormat("en", {
-    dateStyle: "medium",
-  }).format(value);
+  return formatOfficialDeadline(value);
 }
 
 export function ModerationQueue({

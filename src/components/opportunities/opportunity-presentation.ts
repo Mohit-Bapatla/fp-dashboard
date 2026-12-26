@@ -1,3 +1,4 @@
+import { formatOfficialDeadline } from "@/lib/opportunities/official-deadline";
 import type { GradeLevelCode } from "@/generated/prisma/enums";
 import {
   formatGradeLevelCode,
@@ -89,7 +90,7 @@ export function deadlineLabel({
   if (isRolling || availabilityStatus === "ROLLING")
     return "Rolling applications";
   return deadline
-    ? `Due ${formatOpportunityDate(deadline)}`
+    ? `Due ${formatOfficialDeadline(deadline)}`
     : "No published deadline";
 }
 

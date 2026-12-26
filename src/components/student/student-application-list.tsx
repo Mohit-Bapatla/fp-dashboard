@@ -1,3 +1,4 @@
+import { formatOfficialDeadline } from "@/lib/opportunities/official-deadline";
 import type { ApplicationTaskProgress } from "@/lib/student/application-tasks";
 import { ArrowRight, ClipboardCheck, FileText } from "lucide-react";
 import Link from "next/link";
@@ -165,7 +166,10 @@ export function StudentApplicationList({
                 <strong>{application.progress.percent}% ready</strong>
                 {application.opportunity.deadline && (
                   <span>
-                    Deadline {formatDate(application.opportunity.deadline)}
+                    Deadline{" "}
+                    {application.opportunity.deadline
+                      ? formatOfficialDeadline(application.opportunity.deadline)
+                      : "Not recorded"}
                   </span>
                 )}
               </div>

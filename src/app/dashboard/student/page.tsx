@@ -1,3 +1,4 @@
+import { formatOfficialDeadline } from "@/lib/opportunities/official-deadline";
 import { StudentPlanner } from "@/components/dashboard/student-planner";
 import { StudentWelcome } from "@/components/dashboard/welcome";
 import type { ApplicationStatus } from "@/generated/prisma/enums";
@@ -170,7 +171,7 @@ export default async function StudentDashboardPage({
                   {[
                     o.remoteType,
                     o.paidStatus,
-                    o.deadline && "Due " + formatDate(o.deadline),
+                    o.deadline && "Due " + formatOfficialDeadline(o.deadline),
                   ]
                     .filter(Boolean)
                     .join(" · ")}
@@ -466,7 +467,9 @@ export default async function StudentDashboardPage({
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
               {formatStatus(recentWorkspace.status)} · Deadline{" "}
-              {formatDate(recentWorkspace.opportunity.deadline)}
+              {recentWorkspace.opportunity.deadline
+                ? formatOfficialDeadline(recentWorkspace.opportunity.deadline)
+                : "No date set"}
             </p>
           </div>
           <Link
@@ -577,7 +580,7 @@ export default async function StudentDashboardPage({
                   <p className="mt-auto pt-3 text-xs font-medium text-muted-foreground">
                     {getOpportunityOpening(opportunity, now)?.label ??
                       (opportunity.deadline
-                        ? `Deadline ${formatDate(opportunity.deadline)}`
+                        ? `Deadline ${formatOfficialDeadline(opportunity.deadline)}`
                         : "No published deadline")}
                   </p>
                   <TrackedRecommendationLink

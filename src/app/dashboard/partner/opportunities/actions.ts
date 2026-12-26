@@ -1,4 +1,5 @@
 "use server";
+import { retainKnownTime } from "@/lib/opportunities/calendar-input";
 import {
   partnerOrganizationWhere,
   whenPartnerRecordExists,
@@ -109,6 +110,8 @@ export async function savePartnerOpportunity(
       },
       select: {
         id: true,
+        deadline: true,
+        updatedAt: true,
         status: true,
       },
     });
@@ -137,9 +140,17 @@ export async function savePartnerOpportunity(
         where: {
           id: existingOpportunity.id,
           status: existingOpportunity.status,
+          updatedAt: existingOpportunity.updatedAt,
           ...partnerOpportunityWhere(context.user.id),
         },
-        data: { ...listing, organization },
+        data: {
+          ...listing,
+          deadline: retainKnownTime(
+            listing.deadline,
+            existingOpportunity.deadline,
+          ),
+          organization,
+        },
         select: { id: true },
       }),
     );

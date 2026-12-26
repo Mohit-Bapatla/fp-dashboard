@@ -1,3 +1,4 @@
+import { formatOfficialDeadline } from "@/lib/opportunities/official-deadline";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
@@ -216,7 +217,9 @@ export default async function ApplicationWorkspacePage({
         <p className="text-sm text-muted-foreground">
           Official deadline:{" "}
           <span className="font-semibold text-foreground">
-            {formatDate(application.opportunity.deadline)}
+            {application.opportunity.deadline
+              ? formatOfficialDeadline(application.opportunity.deadline)
+              : "Not specified"}
           </span>
         </p>
         {officialApplicationAction ? (
@@ -275,7 +278,11 @@ export default async function ApplicationWorkspacePage({
         />
         <WorkspaceFact
           label="Official deadline"
-          value={formatDate(application.opportunity.deadline)}
+          value={
+            application.opportunity.deadline
+              ? formatOfficialDeadline(application.opportunity.deadline)
+              : "Not specified"
+          }
         />
         <WorkspaceFact
           label="Personal target"

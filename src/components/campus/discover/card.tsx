@@ -1,3 +1,4 @@
+import { formatOfficialDeadline } from "@/lib/opportunities/official-deadline";
 import {
   ArrowUpRight,
   BadgeCheck,
@@ -68,7 +69,8 @@ function age({ minimumAge: min, maximumAge: max }: DiscoverCard) {
 }
 
 function facts(item: DiscoverCard) {
-  const deadline = item.deadline !== null ? calendar.format(item.deadline) : "";
+  const deadline =
+    item.deadline !== null ? formatOfficialDeadline(item.deadline) : "";
   return [
     {
       icon: MapPin,
