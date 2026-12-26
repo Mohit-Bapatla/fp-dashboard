@@ -105,10 +105,12 @@ export function OpportunityHeading({
               </span>
             )}
             <span>
-              {opening?.label ??
-                (submissionAllowed
-                  ? formatOpportunityEnum(opportunity.availabilityStatus)
-                  : "Applications unavailable")}
+              {isPrivate
+                ? "Confirm dates with the host"
+                : (opening?.label ??
+                  (submissionAllowed
+                    ? formatOpportunityEnum(opportunity.availabilityStatus)
+                    : "Applications unavailable"))}
             </span>
             {children}
           </div>
@@ -135,7 +137,7 @@ export function OpportunityHeading({
         <div>
           <dt>
             <CalendarDays size={17} aria-hidden="true" />
-            <span>Deadline</span>
+            <span>{isPrivate ? "Deadline you entered" : "Deadline"}</span>
           </dt>
           <dd>{deadlineLabel(opportunity)}</dd>
         </div>

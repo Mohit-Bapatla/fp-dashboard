@@ -88,6 +88,15 @@
   .workspace-field:user-invalid {
     border-color: var(--error);
   }
+  .workspace-field + .workspace-type-hint {
+    display: none;
+  }
+  .workspace-field:user-invalid + .workspace-type-hint {
+    display: block;
+    margin-top: 0.4rem;
+    color: var(--error);
+    font-size: 0.9rem;
+  }
   .workspace-field:disabled {
     cursor: not-allowed;
     color: var(--muted-foreground);

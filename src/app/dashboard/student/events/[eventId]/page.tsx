@@ -120,6 +120,7 @@ export default async function StudentEventDetailPage({
 
         <div className="mt-6 flex flex-wrap gap-3">
           <StudentEventRegistration
+            startAt={event.startAt}
             hasProfile={Boolean(studentProfileId)}
             hasStarted={event.startAt <= new Date()}
             eventId={event.id}

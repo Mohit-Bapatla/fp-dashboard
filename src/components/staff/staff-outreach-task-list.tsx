@@ -169,7 +169,7 @@ function TaskForm({
         >
           {outreachTaskPriorityOptions.map((priority) => (
             <option key={priority} value={priority}>
-              {priority}
+              {formatEnumLabel(priority)}
             </option>
           ))}
         </select>

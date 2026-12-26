@@ -111,7 +111,7 @@ export function StudentPlanner({
       <DashboardHeading
         eyebrow={
           tasks.length
-            ? firstName
+            ? firstName && Array.from(firstName).length <= 24
               ? "Welcome back, " + firstName
               : "Student planner"
             : undefined
@@ -123,8 +123,8 @@ export function StudentPlanner({
             </>
           ) : (
             <>
-              <span className="mb-2 block font-sans text-sm font-bold tracking-normal text-[var(--brand-clay)]">
-                What needs your attention?
+              <span className="sr-only">
+                What needs your attention? No tasks on your list.{" "}
               </span>
               {deadlines.length ? (
                 <>
@@ -156,7 +156,7 @@ export function StudentPlanner({
       </DashboardHeading>
       {deadlines.length > 0 && (
         <a href="#deadlines" className={styles.nextDeadline}>
-          <CalendarDays aria-hidden size={17} /> Next deadline ·{" "}
+          <CalendarDays aria-hidden size={17} /> Next application deadline ·{" "}
           {dateFormat.format(deadlines[0].date)}
           <ArrowRight aria-hidden size={16} />
         </a>
@@ -179,7 +179,11 @@ export function StudentPlanner({
                             {task.priority === "today" ? "Today" : "Overdue"}
                           </strong>
                         )}
-                        {task.due} · {task.required ? "Required" : "Optional"}
+                        {task.priority === "today" &&
+                        task.due.toLowerCase() === "today" ? null : (
+                          <>{task.due} · </>
+                        )}
+                        {task.required ? "Required" : "Optional"}
                       </p>
                       <h3>{task.title}</h3>
                       <p>{task.opportunity}</p>

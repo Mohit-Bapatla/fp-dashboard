@@ -251,7 +251,7 @@ export function OpportunityForm({
                 aria-describedby={
                   opportunityState.fieldErrors.type
                     ? "admin-opportunity-type-error"
-                    : undefined
+                    : "admin-opportunity-type-hint"
                 }
                 aria-invalid={Boolean(opportunityState.fieldErrors.type)}
                 className={inputClassName(
@@ -269,6 +269,14 @@ export function OpportunityForm({
                   </option>
                 ))}
               </select>
+              {!opportunityState.fieldErrors.type && (
+                <span
+                  id="admin-opportunity-type-hint"
+                  className="workspace-type-hint"
+                >
+                  Choose an opportunity type.
+                </span>
+              )}
               <FieldError
                 id="admin-opportunity-type-error"
                 message={opportunityState.fieldErrors.type}

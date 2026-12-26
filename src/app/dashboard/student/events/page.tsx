@@ -93,6 +93,7 @@ export default async function StudentEventsPage() {
                   }
                   registration={
                     <StudentEventRegistration
+                      startAt={event.startAt}
                       hasProfile={Boolean(studentProfileId)}
                       hasStarted={event.startAt <= new Date()}
                       eventId={event.id}

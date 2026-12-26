@@ -86,7 +86,7 @@ export function StudentTaskControls({
         <p className="text-sm leading-6 text-muted-foreground">
           {closed
             ? "This completion was recorded by the submission workflow and cannot be reopened here."
-            : "Use Open action to submit or confirm your application. Only that step can mark this task complete."}
+            : "Open the application to submit or confirm it. Only that step can mark this task complete."}
         </p>
       ) : null}
 

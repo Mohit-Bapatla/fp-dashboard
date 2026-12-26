@@ -56,6 +56,10 @@
   font-weight: 760;
   font-variant-numeric: tabular-nums;
 }
+.due[data-finished] {
+  color: var(--muted-foreground);
+  font-weight: 560;
+}
 .task :is(h3, h4) {
   font-size: clamp(1.4rem, 1.85vw, 1.75rem);
 }
@@ -91,6 +95,15 @@
 }
 .more[open] summary svg {
   transform: rotate(180deg);
+}
+@container tasks (width < 34rem) {
+  .more[open] {
+    flex-basis: 100%;
+  }
+  .more[open] > div > form,
+  .more[open] > div > form button {
+    width: 100%;
+  }
 }
 .more[open] > div {
   display: flex;

@@ -99,6 +99,9 @@ function PartnerOpportunityDetails({
     ["Application instructions", values.applicationInstructions],
   ] as const;
 
+  const missing = [...fields, ...details].filter(([, value]) => !value?.trim());
+  const availableFields = fields.filter(([, value]) => value?.trim());
+  const availableDetails = details.filter(([, value]) => value.trim());
   return (
     <section
       aria-labelledby="partner-opportunity-heading"
@@ -112,28 +115,47 @@ function PartnerOpportunityDetails({
           <span className="workspace-badge workspace-info">{statusLabel}</span>
         )}
       </div>
-      <dl className="my-5 grid grid-cols-2 gap-x-4 gap-y-5 rounded-xl bg-muted/60 p-4 md:grid-cols-4">
-        {fields.map(([label, value]) => (
-          <div key={label}>
-            <dt className="text-xs font-semibold text-muted-foreground">
-              {label}
-            </dt>
-            <dd className="mt-1 text-sm leading-6 [overflow-wrap:anywhere]">
-              {value?.trim() || "Not provided"}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <dl className="divide-y divide-border">
-        {details.map(([label, value]) => (
-          <div key={label} className="py-4 first:pt-0">
-            <dt className="font-semibold">{label}</dt>
-            <dd className="mt-1 max-w-[78ch] text-sm leading-6 whitespace-pre-line [overflow-wrap:anywhere]">
-              {value.trim() || "Not provided"}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      {availableFields.length > 0 && (
+        <dl className="my-5 grid gap-x-4 gap-y-5 rounded-xl bg-muted/60 p-4 sm:grid-cols-2 md:grid-cols-4">
+          {availableFields.map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-xs font-semibold text-muted-foreground">
+                {label}
+              </dt>
+              <dd className="mt-1 text-sm leading-6 [overflow-wrap:anywhere]">
+                {value?.trim() || "Not provided"}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {availableDetails.length > 0 && (
+        <dl className="divide-y divide-border">
+          {availableDetails.map(([label, value]) => (
+            <div key={label} className="py-4 first:pt-0">
+              <dt className="font-semibold">{label}</dt>
+              <dd className="mt-1 max-w-[78ch] text-sm leading-6 whitespace-pre-line [overflow-wrap:anywhere]">
+                {value.trim() || "Not provided"}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {missing.length > 0 && (
+        <details className="my-4 border-y border-border py-3">
+          <summary className="cursor-pointer text-sm font-semibold text-primary py-2">
+            Details not provided ({missing.length})
+          </summary>
+          <dl className="grid gap-3 pt-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
+            {missing.map(([label]) => (
+              <div key={label}>
+                <dt className="font-semibold">{label}</dt>
+                <dd className="text-muted-foreground">Not provided</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      )}
       <Link
         className="workspace-secondary mt-2"
         href="/dashboard/partner/opportunities"
@@ -283,7 +305,7 @@ function PartnerOpportunityEditor({
               aria-describedby={
                 state.fieldErrors.type
                   ? "partner-opportunity-type-error"
-                  : undefined
+                  : "partner-opportunity-type-hint"
               }
               aria-invalid={Boolean(state.fieldErrors.type)}
               className={inputClassName(Boolean(state.fieldErrors.type))}
@@ -299,6 +321,14 @@ function PartnerOpportunityEditor({
                 </option>
               ))}
             </select>
+            {!state.fieldErrors.type && (
+              <span
+                id="partner-opportunity-type-hint"
+                className="workspace-type-hint"
+              >
+                Choose an opportunity type.
+              </span>
+            )}
             <FieldError
               id="partner-opportunity-type-error"
               message={state.fieldErrors.type}

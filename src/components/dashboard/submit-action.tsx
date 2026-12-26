@@ -7,7 +7,7 @@ import styles from "./submit-action.module.css";
 type Review = {
   heading: string;
   subject: string;
-  explanation?: string;
+  explanation?: ReactNode;
   /** When a decision is chosen in the same form, repeat the actual selection. */
   selection?: string;
   selectionLabel?: string;

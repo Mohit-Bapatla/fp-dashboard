@@ -193,7 +193,7 @@ function SavedEntry({
       </div>
       <div className={styles.facts}>
         <strong>{availability}</strong>
-        <ListingFacts opportunity={opportunity} />
+        <ListingFacts opportunity={opportunity} href={href} />
         <p>
           {submittable && opportunity.opensAt && (
             <span>

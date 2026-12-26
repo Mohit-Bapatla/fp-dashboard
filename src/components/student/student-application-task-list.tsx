@@ -135,6 +135,22 @@ function TaskCard({
   const href = getApplicationTaskHref(task, task.opportunityId);
   const requiresSubmission = requiresAuthoritativeApplicationAction(task.type);
   const dueAtValue = task.dueAt?.toISOString().slice(0, 10) ?? null;
+  const finished = task.status === "COMPLETE" || task.status === "SKIPPED";
+  const action = href.endsWith("#resume")
+    ? "Manage résumés"
+    : href.endsWith("/apply")
+      ? finished
+        ? "View application"
+        : "Open application"
+      : href.includes("#task-")
+        ? "View in plan"
+        : "Review opportunity";
+  const type = formatApplicationTaskType(task.type);
+  const normalized = (value: string) =>
+    value
+      .trim()
+      .toLowerCase()
+      .replace(/[.?!]+$/, "");
 
   return (
     <article className={styles.task} id={`task-${task.id}`} tabIndex={-1}>
@@ -146,10 +162,10 @@ function TaskCard({
           {formatApplicationTaskStatus(task.status)}
         </span>
         <span>
-          {task.required ? "Required" : "Optional"} ·{" "}
-          {formatApplicationTaskType(task.type)}
+          {task.required ? "Required" : "Optional"}
+          {normalized(type) !== normalized(task.title) && <> · {type}</>}
         </span>
-        <span className={styles.due}>
+        <span className={styles.due} data-finished={finished || undefined}>
           <CalendarDays aria-hidden size={16} />
           {task.dueAt ? "Due " : ""}
           {formatDueDate(task.dueAt)}
@@ -183,7 +199,7 @@ function TaskCard({
           prefetch={false}
           href={href}
         >
-          Open action <span className="sr-only">for {task.title}</span>
+          {action} <span className="sr-only">for {task.title}</span>
           <ArrowRight aria-hidden size={16} />
         </Link>
       )}

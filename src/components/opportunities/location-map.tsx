@@ -103,7 +103,7 @@ export default function LocationMap({
             </label>
             <p className={styles.note} aria-live="polite">
               {selected ||
-                `${choices.length.toLocaleString("en-US")} location options`}
+                `${choices.length.toLocaleString("en-US")} locations. Choose a location to apply this filter.`}
             </p>
             <Link
               href="/explore#locations"

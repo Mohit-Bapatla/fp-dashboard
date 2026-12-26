@@ -435,7 +435,7 @@ function SpecialtyTagInput({
               addCustomEntries();
             }
           }}
-          placeholder="Sports medicine"
+          placeholder="e.g. Sports medicine"
           value={customValue}
         />
         <button
@@ -727,7 +727,7 @@ export function StudentOnboardingForm({
             errors={fieldErrors}
             label="School"
             name="school"
-            placeholder="Example University"
+            placeholder="Enter your school"
             required
             values={state.values}
           />
@@ -804,7 +804,7 @@ export function StudentOnboardingForm({
                   onChange={(event) => setCustomGradeYear(event.target.value)}
                   id="student-grade-year-custom"
                   name="gradeYearCustom"
-                  placeholder="Dual-enrollment senior"
+                  placeholder="e.g. Dual-enrollment senior"
                   type="text"
                 />
                 {fieldErrors.gradeYearCustom ? (
@@ -891,7 +891,7 @@ export function StudentOnboardingForm({
             errors={fieldErrors}
             label="Location preference"
             name="locationPreference"
-            placeholder="Chicago area or remote"
+            placeholder="e.g. Chicago area or remote"
             values={state.values}
           />
           <SelectField
@@ -918,7 +918,7 @@ export function StudentOnboardingForm({
               errors={fieldErrors}
               label="Transportation notes"
               name="transportationNotes"
-              placeholder="Public transit only, family ride available..."
+              placeholder="e.g. Public transit only"
               rows={3}
               values={state.values}
             />
@@ -985,7 +985,7 @@ export function StudentOnboardingForm({
             errors={fieldErrors}
             label="Availability"
             name="availability"
-            placeholder="Weekday evenings, Saturday mornings"
+            placeholder="e.g. Weekday evenings"
             required
             rows={2}
             values={state.values}
@@ -1003,7 +1003,7 @@ export function StudentOnboardingForm({
                 errors={fieldErrors}
                 label="Languages"
                 name="languages"
-                placeholder="English, Spanish"
+                placeholder="e.g. English, Spanish"
                 rows={3}
                 values={state.values}
               />
@@ -1011,7 +1011,7 @@ export function StudentOnboardingForm({
                 errors={fieldErrors}
                 label="Certifications"
                 name="certifications"
-                placeholder="CPR, BLS"
+                placeholder="e.g. CPR, BLS"
                 rows={3}
                 values={state.values}
               />
@@ -1019,7 +1019,7 @@ export function StudentOnboardingForm({
                 errors={fieldErrors}
                 label="Preferred seasons"
                 name="preferredSeasons"
-                placeholder="Summer, Fall"
+                placeholder="e.g. Summer, fall"
                 values={state.values}
               />
               <SelectField

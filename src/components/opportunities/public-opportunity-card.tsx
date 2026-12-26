@@ -194,6 +194,8 @@ export function comparisonItem(
       formatOpportunityEnum(opportunity.availabilityStatus),
     deadline: deadlineLabel(opportunity),
     location: locationLabel(opportunity),
+    ...(!opportunity.acceptedGradeLevels.length &&
+      opportunity.eligibilityRequirements?.trim() && { linkEducation: true }),
     education: [listingEducationLabel(opportunity), age]
       .filter(Boolean)
       .join(" · "),
@@ -202,7 +204,13 @@ export function comparisonItem(
   };
 }
 
-export function ListingFacts({ opportunity }: { opportunity: ListingFacts }) {
+export function ListingFacts({
+  opportunity,
+  href,
+}: {
+  opportunity: ListingFacts;
+  href: string;
+}) {
   const age = ageLabel(opportunity.minimumAge, opportunity.maximumAge);
   return (
     <dl className={styles.facts}>
@@ -219,7 +227,19 @@ export function ListingFacts({ opportunity }: { opportunity: ListingFacts }) {
           <span className="sr-only">Education and age requirements</span>
         </dt>
         <dd>
-          {listingEducationLabel(opportunity)}
+          {!opportunity.acceptedGradeLevels.length &&
+          opportunity.eligibilityRequirements?.trim() ? (
+            <Link
+              href={href + "#requirements"}
+              prefetch={false}
+              className="font-semibold underline underline-offset-4"
+            >
+              {listingEducationLabel(opportunity)}
+              <span className="sr-only"> for {opportunity.title}</span>
+            </Link>
+          ) : (
+            listingEducationLabel(opportunity)
+          )}
           {age ? (
             <>
               {" "}
@@ -352,7 +372,7 @@ export function PublicOpportunityCard({
               ) : null}
             </div>
           ) : null}
-          <ListingFacts opportunity={opportunity} />
+          <ListingFacts opportunity={opportunity} href={detailHref} />
         </div>
         {children}
         <div className={styles.foot}>

@@ -13,6 +13,7 @@ type Registration = { id: string; status: EventRegistrationStatus };
 
 export function StudentEventRegistration({
   eventId,
+  startAt,
   title,
   hasProfile,
   hasStarted,
@@ -21,6 +22,7 @@ export function StudentEventRegistration({
   redirectTo,
 }: {
   eventId: string;
+  startAt?: Date;
   title: string;
   canRegister: boolean;
   hasProfile: boolean;
@@ -57,10 +59,19 @@ export function StudentEventRegistration({
           review={{
             heading: "Cancel your registration?",
             subject: title,
-            explanation:
-              registration.status === "WAITLISTED"
-                ? "You will leave the waitlist."
-                : "This releases your place at the event.",
+            explanation: (
+              <>
+                {startAt && (
+                  <>
+                    <StudentEventTime value={startAt} />
+                    <br />
+                  </>
+                )}
+                {registration.status === "WAITLISTED"
+                  ? "You will leave the waitlist."
+                  : "This releases your place at the event."}
+              </>
+            ),
             dismiss:
               registration.status === "WAITLISTED"
                 ? "Stay on waitlist"

@@ -84,7 +84,20 @@ export function GuideEntry({
               <GraduationCap size={16} aria-hidden />
               <span className="sr-only">Education and age requirements</span>
             </dt>
-            <dd>{facts.education}</dd>
+            <dd>
+              {facts.linkEducation ? (
+                <Link
+                  href={href + "#requirements"}
+                  prefetch={false}
+                  className="font-semibold underline underline-offset-4"
+                >
+                  {facts.education}
+                  <span className="sr-only"> for {item.title}</span>
+                </Link>
+              ) : (
+                facts.education
+              )}
+            </dd>
           </div>
           <div>
             <dt>

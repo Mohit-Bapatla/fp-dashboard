@@ -27,6 +27,7 @@ export type ComparisonItem = {
   title: string;
   host: string;
   href: string;
+  linkEducation?: boolean;
 } & Record<(typeof rows)[number][0], string>;
 
 const ComparisonContext = createContext<{
@@ -218,7 +219,7 @@ function ComparisonDialog({
               <div key={item.id}>
                 <p>{item.host}</p>
                 <h3>
-                  <Link href={item.href} prefetch={false}>
+                  <Link href={item.href} prefetch={false} onNavigate={dismiss}>
                     {item.title}
                   </Link>
                 </h3>
@@ -239,7 +240,19 @@ function ComparisonDialog({
                 {items.map((item) => (
                   <dd key={item.id}>
                     <span className="sr-only">{item.title} — </span>
-                    {item[name]}
+                    {name === "education" && item.linkEducation ? (
+                      <Link
+                        className="font-semibold underline underline-offset-4"
+                        href={item.href + "#requirements"}
+                        onNavigate={dismiss}
+                        prefetch={false}
+                      >
+                        {item[name]}
+                        <span className="sr-only"> for {item.title}</span>
+                      </Link>
+                    ) : (
+                      item[name]
+                    )}
                   </dd>
                 ))}
               </div>
