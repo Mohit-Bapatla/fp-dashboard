@@ -355,6 +355,35 @@ test("support page includes fiscal-sponsor disclosure and exact inquiry destinat
     .toBeGreaterThanOrEqual(72);
 });
 
+test("support addresses reflow within their column at double text size", async ({
+  page,
+}) => {
+  await page.goto("/support");
+  await page.addStyleTag({ content: ":root { font-size: 200% !important }" });
+  await page.evaluate(() => document.fonts.ready);
+
+  for (const width of [320, 390, 900, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const href of [fundraisingMailto, partnershipMailto]) {
+      const text = page.locator(`main a[href="${href}"] span`).first();
+      await expect(text).toBeVisible();
+      const fits = await text.evaluate((node) => {
+        const parent = node
+          .closest("a")!
+          .parentElement!.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        return [...range.getClientRects()].every(
+          (line) =>
+            line.left >= Math.max(-1, parent.left - 1) &&
+            line.right <= Math.min(innerWidth + 1, parent.right + 1),
+        );
+      });
+      expect(fits, `Email at ${width}px`).toBeTruthy();
+    }
+  }
+});
+
 test("fundraising email stays atomic and inside the viewport on mobile", async ({
   page,
 }) => {

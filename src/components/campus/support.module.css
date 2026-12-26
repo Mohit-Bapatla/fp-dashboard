@@ -235,6 +235,13 @@
 .funding a + a {
   margin-top: 0.9rem;
 }
+/* The full address measures 16em. Leave room for fallback fonts and
+   preserve the break after @ when the reader enlarges the text. */
+@container (min-width: 17.5rem) {
+  .funding > a[href^="mailto:"] {
+    white-space: nowrap;
+  }
+}
 .scope {
   display: flex;
   flex-wrap: wrap;
