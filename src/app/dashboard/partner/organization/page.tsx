@@ -1,14 +1,37 @@
+import { redirect } from "next/navigation";
+import { PaginationControls } from "@/components/dashboard/pagination-controls";
+import { getPartnerMembershipPage } from "@/lib/partner/membership";
+import { getPageParam, getTotalPages, buildPageHref } from "@/lib/pagination";
 import { statusLabel } from "@/components/dashboard/overview";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 import { Building2 } from "lucide-react";
 
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
-import { getCurrentPartnerContext } from "@/lib/partner/context";
+import { getCurrentPartnerOverview } from "@/lib/partner/context";
 
-export default async function PartnerOrganizationPage() {
-  const { memberships, primaryOrganization } = await getCurrentPartnerContext();
-
+export default async function PartnerOrganizationPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string | string[] }>;
+}) {
+  const { user, organizationCount, primaryOrganization } =
+    await getCurrentPartnerOverview();
+  const page = getPageParam((await searchParams).page);
+  const total = Math.max(0, organizationCount - 1);
+  const totalPages = getTotalPages(total);
+  const pathname = "/dashboard/partner/organization";
+  if (page > totalPages)
+    redirect(buildPageHref({ page: totalPages, pathname, searchParams: {} }));
+  const others =
+    primaryOrganization && total
+      ? (
+          await getPartnerMembershipPage(user.id, {
+            page,
+            excludeId: primaryOrganization.id,
+          })
+        ).items
+      : [];
   return (
     <div className="space-y-5 sm:space-y-6">
       <DashboardHeading
@@ -30,7 +53,7 @@ export default async function PartnerOrganizationPage() {
             <StatCard
               helper="Organizations linked to your account."
               label="Linked organizations"
-              value={memberships.length.toString()}
+              value={organizationCount.toString()}
             />
             <StatCard
               helper="Current verification state."
@@ -80,11 +103,11 @@ export default async function PartnerOrganizationPage() {
               </p>
             </div>
           </section>
-          {memberships.length > 1 && (
+          {total > 0 && (
             <section className="workspace-panel">
               <h2 className="workspace-title">Other linked organizations</h2>
               <ul className="mt-3 divide-y divide-border">
-                {memberships.slice(1).map(({ organization }) => (
+                {others.map((organization) => (
                   <li
                     key={organization.id}
                     className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"
@@ -96,6 +119,13 @@ export default async function PartnerOrganizationPage() {
                   </li>
                 ))}
               </ul>
+              <PaginationControls
+                pathname={pathname}
+                page={page}
+                searchParams={{}}
+                totalPages={totalPages}
+                totalCount={total}
+              />
             </section>
           )}
         </>

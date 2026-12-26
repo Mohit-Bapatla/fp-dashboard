@@ -3,6 +3,7 @@ import { assertAdminAccess } from "@/lib/admin/authorization";
 import { assertPartnerAccess } from "@/lib/partner/authorization";
 import {
   getOrganizationChoices,
+  getPartnerOrganizationChoices,
   getOpportunityChoices,
 } from "@/lib/dashboard/catalog-choices";
 
@@ -21,9 +22,14 @@ export async function searchAdminOpportunities(query: string, page: number) {
   return getOpportunityChoices({ role: "admin" }, { query, page });
 }
 export async function searchPartnerOpportunities(query: string, page: number) {
-  const { userId } = await assertPartnerAccess();
+  const { user } = await assertPartnerAccess();
   return getOpportunityChoices(
-    { role: "partner", clerkUserId: userId },
+    { role: "partner", userId: user.id },
     { query, page },
   );
+}
+
+export async function searchPartnerOrganizations(query: string, page: number) {
+  const { user } = await assertPartnerAccess();
+  return getPartnerOrganizationChoices(user.id, { query, page });
 }

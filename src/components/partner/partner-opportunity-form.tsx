@@ -1,6 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { CatalogPicker } from "@/components/dashboard/catalog-picker";
+import { searchPartnerOrganizations } from "@/app/dashboard/choice-actions";
+import type { ChoicePage } from "@/lib/dashboard/catalog-choices";
 import { useActionState, useEffect, useRef } from "react";
 import { useFormStatus } from "react-dom";
 
@@ -11,15 +14,10 @@ import type {
 } from "@/lib/partner/opportunity-validation";
 import { partnerOpportunityTypeOptions } from "@/lib/partner/opportunity-validation";
 
-type PartnerOrganizationOption = {
-  id: string;
-  name: string;
-};
-
 type PartnerOpportunityFormProps = {
   canEdit: boolean;
   initialValues: PartnerOpportunityFormValues;
-  organizations: PartnerOrganizationOption[];
+  organizations: ChoicePage;
   statusLabel?: string;
 };
 
@@ -79,11 +77,9 @@ function PartnerOpportunityDetails({
   organizations,
   statusLabel,
 }: ListingProps) {
-  const organization = organizations.find(
-    ({ id }) => id === values.organizationId,
-  );
+  const organization = organizations.selected;
   const fields = [
-    ["Organization", organization?.name],
+    ["Organization", organization?.label],
     ["Type", values.type && formatEnumLabel(values.type)],
     ["Specialty", values.specialty],
     ["Location", values.location],
@@ -241,39 +237,16 @@ function PartnerOpportunityEditor({
           />
         </label>
 
-        <label className="text-sm font-medium text-foreground">
-          Organization{" "}
-          <span aria-hidden className="text-primary">
-            *
-          </span>
-          <select
-            aria-describedby={
-              state.fieldErrors.organizationId
-                ? "partner-opportunity-organization-error"
-                : undefined
-            }
-            aria-invalid={Boolean(state.fieldErrors.organizationId)}
-            className={inputClassName(
-              Boolean(state.fieldErrors.organizationId),
-            )}
-            defaultValue={values.organizationId}
-            id="partner-opportunity-organization"
-            name="organizationId"
-            required
-          >
-            <option value="">Select organization</option>
-            {organizations.map((organization) => (
-              <option key={organization.id} value={organization.id}>
-                {organization.name}
-              </option>
-            ))}
-          </select>
-          <FieldError
-            id="partner-opportunity-organization-error"
-            message={state.fieldErrors.organizationId}
-          />
-        </label>
-
+        <CatalogPicker
+          label="Organization"
+          name="organizationId"
+          id="partner-opportunity-organization"
+          required
+          initial={organizations}
+          searchAction={searchPartnerOrganizations}
+          emptyLabel="Select organization"
+          error={state.fieldErrors.organizationId}
+        />
         <label className="text-sm font-medium text-foreground">
           Type{" "}
           <span aria-hidden className="text-primary">

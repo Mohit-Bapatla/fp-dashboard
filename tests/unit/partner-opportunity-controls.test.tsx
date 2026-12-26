@@ -12,6 +12,13 @@ vi.mock("@/app/dashboard/partner/opportunities/actions", () => ({
   },
 }));
 
+const emptyChoices = {
+  items: [],
+  selected: null,
+  query: "",
+  page: 1,
+  hasNext: false,
+};
 describe("partner opportunity controls", () => {
   it.each(["Published", "Pending Approval", "Closed", "Archived"])(
     "renders %s fields as saved details without input examples or submission controls",
@@ -20,7 +27,7 @@ describe("partner opportunity controls", () => {
         <PartnerOpportunityForm
           canEdit={false}
           initialValues={emptyPartnerOpportunityFormValues}
-          organizations={[]}
+          organizations={emptyChoices}
           statusLabel={statusLabel}
         />,
       );
@@ -46,7 +53,7 @@ describe("partner opportunity controls", () => {
           eligibilityRequirements: text + "\n<end>",
           capacity: "0",
         }}
-        organizations={[]}
+        organizations={emptyChoices}
       />,
     );
     expect(html).toContain(text + "\n&lt;end&gt;");
@@ -59,7 +66,7 @@ describe("partner opportunity controls", () => {
       <PartnerOpportunityForm
         canEdit
         initialValues={emptyPartnerOpportunityFormValues}
-        organizations={[]}
+        organizations={emptyChoices}
         statusLabel="Draft"
       />,
     );

@@ -1,3 +1,5 @@
+import { partnerOpportunityWhere } from "@/lib/partner/membership";
+import { getPartnerOrganizationChoices } from "@/lib/dashboard/catalog-choices";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 import { Archive, Send, XCircle } from "lucide-react";
 import { notFound } from "next/navigation";
@@ -72,13 +74,7 @@ export default async function EditPartnerOpportunityPage({
   const opportunity = await prisma.opportunity.findFirst({
     where: {
       id: opportunityId,
-      visibility: "PUBLIC_DIRECTORY",
-      organizationId: {
-        in: context.organizationIds,
-      },
-      organization: {
-        isSystemPlaceholder: false,
-      },
+      ...partnerOpportunityWhere(context.user.id),
     },
     select: {
       id: true,
@@ -103,10 +99,10 @@ export default async function EditPartnerOpportunityPage({
     notFound();
   }
 
-  const organizations = context.memberships.map((membership) => ({
-    id: membership.organizationId,
-    name: membership.organization.name,
-  }));
+  const organizations = await getPartnerOrganizationChoices(context.user.id, {
+    selectedId: opportunity.organizationId,
+  });
+  if (!organizations.selected) notFound();
   const canEdit =
     opportunity.status === "DRAFT" || opportunity.status === "REJECTED";
   const canSubmit = canEdit;
@@ -183,6 +179,7 @@ export default async function EditPartnerOpportunityPage({
       ) : null}
 
       <PartnerOpportunityForm
+        key={context.user.id}
         canEdit={canEdit}
         initialValues={initialValues}
         organizations={organizations}

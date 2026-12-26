@@ -1,4 +1,9 @@
 "use server";
+import {
+  partnerOrganizationWhere,
+  whenPartnerRecordExists,
+  partnerOpportunityWhere,
+} from "@/lib/partner/membership";
 
 import { submittedApplicationScope } from "@/lib/applications/submission";
 import { revalidatePath } from "next/cache";
@@ -62,15 +67,7 @@ export async function upsertPartnerServiceHours(formData: FormData) {
     where: {
       id: applicationId,
       ...submittedApplicationScope,
-      opportunity: {
-        visibility: "PUBLIC_DIRECTORY",
-        organizationId: {
-          in: context.organizationIds,
-        },
-        organization: {
-          isSystemPlaceholder: false,
-        },
-      },
+      opportunity: partnerOpportunityWhere(context.user.id),
       status: "ACCEPTED",
     },
     select: {
@@ -110,52 +107,62 @@ export async function upsertPartnerServiceHours(formData: FormData) {
       ? ("VERIFIED" as const)
       : ("PENDING" as const),
     verifiedAt: shouldVerify ? new Date() : null,
-    verifiedById: shouldVerify ? context.user.id : null,
   };
-  const record =
-    recordId &&
-    (await prisma.serviceHourRecord.findFirst({
-      where: {
-        applicationId: application.id,
-        id: recordId,
-        partnerOrganizationId: {
-          in: context.organizationIds,
-        },
-        partnerOrganization: {
-          isSystemPlaceholder: false,
-        },
-        opportunity: {
-          visibility: "PUBLIC_DIRECTORY",
-          organization: {
-            isSystemPlaceholder: false,
-          },
-        },
-      },
-      select: {
-        id: true,
-      },
-    }))
-      ? await prisma.serviceHourRecord.update({
+  const authorizedApplication = {
+    id: application.id,
+    ...submittedApplicationScope,
+    status: "ACCEPTED" as const,
+    opportunityId: application.opportunityId,
+    studentProfileId: application.studentProfileId,
+    opportunity: {
+      ...partnerOpportunityWhere(context.user.id),
+      organizationId: application.opportunity.organizationId,
+    },
+  };
+  const record = recordId
+    ? await whenPartnerRecordExists(
+        prisma.serviceHourRecord.update({
           where: {
             id: recordId,
-          },
-          data,
-          select: {
-            id: true,
-          },
-        })
-      : await prisma.serviceHourRecord.create({
-          data: {
-            ...data,
-            applicationId: application.id,
-            opportunityId: application.opportunityId,
+            application: authorizedApplication,
             partnerOrganizationId: application.opportunity.organizationId,
+            partnerOrganization: partnerOrganizationWhere(context.user.id),
+            opportunityId: application.opportunityId,
             studentProfileId: application.studentProfileId,
           },
-          select: {
-            id: true,
+          data: {
+            ...data,
+            verifiedById: shouldVerify ? context.user.id : null,
           },
-        });
+          select: { id: true },
+        }),
+      )
+    : await whenPartnerRecordExists(
+        prisma.serviceHourRecord.create({
+          data: {
+            ...data,
+            application: { connect: authorizedApplication },
+            opportunity: {
+              connect: {
+                id: application.opportunityId,
+                ...partnerOpportunityWhere(context.user.id),
+              },
+            },
+            partnerOrganization: {
+              connect: {
+                id: application.opportunity.organizationId,
+                ...partnerOrganizationWhere(context.user.id),
+              },
+            },
+            studentProfile: { connect: { id: application.studentProfileId } },
+            ...(shouldVerify
+              ? { verifiedBy: { connect: { id: context.user.id } } }
+              : {}),
+          },
+          select: { id: true },
+        }),
+      );
+  if (!record) redirect(redirectTo);
 
   await Promise.all([
     createNotifications([application.studentProfile.user.id], {

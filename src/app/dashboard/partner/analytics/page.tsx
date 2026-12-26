@@ -1,3 +1,4 @@
+import { partnerOpportunityWhere } from "@/lib/partner/membership";
 import { getPartnerOpportunityVolume } from "@/lib/analytics/opportunity-volume";
 import { PaginationControls } from "@/components/dashboard/pagination-controls";
 import { getPageParam, getTotalPages, buildPageHref } from "@/lib/pagination";
@@ -14,7 +15,7 @@ import { BarChart3, BriefcaseBusiness, ClipboardCheck } from "lucide-react";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
 import { prisma } from "@/lib/db/prisma";
-import { getCurrentPartnerContext } from "@/lib/partner/context";
+import { getCurrentPartnerOverview } from "@/lib/partner/context";
 
 function formatEnumLabel(value: string) {
   return value
@@ -29,10 +30,10 @@ export default async function PartnerAnalyticsPage({
 }: {
   searchParams: Promise<{ page?: string | string[] }>;
 }) {
-  const context = await getCurrentPartnerContext();
-  const { organizationIds, primaryOrganization } = context;
+  const context = await getCurrentPartnerOverview();
+  const { primaryOrganization } = context;
 
-  if (organizationIds.length === 0 || !primaryOrganization) {
+  if (!primaryOrganization) {
     return (
       <div className="space-y-5 sm:space-y-6">
         <DashboardHeading title="Partner Analytics" />
@@ -55,15 +56,7 @@ export default async function PartnerAnalyticsPage({
   ] = await Promise.all([
     prisma.opportunity.groupBy({
       by: ["status"],
-      where: {
-        visibility: "PUBLIC_DIRECTORY",
-        organizationId: {
-          in: organizationIds,
-        },
-        organization: {
-          isSystemPlaceholder: false,
-        },
-      },
+      where: partnerOpportunityWhere(context.user.id),
       _count: {
         _all: true,
       },
@@ -72,21 +65,13 @@ export default async function PartnerAnalyticsPage({
       by: ["status"],
       where: {
         ...submittedApplicationScope,
-        opportunity: {
-          visibility: "PUBLIC_DIRECTORY",
-          organizationId: {
-            in: organizationIds,
-          },
-          organization: {
-            isSystemPlaceholder: false,
-          },
-        },
+        opportunity: partnerOpportunityWhere(context.user.id),
       },
       _count: {
         _all: true,
       },
     }),
-    getPartnerOpportunityVolume(organizationIds, page),
+    getPartnerOpportunityVolume(context.user.id, page),
   ]);
   const opportunityCount = countRows(opportunityStatusCounts);
   const applicationCount = countRows(applicantStatusCounts);

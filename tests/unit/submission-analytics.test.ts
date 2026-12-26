@@ -90,18 +90,20 @@ describe("submission analytics", () => {
     expect(overview.sql).toContain("10 - (SELECT count(*) FROM ranked)");
   });
   it("treats unlinked partners as empty and binds organization scope in both reports", async () => {
-    expect(await getPartnerOpportunityVolume([], 1)).toEqual([]);
-    expect(await getPartnerAverageReviewDays([])).toBeNull();
+    expect(await getPartnerOpportunityVolume("", 1)).toEqual([]);
+    expect(await getPartnerAverageReviewDays("")).toBeNull();
     expect(db.raw).not.toHaveBeenCalled();
-    const ids = ["host-1", "' OR 1=1 --"];
-    await getPartnerOpportunityVolume(ids, 2);
-    await getPartnerAverageReviewDays(ids);
+    const actor = "' OR 1=1 --";
+    await getPartnerOpportunityVolume(actor, 2);
+    await getPartnerAverageReviewDays(actor);
     const queries = submittedQueries();
     expect(queries).toHaveLength(2);
     for (const { sql, values } of queries) {
-      expect(sql).toContain('o."organizationId" = ANY');
-      expect(sql).not.toContain(ids[1]);
-      expect(values).toContainEqual(ids);
+      expect(sql).toContain('FROM "PartnerMember" m');
+      expect(sql).toContain('m."organizationId" = o."organizationId"');
+      expect(sql).toContain('m."userId" =');
+      expect(sql).not.toContain(actor);
+      expect(values).toContain(actor);
       expect(values).toEqual(expect.arrayContaining(submittedStatuses));
     }
   });
