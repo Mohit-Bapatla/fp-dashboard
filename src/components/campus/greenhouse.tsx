@@ -1,81 +1,17 @@
 "use client";
 
 import { Check, Flag, Sprout } from "lucide-react";
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-} from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { money, type RevenueProgress } from "@/lib/revenue";
-import { GardenArt } from "./shared";
+import { GardenArt } from "./artwork";
+import css from "./greenhouse.module.css";
 
 type Progress = NonNullable<RevenueProgress>;
 
 export function Greenhouse({ revenue }: { revenue: RevenueProgress }) {
-  const glass = useRef<HTMLDivElement>(null);
-  const amount = useRef<HTMLSpanElement>(null);
-
-  useLayoutEffect(() => {
-    const root = glass.current;
-    const readout = amount.current;
-    if (!root || !readout || !revenue || !revenue.totalCents) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (reduce.matches || !("IntersectionObserver" in window)) return;
-    const marks = root.querySelectorAll<HTMLButtonElement>(".gd-stop");
-    let frame = 0;
-    const draw = (fraction: number) => {
-      const cents = Math.round(revenue.totalCents * fraction);
-      readout.textContent = money(cents);
-      root.style.setProperty(
-        "--power",
-        Math.min(1, cents / revenue.goalCents) * 100 + "%",
-      );
-      root.style.setProperty(
-        "--warmth",
-        String(Math.min(1, cents / revenue.goalCents)),
-      );
-      marks.forEach((mark, i) =>
-        mark.toggleAttribute("data-lit", cents >= revenue.milestones[i].value),
-      );
-    };
-    const watch = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((e) => e.isIntersecting)) return;
-        watch.disconnect();
-        const start = performance.now();
-        const tick = (time: number) => {
-          const t = Math.min(1, Math.max(0, (time - start) / 1240));
-          draw(1 - Math.pow(1 - t, 3) * (1 + 3 * t));
-          if (t < 1) frame = requestAnimationFrame(tick);
-        };
-        frame = requestAnimationFrame(tick);
-      },
-      { threshold: 0.15 },
-    );
-    const finish = () => {
-      watch.disconnect();
-      cancelAnimationFrame(frame);
-      draw(1);
-    };
-    draw(0);
-    watch.observe(readout);
-    root.addEventListener("focusin", finish);
-    root.addEventListener("pointerdown", finish);
-    reduce.addEventListener("change", finish);
-    return () => {
-      finish();
-      root.removeEventListener("focusin", finish);
-      root.removeEventListener("pointerdown", finish);
-      reduce.removeEventListener("change", finish);
-    };
-  }, [revenue]);
-
   return (
     <div
-      className="gd-glass"
-      ref={glass}
+      className={css.glass}
       style={
         {
           "--power": (revenue?.fill ?? 0) * 100 + "%",
@@ -83,16 +19,16 @@ export function Greenhouse({ revenue }: { revenue: RevenueProgress }) {
         } as CSSProperties
       }
     >
-      <div className="gd-house">
+      <div className={css.house}>
         <GardenArt
           name="greenhouse"
-          sizes="(max-width: 790px) 92vw, (max-width: 1300px) 46vw, 534px"
+          sizes="(max-width: 699px) 88vw, (max-width: 869px) 460px, (max-width: 1450px) 41vw, 620px"
           eager
         />
-        <span className="gd-sunlight" aria-hidden />
+        <span className={css.sunlight} aria-hidden />
       </div>
-      <article className="gd-ticket" aria-labelledby="revenue-title">
-        <div className="gd-total">
+      <article className={css.ticket} aria-labelledby="revenue-title">
+        <div className={css.total}>
           <h2 id="revenue-title">
             <Sprout size={18} aria-hidden />
             Total revenue
@@ -106,26 +42,23 @@ export function Greenhouse({ revenue }: { revenue: RevenueProgress }) {
         </div>
         {revenue ? (
           <>
-            <div className="gd-result">
+            <div className={css.result}>
               <strong
                 style={{ "--digits": revenue.amount.length } as CSSProperties}
               >
-                <span aria-hidden ref={amount}>
-                  {revenue.amount}
-                </span>
-                <span className="sr-only">{revenue.amount}</span>
+                {revenue.amount}
               </strong>
-              <span className="gd-funded">{revenue.funded}</span>
+              <span className={css.funded}>{revenue.funded}</span>
             </div>
             <PowerRail revenue={revenue} />
-            <div className="gd-target">
+            <div className={css.target}>
               <p>
                 <time dateTime={revenue.deadline}>{revenue.goalLabel}</time>
               </p>
               <p>{revenue.status}</p>
             </div>
             {revenue.ended && (
-              <p className="gd-note">
+              <p className={css.note}>
                 Goal period ended {revenue.deadlineLabel}.
               </p>
             )}
@@ -158,9 +91,9 @@ function PowerRail({ revenue }: { revenue: Progress }) {
     };
   }, [active]);
   return (
-    <div className="gd-power" ref={rail}>
+    <div className={css.power} ref={rail}>
       <div
-        className="gd-rail"
+        className={css.rail}
         role="progressbar"
         aria-labelledby="revenue-title"
         aria-valuemin={0}
@@ -176,13 +109,17 @@ function PowerRail({ revenue }: { revenue: Progress }) {
           revenue.status
         }
       >
-        <div className="gd-charge" />
+        <div className={css.charge} />
       </div>
-      <div className="gd-stations" role="group" aria-label="Revenue milestones">
+      <div
+        className={css.stations}
+        role="group"
+        aria-label="Revenue milestones"
+      >
         {revenue.milestones.map(({ value, label, summary, reached }, i) => (
           <button
             type="button"
-            className="gd-stop"
+            className={css.stop}
             key={value}
             aria-label={summary}
             data-lit={reached || undefined}
@@ -201,16 +138,16 @@ function PowerRail({ revenue }: { revenue: Progress }) {
               setActive(i);
             }}
           >
-            <span className="gd-node" aria-hidden>
+            <span className={css.node} aria-hidden>
               {reached ? (
                 <Check size={13} strokeWidth={3.5} />
               ) : i === 4 ? (
                 <Flag size={13} strokeWidth={2.6} />
               ) : null}
             </span>
-            <span className="gd-denomination">{label}</span>
+            <span className={css.denomination}>{label}</span>
             {active === i && (
-              <span className="gd-bubble" aria-hidden>
+              <span className={`gd-bubble ${css.bubble}`} aria-hidden>
                 {summary}
               </span>
             )}

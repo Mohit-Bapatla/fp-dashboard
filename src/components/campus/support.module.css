@@ -1,0 +1,401 @@
+.progress {
+  background: linear-gradient(var(--brand-apricot) 12%, #faf1d6 55%, #e3ecd6);
+  padding-top: clamp(2rem, 3vw, 3.25rem);
+  padding-bottom: clamp(2rem, 4vw, 5rem);
+}
+.intro,
+.mail,
+.uses,
+.donate {
+  display: grid;
+  align-items: center;
+  gap: 1.65rem 6%;
+}
+.invitation h1 {
+  font-size: clamp(2.45rem, 10.7vw, 4.4rem);
+  max-width: 15ch;
+}
+.invitation h1 + p,
+.donate p,
+.funding p {
+  margin-block: 1.1rem 1.45rem;
+}
+.context {
+  border-top: 1px solid var(--line);
+  padding-top: 0.62rem;
+  font-size: clamp(0.92rem, 1.05vw, 1.04rem);
+  font-weight: 760;
+}
+.context summary,
+.scope summary {
+  width: fit-content;
+  min-height: 44px;
+  line-height: 1.35;
+  padding-block: 0.79rem;
+  font-weight: 760;
+}
+.context summary:hover,
+.scope summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.26em;
+}
+.context p {
+  font-weight: 540;
+  margin-block: 0.35rem 0.58rem;
+}
+.context nav {
+  display: flex;
+  align-items: center;
+  gap: 0 1.25rem;
+  flex-wrap: wrap;
+}
+.context nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: clamp(0.9rem, 1.06vw, 1rem);
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 0.27em;
+}
+.context nav a:hover {
+  text-decoration-thickness: 2px;
+}
+.mail,
+.grants,
+.donate {
+  padding-block: var(--space);
+}
+.mail h2,
+.uses h2 {
+  max-width: 16ch;
+}
+.mail h2 + p {
+  margin-top: 0.9rem;
+}
+.mail > div:first-child,
+.funding,
+.offer {
+  container-type: inline-size;
+}
+.stamps {
+  display: grid;
+  grid-template-columns: 0.97fr 1.1fr 0.97fr;
+  margin-top: 1.55rem;
+  gap: clamp(0.34rem, 1.5vw, 1.5rem);
+  max-width: 29rem;
+}
+.stamps button {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 0.86rem;
+  font-size: clamp(0.84rem, 3.75vw, 1rem);
+  font-weight: 760;
+  letter-spacing: -0.02em;
+  color: var(--fp-ink);
+}
+.stamps button[aria-pressed="true"] {
+  color: var(--brand-clay);
+  text-decoration: underline;
+  text-underline-offset: 0.36em;
+  text-decoration-thickness: 2px;
+}
+.stamps span {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 0.91;
+  filter: drop-shadow(0 2px 1px #6c493a36);
+}
+.stamps button:nth-child(2) span {
+  width: 88.2%;
+}
+.stamps span:before,
+.stamps span:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.stamps span:before {
+  background: var(--base, #cde4bd);
+  -webkit-mask:
+    radial-gradient(circle at 50% 0%, transparent 2.45px, #000 2.9px) top / 10%
+      100% repeat-x,
+    radial-gradient(circle at 50% 100%, transparent 2.45px, #000 2.9px) bottom /
+      10% 100% repeat-x,
+    radial-gradient(circle at 0 50%, transparent 2.45px, #000 2.9px) left / 100%
+      10% repeat-y,
+    radial-gradient(circle at 100% 50%, transparent 2.45px, #000 2.9px) right /
+      100% 10% repeat-y;
+  mask:
+    radial-gradient(circle at 50% 0%, transparent 2.45px, #000 2.9px) top / 10%
+      100% repeat-x,
+    radial-gradient(circle at 50% 100%, transparent 2.45px, #000 2.9px) bottom /
+      10% 100% repeat-x,
+    radial-gradient(circle at 0 50%, transparent 2.45px, #000 2.9px) left / 100%
+      10% repeat-y,
+    radial-gradient(circle at 100% 50%, transparent 2.45px, #000 2.9px) right /
+      100% 10% repeat-y;
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.stamps span:after {
+  inset: 7%;
+  border: 1px solid #1a473b94;
+  outline: 1px solid #fff8;
+  outline-offset: -4px;
+}
+.stamps button[aria-pressed="true"] span:after {
+  border: 2px solid #8c3512;
+}
+.stamps img {
+  z-index: 1;
+  position: absolute;
+  inset: 11%;
+  width: 78%;
+  height: 78%;
+  filter: drop-shadow(0 4px 4px #532b193b);
+}
+.stamps button:nth-child(2) {
+  --base: #f9d5a0;
+}
+.stamps button:nth-child(3) {
+  --base: #c1e0d6;
+}
+@container (width < 18rem) {
+  .stamps {
+    grid-template-columns: 1fr;
+  }
+  .stamps button {
+    grid-template-columns: 3rem minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    text-align: start;
+    font-size: 0.95rem;
+  }
+  .stamps button:nth-child(2) span {
+    width: 100%;
+  }
+}
+.letter {
+  padding-top: 1.52rem;
+  border-top: 1px solid var(--line);
+}
+.to {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.72rem;
+  margin-bottom: 1.5rem;
+  font-size: 0.9rem;
+  font-weight: 760;
+}
+.to strong {
+  font: 490 italic 1.6rem/1.22 var(--display);
+  letter-spacing: -0.025em;
+}
+.letter h3 + p {
+  margin-top: 0.7rem;
+  max-width: 47ch;
+}
+.letter a {
+  margin-top: 1.3rem;
+}
+.letter > p {
+  margin-top: 0.85rem;
+}
+.categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 clamp(0.9rem, 2.45vw, 2.7rem);
+  margin-block: clamp(1.35rem, 2.1vw, 2.5rem) 1.5rem;
+  border-bottom: 1px solid var(--line);
+}
+.categories button {
+  min-height: 48px;
+  font-size: clamp(0.94rem, 1.18vw, 1.16rem);
+  font-weight: 760;
+  border-bottom: 3px solid transparent;
+}
+.categories button[aria-pressed="true"] {
+  border-bottom-color: var(--accent);
+  color: var(--accent);
+}
+.useNote h3 {
+  font-size: clamp(1.55rem, 2.3vw, 2.5rem);
+}
+.useNote h3 + p {
+  margin-top: 0.7rem;
+  max-width: 52ch;
+}
+.funding {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.funding h3 {
+  color: var(--fp-peach);
+}
+.funding a + a {
+  margin-top: 0.9rem;
+}
+.scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.45rem;
+  grid-column: 1/-1;
+  border-top: 1px solid var(--line);
+  padding-top: 1.1rem;
+  font-size: clamp(0.92rem, 1.15vw, 1.05rem);
+}
+.scope > p {
+  color: var(--note);
+}
+.scope ul {
+  list-style: disc;
+  padding-left: 1.3rem;
+}
+.scope summary {
+  color: var(--accent);
+}
+.donate {
+  align-items: start;
+}
+.donate h3 {
+  margin-top: 0.27rem;
+}
+.offer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem 2rem;
+  padding-block: 1.75rem calc(var(--space) * 0.65);
+  border-top: 1px solid var(--line);
+}
+.offer h2 {
+  font-size: clamp(1.65rem, 2.5vw, 2.85rem);
+  margin-right: auto;
+  text-wrap: pretty;
+}
+@media (min-width: 870px) {
+  .intro {
+    grid-template-columns: 1fr 1.09fr;
+    grid-template-rows: auto auto;
+  }
+  .invitation {
+    align-self: end;
+  }
+  .invitation h1 {
+    font-size: clamp(3.7rem, 6.15vw, 7rem);
+    max-width: 12.9ch;
+  }
+  .garden {
+    grid-column: 2;
+    grid-row: 1/3;
+  }
+  .context {
+    align-self: start;
+  }
+  .mail,
+  .uses,
+  .donate {
+    grid-template-columns: 1fr 0.95fr;
+    gap: clamp(1.6rem, 3vw, 3.3rem) 8%;
+  }
+  .letter,
+  .funding {
+    border-top: none;
+    border-left: 1px solid var(--line);
+    padding: 1rem 0 1rem clamp(2rem, 4.85vw, 5.1rem);
+  }
+  .letter h3,
+  .funding h3 {
+    font-size: clamp(1.85rem, 2.68vw, 3.08rem);
+  }
+  .mail .stamps {
+    margin-top: 2rem;
+  }
+  .donate {
+    align-items: baseline;
+  }
+}
+@media (max-width: 869px) {
+  .intro,
+  .mail,
+  .uses,
+  .donate {
+    max-width: 36rem;
+  }
+  .intro {
+    row-gap: 1.1rem;
+  }
+  .context {
+    border: none;
+    padding-top: 0;
+  }
+  .categories {
+    margin-block: 1rem 1.4rem;
+  }
+  .funding {
+    border-top: 1px solid var(--line);
+    padding-top: 1.5rem;
+  }
+  .donate > div + div {
+    margin-top: 0.72rem;
+  }
+  .letter a {
+    width: 100%;
+  }
+}
+@media (max-width: 464px) {
+  .invitation > div {
+    gap: 0.9rem;
+  }
+  .invitation a {
+    font-size: 0.91rem;
+    gap: 0.4rem;
+  }
+  .invitation a:first-child {
+    padding-inline: 1rem;
+  }
+  .invitation a + a svg {
+    display: none;
+  }
+}
+@media (max-width: 368px) {
+  .invitation > div {
+    gap: 0.62rem;
+  }
+  .invitation a {
+    font-size: 0.85rem;
+  }
+  .invitation a:first-child {
+    padding-inline: 0.68rem;
+  }
+  .categories {
+    gap: 0.8rem;
+    justify-content: space-between;
+  }
+  .categories button {
+    font-size: 0.9rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stamps button span {
+    transition: transform var(--fp-layout) var(--fp-ease);
+  }
+  .stamps button[aria-pressed="true"] span {
+    transform: translateY(-0.24rem) rotate(-4deg);
+  }
+}
+
+@media (hover: hover) {
+  .stamps button[aria-pressed="false"]:hover span {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}

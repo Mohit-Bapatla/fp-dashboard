@@ -1,4 +1,3 @@
-import "@/components/campus/students.css";
 import { Students } from "@/components/campus/students";
 import { createPublicMetadata } from "@/lib/public-metadata";
 

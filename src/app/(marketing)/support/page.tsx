@@ -1,4 +1,3 @@
-import "@/components/campus/support.css";
 import { getRevenue } from "@/lib/revenue-config";
 import { Support } from "@/components/campus/support";
 import { createPublicMetadata } from "@/lib/public-metadata";

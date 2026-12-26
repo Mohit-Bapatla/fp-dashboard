@@ -1,0 +1,225 @@
+/* Reading, controls and page margins for the six public stories. */
+.page {
+  --space: clamp(3rem, 6.1vw, 7rem);
+  --edge: clamp(15px, 4.55vw, 28px);
+  --corner: clamp(16px, 1.55vw, 28px);
+  --accent: var(--primary);
+  --link: var(--primary);
+  --note: #37574a;
+  --line: var(--fp-rule);
+  color: var(--fp-ink);
+  background-color: var(--fp-paper);
+  font: 540 clamp(1rem, 1.22vw, 1.14rem)/1.55 var(--reading);
+  letter-spacing: -0.017em;
+  -webkit-font-smoothing: antialiased;
+}
+.page :where(h1, h2, h3, h4) {
+  font-family: var(--display);
+  font-weight: 550;
+  text-wrap: balance;
+  line-height: 1.03;
+  letter-spacing: -0.05em;
+}
+.page :where(h1) {
+  font-size: clamp(2.55rem, 12vw, 4.7rem);
+  line-height: 0.98;
+  letter-spacing: -0.055em;
+}
+.page :where(h2) {
+  font-size: clamp(2.25rem, 9.7vw, 3.6rem);
+}
+.page :where(h3, h4) {
+  font-size: clamp(1.62rem, 2.65vw, 3.15rem);
+  letter-spacing: -0.037em;
+  line-height: 1.08;
+}
+.page :where(h1, h2, h3, h4) em {
+  color: var(--accent);
+  font-weight: 490;
+}
+.page :where(p, li, dd) {
+  text-wrap: pretty;
+  max-width: 67ch;
+}
+.page :where(strong, b) {
+  font-weight: 760;
+}
+.page :where(a, button, summary, span) {
+  min-width: 0;
+}
+.page :where(a, button, summary) {
+  letter-spacing: inherit;
+  touch-action: manipulation;
+}
+.page :where(a, button, summary) svg {
+  flex: none;
+}
+.page :where(a, button, summary):focus-visible {
+  z-index: 3;
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--fp-paper);
+}
+.page :where([id]) {
+  scroll-margin-top: 0.3rem;
+}
+.wrap {
+  width: min(650px, 100% - var(--edge) * 2);
+  margin-inline: auto;
+}
+@media (min-width: 701px) {
+  .page {
+    --edge: 3.8vw;
+  }
+  .wrap {
+    width: min(1450px, 100% - var(--edge) * 2);
+  }
+  .page :where(h1) {
+    font-size: clamp(3.25rem, 6.7vw, 7.75rem);
+  }
+  .page :where(h2) {
+    font-size: clamp(2.8rem, 4.95vw, 5.65rem);
+  }
+}
+@media (min-width: 971px) {
+  .page {
+    --edge: clamp(27px, 5.45vw, 110px);
+  }
+}
+
+.dark {
+  --accent: var(--brand-leaf);
+  --link: var(--fp-paper);
+  --line: #fffdf64d;
+  --note: #dbe8d8;
+  color: var(--fp-paper);
+  background-color: var(--fp-forest);
+}
+.lead {
+  font-size: clamp(1.03rem, 1.45vw, 1.4rem);
+  line-height: 1.48;
+  max-width: 44ch;
+}
+.note {
+  font-size: clamp(0.9rem, 1.04vw, 1rem);
+  line-height: 1.5;
+  color: var(--note);
+}
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem clamp(1rem, 1.7vw, 1.75rem);
+  margin-top: clamp(1.2rem, 2vw, 2rem);
+}
+.link,
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.58rem;
+  min-height: 44px;
+  max-width: 100%;
+  font: 760 clamp(0.925rem, 1.11vw, 1.07rem)/1.35 var(--reading);
+  letter-spacing: -0.022em;
+  color: var(--link);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+  transition:
+    color var(--fp-hover),
+    background-color var(--fp-hover);
+}
+.link:is(:hover, :focus-visible) {
+  color: var(--accent);
+  text-decoration-thickness: 2px;
+}
+.button {
+  min-height: 50px;
+  padding: 0.85rem 1.36rem;
+  border-radius: 99px;
+  background: var(--primary);
+  color: white;
+  text-align: center;
+  text-decoration: none;
+  justify-content: center;
+  gap: 0.9rem;
+}
+.button:is(:hover, :focus-visible, :active) {
+  background: var(--primary-hover);
+}
+.dark .button {
+  color: var(--fp-ink);
+  background: var(--brand-leaf);
+}
+.dark .button:is(:hover, :focus-visible, :active) {
+  background: var(--fp-paper);
+}
+.page :where(a, button, summary):active {
+  transition-duration: var(--fp-press);
+}
+.address {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 0.26em;
+  font-size: clamp(0.875rem, 4.52vw, 1rem);
+  font-weight: 760;
+  letter-spacing: -0.025em;
+  color: var(--link);
+  white-space: nowrap;
+}
+.address:is(:hover, :focus-visible) {
+  text-decoration-thickness: 2px;
+}
+@container (width < 17rem) {
+  .address {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+.credit {
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--note);
+}
+.page noscript :where(p, dt) {
+  margin-top: 1rem;
+}
+.page noscript dt {
+  font-weight: 760;
+}
+@media (scripting: none) {
+  .page .interactive {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .button svg,
+  .link svg {
+    transition: transform var(--fp-layout) var(--fp-ease);
+  }
+  .button:is(:hover, :focus-visible) svg,
+  .link:is(:hover, :focus-visible) svg {
+    transform: translateX(3px);
+  }
+  .page :global(.exp-readout) > [data-shown="true"] > div {
+    animation: read var(--fp-enter) var(--fp-ease);
+  }
+}
+@keyframes read {
+  from {
+    opacity: 0.65;
+    transform: translateY(3px);
+  }
+}
+@media (forced-colors: active) {
+  .page :where(button[aria-pressed="true"]) {
+    border: 2px solid ButtonText;
+  }
+  .button {
+    border: 1px solid LinkText;
+  }
+}

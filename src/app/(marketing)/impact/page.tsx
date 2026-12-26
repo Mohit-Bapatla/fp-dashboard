@@ -1,4 +1,3 @@
-import "@/components/campus/impact.css";
 import { Impact } from "@/components/campus/impact";
 import { createPublicMetadata } from "@/lib/public-metadata";
 

@@ -1,0 +1,310 @@
+.evening {
+  padding-top: clamp(2rem, 4vw, 4.65rem);
+  background-color: var(--fp-forest);
+  background-image: radial-gradient(
+    ellipse at 50% 100%,
+    #356142 0,
+    transparent 61%
+  );
+}
+.sponsorTitle {
+  text-align: center;
+}
+.sponsorTitle h1 {
+  font-size: clamp(2.65rem, 11.15vw, 4.9rem);
+}
+.sponsorTitle h1 em {
+  display: inline-block;
+}
+.sponsorTitle p {
+  margin: 1rem auto 0.3rem;
+  max-width: 48ch;
+  color: #f1f4e8;
+}
+.sponsorTitle a {
+  color: var(--accent);
+}
+.model {
+  max-width: 69.375rem;
+  position: relative;
+  margin-top: clamp(0.65rem, 1.5vw, 1.55rem);
+  container-type: inline-size;
+}
+.rooms {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  position: absolute;
+  inset: 0 0 -1.45rem;
+}
+.rooms button {
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  position: relative;
+}
+.rooms button::before {
+  content: "";
+  position: absolute;
+  inset: 0 0.25rem 1.7rem;
+  background: radial-gradient(
+    ellipse at center 60%,
+    #ffd48e53,
+    transparent 71%
+  );
+  mix-blend-mode: screen;
+  opacity: 0;
+}
+.rooms button span {
+  position: relative;
+  background: var(--fp-paper);
+  color: var(--fp-ink);
+  font: 760 clamp(0.88rem, 3.4cqi, 1.125rem)/1.35 var(--reading);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 48px;
+  width: min(96%, 12rem);
+  padding: 0.48rem;
+  border-radius: 99px;
+  box-shadow: 0 6px 15px -7px #14342455;
+  border: 1px solid var(--fp-rule);
+}
+.rooms [aria-pressed="true"]::before {
+  opacity: 1;
+}
+.rooms [aria-pressed="true"] span {
+  background: var(--brand-leaf);
+}
+.rooms [aria-pressed="true"] span:before {
+  content: "";
+  position: absolute;
+  top: -0.43rem;
+  width: 0.92rem;
+  aspect-ratio: 1;
+  transform: rotate(45deg);
+  background-color: inherit;
+}
+.rooms button:focus-visible {
+  outline: 0;
+  box-shadow: none;
+}
+.rooms button:focus-visible span {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--fp-paper);
+}
+.briefArea {
+  padding: clamp(3.7rem, 6vw, 6.6rem) 0 clamp(2.25rem, 4.5vw, 4.9rem);
+}
+.brief {
+  display: grid;
+  gap: 1.2rem 8%;
+}
+.brief h2 {
+  font-size: clamp(2rem, 4.3vw, 4.55rem);
+  text-wrap: pretty;
+}
+.brief h2 + p,
+.report h2 + p,
+.contact h2 + p {
+  margin-block: 1rem 0.75rem;
+}
+.question {
+  border-top: 1px solid var(--line);
+  padding-top: 1.2rem;
+}
+.question h3 {
+  font: 550 clamp(1.48rem, 2.2vw, 2.4rem)/1.16 var(--display);
+  text-wrap: pretty;
+  max-width: 27ch;
+}
+.question a {
+  margin-top: 1.3rem;
+}
+.question p {
+  margin-top: 0.65rem;
+}
+.budget {
+  border-top: 1px solid var(--line);
+  padding-top: 1.24rem;
+  margin-top: clamp(1.7rem, 2.5vw, 2.8rem);
+  max-width: none;
+}
+.seminar {
+  background-color: var(--brand-apricot);
+  padding-block: var(--space);
+}
+.report,
+.inquiries {
+  display: grid;
+  gap: 1.6rem 7%;
+  align-items: center;
+}
+.dated {
+  color: var(--brand-clay);
+  font-size: clamp(0.9rem, 1.16vw, 1.06rem);
+  font-weight: 760;
+  margin-bottom: 1.35rem;
+}
+.report h2 {
+  font-size: clamp(2.28rem, 4.65vw, 5.3rem);
+  text-wrap: pretty;
+  max-width: 18ch;
+}
+.report h2 + p {
+  max-width: 48ch;
+}
+.microphone {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  color: var(--primary);
+}
+.microphone img {
+  width: min(39%, 15rem);
+  height: auto;
+}
+.microphone p {
+  font-size: clamp(0.97rem, 1.5vw, 1.5rem);
+  line-height: 1.32;
+  font-weight: 760;
+  max-width: 17ch;
+}
+.microphone strong {
+  display: block;
+  font: 550 clamp(3.85rem, 8vw, 9rem)/1 var(--display);
+  letter-spacing: -0.058em;
+}
+.inquiries {
+  padding-block: var(--space);
+  align-items: start;
+}
+.contact {
+  container-type: inline-size;
+}
+.inquiries h2 {
+  text-wrap: pretty;
+}
+.inquiries dl > div {
+  border-top: 1px solid var(--line);
+  padding-block: 1rem;
+}
+.inquiries dt {
+  font: 550 clamp(1.55rem, 2vw, 2.25rem)/1.2 var(--display);
+  letter-spacing: -0.035em;
+  margin-bottom: 0.45rem;
+}
+.inquiries dd {
+  max-width: 54ch;
+}
+.disclosure {
+  grid-column: 1/-1;
+  border-top: 1px solid var(--line);
+  padding-top: 1.35rem;
+}
+.disclosure p {
+  color: var(--note);
+  font-size: 1rem;
+  max-width: none;
+}
+.disclosure nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 2rem;
+  margin-top: 0.55rem;
+}
+@media (min-width: 701px) {
+  .sponsorTitle h1 {
+    font-size: clamp(4.08rem, 7.55vw, 8.5rem);
+  }
+}
+@media (min-width: 850px) {
+  .brief {
+    grid-template-columns: 1.2fr 1fr;
+    align-items: center;
+  }
+  .question {
+    padding: 0;
+    border-top: none;
+    border-left: 1px solid var(--line);
+    padding-left: 11%;
+  }
+  .report {
+    grid-template-columns: 1.15fr 1fr;
+  }
+  .inquiries {
+    grid-template-columns: 0.85fr 1fr;
+    row-gap: 3.5rem;
+  }
+}
+@media (max-width: 849px) {
+  .briefArea,
+  .report,
+  .inquiries {
+    max-width: 36rem;
+  }
+  .microphone {
+    justify-content: center;
+  }
+}
+@container (width < 21rem) {
+  .rooms button span {
+    font-size: 0.8rem;
+    padding: 0.31rem;
+    gap: 0.2rem;
+  }
+  .rooms button span svg {
+    display: none;
+  }
+  .rooms [aria-pressed="true"] span {
+    text-decoration: underline;
+    text-underline-offset: 0.22em;
+  }
+}
+@container (width < 17rem) {
+  .rooms {
+    position: static;
+    grid-template-columns: 1fr;
+    gap: 0.52rem;
+    transform: translateY(1.5rem);
+  }
+  .rooms button span {
+    width: 100%;
+    font-size: 0.95rem;
+  }
+  .rooms [aria-pressed="true"] span:before,
+  .rooms button::before {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rooms button:before {
+    transition: opacity var(--fp-reveal) var(--fp-ease);
+  }
+  .rooms button span {
+    transition:
+      background var(--fp-hover),
+      transform var(--fp-layout) var(--fp-ease);
+  }
+  .rooms [aria-pressed="true"] span {
+    transform: translateY(-3px);
+  }
+}
+@media (scripting: none) {
+  .briefArea {
+    padding-top: var(--space);
+  }
+  .brief + .brief {
+    margin-top: 2rem;
+    border-top: 1px solid var(--line);
+    padding-top: 2rem;
+  }
+}
+
+@media (hover: hover) {
+  .rooms button[aria-pressed="false"]:hover span {
+    outline: 2px solid var(--brand-leaf);
+    outline-offset: 2px;
+  }
+}
