@@ -20,6 +20,13 @@ export const directoryFromSql = Prisma.sql`
   JOIN "PartnerOrganization" org ON org.id = o."organizationId"
 `;
 
+// Match the Discover card when an import contains structured location
+// columns but has no freeform location. Empty pieces never add a comma.
+export const directoryLocationSql = Prisma.sql`coalesce(
+  nullif(btrim(o.location), ''),
+  nullif(concat_ws(', ', nullif(btrim(o.city), ''), nullif(btrim(o.state), ''), nullif(btrim(o.country), '')), '')
+)`;
+
 export function visibleSql(now: Date) {
   return Prisma.sql`
     o.visibility = 'PUBLIC_DIRECTORY'
@@ -92,18 +99,18 @@ function whereSql(input: DirectoryInput, now: Date, search: Prisma.Sql) {
     );
   if (paidStatus)
     clauses.push(
-      Prisma.sql`left(o."paidStatus", 64) = left(${paidStatus}, 64) AND o."paidStatus" = ${paidStatus}`,
+      Prisma.sql`left(btrim(o."paidStatus"), 64) = left(${paidStatus}, 64) AND btrim(o."paidStatus") = ${paidStatus}`,
     );
   if (remoteType)
     clauses.push(
-      Prisma.sql`left(o."remoteType", 64) = left(${remoteType}, 64) AND o."remoteType" = ${remoteType}`,
+      Prisma.sql`left(btrim(o."remoteType"), 64) = left(${remoteType}, 64) AND btrim(o."remoteType") = ${remoteType}`,
     );
   if (location) {
     clauses.push(
       input.exactLocation
-        ? Prisma.sql`btrim(o.location) = ${location}`
+        ? Prisma.sql`${directoryLocationSql} = ${location}`
         : Prisma.sql`(
-            strpos(lower(o.location), lower(${location})) > 0 OR
+            strpos(lower(${directoryLocationSql}), lower(${location})) > 0 OR
             strpos(lower(o.city), lower(${location})) > 0 OR
             strpos(lower(o.state), lower(${location})) > 0 OR
             strpos(lower(o.country), lower(${location})) > 0
