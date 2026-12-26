@@ -40,22 +40,27 @@ export function getTotalPages(totalCount: number, pageSize = defaultPageSize) {
 
 export function buildPageHref({
   page,
+  pageKey = "page",
+  anchor,
   pathname,
   searchParams,
 }: {
   page: number;
   pathname: string;
+  pageKey?: string;
+  anchor?: string;
   searchParams: Record<string, string>;
 }) {
   const params = new URLSearchParams(searchParams);
 
   if (page <= 1) {
-    params.delete("page");
+    params.delete(pageKey);
   } else {
-    params.set("page", page.toString());
+    params.set(pageKey, page.toString());
   }
 
   const query = params.toString();
 
-  return query ? `${pathname}?${query}` : pathname;
+  const path = query ? `${pathname}?${query}` : pathname;
+  return anchor ? `${path}#${encodeURIComponent(anchor)}` : path;
 }

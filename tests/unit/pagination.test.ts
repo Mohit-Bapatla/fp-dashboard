@@ -12,6 +12,22 @@ import {
 } from "@/lib/pagination";
 
 describe("directory query parameters", () => {
+  it("keeps two independent queue pages with an optional section anchor", () => {
+    const params = { q: "health & care", page: "4", partnerPage: "3" };
+    const options = {
+      pathname: "/dashboard/admin/moderation",
+      searchParams: params,
+      pageKey: "partnerPage",
+      anchor: "partners",
+    };
+    expect(buildPageHref({ ...options, page: 1 })).toBe(
+      "/dashboard/admin/moderation?q=health+%26+care&page=4#partners",
+    );
+    expect(buildPageHref({ ...options, page: 5 })).toBe(
+      "/dashboard/admin/moderation?q=health+%26+care&page=4&partnerPage=5#partners",
+    );
+    expect(params.partnerPage).toBe("3");
+  });
   it("uses a single trimmed search value even with repeated query parameters", () => {
     expect(getSearchTerm(undefined)).toBe("");
     expect(getSearchTerm([])).toBe("");

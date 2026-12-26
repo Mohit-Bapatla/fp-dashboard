@@ -5,6 +5,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { afterAll, expect, test, vi } from "vitest";
 import { PrismaClient, type Prisma } from "@/generated/prisma/client";
 
+import { getModerationPage } from "@/lib/moderation/queue";
 import { getRecommendationReport } from "@/lib/analytics/recommendation-report";
 import { getAdvancedAnalytics } from "@/lib/analytics/advanced-analytics";
 import {
@@ -237,6 +238,94 @@ async function assertReports(tx: Prisma.TransactionClient) {
   });
 }
 
+async function assertModeration(tx: Prisma.TransactionClient) {
+  const term = "Review queue";
+  const duplicate = "Possible duplicate title for organization";
+  const updatedAt = new Date();
+  await guard(tx);
+  await tx.partnerOrganization.createMany({
+    data: Array.from({ length: 24 }, (_, i) => ({
+      id: "queue-host-" + i,
+      name: `${term} ${i}`,
+      verificationStatus: "UNVERIFIED" as const,
+    })),
+  });
+  await guard(tx);
+  await tx.opportunity.createMany({
+    data: Array.from({ length: 24 }, (_, i) => ({
+      id: "queue-" + String(i).padStart(2, "0"),
+      title:
+        i === 0
+          ? "Review queue_rounds!"
+          : i === 21
+            ? "Review queue ROUNDS"
+            : `${term} ${i}`,
+      organizationId: partner,
+      type: "EVENT" as const,
+      updatedAt,
+      status:
+        i === 21
+          ? ("REJECTED" as const)
+          : i === 23
+            ? ("DRAFT" as const)
+            : ("PENDING_APPROVAL" as const),
+      moderationFlags: i === 23 ? ["review"] : [],
+    })),
+  });
+  await guard(tx);
+  await tx.opportunity.updateMany({
+    where: { id: { in: ["hidden", "placeholder"] } },
+    data: { moderationFlags: ["private"] },
+  });
+  const first = await getModerationPage(1, 1, term);
+  const second = await getModerationPage(2, 2, term);
+  expect(first.partners).toHaveLength(20);
+  expect(first.opportunities).toHaveLength(20);
+  expect(second.partners).toHaveLength(4);
+  expect(second.opportunities).toHaveLength(4);
+  expect(first.total).toBe(24);
+  expect(first.partnerTotal).toBe(24);
+  expect(
+    new Set([...first.partners, ...second.partners].map((row) => row.id)).size,
+  ).toBe(24);
+  const all = [...first.opportunities, ...second.opportunities];
+  expect(new Set(all.map((row) => row.id)).size).toBe(24);
+  expect(
+    all.filter((r) => r.checks.includes(duplicate)).map((r) => r.id),
+  ).toEqual(["queue-00", "queue-21"]);
+  expect(first.flaggedCount).toBe(1);
+  const selective = await getModerationPage(1, 1, "queue_rounds");
+  expect(selective.total).toBe(1);
+  expect(selective.opportunities[0].checks).toContain(duplicate);
+  expect(selective.pendingCount).toBe(first.pendingCount);
+  expect(selective.flaggedCount).toBe(first.flaggedCount);
+  expect(selective.partnerCount).toBe(first.partnerCount);
+  expect(selective.partnerTotal).toBe(0);
+  expect(first.pendingCount).toBe(
+    await tx.opportunity.count({
+      where: {
+        visibility: "PUBLIC_DIRECTORY",
+        organization: { isSystemPlaceholder: false },
+        status: "PENDING_APPROVAL",
+      },
+    }),
+  );
+  const overflow = await getModerationPage(50, 50, term);
+  expect(overflow.opportunities).toHaveLength(0);
+  expect(overflow.partners).toHaveLength(0);
+  expect(overflow.total).toBe(24);
+  for (const query of [
+    "Private workspace",
+    "Placeholder workspace",
+    "%",
+    "' OR 1=1 --",
+  ]) {
+    const none = await getModerationPage(1, 1, query);
+    expect(none.total).toBe(0);
+    expect(none.partnerTotal).toBe(0);
+  }
+}
+
 test("submission ranking, cohort statistics and organization boundaries", async (context) => {
   if (process.env.PGDATABASE !== "fp_scale_1000") return context.skip();
   await guard(db);
@@ -255,6 +344,7 @@ test("submission ranking, cohort statistics and organization boundaries", async 
         ).toHaveLength(0);
         await seedReports(tx);
         await assertReports(tx);
+        await assertModeration(tx);
         throw rollback;
       },
       { timeout: 60000 },
