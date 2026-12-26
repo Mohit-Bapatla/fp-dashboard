@@ -9,6 +9,22 @@ CREATE TABLE "PublicCatalogRevision" (
 );
 ALTER TABLE "PublicCatalogRevision" ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON "PublicCatalogRevision" FROM PUBLIC;
+-- The protected preview uses a constrained server role, distinct from
+-- the owner. Its default DML grants do not confer RLS access. Allow only
+-- reading the singleton and incrementing it from a catalog trigger. A
+-- direct request from the same role cannot edit or remove the token.
+DO $policies$
+BEGIN
+ IF to_regrole('fp_preview_runtime') IS NOT NULL THEN
+   REVOKE ALL ON "PublicCatalogRevision" FROM fp_preview_runtime;
+   GRANT SELECT, UPDATE(revision) ON "PublicCatalogRevision" TO fp_preview_runtime;
+   CREATE POLICY fp_revision_read ON "PublicCatalogRevision"
+     FOR SELECT TO fp_preview_runtime USING (id = 1);
+   CREATE POLICY fp_revision_bump ON "PublicCatalogRevision"
+     FOR UPDATE TO fp_preview_runtime USING (id = 1 AND pg_trigger_depth() > 0)
+     WITH CHECK (id = 1 AND pg_trigger_depth() > 0);
+ END IF;
+END $policies$;
 INSERT INTO "PublicCatalogRevision" DEFAULT VALUES;
 CREATE FUNCTION fp_catalog_changed() RETURNS trigger
 LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog AS $$
