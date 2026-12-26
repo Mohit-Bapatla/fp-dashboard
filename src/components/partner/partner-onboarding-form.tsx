@@ -178,6 +178,19 @@ export function PartnerOnboardingForm({
     errorRef.current?.focus();
   }, [state, validationAttempt]);
 
+  if (state.status === "review_requested")
+    return (
+      <section role="status" className="rounded-xl border bg-background p-6">
+        <h2 className="font-display text-3xl">Access review requested</h2>
+        <p className="my-3">
+          FP will check your role with the institution before granting access.
+          Your account permissions haven’t changed.
+        </p>
+        <a className="fp-button" href={siteConfig.mailto.support}>
+          Contact support
+        </a>
+      </section>
+    );
   if (state.status === "complete") return <PartnerSessionRefresh />;
 
   if (state.status === "activation_pending") {
@@ -232,7 +245,9 @@ export function PartnerOnboardingForm({
           Organization details
         </h2>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          Fields marked * are required.
+          Fields marked * are required. To claim a listed organization, enter
+          its exact name and your title, then request review using your verified
+          work email.
         </p>
       </div>
       {formError ? (
@@ -340,6 +355,21 @@ export function PartnerOnboardingForm({
             </>
           )}
         </button>
+      </div>
+      <div className="border-t p-5">
+        <button
+          className="fp-button fp-button-secondary"
+          type="submit"
+          name="requestReview"
+          value="yes"
+          disabled={isPending}
+        >
+          Request review for an existing organization
+        </button>
+        <p className="mt-3 text-sm">
+          Your account email and title will go to the FP review team. A request
+          grants no access.
+        </p>
       </div>
     </form>
   );

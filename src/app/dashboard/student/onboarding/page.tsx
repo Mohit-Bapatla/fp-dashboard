@@ -110,6 +110,7 @@ export default async function StudentOnboardingPage({
       portfolioUrl: profile?.portfolioUrl ?? "",
       ageYears: profile?.ageYears?.toString() ?? "",
       maximumTravelMiles: profile?.maximumTravelMiles?.toString() ?? "",
+      feePreference: profile?.feePreference ?? "",
       paidOnlyPreference:
         profile?.paidOnlyPreference == null
           ? ""

@@ -47,7 +47,11 @@ export type StudentReminderApplication = {
 
 export type StudentReminderSavedOpportunity = {
   followReopening: boolean;
+  watchSnapshot?: string | null;
   opportunity: {
+    paidStatus?: string | null;
+    status?: string;
+    verificationStatus?: string;
     availabilityStatus: string;
     deadline: Date | null;
     id: string;
@@ -57,6 +61,8 @@ export type StudentReminderSavedOpportunity = {
 };
 
 export type StudentReminderRulePreference = {
+  savedChangesEnabled?: boolean;
+  deadlineDays?: number[];
   deadlineAlertsEnabled: boolean;
   interviewReminderEnabled: boolean;
   openingAlertsEnabled: boolean;
@@ -65,7 +71,46 @@ export type StudentReminderRulePreference = {
   taskReminderEnabled: boolean;
 };
 
-const deadlineReminderDays = new Set([14, 7, 3, 1]);
+type Watched = StudentReminderSavedOpportunity["opportunity"];
+
+function watchStatus(o: Watched, now: Date) {
+  if (
+    (o.status && o.status !== "PUBLISHED") ||
+    (o.verificationStatus && o.verificationStatus !== "VERIFIED") ||
+    (o.deadline && o.deadline < now)
+  )
+    return "CLOSED";
+  if (o.opensAt && o.opensAt > now) return "SCHEDULED";
+  return ["OPEN", "ROLLING"].includes(o.availabilityStatus)
+    ? "ACTIVE"
+    : o.availabilityStatus;
+}
+export function watchSnapshot(o: Watched, now: Date) {
+  return [
+    "v1",
+    watchStatus(o, now),
+    o.availabilityStatus,
+    +(o.opensAt ?? 0),
+    +(o.deadline ?? 0),
+    o.paidStatus ?? "",
+  ].join("|");
+}
+
+function deadlineOffset(date: Date, now: Date, timezone: string) {
+  return +date % 86400000 === 0
+    ? differenceInStudentCalendarDays(date, now, timezone)
+    : Math.ceil((+date - +now) / 86400000);
+}
+function officialDeadlineBody(days: number, date: Date, timezone: string) {
+  if (+date % 86400000 === 0) return deadlineBody(days, date);
+  const label = new Intl.DateTimeFormat("en-US", {
+    timeZone: timezone,
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+  return "Due " + label + " (" + timezone + ").";
+}
+
 const recommendationReminderDays = new Set([7, 3, 1]);
 const openingAdvanceDays = new Set([7, 1]);
 const preSubmissionStatuses = new Set([
@@ -183,6 +228,9 @@ export function buildStudentReminderCandidates({
   timezone: string;
   userId: string;
 }) {
+  const deadlineReminderDays = new Set(
+    preference.deadlineDays ?? [14, 7, 3, 1],
+  );
   const candidates = new Map<string, StudentReminderCandidate>();
   const add = (candidate: StudentReminderCandidate) => {
     candidates.set(candidate.deduplicationKey, candidate);
@@ -197,17 +245,13 @@ export function buildStudentReminderCandidates({
       preSubmissionStatuses.has(application.status) &&
       opportunity.deadline
     ) {
-      const days = differenceInStudentCalendarDays(
-        opportunity.deadline,
-        now,
-        timezone,
-      );
+      const days = deadlineOffset(opportunity.deadline, now, timezone);
       if (deadlineReminderDays.has(days)) {
         add({
           actionUrl,
           applicationId: application.id,
           applicationTaskId: null,
-          body: `${deadlineBody(days, opportunity.deadline)} Review the official requirements before submitting.`,
+          body: `${officialDeadlineBody(days, opportunity.deadline, timezone)} Review the official requirements before submitting.`,
           deduplicationKey: dedupeKey({
             anchor: opportunity.deadline,
             entityId: application.id,
@@ -416,6 +460,84 @@ export function buildStudentReminderCandidates({
     }
   }
 
+  const tracked = new Set(applications.map((a) => a.opportunity.id));
+  for (const saved of savedOpportunities) {
+    const o = saved.opportunity;
+    const status = watchStatus(o, now);
+    const base = {
+      actionUrl: "/dashboard/student/opportunities/" + o.id,
+      applicationId: null,
+      applicationTaskId: null,
+      opportunityId: o.id,
+    };
+    if (
+      preference.deadlineAlertsEnabled &&
+      o.deadline &&
+      !tracked.has(o.id) &&
+      ["ACTIVE", "OPENING_SOON", "SCHEDULED"].includes(status)
+    ) {
+      const days = deadlineOffset(o.deadline, now, timezone);
+      if (deadlineReminderDays.has(days))
+        add({
+          ...base,
+          type: "APPLICATION_DEADLINE",
+          title: o.title + " saved deadline approaching",
+          body:
+            officialDeadlineBody(days, o.deadline, timezone) +
+            " Check the host’s instructions.",
+          deduplicationKey: dedupeKey({
+            anchor: o.deadline,
+            entityId: o.id,
+            phase: "SAVED-D" + days,
+            type: "APPLICATION_DEADLINE",
+            userId,
+          }),
+        });
+    }
+    if (
+      !saved.watchSnapshot?.startsWith("v1|") ||
+      saved.watchSnapshot === watchSnapshot(o, now)
+    )
+      continue;
+    const previous = saved.watchSnapshot.split("|")[1];
+    const opened = previous !== "ACTIVE" && status === "ACTIVE";
+    if (opened && preference.openingAlertsEnabled && saved.followReopening) {
+      add({
+        ...base,
+        type: "OPPORTUNITY_OPENED",
+        title: o.title + " is open",
+        body: "The listing is accepting applications. Check the official site before applying.",
+        deduplicationKey: dedupeKey({
+          anchor: now,
+          entityId: o.id,
+          phase: "OPEN",
+          type: "OPPORTUNITY_OPENED",
+          userId,
+        }),
+      });
+    } else if (
+      preference.savedChangesEnabled &&
+      !(opened && previous === "SCHEDULED")
+    ) {
+      add({
+        ...base,
+        type: "SAVED_CHANGE",
+        title: o.title + " has changed",
+        body:
+          status === "CLOSED"
+            ? "This saved listing is no longer open."
+            : "Review changes to this saved listing’s dates, availability or cost.",
+        deduplicationKey: dedupeKey({
+          anchor: now,
+          entityId: o.id,
+          phase: "CHANGED",
+          type: "SAVED_CHANGE",
+          userId,
+        }),
+      });
+    }
+  }
+
   if (preference.openingAlertsEnabled) {
     const openingSources = [
       ...applications
@@ -426,12 +548,14 @@ export function buildStudentReminderCandidates({
           followed: true,
           opportunity: application.opportunity,
         })),
-      ...savedOpportunities.map((saved) => ({
-        actionUrl: `/dashboard/student/opportunities/${saved.opportunity.id}`,
-        applicationId: null,
-        followed: saved.followReopening,
-        opportunity: saved.opportunity,
-      })),
+      ...savedOpportunities
+        .filter((s) => watchStatus(s.opportunity, now) !== "CLOSED")
+        .map((saved) => ({
+          actionUrl: `/dashboard/student/opportunities/${saved.opportunity.id}`,
+          applicationId: null,
+          followed: saved.followReopening,
+          opportunity: saved.opportunity,
+        })),
     ];
 
     for (const source of openingSources) {
@@ -470,7 +594,7 @@ export function buildStudentReminderCandidates({
           applicationTaskId: null,
           body: "The program is marked open. Review the official source before submitting.",
           deduplicationKey: dedupeKey({
-            anchor: opportunity.opensAt,
+            anchor: now,
             entityId: opportunity.id,
             phase: "OPEN",
             type: "OPPORTUNITY_OPENED",

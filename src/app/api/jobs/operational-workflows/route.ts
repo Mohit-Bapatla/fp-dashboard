@@ -1,3 +1,4 @@
+import { scanSources } from "@/lib/jobs/discover-sources";
 import type { NextRequest } from "next/server";
 
 import { runOperationalWorkflows } from "@/lib/jobs/operational-workflows";
@@ -48,5 +49,6 @@ export async function GET(request: NextRequest) {
     source: "cron",
   });
 
-  return Response.json(result);
+  const sources = await scanSources();
+  return Response.json({ ...result, sources });
 }

@@ -36,6 +36,9 @@ export async function getStudentNotificationPreference(
   const preference = await prisma.studentNotificationPreference.findUnique({
     where: { studentProfileId },
     select: {
+      deadlineDays: true,
+      discoveryAlertsEnabled: true,
+      savedChangesEnabled: true,
       deadlineAlertsEnabled: true,
       emailEnabled: true,
       inAppEnabled: true,

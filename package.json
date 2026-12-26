@@ -44,6 +44,7 @@
     "openai": "^6.48.0",
     "pdf-parse": "^2.4.5",
     "pg": "^8.22.0",
+    "qrcode.react": "^4.2.0",
     "react": "19.2.9",
     "react-dom": "19.2.9",
     "resend": "^6.12.3",

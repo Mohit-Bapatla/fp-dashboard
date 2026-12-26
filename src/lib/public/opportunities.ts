@@ -1,4 +1,5 @@
 import "server-only";
+import { guideWhere, type Guide } from "./guides";
 
 import type { Prisma } from "@/generated/prisma/client";
 import type {
@@ -396,3 +397,40 @@ export type PublicOpportunity = PublicOpportunityRecord;
 export type PublicOpportunityFilterOptions = Awaited<
   ReturnType<typeof getPublicOpportunityFilterOptions>
 >;
+
+export async function getPublicCollection(ids: string[]) {
+  if (!ids.length) return [];
+  const items = await prisma.opportunity.findMany({
+    where: {
+      AND: [
+        studentDirectoryOpportunityWhere(),
+        { id: { in: ids.slice(0, 12) } },
+      ],
+    },
+    select: publicOpportunitySelect,
+    take: 12,
+  });
+  return items
+    .map(sanitizePublicOpportunity)
+    .sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+}
+
+export async function getGuidePage(guide: Guide, page: number) {
+  const where = guideWhere(guide);
+  const totalCount = await prisma.opportunity.count({ where });
+  const totalPages = Math.max(
+    1,
+    Math.ceil(totalCount / publicOpportunityPageSize),
+  );
+  const rows =
+    page > totalPages
+      ? []
+      : await prisma.opportunity.findMany({
+          where,
+          select: publicOpportunitySelect,
+          orderBy: getPublicOpportunityOrderBy("deadline"),
+          take: publicOpportunityPageSize,
+          skip: (page - 1) * publicOpportunityPageSize,
+        });
+  return { totalCount, totalPages, items: rows.map(sanitizePublicOpportunity) };
+}

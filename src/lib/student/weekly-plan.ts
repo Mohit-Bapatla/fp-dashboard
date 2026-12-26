@@ -1,7 +1,7 @@
 import "server-only";
 
 import { prisma } from "@/lib/db/prisma";
-import { evaluateOpportunityEligibility } from "@/lib/matching/opportunity-eligibility";
+import { getRecommendedOpportunities } from "@/lib/matching/recommendations";
 import {
   differenceInStudentCalendarDays,
   differenceInZonedCalendarDays,
@@ -9,7 +9,7 @@ import {
 } from "@/lib/notifications/reminder-schedule";
 import { isApplicationTaskReminderRelevant } from "@/lib/notifications/student-reminder-rules";
 import { getOpeningTiming } from "@/lib/opportunities/opening";
-import { studentDirectoryOpportunityWhere } from "@/lib/opportunities/student-visibility";
+import { savedDirectoryOpportunityWhere } from "@/lib/opportunities/student-visibility";
 
 export type WeeklyPlanItemCategory =
   | "CONFIRMATION"
@@ -173,7 +173,10 @@ export async function getStudentWeeklyPlan({
       interestedSpecialties: true,
       opportunityTypes: true,
       savedOpportunities: {
-        where: { dismissedAt: null },
+        where: {
+          dismissedAt: null,
+          opportunity: savedDirectoryOpportunityWhere(),
+        },
         select: {
           opportunity: {
             select: {
@@ -197,9 +200,6 @@ export async function getStudentWeeklyPlan({
   }
 
   const items: WeeklyPlanItem[] = [];
-  const appliedOpportunityIds = profile.applications.map(
-    (application) => application.opportunity.id,
-  );
 
   for (const application of profile.applications) {
     const actionUrl = `/dashboard/student/applications/${application.id}`;
@@ -349,43 +349,11 @@ export async function getStudentWeeklyPlan({
     });
   }
 
-  const publishedSince = new Date(now.getTime() - 7 * 86_400_000);
-  const candidateOpportunities = await prisma.opportunity.findMany({
-    where: {
-      ...studentDirectoryOpportunityWhere(now),
-      id: { notIn: appliedOpportunityIds },
-      publishedAt: { gte: publishedSince },
-    },
-    orderBy: { publishedAt: "desc" },
-    take: 50,
-    select: {
-      acceptedGradeLevels: true,
-      availabilityStatus: true,
-      city: true,
-      country: true,
-      deadline: true,
-      geographicScope: true,
-      id: true,
-      maximumAge: true,
-      minimumAge: true,
-      organization: { select: { name: true } },
-      requiredCertifications: true,
-      scheduleRequirements: true,
-      specialty: true,
-      state: true,
-      title: true,
-      type: true,
-    },
+  const discoveries = await getRecommendedOpportunities(studentProfileId, {
+    now,
+    section: "new",
   });
-
-  for (const opportunity of candidateOpportunities) {
-    const eligibility = evaluateOpportunityEligibility({
-      now,
-      opportunity,
-      student: profile,
-    });
-    if (eligibility.category === "NOT_ELIGIBLE") continue;
-
+  for (const { opportunity, eligibility } of discoveries.slice(0, 3)) {
     items.push({
       actionUrl: `/dashboard/student/opportunities/${opportunity.id}`,
       category: "NEW_OPPORTUNITY",
