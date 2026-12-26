@@ -162,8 +162,12 @@ function SourceLink({ url, label }: { url: string | null; label: string }) {
       rel="noopener noreferrer"
       target="_blank"
     >
-      {label}
-      <span className="min-w-0 break-all"> · {new URL(url).hostname}</span>
+      <span className="min-w-0 text-left">
+        {label}
+        <span className="block font-normal text-xs leading-5 [overflow-wrap:anywhere]">
+          {new URL(url).hostname}
+        </span>
+      </span>
       <span className="sr-only"> (opens in a new tab)</span>
       <ArrowUpRight aria-hidden size={16} />
     </a>
