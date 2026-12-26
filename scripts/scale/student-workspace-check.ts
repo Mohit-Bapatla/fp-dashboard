@@ -4,6 +4,11 @@ import assert from "node:assert/strict";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import {
+  readCommentWindows,
+  type CommentCursor,
+} from "@/lib/comments/comment-window";
+import type { RecordCommentVisibility } from "@/generated/prisma/enums";
+import {
   getApplicationTaskProgress,
   getApplicationNextAction,
   filterApplicationTasks,
@@ -28,7 +33,13 @@ const other = prefix + "other";
 const first = prefix + "app-01";
 const now = new Date("2027-03-15T03:30:00Z");
 const timezone = "America/Chicago";
-const report = { pages: 0, comparisons: 0, options: 0, summaries: 0 };
+const report = {
+  pages: 0,
+  comparisons: 0,
+  options: 0,
+  summaries: 0,
+  commentPages: 0,
+};
 
 async function populate(tx: Tx) {
   for (const id of [studentProfileId, other]) {
@@ -304,6 +315,85 @@ async function checkTasks(tx: Tx) {
   assert.equal(last.totalTasks, 168);
 }
 
+async function checkComments(tx: Tx) {
+  await tx.user.update({
+    where: { id: studentProfileId },
+    data: { firstName: "Synthetic", lastName: "Author" },
+  });
+  const audience: RecordCommentVisibility[] = [
+    "STUDENT_VISIBLE",
+    "PARTNER_VISIBLE",
+    "INTERNAL",
+  ];
+  const all = Array.from({ length: 35 }, (_, i) => ({
+    id: prefix + "comment-" + String(i + 1).padStart(2, "0"),
+    authorId: studentProfileId,
+    visibility: audience[i % 3],
+    body: "Item " + i,
+    entityType: "APPLICATION" as const,
+    entityId: first,
+    createdAt: now,
+  }));
+  await tx.recordComment.createMany({
+    data: [
+      ...all,
+      { ...all[0], id: prefix + "quiet", authorId: null, entityId: other },
+      { ...all[0], id: prefix + "wrong-type", entityType: "OUTREACH_TASK" },
+    ],
+  });
+  for (const count of [1, 2, 3]) {
+    const canView = audience.slice(0, count);
+    const expected = all
+      .filter((row) => canView.includes(row.visibility))
+      .map((row) => row.id);
+    const access = new Map([[first, { canView }]]);
+    const pages = await readCommentWindows(
+      "APPLICATION",
+      new Map([...access, [other, { canView }]]),
+      undefined,
+      tx,
+    );
+    assert.equal(pages.get(other)?.comments.length, 1);
+    assert.equal(pages.get(other)?.comments[0].authorName, "Former user");
+    let page = pages.get(first)!;
+    const actual: string[] = [];
+    for (;;) {
+      assert(page.comments.length <= 8);
+      assert(
+        page.comments.every(
+          (comment) => comment.authorName === "Synthetic Author",
+        ),
+      );
+      assert(!JSON.stringify(page).includes("@example.invalid"));
+      actual.unshift(...page.comments.map((row) => row.id));
+      report.commentPages++;
+      if (!page.hasOlder) break;
+      const anchor = page.comments[0];
+      const cursor: CommentCursor = {
+        id: anchor.id,
+        createdAt: anchor.createdAt,
+        direction: "older",
+      };
+      const before = page;
+      page = (await readCommentWindows("APPLICATION", access, cursor, tx)).get(
+        first,
+      )!;
+      assert(page.hasNewer);
+      const newest = page.comments.at(-1)!;
+      const forward = (
+        await readCommentWindows(
+          "APPLICATION",
+          access,
+          { id: newest.id, createdAt: newest.createdAt, direction: "newer" },
+          tx,
+        )
+      ).get(first)!;
+      assert.deepEqual(forward, before);
+    }
+    assert.deepEqual(actual, expected);
+  }
+}
+
 async function main() {
   const { size } = await requireMatchLab();
   const rollback = new Error("roll back synthetic workspace");
@@ -313,6 +403,7 @@ async function main() {
         await populate(tx);
         await checkOptions(tx);
         await checkTasks(tx);
+        await checkComments(tx);
         throw rollback;
       },
       { timeout: 30000 },
