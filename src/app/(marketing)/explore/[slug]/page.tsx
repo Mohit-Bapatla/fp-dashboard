@@ -32,7 +32,7 @@ export async function generateMetadata(props: Props) {
 }
 
 export default async function ExploreSubject(props: Props) {
-  const { page, ids, hosts, related } = await getEntry(props);
+  const { page, count, hosts, related } = await getEntry(props);
   const listings = await highlights(page);
   if (listings.length < page.minListings) notFound();
   const links = listings.map((row) => ({
@@ -85,7 +85,7 @@ export default async function ExploreSubject(props: Props) {
       <MarketingContainer className="space-y-10 py-10 md:py-14">
         <section>
           <h2 className={headingStyle}>
-            {ids.size} listings from {hosts} hosts
+            {count} listings from {hosts} hosts
           </h2>
           <p className="mt-3 max-w-3xl leading-7">
             {page.query.location
@@ -94,7 +94,7 @@ export default async function ExploreSubject(props: Props) {
             {page.query.grade
               ? "At least one listed grade matches this level. Age and school requirements can narrow eligibility. "
               : ""}
-            {listings.length < ids.size
+            {listings.length < count
               ? "These " +
                 listings.length +
                 " examples are ordered by the nearest stated deadline. "

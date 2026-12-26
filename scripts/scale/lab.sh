@@ -32,9 +32,11 @@ lab_start(){
   if [[ -z "$(psql -X -d postgres -Atc "select datname from pg_database where datname='$PGDATABASE'")" ]]; then createdb "$PGDATABASE"; fi
   lab_guard
   if [[ "$(psql -X -Atc "select to_regclass('public.\"Opportunity\"') is null")" == t ]]; then
-    ./node_modules/.bin/prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script >.scale/schema.sql
-    lab_guard
-    psql -X -v ON_ERROR_STOP=1 -1 -q -f .scale/schema.sql
+    # Apply the actual migration history including generated columns, RLS and triggers.
+    for migration in prisma/migrations/*/migration.sql; do
+      lab_guard
+      psql -X -v ON_ERROR_STOP=1 -1 -q -f "$migration"
+    done
     psql -X -v ON_ERROR_STOP=1 -qc 'CREATE EXTENSION IF NOT EXISTS pg_stat_statements'
   fi
   if [[ "$(psql -X -Atc 'select count(*) from "Opportunity"')" == 0 ]]; then

@@ -2,38 +2,14 @@ import "server-only";
 import { cache } from "react";
 import { prisma } from "@/lib/db/prisma";
 import { studentDirectoryOpportunityWhere } from "@/lib/opportunities/student-visibility";
-import { evaluate, type Candidate, type Collection } from "./registry";
+import { type Collection } from "./registry";
 import { GradeLevelCode, OpportunityType } from "@/generated/prisma/enums";
 import { guides } from "./guides";
 
-// Request-local deduplication only. Propagate database failures to the caller.
-export const inventory = cache(async () => {
-  const rows: Candidate[] = [];
-  const where = studentDirectoryOpportunityWhere();
-  const take = 2000;
-  for (;;) {
-    const page = await prisma.opportunity.findMany({
-      where: rows.length
-        ? { ...where, id: { gt: rows[rows.length - 1].id } }
-        : where,
-      orderBy: { id: "asc" },
-      take,
-      select: {
-        id: true,
-        organizationId: true,
-        type: true,
-        state: true,
-        country: true,
-        remoteType: true,
-        paidStatus: true,
-        acceptedGradeLevels: true,
-      },
-    });
-    rows.push(...page);
-    if (page.length < take) break;
-  }
-  return evaluate(rows).active;
-});
+import { publicCatalogCache } from "@/lib/public/catalog-cache";
+import { collectionSnapshot } from "./aggregate";
+
+export const inventory = cache(publicCatalogCache(collectionSnapshot));
 
 export const findCollection = cache(async (slug: string) =>
   (await inventory()).find((entry) => entry.page.slug === slug),

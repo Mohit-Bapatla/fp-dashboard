@@ -1434,3 +1434,8 @@ model DiscoverSource {
 
   @@index([due])
 }
+
+model PublicCatalogRevision {
+  id       Int    @id @default(1)
+  revision BigInt @default(0)
+}
