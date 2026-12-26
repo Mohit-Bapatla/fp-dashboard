@@ -37,16 +37,6 @@ export function Support({ revenue = null }: { revenue?: RevenueProgress }) {
             <Greenhouse revenue={revenue} />
           </div>
           <div className={css.context}>
-            {revenue && (
-              <details>
-                <summary>What this total includes</summary>
-                <p className={story.note}>
-                  The dated total includes cumulative donations and grants
-                  received by FP. It excludes pending pledges, in-kind gifts and
-                  wages paid through workforce partners.
-                </p>
-              </details>
-            )}
             <nav aria-label="Ways to support Future Physicians">
               <CampusLink href="#donate">About donations</CampusLink>
               <CampusLink href="#ways-to-help">Other ways to give</CampusLink>

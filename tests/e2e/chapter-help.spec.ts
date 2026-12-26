@@ -10,10 +10,17 @@ test("chapter guide carries keyboard focus into the first meeting planner", asyn
     name: "Choose a meeting idea",
   });
 
+  await expect(
+    guide.getByRole("link", { name: "Open chapter application", exact: true }),
+  ).toHaveAttribute("href", /^https:\/\/docs\.google\.com\/forms\//);
   await steps.getByRole("button", { name: "Plan" }).focus();
   await page.keyboard.press("Tab");
   for (const stage of ["Apply", "Review", "Launch"]) {
-    const next = guide.getByRole("button", { name: "Next step · " + stage });
+    const next = guide.getByRole("button", {
+      name:
+        stage === "Apply" ? "See application steps" : "Next step · " + stage,
+      exact: true,
+    });
     await expect(next).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(steps.getByRole("button", { name: stage })).toHaveAttribute(

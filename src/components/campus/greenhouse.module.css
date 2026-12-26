@@ -101,6 +101,40 @@
     inset 0 1.5px 0 #ffffff70,
     inset 0 -2px 0 #15382c40;
 }
+.definition {
+  font-size: 0.88rem;
+  line-height: 1.55;
+  margin-top: 0.35rem;
+}
+.definition summary {
+  cursor: pointer;
+  color: var(--primary);
+  font-weight: 750;
+  padding-block: 0.7rem;
+  min-height: 44px;
+}
+.definition summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+.definition p {
+  color: #47594e;
+  max-width: 52ch;
+}
+.endpoint {
+  pointer-events: none;
+  position: absolute;
+  left: var(--power);
+  top: calc(var(--rail) / 2);
+  width: 0.52rem;
+  height: calc(var(--rail) + 0.66rem);
+  border-radius: 1rem;
+  background: #ffb274;
+  border: 2px solid #163d2f;
+  box-shadow: 0 0 0 2px var(--brand-paper);
+  transform: translate(-50%, -50%);
+  z-index: 1;
+}
 .charge::after {
   content: "";
   position: absolute;
@@ -153,8 +187,18 @@
     0 0 0 2px var(--brand-paper),
     0 2px 5px #123e322b;
 }
-.stop[data-lit] .node::before {
-  background: var(--brand-leaf);
+.stop[data-lit]:not(:last-child) .node::before {
+  width: 1.02rem;
+  height: 1.02rem;
+  border: none;
+  background: var(--foreground);
+  box-shadow: none;
+}
+.stop[data-lit] .node {
+  color: var(--brand-leaf);
+}
+.stop[data-lit]:last-child .node::before {
+  background: var(--foreground);
 }
 .stop:not([data-lit]):not(:last-child) svg {
   visibility: hidden;

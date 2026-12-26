@@ -22,6 +22,12 @@ for (const width of [320, 1440]) {
       await check("chapters", "/chapters");
       await index.locator('[href="#event"]').press("Enter");
       await check("event", "/events/global-healthcare-seminar-2025");
+      await expect(page.locator("#event")).toBeFocused();
+      await expect(page.locator("#event")).toHaveCSS("outline-style", "none");
+      await expect(page.locator("#event h2")).toHaveCSS(
+        "text-decoration-line",
+        "underline",
+      );
       await page.goBack();
       await check("chapters", "/chapters");
       await page.goForward();

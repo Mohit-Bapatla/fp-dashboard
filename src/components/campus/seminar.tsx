@@ -93,7 +93,8 @@ export function Seminar() {
             <h2>Institutional recognition</h2>
             <p>
               Future Physicians reports that these institutions recognized the
-              seminar.
+              seminar. The event report does not specify the form of
+              recognition.
             </p>
           </div>
           <ul>
@@ -107,14 +108,6 @@ export function Seminar() {
         <h2>Stay in touch</h2>
         <CampusLink className={s.text} href="/events#upcoming-events">
           Event schedule <ArrowUpRight size={17} aria-hidden />
-        </CampusLink>
-        <CampusLink
-          className={s.text}
-          href={siteConfig.links.newsletter}
-          rel="noopener noreferrer"
-          target="_blank"
-        >
-          Get the newsletter <ArrowUpRight size={17} aria-hidden />
         </CampusLink>
       </div>
     </div>

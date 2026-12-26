@@ -26,7 +26,6 @@
   font-size: clamp(0.92rem, 1.05vw, 1.04rem);
   font-weight: 760;
 }
-.context summary,
 .scope summary {
   width: fit-content;
   min-height: 44px;
@@ -34,14 +33,9 @@
   padding-block: 0.79rem;
   font-weight: 760;
 }
-.context summary:hover,
 .scope summary:hover {
   text-decoration: underline;
   text-underline-offset: 0.26em;
-}
-.context p {
-  font-weight: 540;
-  margin-block: 0.35rem 0.58rem;
 }
 .context nav {
   display: flex;

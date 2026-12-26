@@ -1,4 +1,6 @@
-import { siteConfig } from "@/lib/site-config";
+import { seminar, siteConfig } from "@/lib/site-config";
+import { destinations } from "./content";
+import { CampusLink } from "./campus-link";
 import { SceneArt } from "./artwork";
 import { ModelImage } from "./model-image";
 import { photos } from "./photos";
@@ -57,9 +59,16 @@ export function About() {
                 together so you can compare requirements and see how to apply.
               </p>
               <p>
-                At school, our chapters give students a place to share what
-                they’ve found. At events, they can put their questions to
-                healthcare professionals.
+                On <time dateTime={seminar.isoDate}>{seminar.date}</time>,
+                students put their questions to healthcare professionals at our{" "}
+                <CampusLink
+                  href={destinations.seminar}
+                  className="font-semibold text-primary underline underline-offset-4"
+                >
+                  Global Healthcare Seminar
+                </CampusLink>
+                . At school, our chapters give classmates a place to keep the
+                conversation going.
               </p>
               <div className={story.actions}>
                 <StoryLink href="/programs" primary>

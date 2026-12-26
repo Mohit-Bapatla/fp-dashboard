@@ -6,7 +6,7 @@ export const supportPrograms = [
     name: "Research",
     title: "Finding a first lab",
     use: "Help students discover research programs and check the requirements before applying.",
-    need: "A student searching for a first lab needs to know who accepts beginners. Support could help FP find research opportunities, check the requirements and keep application instructions up to date.",
+    need: "Which labs welcome beginners? A sponsor could help FP check a set of summer research listings and build a guide that compares age limits, deadlines and application steps.",
     question:
       "Which research listings or guides could our organization help maintain?",
     subject: "Research opportunities",
@@ -17,7 +17,7 @@ export const supportPrograms = [
     name: "Chapters",
     title: "A meeting at school",
     use: "Equip a school chapter with resources for peer workshops and service projects.",
-    need: "When classmates want to plan a service project, they need materials and a way to get started. Support could help FP prepare workshop guides and resources for chapter leaders.",
+    need: "A chapter wants to run its first service project. A sponsor could help FP make a supply drive kit with a planning sheet, a materials list and a way for classmates to sign up.",
     question:
       "What materials would be useful for a chapter workshop or service project?",
     subject: "School chapters",
@@ -28,7 +28,7 @@ export const supportPrograms = [
     name: "Events",
     title: "A conversation with a speaker",
     use: "Help students hear from healthcare professionals and ask questions at an event.",
-    need: "A student considering a career in medicine may have questions for a clinician. Support could help FP organize a discussion, reach students and make a recording available afterward.",
+    need: "What is a shift in the clinic really like? A sponsor could help FP organize a conversation with a clinician, collect student questions and caption the recording for students who missed it.",
     question:
       "What would it take to help FP host a conversation with healthcare professionals?",
     subject: "Healthcare events",

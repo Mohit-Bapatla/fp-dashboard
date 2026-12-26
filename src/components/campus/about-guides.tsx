@@ -1,5 +1,6 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { ArrowRight } from "lucide-react";
 import { ObjectArt, SceneArt } from "./artwork";
 import { Readout, usePreview } from "./preview";
@@ -162,34 +163,35 @@ export function Commitments() {
         className={`${story.interactive} ${css.list}`}
         role="group"
         aria-label="Read our seven commitments"
+        style={{ "--definition-row": index + 2 } as CSSProperties}
       >
         {commitments.map(([title], position) => (
           <button
             type="button"
             key={title}
-            {...choice(position, "values-pages")}
+            {...choice(position, "values-pages", true)}
           >
             <span aria-hidden>0{position + 1}</span>
             {title}
             <ArrowRight size={19} aria-hidden />
           </button>
         ))}
-      </div>
-      <Readout
-        index={index}
-        id="values-pages"
-        className={`${story.interactive} ${css.definition}`}
-      >
-        {commitments.map(([title, description, art]) => (
-          <div key={title}>
-            <ObjectArt name={art} />
-            <div>
-              <h3>{title}</h3>
-              <p>{description}</p>
+        <Readout
+          index={index}
+          id="values-pages"
+          className={`${story.interactive} ${css.definition}`}
+        >
+          {commitments.map(([title, description, art]) => (
+            <div key={title}>
+              <ObjectArt name={art} />
+              <div>
+                <h3>{title}</h3>
+                <p>{description}</p>
+              </div>
             </div>
-          </div>
-        ))}
-      </Readout>
+          ))}
+        </Readout>
+      </div>
       <noscript>
         <dl>
           {commitments.map(([title, text]) => (

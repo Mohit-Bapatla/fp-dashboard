@@ -218,6 +218,10 @@
   > .footer {
   container: interior-footer / inline-size;
 }
+/* Contact already presents the same three links in its directory. */
+:global(.fp-portal):has(> main :global(#help-desk)) > .footer .socials {
+  display: none;
+}
 @container interior-footer (width < 60rem) {
   .inside .columns {
     grid-template-columns: minmax(0, 1fr);

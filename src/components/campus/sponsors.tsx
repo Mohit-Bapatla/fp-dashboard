@@ -19,7 +19,7 @@ function SeminarReport() {
       <div className={`${story.wrap} ${css.report}`}>
         <div>
           <p className={css.dated}>
-            Global Healthcare Seminar ·{" "}
+            Past event · Global Healthcare Seminar ·{" "}
             <time dateTime={seminar.isoDate}>{seminar.date}</time>
           </p>
           <h2 id="seminar-heading">

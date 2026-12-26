@@ -57,6 +57,14 @@ export function Greenhouse({ revenue }: { revenue: RevenueProgress }) {
               </p>
               <p>{revenue.status}</p>
             </div>
+            <details className={css.definition}>
+              <summary>What this total includes</summary>
+              <p>
+                The dated total includes cumulative donations and grants
+                received by FP. It excludes pending pledges, in-kind gifts and
+                wages paid through workforce partners.
+              </p>
+            </details>
             {revenue.ended && (
               <p className={css.note}>
                 Goal period ended {revenue.deadlineLabel}.
@@ -111,6 +119,9 @@ function PowerRail({ revenue }: { revenue: Progress }) {
       >
         <div className={css.charge} />
       </div>
+      {revenue.fill > 0 && revenue.fill < 1 && (
+        <span aria-hidden className={css.endpoint} />
+      )}
       <div
         className={css.stations}
         role="group"

@@ -194,7 +194,10 @@ function ChapterSteps() {
                   show(index + 1);
                 }}
               >
-                Next step · {next.name} <ArrowRight size={17} aria-hidden />
+                {next.name === "Apply"
+                  ? "See application steps"
+                  : `Next step · ${next.name}`}{" "}
+                <ArrowRight size={17} aria-hidden />
               </button>
             ) : (
               <CampusLink
@@ -211,7 +214,7 @@ function ChapterSteps() {
               target="_blank"
               className={guide.link}
             >
-              Apply in Google Forms <ArrowUpRight size={17} aria-hidden />
+              Open chapter application <ArrowUpRight size={17} aria-hidden />
             </CampusLink>
           </div>
           <details className={styles.allSteps}>

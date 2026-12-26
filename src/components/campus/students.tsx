@@ -25,12 +25,12 @@ function InterestGuide() {
             What would you <em>like to try?</em>
           </h1>
           <p className={story.lead}>
-            Find a healthcare experience that fits your interests, your schedule
-            and where you are in school.
+            Join a lab, shadow a clinician, volunteer or try an internship. Find
+            a program that fits your schedule and grade.
           </p>
           <div className={story.actions}>
-            <StoryLink href={destinations.directory} primary>
-              Browse opportunities
+            <StoryLink href="#interests" primary>
+              Explore by interest
             </StoryLink>
             <StoryLink href="#application-guide">How to apply</StoryLink>
           </div>
@@ -62,6 +62,7 @@ function InterestGuide() {
         </figure>
       </div>
       <nav
+        id="interests"
         aria-label="Find opportunities by interest"
         className={`${story.dark} ${css.interests}`}
       >
@@ -73,6 +74,11 @@ function InterestGuide() {
               <ArrowUpRight size={23} strokeWidth={1.8} aria-hidden />
             </CampusLink>
           ))}
+        </div>
+        <div className={story.wrap}>
+          <StoryLink href={destinations.directory}>
+            Browse all opportunities
+          </StoryLink>
         </div>
       </nav>
     </section>

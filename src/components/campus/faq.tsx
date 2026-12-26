@@ -183,7 +183,7 @@ function QuestionDesk() {
                 </summary>
                 <TopicLinks groups={groups} />
               </details>
-              {groups.map((group) => (
+              {groups.map((group, index) => (
                 <section
                   key={group.id}
                   className={styles.group}
@@ -193,13 +193,15 @@ function QuestionDesk() {
                 >
                   <div className={styles.groupHead}>
                     <h2 id={group.id + "-label"}>{group.title}</h2>
-                    <CampusLink
-                      href="#topics"
-                      className={guide.link}
-                      onClick={() => setQuery("")}
-                    >
-                      All topics <ArrowUp size={15} aria-hidden />
-                    </CampusLink>
+                    {(searching || index > 0) && (
+                      <CampusLink
+                        href="#topics"
+                        className={guide.link}
+                        onClick={() => setQuery("")}
+                      >
+                        All topics <ArrowUp size={15} aria-hidden />
+                      </CampusLink>
+                    )}
                   </div>
                   <Questions items={group.items} topic={group.title} />
                 </section>

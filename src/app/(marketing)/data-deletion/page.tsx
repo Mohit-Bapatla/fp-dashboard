@@ -30,6 +30,7 @@ export default function DataDeletionPage() {
             manual process requires human review and is not a promise that every
             record can be removed immediately.
           </p>
+          <a href="#how-to-submit-a-request">How to submit a request</a>
         </>
       }
       sections={[

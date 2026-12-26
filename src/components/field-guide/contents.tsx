@@ -15,6 +15,21 @@ export function Contents({
 }) {
   const [active, setActive] = useState(items[0]?.id);
   const meter = useRef<HTMLDivElement>(null);
+  const contents = useRef<HTMLElement>(null);
+
+  // Follow the reading position inside a short index without moving the page,
+  // stealing focus or scrolling away from a keyboard user choosing another link.
+  useEffect(() => {
+    const nav = contents.current;
+    if (!nav || nav.contains(document.activeElement)) return;
+    const link = nav.querySelector<HTMLElement>(`.${s.rail} a[aria-current]`);
+    if (!link || !link.offsetHeight) return;
+    const box = link.getBoundingClientRect();
+    const viewport = nav.getBoundingClientRect();
+    if (box.top < viewport.top) nav.scrollTop += box.top - viewport.top - 4;
+    else if (box.bottom > viewport.bottom)
+      nav.scrollTop += box.bottom - viewport.bottom + 4;
+  }, [active]);
 
   useEffect(() => {
     const sections = items
@@ -87,7 +102,7 @@ export function Contents({
   );
 
   return (
-    <nav aria-label={label} className={s.contents}>
+    <nav ref={contents} aria-label={label} className={s.contents}>
       <div className={s.track} aria-hidden>
         <div ref={meter} />
       </div>

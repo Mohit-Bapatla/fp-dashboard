@@ -114,7 +114,7 @@ export function usePreview(initial = 0) {
     pointer.current = null;
     select(next);
   }
-  function choice(position: number, panelId: string) {
+  function choice(position: number, panelId: string, inlineOnMobile = false) {
     return {
       "data-preview": position,
       "aria-controls": panelId,
@@ -123,6 +123,7 @@ export function usePreview(initial = 0) {
       onPointerMove(event: PointerEvent<HTMLButtonElement>) {
         if (
           event.pointerType === "touch" ||
+          (inlineOnMobile && window.matchMedia("(max-width: 849px)").matches) ||
           event.buttons ||
           !window.matchMedia("(any-hover: hover)").matches
         )

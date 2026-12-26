@@ -129,13 +129,17 @@ export function InsightsChoice() {
         measurement off clears the current browser ID and its visits. Aggregated
         reports may remain. Use Data requests for help.
       </p>
-      <div className="flex flex-wrap gap-4">
+      <div
+        className="flex flex-wrap items-stretch gap-3 py-2"
+        role="group"
+        aria-label="Optional visit measurement"
+      >
         {[true, false].map((on) => (
           <button
             type="button"
             disabled={pending}
             key={String(on)}
-            className="min-h-11 font-semibold underline underline-offset-4"
+            className="min-h-12 min-w-0 flex-1 basis-48 rounded-full border border-primary bg-background px-4 py-2 text-base font-bold text-primary hover:bg-muted disabled:cursor-wait disabled:opacity-70"
             onClick={() => void choose(on)}
           >
             {on ? "I’m 18+ and agree" : "Turn off"}

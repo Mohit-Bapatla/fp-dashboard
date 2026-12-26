@@ -17,19 +17,19 @@ import css from "./impact.module.css";
 const measures = [
   {
     value: "200",
-    label: "Verified opportunities listed",
+    label: `Verified opportunities listed by ${impactDate}`,
     note: "FP reviewed these listings by the time of this report. Availability, deadlines and requirements can change. Always check the provider’s page.",
     link: milestones[0],
   },
   {
     value: impactSources[1].value,
-    label: "Youth-intern wage funding",
+    label: "Youth-intern wage funding facilitated through partners",
     note: "This figure covers documented or approved wage funding facilitated through workforce partners. FP supervised about 300 youth interns. FP did not raise these funds or pay interns directly.",
     link: milestones[1],
   },
   {
     value: "20K",
-    label: "Estimated combined audience",
+    label: `Estimated combined audience in ${impactDate}`,
     note: "This estimate adds TikTok, LinkedIn and Instagram followers to newsletter subscribers. One person can appear on multiple channels.",
     link: milestones[3],
   },

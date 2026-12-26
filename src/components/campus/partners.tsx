@@ -138,12 +138,6 @@ export function Partners() {
               <h1 id="exp-host-head">
                 Host a <em>student program.</em>
               </h1>
-              <div className={css.quick}>
-                <CampusLink href="#claim">
-                  Manage an existing listing
-                </CampusLink>
-                <CampusLink href={partnerSignIn}>Partner sign in</CampusLink>
-              </div>
             </div>
             <div>
               <p className={story.lead}>
@@ -153,6 +147,12 @@ export function Partners() {
               <StoryLink href={siteConfig.contact.partnerships.href} primary>
                 Contact our outreach team
               </StoryLink>
+              <nav className={css.quick} aria-label="Returning partners">
+                <CampusLink href="#claim">
+                  Manage an existing listing
+                </CampusLink>
+                <CampusLink href={partnerSignIn}>Partner sign in</CampusLink>
+              </nav>
             </div>
           </div>
           <PartnerRooms />
