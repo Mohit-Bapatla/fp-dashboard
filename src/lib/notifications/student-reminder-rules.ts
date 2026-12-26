@@ -1,3 +1,4 @@
+import { taskLink } from "@/lib/student/task-link";
 import type { StudentNotificationType } from "@/generated/prisma/enums";
 import { getOpeningTiming } from "@/lib/opportunities/opening";
 import {
@@ -355,7 +356,7 @@ export function buildStudentReminderCandidates({
             ? "RECOMMENDATION_REQUEST"
             : "RECOMMENDATION_DEADLINE";
         add({
-          actionUrl: `${actionUrl}#task-${task.id}`,
+          actionUrl: taskLink(actionUrl, task.id),
           applicationId: application.id,
           applicationTaskId: task.id,
           body: `${deadlineBody(days, task.dueAt)} Contact information and message content stay private.`,
@@ -381,7 +382,7 @@ export function buildStudentReminderCandidates({
         !hasScheduledInterviewTomorrow
       ) {
         add({
-          actionUrl: `${actionUrl}#task-${task.id}`,
+          actionUrl: taskLink(actionUrl, task.id),
           applicationId: application.id,
           applicationTaskId: task.id,
           body: "Your interview preparation task is due tomorrow. Review the confirmed interview details before acting.",
@@ -404,7 +405,7 @@ export function buildStudentReminderCandidates({
           ? "POST_INTERVIEW_THANK_YOU"
           : "POST_SUBMISSION_FOLLOW_UP";
         add({
-          actionUrl: `${actionUrl}#task-${task.id}`,
+          actionUrl: taskLink(actionUrl, task.id),
           applicationId: application.id,
           applicationTaskId: task.id,
           body: interviewFollowUp
@@ -427,7 +428,7 @@ export function buildStudentReminderCandidates({
 
       if (task.type === "REPORT_OUTCOME" && days === 0) {
         add({
-          actionUrl: `${actionUrl}#task-${task.id}`,
+          actionUrl: taskLink(actionUrl, task.id),
           applicationId: application.id,
           applicationTaskId: task.id,
           body: "Outcome reporting is optional. Open your private workspace if you want to update this application.",
@@ -446,7 +447,7 @@ export function buildStudentReminderCandidates({
 
       if (task.required && days < 0) {
         add({
-          actionUrl: `${actionUrl}#task-${task.id}`,
+          actionUrl: taskLink(actionUrl, task.id),
           applicationId: application.id,
           applicationTaskId: task.id,
           body: `A required task for ${opportunity.title} is overdue. Open the workspace to review it.`,

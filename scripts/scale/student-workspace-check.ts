@@ -4,12 +4,19 @@ import assert from "node:assert/strict";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import {
+  getApplicationTaskProgress,
+  getApplicationNextAction,
   filterApplicationTasks,
   groupApplicationTasks,
   taskCompletionFilters,
   taskDueFilters,
   type TaskFilterInput,
 } from "@/lib/student/application-tasks";
+import {
+  readTaskSummaries,
+  dashboardUrgentTasks,
+  applicationDerivedFields,
+} from "@/lib/student/task-summary";
 import { readStudentTaskPage } from "@/lib/student/task-page";
 import { readWorkspaceOptions } from "@/lib/student/workspace-options";
 import { requireMatchLab } from "./match-lab";
@@ -21,7 +28,7 @@ const other = prefix + "other";
 const first = prefix + "app-01";
 const now = new Date("2027-03-15T03:30:00Z");
 const timezone = "America/Chicago";
-const report = { pages: 0, comparisons: 0, options: 0 };
+const report = { pages: 0, comparisons: 0, options: 0, summaries: 0 };
 
 async function populate(tx: Tx) {
   for (const id of [studentProfileId, other]) {
@@ -103,6 +110,116 @@ async function checkTasks(tx: Tx) {
     orderBy: { id: "asc" },
   });
   assert.equal(all.length, 249);
+  const targets = Array.from({ length: 64 }, (_, i) => ({
+    id: prefix + "app-" + String(i + 1).padStart(2, "0"),
+    opportunityId: prefix + (i + 1),
+    canSubmit: true,
+    completionPercent: 65,
+  }));
+  for (const mode of ["display", "progress", "mutation"] as const) {
+    for (const canSubmit of [true, false]) {
+      for (let from = 0; from < targets.length; from += 20) {
+        const applications = targets
+          .slice(from, from + 20)
+          .map((app) => ({ ...app, canSubmit }));
+        const result = await readTaskSummaries(
+          { studentProfileId, applications, mode, now, timezone },
+          tx,
+        );
+        assert.equal(result.size, applications.length);
+        for (const app of applications) {
+          const tasks = all.filter((row) => row.applicationId === app.id);
+          const summary = result.get(app.id)!;
+          assert.deepEqual(
+            summary.progress,
+            getApplicationTaskProgress(tasks, app.completionPercent),
+          );
+          assert.equal(
+            summary.hasStructuredPlan,
+            tasks.some((row) => !!row.taskKey),
+          );
+          const action =
+            mode === "progress"
+              ? null
+              : getApplicationNextAction(
+                  tasks,
+                  {
+                    applicationId: app.id,
+                    opportunityId: app.opportunityId,
+                    canSubmit,
+                  },
+                  now,
+                  timezone,
+                );
+          assert.equal(summary.nextAction?.task.id, action?.task.id);
+          assert.equal(summary.nextAction?.whyItMatters, action?.whyItMatters);
+          assert.equal(summary.nextAction?.href, action?.href);
+          report.summaries++;
+        }
+      }
+    }
+  }
+  const ids = targets.slice(0, 12).map((target) => target.id);
+  const dashboard = await dashboardUrgentTasks(studentProfileId, ids, tx);
+  const expected = Object.values(
+    groupApplicationTasks(
+      all.filter(
+        (item) =>
+          ids.includes(item.applicationId) &&
+          item.status !== "COMPLETE" &&
+          item.status !== "SKIPPED",
+      ),
+      now,
+      timezone,
+    ),
+  )
+    .flat()
+    .slice(0, 5);
+  assert.deepEqual(
+    dashboard.map((row) => row.id),
+    expected.map((row) => row.id),
+  );
+  const invalid = [other, prefix + "app-65"].map((id) => ({
+    ...targets[0],
+    id,
+  }));
+  const foreign = await readTaskSummaries(
+    { studentProfileId, applications: invalid, now, timezone },
+    tx,
+  );
+  assert.equal(foreign.size, 0);
+  assert.deepEqual(
+    await dashboardUrgentTasks(
+      studentProfileId,
+      invalid.map((app) => app.id),
+      tx,
+    ),
+    [],
+  );
+  await assert.rejects(
+    applicationDerivedFields(tx, studentProfileId, invalid[0], now),
+    /ownership changed/,
+  );
+  const stored = await applicationDerivedFields(
+    tx,
+    studentProfileId,
+    targets[0],
+    now,
+  );
+  const firstTasks = all.filter((task) => task.applicationId === first);
+  assert.deepEqual(stored, {
+    completionPercent: getApplicationTaskProgress(firstTasks).percent,
+    nextAction:
+      getApplicationNextAction(
+        firstTasks,
+        {
+          applicationId: first,
+          opportunityId: targets[0].opportunityId,
+          canSubmit: true,
+        },
+        now,
+      )?.task.title ?? null,
+  });
   const check = async (filters: TaskFilterInput) => {
     const matched = filterApplicationTasks(all, filters, now, timezone);
     const ordered = Object.values(

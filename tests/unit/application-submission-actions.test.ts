@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   applicationUpdate: vi.fn(),
   applicationUpsert: vi.fn(),
   applicationTaskCreateMany: vi.fn(),
-  applicationTaskFindMany: vi.fn(),
+  taskSummary: vi.fn(),
   applicationTaskUpdateMany: vi.fn(),
   audit: vi.fn(),
   notifications: vi.fn(),
@@ -26,6 +26,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 const transactionClient = {
+  $queryRaw: mocks.taskSummary,
   application: {
     create: mocks.applicationCreate,
     update: mocks.applicationUpdate,
@@ -33,7 +34,6 @@ const transactionClient = {
   },
   applicationTask: {
     createMany: mocks.applicationTaskCreateMany,
-    findMany: mocks.applicationTaskFindMany,
     updateMany: mocks.applicationTaskUpdateMany,
   },
 };
@@ -168,21 +168,13 @@ describe("application submission actions", () => {
     mocks.applicationUpsert.mockResolvedValue({ id: "app-1" });
     mocks.applicationTaskCreateMany.mockResolvedValue({ count: 4 });
     mocks.applicationTaskUpdateMany.mockResolvedValue({ count: 4 });
-    mocks.applicationTaskFindMany.mockResolvedValue([
+    mocks.taskSummary.mockResolvedValue([
       {
         applicationId: "app-1",
-        completedAt: new Date("2026-07-14T12:00:00.000Z"),
-        dueAt: null,
-        id: "task-complete",
-        required: true,
-        sortOrder: 0,
-        status: "COMPLETE",
-        title: "Review your eligibility",
-        type: "REVIEW_ELIGIBILITY",
-      },
-      {
-        applicationId: "app-1",
-        completedAt: null,
+        total: 2,
+        requiredTotal: 2,
+        completedRequired: 1,
+        hasStructuredPlan: true,
         dueAt: null,
         id: "task-custom",
         required: true,
@@ -333,7 +325,7 @@ describe("application submission actions", () => {
       }),
     );
     expect(mocks.applicationUpdate).toHaveBeenCalledWith({
-      where: { id: "app-1" },
+      where: { id: "app-1", studentProfileId: "profile-1" },
       data: {
         completionPercent: 50,
         nextAction: "Call the coordinator",
@@ -432,7 +424,7 @@ describe("application submission actions", () => {
       skipDuplicates: true,
     });
     expect(mocks.applicationUpdate).toHaveBeenCalledWith({
-      where: { id: "app-1" },
+      where: { id: "app-1", studentProfileId: "profile-1" },
       data: {
         completionPercent: 50,
         nextAction: "Call the coordinator",

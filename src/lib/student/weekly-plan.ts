@@ -1,3 +1,4 @@
+import { taskLink } from "@/lib/student/task-link";
 import "server-only";
 
 import type { Prisma } from "@/generated/prisma/client";
@@ -95,7 +96,7 @@ function renderWeeklyRow(
   clock: Intl.DateTimeFormat,
 ): WeeklyPlanItem | null {
   const path = `/dashboard/student/applications/${row.application}`;
-  const taskPath = `${path}#task-${row.source}`;
+  const taskPath = taskLink(path, row.source);
   const { title, organization, source } = row;
   if (row.kind === "confirmation") {
     return {

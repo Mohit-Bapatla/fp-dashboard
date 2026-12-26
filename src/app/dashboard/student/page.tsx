@@ -1,3 +1,8 @@
+import {
+  dashboardUrgentTasks,
+  readTaskSummaries,
+} from "@/lib/student/task-summary";
+import { workspaceOpportunityAccess } from "@/lib/student/owned-records";
 import { formatOfficialDeadline } from "@/lib/opportunities/official-deadline";
 import { StudentPlanner } from "@/components/dashboard/student-planner";
 import { StudentWelcome } from "@/components/dashboard/welcome";
@@ -43,11 +48,8 @@ import {
   studentDirectoryOpportunityWhere,
 } from "@/lib/opportunities/student-visibility";
 import {
-  getApplicationNextAction,
   getApplicationTaskHref,
-  getApplicationTaskProgress,
   getTaskWhyItMatters,
-  groupApplicationTasks,
 } from "@/lib/student/application-tasks";
 import { canSubmitExistingApplication } from "@/lib/student/application-workspace";
 import { assertStudentAccess } from "@/lib/student/authorization";
@@ -199,15 +201,26 @@ export default async function StudentDashboardPage({
   ] = await Promise.all([
     prisma.resume.findFirst({
       where: { studentProfileId: profile.id },
-      orderBy: { updatedAt: "desc" },
+      orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+      select: {
+        id: true,
+        fileName: true,
+        analyzedAt: true,
+        parsedText: true,
+        parseFailureReason: true,
+        parseStatus: true,
+        uploadedAt: true,
+        updatedAt: true,
+      },
     }),
     getRecommendedOpportunities(profile.id, { now, section }),
     prisma.application.findMany({
       where: {
         studentProfileId: profile.id,
         status: { notIn: ["REJECTED", "WITHDRAWN"] },
+        opportunity: workspaceOpportunityAccess(profile.id),
       },
-      orderBy: { lastActivityAt: "desc" },
+      orderBy: [{ lastActivityAt: "desc" }, { id: "asc" }],
       take: 12,
       select: {
         completionPercent: true,
@@ -215,26 +228,6 @@ export default async function StudentDashboardPage({
         lastActivityAt: true,
         opportunityId: true,
         status: true,
-        tasks: {
-          orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-          select: {
-            applicationId: true,
-            completedAt: true,
-            createdAt: true,
-            description: true,
-            dueAt: true,
-            id: true,
-            required: true,
-            sortOrder: true,
-            source: true,
-            status: true,
-            studentControlled: true,
-            taskKey: true,
-            title: true,
-            type: true,
-            updatedAt: true,
-          },
-        },
         opportunity: {
           select: {
             applicationMethod: true,
@@ -306,7 +299,7 @@ export default async function StudentDashboardPage({
           deadline: { gte: now },
         },
       },
-      orderBy: { opportunity: { deadline: "asc" } },
+      orderBy: [{ opportunity: { deadline: "asc" } }, { id: "asc" }],
       take: 5,
       select: {
         opportunity: { select: { id: true, title: true, deadline: true } },
@@ -316,9 +309,12 @@ export default async function StudentDashboardPage({
       where: {
         studentProfileId: profile.id,
         status: { in: [...workspaceStatuses] },
-        opportunity: { deadline: { gte: now } },
+        opportunity: {
+          ...workspaceOpportunityAccess(profile.id),
+          deadline: { gte: now },
+        },
       },
-      orderBy: { opportunity: { deadline: "asc" } },
+      orderBy: [{ opportunity: { deadline: "asc" } }, { id: "asc" }],
       take: 5,
       select: {
         id: true,
@@ -371,59 +367,63 @@ export default async function StudentDashboardPage({
         uploadedAt: resume.uploadedAt,
       })
     : null;
-  const applicationSummaries = applications.map((application) => {
-    const submissionAllowed = canSubmitExistingApplication(application.status)
-      ? isStudentOpportunitySubmittable(
-          application.opportunity,
-          profile.id,
-          now,
-        )
-      : false;
-    return {
-      ...application,
-      nextAction: getApplicationNextAction(
-        application.tasks,
-        {
-          applicationId: application.id,
-          canSubmit: submissionAllowed,
-          opportunityId: application.opportunityId,
-        },
-        now,
-        timezone,
-      ),
-      organizationName:
-        application.opportunity.studentOrganizationName ??
-        application.opportunity.organization.name,
-      progress: getApplicationTaskProgress(
-        application.tasks,
-        application.completionPercent,
-      ),
-    };
+  const [summaries, urgent] = await Promise.all([
+    readTaskSummaries({
+      studentProfileId: profile.id,
+      now,
+      timezone,
+      applications: applications.map((application) => ({
+        id: application.id,
+        opportunityId: application.opportunityId,
+        completionPercent: application.completionPercent,
+        canSubmit:
+          canSubmitExistingApplication(application.status) &&
+          isStudentOpportunitySubmittable(
+            application.opportunity,
+            profile.id,
+            now,
+          ),
+      })),
+    }),
+    dashboardUrgentTasks(
+      profile.id,
+      applications.map((application) => application.id),
+    ),
+  ]);
+  const applicationSummaries = applications.flatMap((application) => {
+    const summary = summaries.get(application.id);
+    return summary
+      ? [
+          {
+            ...application,
+            ...summary,
+            organizationName:
+              application.opportunity.studentOrganizationName ??
+              application.opportunity.organization.name,
+          },
+        ]
+      : [];
   });
   const recentWorkspace = applicationSummaries.find(
     (application) =>
       workspaceStatuses.has(application.status) &&
-      application.tasks.some((task) => task.taskKey),
+      application.hasStructuredPlan,
   );
-  const openTasks = applications.flatMap((application) =>
-    application.tasks
-      .filter((task) => task.status !== "COMPLETE" && task.status !== "SKIPPED")
-      .map((task) => ({
-        ...task,
-        opportunityId: application.opportunityId,
-        opportunityTitle: application.opportunity.title,
-        organizationName:
-          application.opportunity.studentOrganizationName ??
-          application.opportunity.organization.name,
-      })),
-  );
-  const taskGroups = groupApplicationTasks(openTasks, now, timezone);
-  const urgentTasks = [
-    ...taskGroups.overdue,
-    ...taskGroups.today,
-    ...taskGroups.thisWeek,
-    ...taskGroups.later,
-  ].slice(0, 5);
+  const urgentTasks = urgent.flatMap((task) => {
+    const application = applicationSummaries.find(
+      (app) => app.id === task.applicationId,
+    );
+    return application
+      ? [
+          {
+            ...task,
+            opportunityId: application.opportunityId,
+            opportunityTitle: application.opportunity.title,
+            organizationName: application.organizationName,
+          },
+        ]
+      : [];
+  });
 
   return (
     <div className="space-y-5 sm:space-y-6">
