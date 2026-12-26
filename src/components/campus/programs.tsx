@@ -1,124 +1,134 @@
-"use client";
-
-import { ArrowDown, ArrowRight } from "lucide-react";
-import { Miniature, Closing, destinations, programs } from "./shared";
-import * as React from "react";
+import { ArrowRight, ArrowUp } from "lucide-react";
+import { Miniature } from "./artwork";
+import { destinations, programs } from "./content";
 import { CampusLink } from "./campus-link";
-import {
-  primaryButtonClass,
-  secondaryButtonClass,
-  MarketingContainer,
-} from "@/components/marketing/page-shell";
+import { ProgramIndex } from "./program-index";
+import s from "./programs.module.css";
 
-const programRows = [
-  {
+const programRows = {
+  directory: {
     art: "scope",
     advice:
       "Compare the host, dates, education level and application method. A verified listing alone does not establish an FP partnership.",
   },
-  {
+  chapters: {
     art: "school",
     advice:
       "Ask FP about a group at your school or submit a request to start a new chapter. FP reviews each new chapter.",
   },
-  {
+  event: {
     art: "stage",
     advice:
       "The September 2025 session is available as a recording. Visit Events for future announcements.",
   },
-  {
+  interns: {
     art: "bag",
     advice:
       "These were supervised FP assignments through workforce programs. For opportunities with other hosts, check the internship directory.",
   },
-] as const;
+} as const;
+const choices = [
+  "Find a healthcare role",
+  "Meet other students",
+  "Listen to a seminar",
+  "Learn about past internships",
+];
 
 export function Programs() {
   return (
-    <React.Fragment>
-      <div className="fp-program-intro">
-        <MarketingContainer>
-          <p className="fp-kicker">Programs</p>
-          <h1>
-            {"How would you like "}
-            <em>to learn?</em>
-          </h1>
-          <p>
-            Explore a role with a healthcare provider, meet students at your
-            school or hear directly from professionals.
-          </p>
-          <nav aria-label="Jump to a program" className="fp-program-nav">
-            {programs.map((program, index) => (
-              <CampusLink key={program.id} href={"#" + program.id}>
-                <span>0{index + 1}</span>
-                {program.name}
-                <ArrowDown aria-hidden="true" size={16} />
-              </CampusLink>
-            ))}
-          </nav>
-        </MarketingContainer>
+    <div className={"fp-studio " + s.programs}>
+      <div className={s.day}>
+        <div className={s.frame + " " + s.desk}>
+          <header>
+            <p className={s.eyebrow}>Programs</p>
+            <h1>
+              How would you <em>like to learn?</em>
+            </h1>
+            <p>
+              Explore a role with a healthcare provider, meet students at your
+              school or hear directly from professionals.
+            </p>
+            <ProgramIndex
+              choices={programs.map((p, i) => ({
+                id: p.id,
+                label: choices[i],
+                short: i === 3 ? "Internships" : p.name,
+              }))}
+            />
+          </header>
+          <div className={s.spreads}>
+            {programs.map((program, i) => {
+              const entry = programRows[program.id as keyof typeof programRows];
+              const next = programs[(i + 1) % programs.length];
+              return (
+                <section
+                  key={program.id}
+                  id={program.id}
+                  tabIndex={-1}
+                  aria-labelledby={"program-" + program.id}
+                >
+                  <div className={s.scene}>
+                    <Miniature art={entry.art} eager={i === 0} />
+                  </div>
+                  <div className={s.description}>
+                    <p className={s.eyebrow}>{program.kind}</p>
+                    <h2 id={"program-" + program.id}>{program.title}</h2>
+                    <p>{program.description}</p>
+                    <p className={s.detail}>{entry.advice}</p>
+                    <div className={s.actions}>
+                      <CampusLink className="fp-button" href={program.href}>
+                        {program.action} <ArrowRight aria-hidden size={18} />
+                      </CampusLink>
+                      {program.id === "event" && (
+                        <CampusLink className={s.link} href="/events">
+                          All events
+                        </CampusLink>
+                      )}
+                      {program.id === "interns" && (
+                        <CampusLink
+                          className={s.link}
+                          href={destinations.internship}
+                        >
+                          Other internships
+                        </CampusLink>
+                      )}
+                    </div>
+                  </div>
+                  <div className={s.paging}>
+                    <a href="#program-options">
+                      <ArrowUp aria-hidden size={16} />
+                      All choices
+                    </a>
+                    <a
+                      href={"#" + next.id}
+                      aria-label={"Next program, " + next.title}
+                    >
+                      Next program <ArrowRight aria-hidden size={16} />
+                    </a>
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+        </div>
       </div>
-      <MarketingContainer className="fp-programs">
-        {programs.map((program, index) => (
-          <section
-            key={program.id}
-            id={program.id}
-            tabIndex={-1}
-            aria-labelledby={"program-" + program.id}
-            className="fp-program-row"
-          >
-            <div className="fp-object">
-              <Miniature art={programRows[index].art} />
-            </div>
-            <div className="fp-program-heading">
-              <p className="fp-kicker">
-                0{index + 1}
-                {" · "}
-                {program.kind}
-              </p>
-              <h2 id={"program-" + program.id}>{program.title}</h2>
-            </div>
-            <div className="fp-program-copy">
-              <p>{program.description}</p>
-              <p>{programRows[index].advice}</p>
-              <div className="fp-next">
-                <CampusLink className={primaryButtonClass} href={program.href}>
-                  {program.action}
-                  <ArrowRight aria-hidden="true" size={18} />
-                </CampusLink>
-                {index === 2 && (
-                  <CampusLink className={secondaryButtonClass} href="/events">
-                    All events
-                  </CampusLink>
-                )}
-                {index === 3 && (
-                  <CampusLink
-                    className={secondaryButtonClass}
-                    href={destinations.internship}
-                  >
-                    Other internships
-                  </CampusLink>
-                )}
-              </div>
-            </div>
-          </section>
-        ))}
-      </MarketingContainer>
-      <Closing
-        eyebrow="For organizations"
-        title="Have a program to share?"
-        description="Discuss a placement with the outreach team or explore how your organization could support student access."
-        actions={
-          <React.Fragment>
-            <CampusLink className={primaryButtonClass} href="/partners">
-              Offer a program
-            </CampusLink>
-            <CampusLink className={secondaryButtonClass} href="/support">
-              Support FP
-            </CampusLink>
-          </React.Fragment>
-        }
-      />
-    </React.Fragment>
+      <section className={s.frame + " " + s.outreach}>
+        <div>
+          <h2>Have a program to share?</h2>
+          <p>
+            Discuss a placement with the outreach team or explore how your
+            organization could support student access.
+          </p>
+        </div>
+        <div className={s.actions}>
+          <CampusLink className="fp-button" href="/partners">
+            Offer a program <ArrowRight size={17} aria-hidden />
+          </CampusLink>
+          <CampusLink className={s.link} href="/support">
+            Support FP
+          </CampusLink>
+        </div>
+      </section>
+    </div>
   );
 }
