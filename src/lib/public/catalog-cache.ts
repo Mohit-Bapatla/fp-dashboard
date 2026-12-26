@@ -1,8 +1,18 @@
 import "server-only";
+import { cache } from "react";
 import { prisma } from "@/lib/db/prisma";
 
 type Snapshot<T> = { value: T; nextDeadline: Date | null };
 const maxAgeMs = 60_000;
+
+// Deduplicate revision probes during one React render only. Other visits
+// must read the database again so a committed publication is immediately visible.
+const readRevision = cache(async () => {
+  const [row] = await prisma.$queryRaw<{ revision: bigint }[]>`
+   SELECT revision FROM "PublicCatalogRevision" WHERE id = 1`;
+  if (!row) throw new Error("Missing public catalog revision");
+  return row.revision;
+});
 
 // Each call site owns exactly one entry. Accept no inputs that could vary by
 // visitor. Only wrap catalog aggregates with a single, public visibility rule.
@@ -14,10 +24,7 @@ export function publicCatalogCache<T>(
     | { token: bigint; result: Promise<{ value: T; expires: number }> }
     | undefined;
   return async function read(): Promise<T> {
-    const [row] = await prisma.$queryRaw<{ revision: bigint }[]>`
-      SELECT revision FROM "PublicCatalogRevision" WHERE id = 1`;
-    if (!row) throw new Error("Missing public catalog revision");
-    const token = row.revision;
+    const token = await readRevision();
     const now = Date.now();
     if (entry?.token === token && now < entry.expires) return entry.value;
     if (pending?.token === token) {

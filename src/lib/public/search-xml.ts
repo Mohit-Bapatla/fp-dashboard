@@ -4,6 +4,9 @@ import { siteConfig } from "@/lib/site-config";
 import { publicRoutes } from "@/lib/public/routes";
 import { discoveryPaths } from "@/lib/discovery";
 
+import { liveGuides } from "./guide-counts";
+import { publicCatalogCache } from "./catalog-cache";
+
 const base = siteConfig.url;
 const size = 10000;
 const entities: Record<string, string> = {
@@ -22,12 +25,13 @@ export function xml(value: string) {
     .replace(/[&<>"']/g, (c) => entities[c]);
 }
 function response(body: string, rss = false) {
+  // Reject a pathological identifier rather than serving a truncated sitemap.
+  if (Buffer.byteLength(body) > 50 * 1024 * 1024 - 128) return unavailable();
   return new Response('<?xml version="1.0" encoding="UTF-8"?>\n' + body, {
     headers: {
       "Content-Type":
         (rss ? "application/rss+xml" : "application/xml") + "; charset=utf-8",
-      "Cache-Control":
-        "public, max-age=0, s-maxage=300, stale-while-revalidate=60",
+      "Cache-Control": "public, max-age=0, must-revalidate",
     },
   });
 }
@@ -47,6 +51,49 @@ function location(path: string, date?: Date | null) {
   );
 }
 const ns = 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"';
+// Expiry before a segment changes its offset. Every cached segment therefore
+// observes the earliest deadline in the whole public directory.
+const sitemapSize = publicCatalogCache(async (now) => {
+  const { _count, _min } = await prisma.opportunity.aggregate({
+    where: studentDirectoryOpportunityWhere(now),
+    _count: { _all: true },
+    _min: { deadline: true },
+  });
+  return {
+    value: { count: _count._all, deadline: _min.deadline },
+    nextDeadline: _min.deadline,
+  };
+});
+
+function segmentReader(index: number) {
+  return publicCatalogCache(async (now) => {
+    const { deadline } = await sitemapSize();
+    const rows = await prisma.opportunity.findMany({
+      where: studentDirectoryOpportunityWhere(now),
+      select: { id: true, updatedAt: true },
+      orderBy: { id: "asc" },
+      take: size,
+      skip: index * size,
+    });
+    const entries = rows.map((row) => {
+      const path = "/opportunities/" + encodeURIComponent(row.id);
+      if ((base + path).length >= 2048) throw new Error("Sitemap URL too long");
+      return location(path, row.updatedAt);
+    });
+    return { value: entries.join("\n"), nextDeadline: deadline };
+  });
+}
+// Keep only two recent public shards per warm process. No query-string or
+// visitor-controlled fields influence a segment beyond its checked page index.
+const segments = new Map<number, ReturnType<typeof segmentReader>>();
+function readSegment(index: number) {
+  const read = segments.get(index) ?? segmentReader(index);
+  segments.delete(index);
+  if (segments.size >= 2) segments.delete(segments.keys().next().value!);
+  segments.set(index, read);
+  return read();
+}
+
 export async function sitemapResponse(part?: string) {
   const absent = () => new Response("Not found", { status: 404 });
   if (
@@ -55,9 +102,8 @@ export async function sitemapResponse(part?: string) {
   )
     return absent();
   try {
-    const where = studentDirectoryOpportunityWhere();
-    const count = await prisma.opportunity.count({ where });
-    const chunks = Math.ceil(count / size);
+    const chunks =
+      part === "pages.xml" ? 0 : Math.ceil((await sitemapSize()).count / size);
     if (!part && chunks > 1) {
       const parts = [
         "pages",
@@ -83,26 +129,14 @@ export async function sitemapResponse(part?: string) {
       for (const path of new Set([
         ...publicRoutes,
         ...(await discoveryPaths()),
+        ...(await liveGuides()).map((g) => "/opportunities/guides/" + g.slug),
       ]))
         entries.push(location(path === "/" ? "" : path));
     }
     if (part !== "pages.xml") {
       const index = part ? Number(part.split("-")[1].split(".")[0]) - 1 : 0;
       if (part && index >= chunks) return absent();
-      const rows = await prisma.opportunity.findMany({
-        where,
-        select: { id: true, updatedAt: true },
-        orderBy: { id: "asc" },
-        take: size,
-        skip: index * size,
-      });
-      for (const row of rows)
-        entries.push(
-          location(
-            "/opportunities/" + encodeURIComponent(row.id),
-            row.updatedAt,
-          ),
-        );
+      entries.push(await readSegment(index));
     }
     return response(`<urlset ${ns}>\n` + entries.join("\n") + "</urlset>");
   } catch {

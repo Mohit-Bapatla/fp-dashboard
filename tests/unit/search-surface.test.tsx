@@ -5,7 +5,15 @@ import robots from "@/app/robots";
 import { GET as key } from "@/app/indexnow-key.txt/route";
 import { GET as llms } from "@/app/llms.txt/route";
 import { sitemapResponse, feedResponse, xml } from "@/lib/public/search-xml";
-const db = vi.hoisted(() => ({ findMany: vi.fn(), count: vi.fn() }));
+const db = vi.hoisted(() => ({ findMany: vi.fn(), aggregate: vi.fn() }));
+vi.mock("@/lib/public/catalog-cache", () => ({
+  publicCatalogCache:
+    (reader: (now: Date) => Promise<{ value: unknown }>) => async () =>
+      (await reader(new Date())).value,
+}));
+vi.mock("@/lib/public/guide-counts", () => ({
+  liveGuides: async () => [{ slug: "physician-shadowing", count: 4 }],
+}));
 vi.mock("@/lib/db/prisma", () => ({ prisma: { opportunity: db } }));
 vi.mock("@/lib/discovery", () => ({
   discoveryPaths: async () => ["/resources", "/explore"],
@@ -32,7 +40,9 @@ describe("public discovery surfaces", () => {
         publishedAt: new Date("2026-05-01"),
       },
     ]);
-    db.count.mockReset().mockResolvedValue(1);
+    db.aggregate
+      .mockReset()
+      .mockResolvedValue({ _count: { _all: 1 }, _min: { deadline: null } });
   });
   it("limits sitemap to canonical visible pages", async () => {
     const body = await (await sitemapResponse()).text();
@@ -40,6 +50,12 @@ describe("public discovery surfaces", () => {
       "https://www.futurephysicians.org/opportunities/public-id",
     );
     expect(body).toContain("<lastmod>2026-06-01");
+    expect(body).toContain("/opportunities/guides/physician-shadowing");
+    expect(db.aggregate).toHaveBeenCalledWith({
+      where: visible,
+      _count: { _all: true },
+      _min: { deadline: true },
+    });
     expect(body).not.toMatch(
       /sign-in|dashboard|data-deletion|vercel\.app|partner-onboarding/,
     );
@@ -51,7 +67,10 @@ describe("public discovery surfaces", () => {
     );
   });
   it("bounds shards and rejects unknown paths", async () => {
-    db.count.mockResolvedValue(10001);
+    db.aggregate.mockResolvedValue({
+      _count: { _all: 10001 },
+      _min: { deadline: null },
+    });
     expect(await (await sitemapResponse()).text()).toContain(
       "/sitemaps/opportunities-2.xml",
     );
@@ -62,6 +81,20 @@ describe("public discovery surfaces", () => {
     expect(db.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ skip: 10000, take: 10000 }),
     );
+  });
+  it("keeps the pages shard independent of size and declines oversized detail URLs", async () => {
+    const page = await sitemapResponse("pages.xml");
+    expect(page.status).toBe(200);
+    expect(await page.text()).toContain(
+      "/opportunities/guides/physician-shadowing",
+    );
+    expect(page.headers.get("cache-control")).toContain("must-revalidate");
+    expect(db.aggregate).not.toHaveBeenCalled();
+    expect(db.findMany).not.toHaveBeenCalled();
+    db.findMany.mockResolvedValue([
+      { id: "a".repeat(2048), updatedAt: new Date() },
+    ]);
+    expect((await sitemapResponse()).status).toBe(503);
   });
   it("does not cache incomplete results on errors", async () => {
     db.findMany.mockRejectedValue(new Error("private failure"));
