@@ -1,6 +1,12 @@
 "use client";
 
-import { useId, useRef, useState, type ReactNode } from "react";
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useFormStatus } from "react-dom";
 import styles from "./submit-action.module.css";
 
@@ -47,6 +53,30 @@ export function SubmitAction({
   const [quantity, setQuantity] = useState("");
   const [reviewing, setReviewing] = useState(false);
   const id = useId();
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  useLayoutEffect(() => {
+    const panel = dialog.current;
+    if (!reviewing || !panel?.open) return;
+    // A native dialog can scroll its subject offscreen when it focuses Cancel.
+    // Start a long review at the title. Tab still reaches the safe action first.
+    const focusLongReview = () => {
+      if (panel.scrollHeight <= panel.clientHeight + 1) return false;
+      heading.current?.focus({ preventScroll: true });
+      panel.scrollTop = 0;
+      return true;
+    };
+    if (focusLongReview()) return;
+    // Some engines settle the top layer and fonts on the following frame.
+    // Do not move focus again if the user has already navigated elsewhere.
+    const initialFocus = document.activeElement;
+    const frame = requestAnimationFrame(() => {
+      if (panel.open && document.activeElement === initialFocus) {
+        focusLongReview();
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [reviewing]);
 
   return (
     <>
@@ -130,7 +160,9 @@ export function SubmitAction({
               if (event.key === "Escape") event.stopPropagation();
             }}
           >
-            <h2 id={id}>{review.heading}</h2>
+            <h2 ref={heading} id={id} tabIndex={reviewing ? -1 : undefined}>
+              {review.heading}
+            </h2>
             <div id={id + "-content"}>
               <strong>{review.subject}</strong>
               {(quantity || choice) && (

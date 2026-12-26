@@ -52,7 +52,10 @@
   }
   /* A tiny transition on an inherited font size is still a frame of
      stale geometry when text is enlarged. Do not animate reflow. */
+  :is(html, body, .fp-portal):has(.fp-studio):not(:has(.fp-home)),
+  .fp-studio,
   .fp-studio *,
+  .fp-portal:has(> main .fp-studio):not(:has(.fp-home)) > .fp-mast,
   .fp-portal:has(> main .fp-studio):not(:has(.fp-home)) > .fp-mast * {
     transition-property: none !important;
   }

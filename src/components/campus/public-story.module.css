@@ -168,16 +168,13 @@
   font-weight: 760;
   letter-spacing: -0.025em;
   color: var(--link);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+}
+.address span {
+  min-width: 0;
 }
 .address:is(:hover, :focus-visible) {
   text-decoration-thickness: 2px;
-}
-@container (width < 17rem) {
-  .address {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
 }
 .credit {
   font-size: 0.8rem;
