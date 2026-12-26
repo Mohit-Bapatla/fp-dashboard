@@ -11,6 +11,8 @@ type Review = {
   /** When a decision is chosen in the same form, repeat the actual selection. */
   selection?: string;
   selectionLabel?: string;
+  checkboxLabels?: { checked: string; unchecked: string };
+  quantity?: { name: string; label: string };
   confirm: string;
   dismiss?: string;
   destructive?: boolean;
@@ -42,6 +44,7 @@ export function SubmitAction({
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const [choice, setChoice] = useState("");
+  const [quantity, setQuantity] = useState("");
   const [reviewing, setReviewing] = useState(false);
   const id = useId();
 
@@ -67,6 +70,20 @@ export function SubmitAction({
                 setChoice(
                   selection instanceof HTMLSelectElement
                     ? (selection.selectedOptions[0]?.text ?? "")
+                    : selection instanceof HTMLInputElement &&
+                        selection.type === "checkbox" &&
+                        review.checkboxLabels
+                      ? review.checkboxLabels[
+                          selection.checked ? "checked" : "unchecked"
+                        ]
+                      : "",
+                );
+                const amount =
+                  review.quantity &&
+                  form.elements.namedItem(review.quantity.name);
+                setQuantity(
+                  amount instanceof HTMLInputElement && amount.type === "number"
+                    ? amount.value
                     : "",
                 );
                 setReviewing(true);
@@ -116,6 +133,11 @@ export function SubmitAction({
             <h2 id={id}>{review.heading}</h2>
             <div id={id + "-content"}>
               <strong>{review.subject}</strong>
+              {quantity && review.quantity && (
+                <p>
+                  {review.quantity.label} <strong>{quantity}</strong>
+                </p>
+              )}
               {choice && (
                 <p>
                   {review.selectionLabel ?? "Selected status"}{" "}

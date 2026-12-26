@@ -161,6 +161,49 @@ describe("Student applications", () => {
   });
 });
 
+describe("Service hour decisions", () => {
+  const record = {
+    certificateNotes: null,
+    certificateStatus: "APPROVED" as const,
+    description: null,
+    hours: 1,
+    id: "one",
+    verificationNotes: null,
+    verificationStatus: "PENDING" as const,
+    verifiedAt: null,
+  };
+
+  it.each(["admin", "partner"] as const)(
+    "shows the subject and notification effect to the %s before confirming",
+    (mode) => {
+      const markup = render(
+        <ServiceHourPanel
+          {...tracker}
+          mode={mode}
+          subject="Sample student · Mentoring"
+          records={[record]}
+        />,
+      );
+      expect(markup).toContain("Sample student · Mentoring");
+      expect(markup).toContain("1 hour");
+      expect(markup).toContain("No verification date recorded");
+      expect(markup).toContain("student will receive a notification");
+      expect(markup).toContain('aria-haspopup="dialog"');
+      expect(markup).toContain('name="recordId" value="one"');
+      expect(markup).not.toContain("Certificate v1");
+      if (mode === "partner") {
+        expect(markup).toContain("Replace the latest entry?");
+        expect(markup).toContain('name="verify"');
+        expect(markup).not.toContain('name="certificateStatus"');
+      } else {
+        expect(markup).toContain("Update certificate status?");
+        expect(markup).toContain('name="certificateStatus"');
+        expect(markup).not.toContain('name="verify"');
+      }
+    },
+  );
+});
+
 describe("Student tasks", () => {
   const task = {
     title: "Prepare notes",

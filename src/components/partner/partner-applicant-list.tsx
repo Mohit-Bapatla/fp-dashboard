@@ -431,6 +431,7 @@ export function PartnerApplicantList({
                   applicationId={application.id}
                   mode="partner"
                   records={application.serviceHourRecords}
+                  subject={`${name} · ${application.opportunity.title}`}
                   redirectTo={redirectTo}
                 />
               </div>

@@ -2,6 +2,7 @@ import {
   updateCertificateStatus,
   upsertPartnerServiceHours,
 } from "@/app/dashboard/service-hours/actions";
+import { SubmitAction } from "@/components/dashboard/submit-action";
 import type { CertificateStatus } from "@/generated/prisma/enums";
 import {
   formatServiceHourStatus,
@@ -10,10 +11,12 @@ import {
 
 type ServiceHourPanelProps = {
   applicationId: string;
-  mode: "admin" | "partner" | "student";
   records: ServiceHourRecordView[];
   redirectTo: string;
-};
+} & (
+  | { mode: "student"; subject?: never }
+  | { mode: "admin" | "partner"; subject: string }
+);
 
 const certificateStatuses: CertificateStatus[] = [
   "NOT_REQUESTED",
@@ -23,11 +26,7 @@ const certificateStatuses: CertificateStatus[] = [
   "REVOKED",
 ];
 
-function formatDate(value: Date | null) {
-  if (!value) {
-    return "Not recorded";
-  }
-
+function formatDate(value: Date) {
   return new Intl.DateTimeFormat("en", {
     dateStyle: "medium",
   }).format(value);
@@ -38,6 +37,7 @@ export function ServiceHourPanel({
   mode,
   records,
   redirectTo,
+  subject,
 }: ServiceHourPanelProps) {
   const latestRecord = records.at(0) ?? null;
   const totalHours = records.reduce((sum, record) => sum + record.hours, 0);
@@ -78,11 +78,13 @@ export function ServiceHourPanel({
                 Service hours and certificate
               </p>
               <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                Certificate v1 is tracked as status metadata only.
+                Students see the status and notes. Saving a status does not
+                create or send a certificate.
               </p>
             </div>
             <span className="rounded-md border border-border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
-              {totalHours} hours
+              {totalHours.toLocaleString("en-US", { maximumFractionDigits: 2 })}{" "}
+              {totalHours === 1 ? "hour" : "hours"}
             </span>
           </>
         )}
@@ -115,7 +117,7 @@ export function ServiceHourPanel({
                 {record.description || "No description provided."}
               </p>
               <p className="mt-2 text-xs font-medium text-muted-foreground">
-                {mode !== "student" || record.verifiedAt ? (
+                {record.verifiedAt ? (
                   <>Verified {formatDate(record.verifiedAt)}</>
                 ) : (
                   "No verification date recorded."
@@ -156,6 +158,7 @@ export function ServiceHourPanel({
                 defaultValue={latestRecord?.hours ?? ""}
                 min="0.25"
                 name="hours"
+                required
                 step="0.25"
                 type="number"
               />
@@ -181,16 +184,40 @@ export function ServiceHourPanel({
             <input name="verify" type="checkbox" value="1" />
             Verify these hours and request certificate review
           </label>
-          <button className="workspace-action w-fit" type="submit">
-            Save service hours
-          </button>
+          <p className="text-sm leading-6 text-muted-foreground">
+            {latestRecord ? "This replaces the latest entry. " : ""}
+            Leaving this unchecked sets verification to pending and certificate
+            status to “Not requested.”
+          </p>
+          <SubmitAction
+            className="workspace-action w-fit"
+            pendingLabel="Saving hours…"
+            review={{
+              heading: latestRecord
+                ? "Replace the latest entry?"
+                : "Record these hours?",
+              subject,
+              quantity: { name: "hours", label: "Hours" },
+              selection: "verify",
+              selectionLabel: "After saving",
+              checkboxLabels: {
+                checked: "Verified · Certificate pending approval",
+                unchecked: "Verification pending · Certificate not requested",
+              },
+              explanation:
+                "The student will receive a notification and can read your notes.",
+              confirm: latestRecord ? "Replace entry" : "Record hours",
+            }}
+          >
+            Review hours
+          </SubmitAction>
         </form>
       ) : null}
 
       {mode === "admin" && latestRecord ? (
         <form
           action={updateCertificateStatus}
-          className="mt-4 grid gap-3 rounded-lg border border-border bg-muted/20 p-4 md:grid-cols-[220px_1fr_auto] md:items-end"
+          className="mt-4 grid gap-3 rounded-lg border border-border bg-muted/20 p-4 lg:grid-cols-[minmax(12rem,1fr)_minmax(0,2fr)_auto] lg:items-end"
         >
           <input name="recordId" type="hidden" value={latestRecord.id} />
           <input name="redirectTo" type="hidden" value={redirectTo} />
@@ -216,9 +243,20 @@ export function ServiceHourPanel({
               name="certificateNotes"
             />
           </label>
-          <button className="workspace-action" type="submit">
-            Update
-          </button>
+          <SubmitAction
+            pendingLabel="Saving status…"
+            review={{
+              heading: "Update certificate status?",
+              subject,
+              selection: "certificateStatus",
+              selectionLabel: "New status",
+              explanation:
+                "The student will receive a notification and can read your notes. This records the status only.",
+              confirm: "Save status",
+            }}
+          >
+            Review status
+          </SubmitAction>
         </form>
       ) : null}
     </section>

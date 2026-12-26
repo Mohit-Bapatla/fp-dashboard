@@ -215,6 +215,7 @@ export default async function AdminServiceHoursPage({
               <ServiceHourPanel
                 applicationId={record.applicationId}
                 mode="admin"
+                subject={`${getStudentName(record)} · ${record.opportunity.title}`}
                 records={[record]}
                 redirectTo={redirectTo}
               />
