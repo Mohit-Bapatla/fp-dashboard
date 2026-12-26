@@ -111,6 +111,15 @@
   }
 }
 
+/* At narrow widths or large text, keep a record value legible instead of
+   squeezing it into the space left by a minimum-width label. */
+@container (width < 15rem) {
+  .records tbody td {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.15rem;
+  }
+}
+
 .trigger {
   display: inline-flex;
   align-items: center;

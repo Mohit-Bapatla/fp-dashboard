@@ -133,16 +133,21 @@ export function SubmitAction({
             <h2 id={id}>{review.heading}</h2>
             <div id={id + "-content"}>
               <strong>{review.subject}</strong>
-              {quantity && review.quantity && (
-                <p>
-                  {review.quantity.label} <strong>{quantity}</strong>
-                </p>
-              )}
-              {choice && (
-                <p>
-                  {review.selectionLabel ?? "Selected status"}{" "}
-                  <strong>{choice}</strong>
-                </p>
+              {(quantity || choice) && (
+                <dl className={styles.summary}>
+                  {quantity && review.quantity && (
+                    <div>
+                      <dt>{review.quantity.label}</dt>
+                      <dd>{quantity}</dd>
+                    </div>
+                  )}
+                  {choice && (
+                    <div>
+                      <dt>{review.selectionLabel ?? "Selected status"}</dt>
+                      <dd>{choice}</dd>
+                    </div>
+                  )}
+                </dl>
               )}
               {review.explanation && <p>{review.explanation}</p>}
             </div>

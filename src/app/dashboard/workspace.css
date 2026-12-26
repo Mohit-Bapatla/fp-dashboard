@@ -82,6 +82,10 @@
       [size="0"]
     ) {
     height: max(2.75rem, calc(1.45em + 1.2rem + 2px));
+    /* WebKit can include a selected option’s intrinsic text width in the
+       document’s scroll area. Only constrain the closed native control. */
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .workspace-field::placeholder {
     color: #5a6e64;

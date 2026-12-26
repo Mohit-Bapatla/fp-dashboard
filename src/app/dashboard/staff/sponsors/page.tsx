@@ -2,6 +2,7 @@ import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 import { Plus, Users } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { SubmitAction } from "@/components/dashboard/submit-action";
 import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
 import { prisma } from "@/lib/db/prisma";
 import { assertPlacementQueueAccess } from "@/lib/placement-requests/authorization";
@@ -81,35 +82,49 @@ export default async function StaffSponsorsPage() {
         />
       </StatGroup>
 
-      <section className="workspace-panel">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-md border border-border bg-muted text-primary">
-            <Plus aria-hidden="true" className="h-4 w-4" />
-          </div>
-          <div>
-            <h2 className="workspace-title">Add sponsor</h2>
-            <p className="text-sm text-muted-foreground">
-              Sponsor records are internal CRM metadata only.
-            </p>
-          </div>
-        </div>
+      <details className="workspace-panel workspace-disclosure">
+        <summary>
+          <Plus aria-hidden="true" size={18} />
+          Add sponsor
+        </summary>
+        <p className="text-sm text-muted-foreground">
+          This creates an internal record. It won’t publish a sponsor or contact
+          anyone.
+        </p>
         <SponsorOrganizationForm redirectTo="/dashboard/staff/sponsors" />
-      </section>
+      </details>
 
       <section className="space-y-4">
+        <h2 className="workspace-title">Organizations</h2>
+        <p className="text-sm text-muted-foreground">
+          Most recently updated first. Open an organization to see contacts and
+          the five latest interactions.
+        </p>
         {sponsors.length === 0 ? (
           <article className="rounded-lg border border-border bg-background p-6 text-sm text-muted-foreground shadow-sm">
             Sponsor organizations will appear here after staff creates them.
           </article>
         ) : (
           sponsors.map((sponsor) => (
-            <article className="workspace-panel" key={sponsor.id}>
+            <details
+              className="workspace-panel workspace-disclosure"
+              key={sponsor.id}
+            >
+              <summary>
+                <span className="min-w-0 flex-1 basis-52">
+                  <strong>{sponsor.name}</strong>
+                  <span className="block text-sm text-muted-foreground">
+                    {sponsor.contacts.length}{" "}
+                    {sponsor.contacts.length === 1 ? "contact" : "contacts"}
+                    {sponsor.location && " · " + sponsor.location}
+                  </span>
+                </span>
+                <span className="workspace-badge workspace-info">
+                  {formatSponsorLabel(sponsor.status)}
+                </span>
+              </summary>
               <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                <div>
-                  <p className="text-sm font-medium text-primary">
-                    {formatSponsorLabel(sponsor.status)}
-                  </p>
-                  <h2 className="mt-2 workspace-title">{sponsor.name}</h2>
+                <div className="min-w-0 w-full">
                   <p className="mt-2 text-sm leading-6 text-muted-foreground">
                     {sponsor.description || "No description yet."}
                   </p>
@@ -134,9 +149,9 @@ export default async function StaffSponsorsPage() {
                 </div>
               </div>
 
-              <details className="mt-6 rounded-lg border border-border p-4">
+              <details className="workspace-disclosure mt-6 rounded-lg border border-border p-4">
                 <summary className="cursor-pointer text-sm font-semibold text-foreground">
-                  Edit sponsor
+                  Edit sponsor<span className="sr-only"> {sponsor.name}</span>
                 </summary>
                 <SponsorOrganizationForm
                   redirectTo="/dashboard/staff/sponsors"
@@ -164,10 +179,16 @@ export default async function StaffSponsorsPage() {
                       Contacts
                     </h3>
                   </div>
-                  <SponsorContactForm
-                    redirectTo="/dashboard/staff/sponsors"
-                    sponsorId={sponsor.id}
-                  />
+                  <details className="workspace-disclosure">
+                    <summary>
+                      Add a contact
+                      <span className="sr-only"> for {sponsor.name}</span>
+                    </summary>
+                    <SponsorContactForm
+                      redirectTo="/dashboard/staff/sponsors"
+                      sponsorId={sponsor.id}
+                    />
+                  </details>
                   <div className="mt-4 divide-y divide-border">
                     {sponsor.contacts.length === 0 ? (
                       <p className="text-sm text-muted-foreground">
@@ -182,12 +203,16 @@ export default async function StaffSponsorsPage() {
                               .join(" ")}
                           </p>
                           <p className="text-sm text-muted-foreground">
-                            {contact.title || "No title"} |{" "}
+                            {contact.title || "No title"} ·{" "}
                             {contact.email || "No email"}
                           </p>
-                          <details className="mt-3">
+                          <details className="workspace-disclosure mt-3">
                             <summary className="cursor-pointer text-sm font-medium text-primary">
                               Edit contact
+                              <span className="sr-only">
+                                {" "}
+                                {contact.firstName} {contact.lastName}
+                              </span>
                             </summary>
                             <SponsorContactForm
                               contact={{
@@ -211,11 +236,17 @@ export default async function StaffSponsorsPage() {
                   <h3 className="text-sm font-semibold text-foreground">
                     Contact history
                   </h3>
-                  <SponsorInteractionForm
-                    contacts={sponsor.contacts}
-                    redirectTo="/dashboard/staff/sponsors"
-                    sponsorId={sponsor.id}
-                  />
+                  <details className="workspace-disclosure">
+                    <summary>
+                      Log an interaction
+                      <span className="sr-only"> for {sponsor.name}</span>
+                    </summary>
+                    <SponsorInteractionForm
+                      contacts={sponsor.contacts}
+                      redirectTo="/dashboard/staff/sponsors"
+                      sponsorId={sponsor.id}
+                    />
+                  </details>
                   <div className="mt-4 divide-y divide-border">
                     {sponsor.interactions.length === 0 ? (
                       <p className="text-sm text-muted-foreground">
@@ -225,7 +256,16 @@ export default async function StaffSponsorsPage() {
                       sponsor.interactions.map((interaction) => (
                         <div className="py-3" key={interaction.id}>
                           <p className="text-sm font-medium text-foreground">
-                            {formatSponsorLabel(interaction.type)}
+                            {formatSponsorLabel(interaction.type)} ·{" "}
+                            <time
+                              dateTime={interaction.occurredAt.toISOString()}
+                            >
+                              {interaction.occurredAt.toLocaleDateString(
+                                "en-US",
+                                { dateStyle: "medium", timeZone: "UTC" },
+                              )}{" "}
+                              UTC
+                            </time>
                           </p>
                           <p className="text-sm leading-6 text-muted-foreground">
                             {interaction.body}
@@ -236,7 +276,7 @@ export default async function StaffSponsorsPage() {
                   </div>
                 </section>
               </div>
-            </article>
+            </details>
           ))
         )}
       </section>
@@ -267,7 +307,7 @@ function SponsorOrganizationForm({
     >
       <input name="sponsorId" type="hidden" value={sponsor?.id ?? ""} />
       <input name="redirectTo" type="hidden" value={redirectTo} />
-      <Field label="Name">
+      <Field label="Organization name (required)">
         <input
           className="workspace-field"
           defaultValue={sponsor?.name ?? ""}
@@ -329,9 +369,9 @@ function SponsorOrganizationForm({
         </Field>
       </div>
       <div className="lg:col-span-2">
-        <button className="workspace-action" type="submit">
+        <SubmitAction pendingLabel="Saving sponsor…">
           {sponsor ? "Save sponsor" : "Create sponsor"}
-        </button>
+        </SubmitAction>
       </div>
     </form>
   );
@@ -357,35 +397,46 @@ function SponsorContactForm({
       <input name="contactId" type="hidden" value={contact?.id ?? ""} />
       <input name="sponsorOrganizationId" type="hidden" value={sponsorId} />
       <input name="redirectTo" type="hidden" value={redirectTo} />
-      <input
-        className="workspace-field"
-        defaultValue={contact?.firstName ?? ""}
-        name="firstName"
-        placeholder="First name"
-        required
-      />
-      <input
-        className="workspace-field"
-        defaultValue={contact?.lastName ?? ""}
-        name="lastName"
-        placeholder="Last name"
-      />
-      <input
-        className="workspace-field"
-        defaultValue={contact?.email ?? ""}
-        name="email"
-        placeholder="Email"
-        type="email"
-      />
-      <input
-        className="workspace-field"
-        defaultValue={contact?.title ?? ""}
-        name="title"
-        placeholder="Title"
-      />
-      <button className="workspace-secondary" type="submit">
+      <Field label="First name (required)">
+        {" "}
+        <input
+          className="workspace-field"
+          defaultValue={contact?.firstName ?? ""}
+          name="firstName"
+          required
+        />
+      </Field>
+      <Field label="Last name">
+        {" "}
+        <input
+          className="workspace-field"
+          defaultValue={contact?.lastName ?? ""}
+          name="lastName"
+        />
+      </Field>
+      <Field label="Email">
+        {" "}
+        <input
+          className="workspace-field"
+          defaultValue={contact?.email ?? ""}
+          name="email"
+          type="email"
+        />
+      </Field>
+      <Field label="Title">
+        {" "}
+        <input
+          className="workspace-field"
+          defaultValue={contact?.title ?? ""}
+          name="title"
+        />
+      </Field>
+      <SubmitAction
+        className="workspace-secondary"
+        pendingLabel="Saving contact…"
+      >
         {contact ? "Save contact" : "Add contact"}
-      </button>
+      </SubmitAction>
     </form>
   );
 }
@@ -403,30 +454,34 @@ function SponsorInteractionForm({
     <form action={saveSponsorInteraction} className="mt-4 grid gap-3">
       <input name="sponsorOrganizationId" type="hidden" value={sponsorId} />
       <input name="redirectTo" type="hidden" value={redirectTo} />
-      <select className="workspace-field" name="type">
-        {sponsorInteractionTypes.map((type) => (
-          <option key={type} value={type}>
-            {formatSponsorLabel(type)}
-          </option>
-        ))}
-      </select>
-      <select className="workspace-field" name="contactId">
-        <option value="">No specific contact</option>
-        {contacts.map((contact) => (
-          <option key={contact.id} value={contact.id}>
-            {[contact.firstName, contact.lastName].filter(Boolean).join(" ")}
-          </option>
-        ))}
-      </select>
-      <textarea
-        className="workspace-field min-h-24"
-        name="body"
-        placeholder="Interaction notes"
-        required
-      />
-      <button className="workspace-secondary" type="submit">
+      <Field label="Interaction type">
+        <select className="workspace-field" name="type">
+          {sponsorInteractionTypes.map((type) => (
+            <option key={type} value={type}>
+              {formatSponsorLabel(type)}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label="Contact">
+        <select className="workspace-field" name="contactId">
+          <option value="">No specific contact</option>
+          {contacts.map((contact) => (
+            <option key={contact.id} value={contact.id}>
+              {[contact.firstName, contact.lastName].filter(Boolean).join(" ")}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label="Interaction notes (required)">
+        <textarea className="workspace-field min-h-24" name="body" required />
+      </Field>
+      <SubmitAction
+        className="workspace-secondary"
+        pendingLabel="Saving interaction…"
+      >
         Add interaction
-      </button>
+      </SubmitAction>
     </form>
   );
 }

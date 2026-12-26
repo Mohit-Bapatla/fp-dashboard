@@ -22,6 +22,21 @@
 .dialog p {
   margin-top: 0.55rem;
 }
+.summary {
+  display: grid;
+  gap: 0.45rem;
+  margin-block: 0.85rem;
+  padding-block: 0.65rem;
+  border-block: 1px solid var(--border);
+}
+.summary dt {
+  font-size: 0.84rem;
+  color: var(--muted-foreground);
+}
+.summary dd {
+  margin: 0;
+  font-weight: 760;
+}
 .actions {
   display: flex;
   flex-wrap: wrap;
