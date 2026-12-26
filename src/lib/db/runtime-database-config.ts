@@ -1,4 +1,5 @@
 import type { PoolConfig } from "pg";
+import { previewRoots } from "./supabase-ca";
 
 const POSTGRES_PROTOCOLS = new Set(["postgres:", "postgresql:"]);
 const SUPABASE_POOLER_SUFFIX = ".pooler.supabase.com";
@@ -258,10 +259,33 @@ export function resolveRuntimeDatabaseUrl(
   return createPreviewTransactionUrl(new URL(sourceUrl)).toString();
 }
 
-export function createRuntimePoolConfig(connectionString: string): PoolConfig {
-  return {
+export function createRuntimePoolConfig(
+  connectionString: string,
+  environment: RuntimeDatabaseEnvironment = process.env,
+): PoolConfig {
+  const config: PoolConfig = {
     connectionString,
     ...RUNTIME_DATABASE_POOL_CONFIG,
     application_name: "fp-dashboard-runtime",
+  };
+  if (environment.VERCEL_ENV !== "preview") return config;
+  const approved = resolveRuntimeDatabaseUrl(environment, "");
+  if (approved !== connectionString)
+    refusePreviewConfiguration(
+      "The pool connection must match the verified runtime.",
+    );
+  const url = new URL(approved);
+  // node-postgres parses URL options after the explicit PoolConfig and its
+  // sslmode option would replace the complete trust configuration below.
+  for (const key of ["ssl", "sslmode", "sslaccept", "uselibpqcompat"])
+    url.searchParams.delete(key);
+  return {
+    ...config,
+    connectionString: url.toString(),
+    ssl: {
+      ca: [...previewRoots],
+      rejectUnauthorized: true,
+      servername: url.hostname,
+    },
   };
 }
