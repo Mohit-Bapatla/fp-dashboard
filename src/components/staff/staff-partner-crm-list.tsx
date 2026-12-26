@@ -1,3 +1,4 @@
+import { SubmitAction } from "@/components/dashboard/submit-action";
 import { Building2, CalendarDays, Search } from "lucide-react";
 import Link from "next/link";
 
@@ -60,25 +61,22 @@ export function StaffPartnerCrmList({
   }
 
   return (
-    <div className="grid gap-3">
+    <div className="workspace-review-list">
       {partners.map((partner) => (
-        <details
-          className="workspace-panel workspace-disclosure"
-          key={partner.id}
-        >
+        <details className="workspace-disclosure" key={partner.id}>
           <summary>
             <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 [overflow-wrap:anywhere] sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_auto]">
               <span className="col-span-2 min-w-0 sm:col-span-1">
                 <strong>{partner.name}</strong>
                 {(partner.contactEmail || partner.location || partner.type) && (
-                  <span className="mt-1 block text-xs text-muted-foreground">
+                  <span className="mt-1 block text-sm text-muted-foreground">
                     {[partner.contactEmail, partner.location, partner.type]
                       .filter(Boolean)
                       .join(" · ")}
                   </span>
                 )}
               </span>
-              <span className="min-w-0 text-xs text-muted-foreground">
+              <span className="min-w-0 text-sm text-muted-foreground">
                 {partner.nextFollowUpAt && (
                   <span className="mb-1 block text-sm text-foreground">
                     Follow up {formatDate(partner.nextFollowUpAt)}
@@ -197,9 +195,7 @@ export function StaffPartnerCrmList({
                 rows={2}
               />
             </label>
-            <button className="workspace-action" type="submit">
-              Save changes
-            </button>
+            <SubmitAction pendingLabel="Saving…">Save changes</SubmitAction>
           </form>
         </details>
       ))}

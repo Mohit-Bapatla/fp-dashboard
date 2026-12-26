@@ -36,13 +36,13 @@ function formatStatus(status: ApplicationOnboardingItemStatus) {
 function statusClassName(status: ApplicationOnboardingItemStatus) {
   switch (status) {
     case "APPROVED":
-      return "border-emerald-200 bg-emerald-50 text-emerald-700";
+      return "workspace-positive";
     case "SUBMITTED":
-      return "border-sky-200 bg-sky-50 text-sky-700";
+      return "workspace-info";
     case "NEEDS_CHANGES":
-      return "border-amber-200 bg-amber-50 text-amber-700";
+      return "workspace-flag";
     case "WAIVED":
-      return "border-slate-200 bg-slate-50 text-slate-700";
+      return "workspace-neutral";
     case "NOT_STARTED":
     default:
       return "border-border bg-muted text-muted-foreground";

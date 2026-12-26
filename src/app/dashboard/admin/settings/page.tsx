@@ -19,7 +19,6 @@ export default async function AdminSettingsPage() {
   return (
     <div className="space-y-5 sm:space-y-6">
       <DashboardHeading
-        eyebrow="Account settings"
         title="Settings"
         description="Manage the display name used for admin actions and audit context."
       />

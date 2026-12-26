@@ -1,10 +1,17 @@
 import type { ReactNode } from "react";
-import { BarChart3, Handshake, LifeBuoy, Plus, Rocket } from "lucide-react";
+import {
+  ArrowRight,
+  BarChart3,
+  Handshake,
+  LifeBuoy,
+  Plus,
+  Rocket,
+} from "lucide-react";
 import Link from "next/link";
 
 import { DashboardHeading } from "./dashboard-heading";
 import { countRows, QuickLinks, type StatusCounts } from "./overview";
-import { StatCard, StatGroup } from "./stat-card";
+import styles from "./overview.module.css";
 import {
   PartnerOpportunityList,
   type PartnerOpportunityListItem,
@@ -26,23 +33,14 @@ export function PartnerOverview({
   children?: ReactNode;
 }) {
   const total = (...states: string[]) =>
-    statuses
-      ? countRows(statuses, ...states).toLocaleString("en-US")
-      : "Unavailable";
+    countRows(statuses ?? [], ...states).toLocaleString("en-US");
 
+  const editable =
+    opportunities.find(({ status }) => status === "REJECTED") ??
+    opportunities.find(({ status }) => status === "DRAFT");
   return (
     <div className="space-y-5 sm:space-y-6">
-      <DashboardHeading
-        eyebrow={organizationName || "Organization workspace"}
-        title="Partner Dashboard"
-      >
-        <Link
-          className="workspace-secondary"
-          href="/dashboard/partner/applicants"
-          prefetch={false}
-        >
-          Review applicants
-        </Link>
+      <DashboardHeading eyebrow={organizationName} title="Partner Dashboard">
         <Link
           className="workspace-action"
           href="/dashboard/partner/opportunities/new"
@@ -51,46 +49,77 @@ export function PartnerOverview({
           <Plus aria-hidden size={17} /> New opportunity
         </Link>
       </DashboardHeading>
-      <StatGroup label="Activity across your organizations">
-        <StatCard
-          label="Opportunities"
-          value={total()}
-          helper="All linked organizations"
-          href="/dashboard/partner/opportunities"
-        />
-        <StatCard
-          label="Published"
-          value={total("PUBLISHED")}
-          helper="Published listings"
-          href="/dashboard/partner/opportunities?status=PUBLISHED"
-        />
-        <StatCard
-          label="Closed"
-          value={total("CLOSED")}
-          helper="Closed listings"
-          href="/dashboard/partner/opportunities?status=CLOSED"
-        />
-        <StatCard
-          label="Applications"
-          value={
-            applicationCount !== null
-              ? applicationCount.toLocaleString("en-US")
-              : "Unavailable"
-          }
-          helper="Across all listings"
-          href="/dashboard/partner/applicants"
-        />
-      </StatGroup>
       {notice}
+      <div className={styles.partner}>
+        <Link
+          className={styles.applicants}
+          href="/dashboard/partner/applicants"
+          prefetch={false}
+        >
+          <div>
+            <strong data-unavailable={applicationCount === null || undefined}>
+              {applicationCount === null
+                ? "Unavailable"
+                : applicationCount.toLocaleString("en-US")}
+            </strong>
+            <span>Applications across all listings</span>
+          </div>
+          <span>
+            Review applicants <ArrowRight size={17} aria-hidden />
+          </span>
+        </Link>
+        <section className={styles.listings}>
+          <h2>All linked organizations</h2>
+          {statuses ? (
+            <div>
+              {[
+                ["Opportunities", total(), ""],
+                ["Published", total("PUBLISHED"), "?status=PUBLISHED"],
+                ["Closed", total("CLOSED"), "?status=CLOSED"],
+              ].map(([label, value, query]) => (
+                <Link
+                  key={label}
+                  href={`/dashboard/partner/opportunities${query}`}
+                  prefetch={false}
+                >
+                  <strong>{value}</strong>
+                  {label}
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <p className="py-4 text-sm text-muted-foreground">
+              Listing totals are unavailable. You can still review recent
+              opportunities below.
+            </p>
+          )}
+          {editable && (
+            <Link
+              className={styles.returnToDraft}
+              href={`/dashboard/partner/opportunities/${editable.id}/edit`}
+              prefetch={false}
+            >
+              <span>
+                {editable.status === "REJECTED"
+                  ? "Review rejected listing"
+                  : "Continue draft"}
+              </span>
+              <span>
+                {editable.title} <ArrowRight aria-hidden size={17} />
+              </span>
+            </Link>
+          )}
+        </section>
+      </div>
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-x-3">
           <h2 className="workspace-title">Recent opportunities</h2>
           <Link
-            className="py-3 text-sm font-semibold text-primary hover:underline"
+            className="workspace-link"
             href="/dashboard/partner/opportunities"
             prefetch={false}
           >
-            Manage all listings
+            Manage all listings <ArrowRight size={16} aria-hidden />
           </Link>
         </div>
         <PartnerOpportunityList opportunities={opportunities} />

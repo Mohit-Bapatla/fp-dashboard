@@ -1,0 +1,82 @@
+.dialog {
+  margin: auto;
+  width: min(28rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: clamp(1.2rem, 4vw, 2rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--elevation);
+  background: var(--brand-paper);
+  color: var(--foreground);
+  font: 540 0.95rem/1.55 var(--reading);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.dialog h2 {
+  font: 550 1.8rem/1.12 var(--display);
+  letter-spacing: -0.04em;
+  margin-bottom: 1rem;
+}
+.dialog p {
+  margin-top: 0.55rem;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin-top: 1.35rem;
+}
+.actions button[data-destructive] {
+  background-color: #982c28;
+}
+.actions button[data-destructive]:hover {
+  background-color: #79211f;
+}
+.pending {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.pending::before {
+  content: "";
+  width: 0.95rem;
+  height: 0.95rem;
+  border: 2px solid;
+  border-right-color: transparent;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dialog[open] {
+    animation: rise var(--fp-enter) var(--fp-ease);
+  }
+  .pending::before {
+    animation: rotate 0.8s linear infinite;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.6rem) scale(0.99);
+  }
+}
+@keyframes rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.dialog::backdrop {
+  background: rgb(2 29 23 / 48%);
+}
+@media (width < 31rem) {
+  .actions > button {
+    width: 100%;
+  }
+}
+@media (forced-colors: active) {
+  .dialog {
+    border: 2px solid CanvasText;
+  }
+}

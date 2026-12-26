@@ -1,3 +1,4 @@
+import { SubmitAction } from "@/components/dashboard/submit-action";
 import { isOpportunityDiscoverable } from "@/lib/opportunities/student-visibility";
 import { submittedApplicationScope } from "@/lib/applications/submission";
 import { redirect } from "next/navigation";
@@ -470,7 +471,7 @@ export default async function AdminPartnersPage({
                   <p className="mt-1 text-sm text-muted-foreground">
                     {user.email}
                   </p>
-                  <div className="mt-4 grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,0.7fr)_auto] md:items-end">
+                  <div className="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,0.7fr)] md:items-end">
                     <label className="text-sm font-medium text-foreground">
                       Organization
                       <select
@@ -494,8 +495,9 @@ export default async function AdminPartnersPage({
                         placeholder="Coordinator"
                       />
                     </label>
-                    <label className="text-sm">
+                    <label className="flex gap-3 text-sm leading-6 md:col-span-2">
                       <input
+                        className="mt-0.5 size-5 shrink-0 accent-primary"
                         type="checkbox"
                         required
                         name="authority"
@@ -505,9 +507,21 @@ export default async function AdminPartnersPage({
                       through an independent channel. Linking grants access to
                       authorized organization records.
                     </label>
-                    <button className="workspace-action" type="submit">
+                    <SubmitAction
+                      pendingLabel="Linking…"
+                      className="workspace-action justify-self-start"
+                      review={{
+                        heading: "Link this partner account?",
+                        subject: user.email,
+                        selection: "organizationId",
+                        selectionLabel: "Organization",
+                        explanation:
+                          "Linking gives this account access to authorized records for the selected organization.",
+                        confirm: "Link account",
+                      }}
+                    >
                       Link
-                    </button>
+                    </SubmitAction>
                   </div>
                 </form>
               ))}

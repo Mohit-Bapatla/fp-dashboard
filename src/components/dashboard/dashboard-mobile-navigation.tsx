@@ -26,7 +26,7 @@ export function DashboardMobileNavigation({
       <Dialog.Portal>
         <Dialog.Backdrop className={styles.backdrop} />
         <Dialog.Popup
-          className={styles.drawer}
+          className={`fp-studio ${styles.drawer}`}
           onClick={(event) => {
             if (event.target instanceof Element && event.target.closest("a"))
               setOpen(false);

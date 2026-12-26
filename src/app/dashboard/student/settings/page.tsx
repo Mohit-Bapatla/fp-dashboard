@@ -1,4 +1,5 @@
 import { unsubscribeStudentReminders } from "./notification-actions";
+import { SubmitAction } from "@/components/dashboard/submit-action";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 import { AccountSettingsForm } from "@/components/dashboard/account-settings-form";
 import { StudentNotificationPreferencesForm } from "@/components/student/student-notification-preferences-form";
@@ -27,9 +28,8 @@ export default async function StudentSettingsPage() {
   return (
     <div className="space-y-5 sm:space-y-6">
       <DashboardHeading
-        eyebrow="Account settings"
         title="Settings"
-        description="Manage your display name, planning reminders, email preferences, timezone, and weekly action summary."
+        description="Manage your display name, reminders and weekly plan."
       />
 
       <AccountSettingsForm
@@ -38,7 +38,10 @@ export default async function StudentSettingsPage() {
         lastName={user.lastName ?? ""}
       />
 
-      <section id="unsubscribe" className="workspace-panel scroll-mt-24">
+      <section
+        id="unsubscribe"
+        className="max-w-[69rem] rounded-xl bg-muted px-5 py-4"
+      >
         <h2 className="workspace-title">Email subscription</h2>
         {notificationPreference?.emailEnabled ? (
           <form action={unsubscribeStudentReminders}>
@@ -46,9 +49,12 @@ export default async function StudentSettingsPage() {
               Stop planning emails and weekly digests. Your in-app preferences
               stay the same.
             </p>
-            <button className="workspace-secondary">
+            <SubmitAction
+              className="workspace-secondary"
+              pendingLabel="Unsubscribing…"
+            >
               Unsubscribe from reminder emails
-            </button>
+            </SubmitAction>
           </form>
         ) : (
           <p className="mt-2 text-sm" role="status">
@@ -57,10 +63,7 @@ export default async function StudentSettingsPage() {
         )}
       </section>
       {notificationPreference && profile ? (
-        <StudentNotificationPreferencesForm
-          key={JSON.stringify(notificationPreference)}
-          values={notificationPreference}
-        />
+        <StudentNotificationPreferencesForm values={notificationPreference} />
       ) : (
         <StudentNotificationPreferencesForm
           disabled

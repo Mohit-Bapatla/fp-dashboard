@@ -1,3 +1,4 @@
+import { SubmitAction } from "@/components/dashboard/submit-action";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 import { Archive, Send, XCircle } from "lucide-react";
 import { notFound } from "next/navigation";
@@ -40,11 +41,13 @@ function StatusFormButton({
   children,
   icon: Icon,
   opportunityId,
+  title,
 }: {
   action: (formData: FormData) => void | Promise<void>;
   children: string;
   icon: typeof Send;
   opportunityId: string;
+  title: string;
 }) {
   return (
     <form action={action}>
@@ -54,10 +57,26 @@ function StatusFormButton({
         type="hidden"
         value={`/dashboard/partner/opportunities/${opportunityId}/edit`}
       />
-      <button className="workspace-secondary" type="submit">
+      <SubmitAction
+        className="workspace-secondary"
+        pendingLabel="Updating…"
+        review={{
+          heading:
+            children === "Submit for approval"
+              ? "Submit for approval?"
+              : children + " this opportunity?",
+          subject: title,
+          explanation:
+            children === "Submit for approval"
+              ? "Only saved changes will be submitted for review."
+              : undefined,
+          confirm: children,
+          destructive: children !== "Submit for approval",
+        }}
+      >
         <Icon aria-hidden="true" className="h-4 w-4" />
         {children}
-      </button>
+      </SubmitAction>
     </form>
   );
 }
@@ -143,6 +162,7 @@ export default async function EditPartnerOpportunityPage({
             action={submitPartnerOpportunityForApproval}
             icon={Send}
             opportunityId={opportunity.id}
+            title={opportunity.title}
           >
             Submit for approval
           </StatusFormButton>
@@ -153,6 +173,7 @@ export default async function EditPartnerOpportunityPage({
               action={archivePartnerOpportunity}
               icon={Archive}
               opportunityId={opportunity.id}
+              title={opportunity.title}
             >
               Archive
             </StatusFormButton>
@@ -160,6 +181,7 @@ export default async function EditPartnerOpportunityPage({
               action={closePartnerOpportunity}
               icon={XCircle}
               opportunityId={opportunity.id}
+              title={opportunity.title}
             >
               Close
             </StatusFormButton>

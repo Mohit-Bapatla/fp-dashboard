@@ -19,7 +19,6 @@ export default async function StaffSettingsPage() {
   return (
     <div className="space-y-5 sm:space-y-6">
       <DashboardHeading
-        eyebrow="Account settings"
         title="Settings"
         description="Update the name your team sees."
       />

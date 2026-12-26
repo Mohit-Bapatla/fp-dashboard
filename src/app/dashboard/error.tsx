@@ -22,10 +22,10 @@ export default function DashboardError({
       <section
         aria-describedby="dashboard-error-description"
         aria-labelledby="dashboard-error-heading"
-        className="workspace-panel w-full max-w-2xl text-center sm:p-10"
+        className="workspace-panel w-full max-w-2xl bg-[var(--brand-apricot)] text-center sm:p-10"
         role="alert"
       >
-        <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
+        <p className="text-sm font-semibold text-[var(--brand-clay)]">
           Dashboard unavailable
         </p>
         <h1

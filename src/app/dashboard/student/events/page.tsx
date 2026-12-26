@@ -1,6 +1,13 @@
+import {
+  StudentEventRegistration,
+  EventFact,
+  StudentEvent,
+} from "@/components/student/student-event";
+import styles from "@/components/student/student-event.module.css";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 
-import Link from "next/link";
+import { CalendarDays } from "lucide-react";
+import { EmptyState } from "@/components/dashboard/empty-state";
 
 import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
 import { prisma } from "@/lib/db/prisma";
@@ -12,11 +19,6 @@ import {
 import { assertStudentAccess } from "@/lib/student/authorization";
 import { getCurrentStudentProfile } from "@/lib/student/profile";
 import { getCompletedStudentProfile } from "@/lib/student/profile-completion";
-
-import {
-  cancelProgramEventRegistration,
-  registerForProgramEvent,
-} from "../../events/actions";
 
 export default async function StudentEventsPage() {
   const { userId } = await assertStudentAccess();
@@ -61,56 +63,59 @@ export default async function StudentEventsPage() {
   return (
     <div className="space-y-5 sm:space-y-6">
       <DashboardHeading
-        eyebrow="Events"
-        title="Program Events"
-        description="Browse seminars, workshops, panels, and Future Physicians events open for student registration."
+        title="Program events"
+        description="Find a seminar, workshop or panel and manage your registration."
       />
-
-      <StatGroup>
-        <StatCard
-          helper="Published events currently available to view."
-          label="Published events"
-          value={events.length.toString()}
-        />
-        <StatCard
-          helper="Published events with a future start time."
-          label="Upcoming"
-          value={upcomingCount.toString()}
-        />
-        <StatCard
-          helper="Events where you have an active registration or attendance record."
-          label="Your events"
-          value={registeredCount.toString()}
-        />
-      </StatGroup>
-
-      <section className="grid gap-4 lg:grid-cols-2">
-        {events.length === 0 ? (
-          <article className="rounded-lg border border-border bg-background p-6 text-sm text-muted-foreground shadow-sm">
-            Published events will appear here when staff opens registration.
-          </article>
-        ) : (
-          events.map((event) => {
-            const registration = event.registrations.at(0);
-            const canRegister = canRegisterForEvent(event);
-
-            return (
-              <article className="workspace-panel" key={event.id}>
-                <p className="text-sm font-medium text-primary">
-                  {formatEventLabel(event.eventType)}
-                </p>
-                <h2 className="mt-2 workspace-title">{event.title}</h2>
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  {event.description || "Details are coming soon."}
-                </p>
-                <dl className="mt-4 grid gap-3 text-sm text-muted-foreground">
-                  <Fact label="Starts" value={formatEventDate(event.startAt)} />
-                  <Fact label="Location" value={event.location || "Not set"} />
-                  <Fact
+      {events.length > 0 ? (
+        <>
+          <StatGroup>
+            <StatCard
+              label="Published events"
+              value={events.length.toString()}
+            />
+            <StatCard label="Upcoming" value={upcomingCount.toString()} />
+            <StatCard
+              label="Your events"
+              helper="Registered, waitlisted or attended"
+              value={registeredCount.toString()}
+            />
+          </StatGroup>
+          <section className={styles.schedule}>
+            {events.map((event) => {
+              const registration = event.registrations.at(0);
+              return (
+                <StudentEvent
+                  key={event.id}
+                  id={event.id}
+                  title={event.title}
+                  eventType={formatEventLabel(event.eventType)}
+                  description={event.description}
+                  starts={formatEventDate(event.startAt)}
+                  startAt={event.startAt}
+                  status={
+                    registration ? formatEventLabel(registration.status) : null
+                  }
+                  registration={
+                    <StudentEventRegistration
+                      hasProfile={Boolean(studentProfileId)}
+                      hasStarted={event.startAt <= new Date()}
+                      eventId={event.id}
+                      title={event.title}
+                      canRegister={canRegisterForEvent(event)}
+                      registration={registration}
+                      redirectTo="/dashboard/student/events"
+                    />
+                  }
+                >
+                  <EventFact
+                    label="Location"
+                    value={event.location || "Not set"}
+                  />
+                  <EventFact
                     label="Registration deadline"
                     value={formatEventDate(event.registrationDeadline)}
                   />
-                  <Fact
+                  <EventFact
                     label="Capacity"
                     value={
                       event.capacity
@@ -118,69 +123,22 @@ export default async function StudentEventsPage() {
                         : "Unlimited"
                     }
                   />
-                </dl>
-                <div className="mt-5 flex flex-wrap gap-3">
-                  <Link
-                    prefetch={false}
-                    className="workspace-secondary"
-                    href={`/dashboard/student/events/${event.id}`}
-                  >
-                    View details
-                  </Link>
-                  {registration?.status === "REGISTERED" ||
-                  registration?.status === "WAITLISTED" ? (
-                    <form action={cancelProgramEventRegistration}>
-                      <input
-                        name="registrationId"
-                        type="hidden"
-                        value={registration.id}
-                      />
-                      <input
-                        name="redirectTo"
-                        type="hidden"
-                        value="/dashboard/student/events"
-                      />
-                      <button className="workspace-secondary" type="submit">
-                        Cancel registration
-                      </button>
-                    </form>
-                  ) : (
-                    <form action={registerForProgramEvent}>
-                      <input name="eventId" type="hidden" value={event.id} />
-                      <input
-                        name="redirectTo"
-                        type="hidden"
-                        value="/dashboard/student/events"
-                      />
-                      <button
-                        className="workspace-action"
-                        disabled={!canRegister}
-                        type="submit"
-                      >
-                        Register
-                      </button>
-                    </form>
-                  )}
-                </div>
-                {registration ? (
-                  <p className="mt-3 text-sm font-medium text-muted-foreground">
-                    Status: {formatEventLabel(registration.status)}
-                  </p>
-                ) : null}
-              </article>
-            );
-          })
-        )}
-      </section>
-    </div>
-  );
-}
-
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="font-medium text-foreground">{label}</dt>
-      <dd>{value}</dd>
+                </StudentEvent>
+              );
+            })}
+          </section>
+        </>
+      ) : (
+        <EmptyState
+          title="No events published yet"
+          description="Published events will appear here. Explore opportunities while you wait."
+          action={{
+            href: "/dashboard/student/opportunities",
+            label: "Browse opportunities",
+          }}
+          icon={CalendarDays}
+        />
+      )}
     </div>
   );
 }

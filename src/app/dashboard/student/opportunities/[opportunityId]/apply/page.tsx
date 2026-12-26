@@ -1,3 +1,4 @@
+import { SubmitAction } from "@/components/dashboard/submit-action";
 import { ArrowUpRight, CheckCircle2, FileText, UserRound } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -216,8 +217,18 @@ export default async function StudentOpportunityApplyPage({
         </ul>
       </header>
       {isSuccess || isAlreadyApplied ? (
-        <section className="workspace-panel space-y-4">
-          <CheckCircle2 aria-hidden="true" className="text-primary" />
+        <section
+          className={`workspace-panel space-y-4 ${isSuccess ? "bg-[var(--fp-sage)]" : ""}`}
+        >
+          {existingApplication?.submittedAt ? (
+            <CheckCircle2
+              aria-hidden="true"
+              size={30}
+              className="text-primary"
+            />
+          ) : (
+            <FileText aria-hidden size={30} className="text-primary" />
+          )}
           <h2 className="workspace-title">
             {isSuccess
               ? external
@@ -288,9 +299,9 @@ export default async function StudentOpportunityApplyPage({
                   type="hidden"
                   value={opportunity.id}
                 />
-                <button className="workspace-action" type="submit">
+                <SubmitAction pendingLabel="Preparing…">
                   Start preparation
-                </button>
+                </SubmitAction>
               </form>
             )}
             {officialSourceUrl ? (
@@ -306,7 +317,7 @@ export default async function StudentOpportunityApplyPage({
           </div>
         </section>
       ) : decision.kind === "EXTERNAL_CONFIRMATION" && externalSubmissionUrl ? (
-        <section className="workspace-panel">
+        <section className="border-t border-border pt-6">
           <ExternalApplicationConfirmationForm
             directoryQuery={returnParams.toString()}
             officialApplicationUrl={externalSubmissionUrl}
@@ -343,11 +354,12 @@ export default async function StudentOpportunityApplyPage({
           </Link>
         </section>
       ) : (
-        <section className="workspace-panel">
+        <section className="border-t border-border pt-6">
           <h2 className="workspace-title mb-5">
             Apply through Future Physicians
           </h2>
           <StudentApplicationForm
+            opportunityTitle={opportunity.title}
             detailHref={detailHref}
             directoryQuery={returnParams.toString()}
             opportunityId={opportunity.id}

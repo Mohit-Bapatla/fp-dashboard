@@ -1,12 +1,13 @@
 "use client";
 
-import { Save } from "lucide-react";
-import { useActionState } from "react";
+import { Check } from "lucide-react";
+import { useActionState, useState } from "react";
 
 import {
   updateAccountDisplayName,
   type AccountSettingsActionState,
 } from "@/app/dashboard/settings/actions";
+import styles from "./settings.module.css";
 
 const initialState: AccountSettingsActionState = {
   error: null,
@@ -28,60 +29,81 @@ export function AccountSettingsForm({
     updateAccountDisplayName,
     initialState,
   );
-
+  const [edited, setEdited] = useState(false);
   return (
-    <form action={action} className="workspace-panel">
-      <h2 className="workspace-title">Display name</h2>
-      <p className="mt-2 text-sm leading-6 text-muted-foreground">
-        This app-level name is used throughout FP Dashboard and will not change
-        your Clerk or Google identity.
-      </p>
-
-      <div className="mt-5 grid gap-4 sm:grid-cols-2">
-        <label className="text-sm font-medium text-foreground">
-          First name
-          <input
-            className="workspace-field mt-2"
-            defaultValue={firstName}
-            name="firstName"
-            required
-          />
-        </label>
-        <label className="text-sm font-medium text-foreground">
-          Last name
-          <input
-            className="workspace-field mt-2"
-            defaultValue={lastName}
-            name="lastName"
-            required
-          />
-        </label>
-      </div>
-
-      <div className="mt-5 rounded-lg border border-border bg-muted/35 p-4 text-sm leading-6 text-muted-foreground">
-        Signed in as{" "}
-        <span className="font-medium text-foreground">{email}</span>
-      </div>
-
-      {state.error ? (
-        <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {state.error}
+    <form
+      className={styles.account}
+      action={action}
+      onChange={(event) => {
+        const data = new FormData(event.currentTarget);
+        setEdited(
+          data.get("firstName") !== firstName ||
+            data.get("lastName") !== lastName,
+        );
+      }}
+      onSubmit={() => setEdited(false)}
+      onReset={(event) => event.preventDefault()}
+    >
+      <header>
+        <h2>Display name</h2>
+        <p>
+          This is the name you use in Future Physicians. Your sign-in details
+          stay the same.
+        </p>
+        <p>
+          Signed in as <strong>{email}</strong>
+        </p>
+      </header>
+      <div>
+        <div className={styles.names}>
+          <label>
+            First name
+            <input
+              className="workspace-field mt-2"
+              defaultValue={firstName}
+              name="firstName"
+              autoComplete="given-name"
+              required
+              pattern=".*\S.*"
+              title="Enter a first name."
+            />
+          </label>
+          <label>
+            Last name
+            <input
+              className="workspace-field mt-2"
+              defaultValue={lastName}
+              name="lastName"
+              autoComplete="family-name"
+              required
+              pattern=".*\S.*"
+              title="Enter a last name."
+            />
+          </label>
         </div>
-      ) : null}
-      {state.success ? (
-        <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
-          {state.success}
+        <div className={styles.save}>
+          <button className="workspace-action" disabled={pending} type="submit">
+            {pending ? "Saving…" : "Save name"}
+          </button>
+          {state.error && !edited && !pending && (
+            <p className="text-error" role="alert">
+              {state.error}
+            </p>
+          )}
+          <p role="status">
+            {pending
+              ? "Saving your name…"
+              : edited
+                ? "Unsaved changes"
+                : state.success && (
+                    <>
+                      <Check size={17} aria-hidden />
+                      {state.success}
+                    </>
+                  )}
+          </p>
         </div>
-      ) : null}
-
-      <button
-        className="workspace-action mt-5"
-        disabled={pending}
-        type="submit"
-      >
-        <Save aria-hidden="true" className="h-4 w-4" />
-        {pending ? "Saving" : "Save name"}
-      </button>
+      </div>
     </form>
   );
 }

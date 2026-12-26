@@ -2,6 +2,10 @@ import type { ApplicationTaskProgress } from "@/lib/student/application-tasks";
 import { ArrowRight, ClipboardCheck, FileText } from "lucide-react";
 import Link from "next/link";
 
+import { SubmitAction } from "@/components/dashboard/submit-action";
+import { canSubmitExistingApplication } from "@/lib/student/application-workspace";
+import { ApplicationIndex } from "./application-tracker";
+import styles from "./application-tracker.module.css";
 import { withdrawStudentApplication } from "@/app/dashboard/student/applications/actions";
 import { RecordCommentThread } from "@/components/comments/record-comment-thread";
 import { EmptyState } from "@/components/dashboard/empty-state";
@@ -60,15 +64,6 @@ const withdrawableStatuses = new Set<ApplicationStatus>([
   "SUBMITTED",
   "UNDER_REVIEW",
 ]);
-const workspaceStatuses = new Set<ApplicationStatus>([
-  "DRAFT",
-  "SAVED",
-  "PLANNING",
-  "PREPARING",
-  "WAITING_FOR_RECOMMENDATION",
-  "READY_TO_SUBMIT",
-]);
-
 function formatDate(value: Date | null) {
   if (!value) {
     return "Not recorded";
@@ -110,22 +105,26 @@ export function StudentApplicationList({
   }
 
   return (
-    <div className="grid gap-4">
+    <div>
+      <ApplicationIndex applications={applications} />
       {applications.map((application) => (
-        <article className="workspace-panel" key={application.id}>
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <article
+          className={styles.record}
+          key={application.id}
+          id={"application-" + application.id}
+          tabIndex={-1}
+        >
+          <div className={styles.heading}>
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className={styles.summary}>
                 <StudentApplicationStatusBadge status={application.status} />
-                <span className="text-xs font-medium text-muted-foreground">
+                <span>
                   {application.submittedAt ? "Submitted " : "Started "}
                   {formatDate(application.submittedAt ?? application.createdAt)}
                 </span>
               </div>
-              <h2 className="mt-3 workspace-title">
-                {application.opportunity.title}
-              </h2>
-              <p className="mt-2 text-sm font-medium text-muted-foreground">
+              <h2>{application.opportunity.title}</h2>
+              <p>
                 {application.opportunity.studentOrganizationName ??
                   application.opportunity.organization.name}
               </p>
@@ -140,28 +139,29 @@ export function StudentApplicationList({
                 </div>
               ) : null}
             </div>
-            <Link
-              prefetch={false}
-              className="workspace-secondary"
-              href={`/dashboard/student/opportunities/${application.opportunity.id}`}
-            >
-              View opportunity
-              <ArrowRight aria-hidden="true" className="h-4 w-4" />
-            </Link>
-            {workspaceStatuses.has(application.status) ? (
+            <div className={styles.actions}>
+              {canSubmitExistingApplication(application.status) && (
+                <Link
+                  prefetch={false}
+                  className="workspace-action"
+                  href={`/dashboard/student/applications/${application.id}`}
+                >
+                  Continue workspace <ArrowRight aria-hidden size={16} />
+                </Link>
+              )}
               <Link
                 prefetch={false}
-                className="workspace-action"
-                href={`/dashboard/student/applications/${application.id}`}
+                className="workspace-link"
+                href={`/dashboard/student/opportunities/${application.opportunity.id}`}
               >
-                Continue workspace
+                View opportunity
               </Link>
-            ) : null}
+            </div>
           </div>
 
-          {workspaceStatuses.has(application.status) && (
-            <section className="mt-4 max-w-2xl">
-              <div className="flex flex-wrap justify-between gap-2 text-sm">
+          {canSubmitExistingApplication(application.status) && (
+            <section className={styles.progress}>
+              <div>
                 <strong>{application.progress.percent}% ready</strong>
                 {application.opportunity.deadline && (
                   <span>
@@ -183,7 +183,7 @@ export function StudentApplicationList({
               )}
             </section>
           )}
-          <details className="workspace-disclosure mt-4 border-t border-border">
+          <details className="workspace-disclosure">
             <summary>Statement and resume</summary>
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_220px]">
               <div className="rounded-lg border border-border bg-muted/30 p-4">
@@ -192,7 +192,7 @@ export function StudentApplicationList({
                 </p>
                 <p className="mt-2 whitespace-pre-line text-sm leading-6 text-muted-foreground">
                   {application.statement ||
-                    (workspaceStatuses.has(application.status)
+                    (canSubmitExistingApplication(application.status)
                       ? "No statement added yet."
                       : "No statement recorded.")}
                 </p>
@@ -209,18 +209,29 @@ export function StudentApplicationList({
             </div>
           </details>
           {withdrawableStatuses.has(application.status) ? (
-            <form action={withdrawStudentApplication} className="mt-5">
+            <form
+              action={withdrawStudentApplication}
+              className={styles.withdraw}
+            >
               <input
                 name="applicationId"
                 type="hidden"
                 value={application.id}
               />
-              <button
+              <SubmitAction
                 className="workspace-secondary border-error/40 text-error hover:bg-error/10"
-                type="submit"
+                pendingLabel="Withdrawing…"
+                review={{
+                  heading: "Withdraw application?",
+                  subject: application.opportunity.title,
+                  explanation:
+                    "This changes your application to Withdrawn and notifies the organization and Future Physicians administrators.",
+                  confirm: "Confirm withdrawal",
+                  destructive: true,
+                }}
               >
                 Withdraw application
-              </button>
+              </SubmitAction>
             </form>
           ) : null}
 
@@ -251,7 +262,7 @@ export function StudentApplicationList({
               />
             </div>
           )}
-          <details className="workspace-disclosure mt-4 border-t border-border">
+          <details className="workspace-disclosure">
             <summary>Comments and feedback</summary>
             <RecordCommentThread
               entityId={application.id}

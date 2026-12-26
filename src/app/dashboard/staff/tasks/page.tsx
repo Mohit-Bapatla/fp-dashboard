@@ -347,51 +347,47 @@ export default async function StaffTasksPage({
   return (
     <div className="space-y-5 sm:space-y-6">
       <DashboardHeading
-        eyebrow="Staff workspace"
         title="Tasks"
         description="Check your assignments, adjust due dates and follow up on blocked tasks."
       />
 
-      <nav
-        aria-label="Task views"
-        className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6"
-      >
-        <TaskViewCard
+      <nav aria-label="Task views" className="workspace-tabs">
+        <TaskViewLink
           active={view === "all"}
           helper="Every staff-visible task."
           href={viewHref("all")}
           label="All"
           value={totalCount}
         />
-        <TaskViewCard
+        <TaskViewLink
           active={view === "mine"}
           helper="Tasks assigned to you."
           href={viewHref("mine")}
           label="My tasks"
           value={myCount}
         />
-        <TaskViewCard
+        <TaskViewLink
           active={view === "due-soon"}
           helper="Open tasks due in the next 7 days."
           href={viewHref("due-soon")}
           label="Next 7 days"
           value={dueSoonCount}
         />
-        <TaskViewCard
+        <TaskViewLink
           active={view === "overdue"}
           helper="Open tasks past their due date."
           href={viewHref("overdue")}
           label="Overdue"
           value={overdueCount}
         />
-        <TaskViewCard
+        <TaskViewLink
           active={view === "blocked"}
           helper="Tasks currently blocked."
           href={viewHref("blocked")}
           label="Blocked"
           value={blockedCount}
         />
-        <TaskViewCard
+        <TaskViewLink
           active={view === "completed"}
           helper="Finished task records."
           href={viewHref("completed")}
@@ -513,7 +509,7 @@ export default async function StaffTasksPage({
   );
 }
 
-function TaskViewCard({
+function TaskViewLink({
   active,
   helper,
   href,
@@ -528,11 +524,6 @@ function TaskViewCard({
 }) {
   return (
     <Link
-      className={
-        active
-          ? "workspace-action justify-between px-3"
-          : "workspace-secondary justify-between px-3"
-      }
       aria-current={active ? "page" : undefined}
       title={helper}
       href={href}

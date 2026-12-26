@@ -1,3 +1,4 @@
+import { SubmitAction } from "@/components/dashboard/submit-action";
 import {
   ArrowUpRight,
   CheckCircle2,
@@ -391,10 +392,19 @@ export default async function VerificationQueuePage({
                       type="hidden"
                       value={status}
                     />
-                    <button className="workspace-secondary" type="submit">
+                    <SubmitAction
+                      className="workspace-secondary"
+                      pendingLabel="Updating…"
+                      review={{
+                        heading: "Update verification?",
+                        subject: item.title,
+                        confirm: label,
+                        destructive: status === "ARCHIVED",
+                      }}
+                    >
                       {label}
                       <span className="sr-only"> for {item.title}</span>
-                    </button>
+                    </SubmitAction>
                   </form>
                 ))}
               </div>
@@ -439,22 +449,34 @@ export default async function VerificationQueuePage({
                 />
               </label>
               <div>
-                <button
+                <SubmitAction
                   className="workspace-action"
                   name="resolution"
                   value="APPROVED"
-                  type="submit"
+                  pendingLabel="Saving…"
+                  review={{
+                    heading: "Approve this source for catalog intake?",
+                    subject: request.opportunity.title,
+                    confirm: "Approve for catalog intake",
+                    destructive: false,
+                  }}
                 >
                   Approve for catalog intake
-                </button>
-                <button
+                </SubmitAction>
+                <SubmitAction
                   className="workspace-secondary"
                   name="resolution"
                   value="REJECTED"
-                  type="submit"
+                  pendingLabel="Saving…"
+                  review={{
+                    heading: "Reject this source?",
+                    subject: request.opportunity.title,
+                    confirm: "Reject source",
+                    destructive: true,
+                  }}
                 >
                   Reject source
-                </button>
+                </SubmitAction>
               </div>
             </form>
           </article>
@@ -493,22 +515,34 @@ export default async function VerificationQueuePage({
                 />
               </label>
               <div>
-                <button
+                <SubmitAction
                   className="workspace-action"
                   name="resolution"
                   value="RESOLVED"
-                  type="submit"
+                  pendingLabel="Saving…"
+                  review={{
+                    heading: "Mark this correction as resolved?",
+                    subject: report.opportunity.title,
+                    confirm: "Resolve",
+                    destructive: false,
+                  }}
                 >
                   Resolve
-                </button>
-                <button
+                </SubmitAction>
+                <SubmitAction
                   className="workspace-secondary"
                   name="resolution"
                   value="REJECTED"
-                  type="submit"
+                  pendingLabel="Saving…"
+                  review={{
+                    heading: "Reject this correction?",
+                    subject: report.opportunity.title,
+                    confirm: "Reject",
+                    destructive: true,
+                  }}
                 >
                   Reject
-                </button>
+                </SubmitAction>
               </div>
             </form>
           </article>

@@ -15,7 +15,7 @@ export function EmptyState({
   action,
 }: EmptyStateProps) {
   return (
-    <div className="flex flex-wrap items-start gap-4 rounded-2xl border border-dashed border-primary/25 bg-muted/45 p-4 sm:p-6">
+    <div className="flex flex-wrap items-start gap-4 border-t border-border bg-muted/55 p-4 sm:px-7 sm:py-8">
       <Icon
         aria-hidden
         className="mt-1 size-6 shrink-0 text-primary"

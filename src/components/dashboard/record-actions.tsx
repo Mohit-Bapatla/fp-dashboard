@@ -26,7 +26,7 @@ export function RecordActions({
           align="end"
           className={styles.positioner}
         >
-          <Popover.Popup className={styles.popup}>
+          <Popover.Popup className={`fp-studio ${styles.popup}`}>
             <Popover.Title className={styles.popupTitle}>{title}</Popover.Title>
             {children}
           </Popover.Popup>

@@ -1,13 +1,19 @@
 "use client";
 
-import { BellRing, Clock3, Mail } from "lucide-react";
-import { useActionState } from "react";
+import { Check } from "lucide-react";
+import Link from "next/link";
+import styles from "@/components/dashboard/settings.module.css";
+import { useActionState, useState } from "react";
 
 import {
   type StudentNotificationPreferenceActionState,
   updateStudentNotificationPreferences,
 } from "@/app/dashboard/student/settings/notification-actions";
-import type { StudentNotificationPreferenceValues } from "@/lib/student/notification-preference-validation";
+import {
+  validateStudentNotificationPreferenceForm,
+  type StudentNotificationPreferenceFieldErrors,
+  type StudentNotificationPreferenceValues,
+} from "@/lib/student/notification-preference-validation";
 
 const initialState: StudentNotificationPreferenceActionState = {
   error: null,
@@ -73,208 +79,263 @@ export function StudentNotificationPreferencesForm({
     initialState,
   );
 
+  const [localErrors, setLocalErrors] =
+    useState<StudentNotificationPreferenceFieldErrors>({});
+  const [edited, setEdited] = useState(false);
+  const errors = edited ? localErrors : state.fieldErrors;
+  const showResponse = !edited && !pending;
   return (
-    <form action={action} className="workspace-panel">
-      <div className="flex items-start gap-4">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-border bg-muted text-primary">
-          <BellRing aria-hidden="true" className="h-5 w-5" />
-        </div>
-        <div>
-          <h2 className="workspace-title">Reminders and weekly plan</h2>
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
-            Choose where FP sends planning reminders. Transactional receipts,
-            such as an application confirmation, are managed separately.
-          </p>
-        </div>
-      </div>
-
-      <fieldset className="mt-6">
-        <legend className="text-sm font-semibold text-foreground">
-          Delivery channels
-        </legend>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <PreferenceCheckbox
-            defaultChecked={values.inAppEnabled}
-            description="Show reminders in your private FP notification inbox."
-            disabled={disabled}
-            icon={BellRing}
-            label="In-app notifications"
-            name="inAppEnabled"
-          />
-          <PreferenceCheckbox
-            defaultChecked={values.emailEnabled}
-            description="At most one email summary per day, including your weekly plan."
-            disabled={disabled}
-            icon={Mail}
-            label="Email reminders"
-            name="emailEnabled"
-          />
-        </div>
-      </fieldset>
-
-      <fieldset className="mt-6">
-        <legend className="text-sm font-semibold text-foreground">
-          Reminder topics
-        </legend>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          {reminderOptions.map((option) => (
-            <PreferenceCheckbox
-              defaultChecked={Boolean(values[option.key])}
-              description={option.description}
-              disabled={disabled}
-              key={option.key}
-              label={option.label}
-              name={option.key}
-            />
-          ))}
-        </div>
-      </fieldset>
-
-      <fieldset className="mt-6">
-        <legend className="text-sm font-semibold">Before each deadline</legend>
-        <input name="chooseDays" type="hidden" value="yes" />
-        <div className="mt-2 flex flex-wrap gap-3">
-          {[30, 14, 7, 3, 1].map((day) => (
-            <label
-              key={day}
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm"
-            >
-              <input
-                type="checkbox"
-                name="deadlineDays"
-                value={day}
-                disabled={disabled}
-                defaultChecked={values.deadlineDays?.includes(day)}
-                className="h-4 w-4 accent-primary"
-              />
-              {day === 1 ? "24 hours" : day + " days"}
-            </label>
-          ))}
-        </div>
-        <p className="mt-2 text-xs text-muted-foreground">
-          Reminders run daily. For deadlines without a time, the final alert
-          uses the previous calendar day.
+    <form
+      className={styles.preferences}
+      id="reminders"
+      action={action}
+      onReset={(event) => event.preventDefault()}
+      onChange={(event) => {
+        const changed = Array.from(event.currentTarget.elements).some(
+          (control) => {
+            if (
+              !(control instanceof HTMLInputElement) ||
+              control.type === "hidden"
+            )
+              return false;
+            return control.type === "checkbox"
+              ? control.checked !== control.defaultChecked
+              : control.value !== control.defaultValue;
+          },
+        );
+        setEdited(changed);
+        if (Object.keys(errors).length) {
+          const result = validateStudentNotificationPreferenceForm(
+            new FormData(event.currentTarget),
+          );
+          setLocalErrors(result.success ? {} : result.errors);
+        }
+      }}
+      onSubmit={(event) => {
+        const form = event.currentTarget;
+        const result = validateStudentNotificationPreferenceForm(
+          new FormData(form),
+        );
+        if (!result.success) {
+          event.preventDefault();
+          setEdited(true);
+          setLocalErrors(result.errors);
+          const firstError = Object.keys(result.errors)[0];
+          requestAnimationFrame(() =>
+            form
+              .querySelector<HTMLInputElement>(`input[name="${firstError}"]`)
+              ?.focus(),
+          );
+          return;
+        }
+        setLocalErrors({});
+        setEdited(false);
+      }}
+    >
+      <header>
+        <h2>Reminders and weekly plan</h2>
+        <p>
+          Choose where FP sends planning reminders. Application confirmations
+          and other receipts are managed separately. Save below to apply your
+          changes.
         </p>
-        {state.fieldErrors.deadlineDays && (
-          <p role="alert" className="text-sm text-error">
-            {state.fieldErrors.deadlineDays}
+      </header>
+      {disabled && (
+        <p className={styles.notice}>
+          <Link
+            className="underline underline-offset-4"
+            href="/dashboard/student/onboarding"
+            prefetch={false}
+          >
+            Complete your student profile
+          </Link>{" "}
+          to manage reminders.
+        </p>
+      )}
+      {/* Refresh the controls when persisted values change, without remounting the save status. */}
+      <div key={JSON.stringify(values)}>
+        <fieldset>
+          <legend>Delivery channels</legend>
+          <div>
+            <PreferenceCheckbox
+              defaultChecked={values.inAppEnabled}
+              description="Show reminders in your private FP notification inbox."
+              disabled={disabled}
+              label="In-app notifications"
+              name="inAppEnabled"
+            />
+            <PreferenceCheckbox
+              defaultChecked={values.emailEnabled}
+              description="At most one email summary per day, including your weekly plan."
+              disabled={disabled}
+              label="Email reminders"
+              name="emailEnabled"
+            />
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Reminder topics</legend>
+          <div>
+            {reminderOptions.map((option) => (
+              <PreferenceCheckbox
+                defaultChecked={Boolean(values[option.key])}
+                description={option.description}
+                disabled={disabled}
+                key={option.key}
+                label={option.label}
+                name={option.key}
+              />
+            ))}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Before each deadline</legend>
+          <div>
+            <input name="chooseDays" type="hidden" value="yes" />
+            <div className={styles.days}>
+              {[30, 14, 7, 3, 1].map((day) => (
+                <label key={day}>
+                  <input
+                    type="checkbox"
+                    name="deadlineDays"
+                    value={day}
+                    disabled={disabled}
+                    aria-invalid={!!errors.deadlineDays}
+                    aria-describedby={
+                      errors.deadlineDays ? "deadline-days-error" : undefined
+                    }
+                    defaultChecked={values.deadlineDays?.includes(day)}
+                  />
+                  {day === 1 ? "24 hours" : day + " days"}
+                </label>
+              ))}
+            </div>
+            <p className={styles.help}>
+              Reminders run daily. For deadlines without a time, the final alert
+              uses the previous calendar day.
+            </p>
+            {errors.deadlineDays && (
+              <p
+                role="alert"
+                id="deadline-days-error"
+                className="text-sm text-error"
+              >
+                {errors.deadlineDays}
+              </p>
+            )}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Weekly email</legend>
+          <div>
+            <PreferenceCheckbox
+              name="weeklyDigestEnabled"
+              label="Send my weekly FP action summary"
+              description="Sent only when your weekly plan has an action. Email delivery must also be enabled."
+              defaultChecked={values.weeklyDigestEnabled}
+              disabled={disabled}
+            />
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Timezone and quiet hours</legend>
+          <div>
+            <p className={styles.help}>
+              Deadlines follow your local calendar day. In-app reminders can
+              still appear when emails pause during quiet hours.
+            </p>
+            <div className={styles.hours}>
+              <label>
+                Timezone
+                <input
+                  aria-describedby={
+                    errors.timezone
+                      ? "timezone-help timezone-error"
+                      : "timezone-help"
+                  }
+                  aria-invalid={Boolean(errors.timezone)}
+                  className="workspace-field mt-2"
+                  defaultValue={values.timezone}
+                  disabled={disabled}
+                  list="student-timezones"
+                  name="timezone"
+                  required
+                />
+                <datalist id="student-timezones">
+                  <option value="America/Chicago" />
+                  <option value="America/New_York" />
+                  <option value="America/Denver" />
+                  <option value="America/Los_Angeles" />
+                  <option value="America/Phoenix" />
+                  <option value="UTC" />
+                </datalist>
+                <span className={styles.help} id="timezone-help">
+                  Use an IANA timezone such as America/Chicago.
+                </span>
+                {errors.timezone && (
+                  <span
+                    role="alert"
+                    className="mt-1 block text-sm text-error"
+                    id="timezone-error"
+                  >
+                    {errors.timezone}
+                  </span>
+                )}
+              </label>
+              {(["quietHoursStart", "quietHoursEnd"] as const).map((key) => (
+                <label key={key}>
+                  {key === "quietHoursStart"
+                    ? "Quiet hours start"
+                    : "Quiet hours end"}
+                  <input
+                    aria-describedby={errors[key] ? key + "-error" : undefined}
+                    aria-invalid={!!errors[key]}
+                    className="workspace-field mt-2"
+                    defaultValue={values[key]}
+                    disabled={disabled}
+                    name={key}
+                    type="time"
+                  />
+                  {errors[key] && (
+                    <span
+                      className="mt-1 block text-sm text-error"
+                      id={key + "-error"}
+                    >
+                      {errors[key]}
+                    </span>
+                  )}
+                </label>
+              ))}
+            </div>
+          </div>
+        </fieldset>
+      </div>
+      <div className={styles.save}>
+        <button
+          className="workspace-action"
+          disabled={disabled || pending}
+          type="submit"
+        >
+          {pending ? "Saving reminders…" : "Save reminder settings"}
+        </button>
+        {state.error && showResponse && (
+          <p role="alert" className="text-error">
+            {state.error}
           </p>
         )}
-      </fieldset>
-      <fieldset className="mt-6 rounded-lg border border-border bg-muted/25 p-4">
-        <legend className="px-1 text-sm font-semibold text-foreground">
-          Weekly email
-        </legend>
-        <label className="flex min-h-11 cursor-pointer items-start gap-3">
-          <input
-            className="mt-1 h-4 w-4 rounded border-border accent-primary"
-            defaultChecked={values.weeklyDigestEnabled}
-            disabled={disabled}
-            name="weeklyDigestEnabled"
-            type="checkbox"
-          />
-          <span>
-            <span className="block text-sm font-medium text-foreground">
-              Send my weekly FP action summary
-            </span>
-            <span className="mt-1 block text-sm leading-5 text-muted-foreground">
-              Sent only when your structured weekly plan has an action. Email
-              delivery must also be enabled.
-            </span>
-          </span>
-        </label>
-      </fieldset>
-
-      <fieldset className="mt-6">
-        <legend className="flex items-center gap-2 text-sm font-semibold text-foreground">
-          <Clock3 aria-hidden="true" className="h-4 w-4" />
-          Timezone and quiet hours
-        </legend>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          Deadlines use your local calendar day. Email is skipped during your
-          quiet hours; in-app reminders may still appear without sending email.
+        <p role="status">
+          {pending
+            ? "Saving your preferences…"
+            : edited
+              ? "Unsaved changes"
+              : state.success && (
+                  <>
+                    <Check size={17} aria-hidden />
+                    {state.success}
+                  </>
+                )}
         </p>
-        <div className="mt-4 grid gap-4 sm:grid-cols-3">
-          <label className="text-sm font-medium text-foreground">
-            Timezone
-            <input
-              aria-describedby={
-                state.fieldErrors.timezone
-                  ? "timezone-help timezone-error"
-                  : "timezone-help"
-              }
-              aria-invalid={Boolean(state.fieldErrors.timezone)}
-              className="workspace-field mt-2"
-              defaultValue={values.timezone}
-              disabled={disabled}
-              list="student-timezones"
-              name="timezone"
-              required
-            />
-            <datalist id="student-timezones">
-              <option value="America/Chicago" />
-              <option value="America/New_York" />
-              <option value="America/Denver" />
-              <option value="America/Los_Angeles" />
-              <option value="America/Phoenix" />
-              <option value="UTC" />
-            </datalist>
-            <span
-              className="mt-1 block text-xs leading-5 text-muted-foreground"
-              id="timezone-help"
-            >
-              Use an IANA timezone such as America/Chicago.
-            </span>
-            {state.fieldErrors.timezone ? (
-              <span
-                className="mt-1 block text-xs text-error"
-                id="timezone-error"
-              >
-                {state.fieldErrors.timezone}
-              </span>
-            ) : null}
-          </label>
-          <QuietHourInput
-            defaultValue={values.quietHoursStart}
-            disabled={disabled}
-            error={state.fieldErrors.quietHoursStart}
-            label="Quiet hours start"
-            name="quietHoursStart"
-          />
-          <QuietHourInput
-            defaultValue={values.quietHoursEnd}
-            disabled={disabled}
-            error={state.fieldErrors.quietHoursEnd}
-            label="Quiet hours end"
-            name="quietHoursEnd"
-          />
-        </div>
-      </fieldset>
-
-      {state.error ? (
-        <p
-          aria-live="polite"
-          className="mt-5 rounded-lg border border-error/30 bg-error/10 px-4 py-3 text-sm text-error"
-        >
-          {state.error}
-        </p>
-      ) : null}
-      {state.success ? (
-        <p
-          aria-live="polite"
-          className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700"
-        >
-          {state.success}
-        </p>
-      ) : null}
-
-      <button
-        className="workspace-action mt-5"
-        disabled={disabled || pending}
-        type="submit"
-      >
-        {pending ? "Saving reminders..." : "Save reminder settings"}
-      </button>
+      </div>
     </form>
   );
 }
@@ -283,70 +344,33 @@ function PreferenceCheckbox({
   defaultChecked,
   description,
   disabled,
-  icon: Icon,
   label,
   name,
 }: {
   defaultChecked: boolean;
   description: string;
   disabled: boolean;
-  icon?: typeof BellRing;
   label: string;
-  name: string;
+  name: keyof StudentNotificationPreferenceValues;
 }) {
   return (
-    <label className="flex min-h-16 cursor-pointer items-start gap-3 rounded-lg border border-border p-3 transition hover:bg-muted/30">
-      <input
-        className="mt-1 h-4 w-4 rounded border-border accent-primary"
-        defaultChecked={defaultChecked}
-        disabled={disabled}
-        name={name}
-        type="checkbox"
-      />
+    <label className={styles.option}>
       <span>
-        <span className="flex items-center gap-2 text-sm font-medium text-foreground">
-          {Icon ? <Icon aria-hidden="true" className="h-4 w-4" /> : null}
-          {label}
-        </span>
-        <span className="mt-1 block text-xs leading-5 text-muted-foreground">
-          {description}
-        </span>
+        <strong>{label}</strong>
+        <small id={name + "-help"}>{description}</small>
       </span>
-    </label>
-  );
-}
-
-function QuietHourInput({
-  defaultValue,
-  disabled,
-  error,
-  label,
-  name,
-}: {
-  defaultValue: string;
-  disabled: boolean;
-  error?: string;
-  label: string;
-  name: "quietHoursEnd" | "quietHoursStart";
-}) {
-  const errorId = `${name}-error`;
-
-  return (
-    <label className="text-sm font-medium text-foreground">
-      {label}
-      <input
-        aria-describedby={error ? errorId : undefined}
-        className="workspace-field mt-2"
-        defaultValue={defaultValue}
-        disabled={disabled}
-        name={name}
-        type="time"
-      />
-      {error ? (
-        <span className="mt-1 block text-xs text-error" id={errorId}>
-          {error}
-        </span>
-      ) : null}
+      <span className={styles.switch}>
+        <input
+          type="checkbox"
+          role="switch"
+          aria-label={label}
+          aria-describedby={name + "-help"}
+          defaultChecked={defaultChecked}
+          disabled={disabled}
+          name={name}
+        />
+        <span className={styles.track} aria-hidden />
+      </span>
     </label>
   );
 }

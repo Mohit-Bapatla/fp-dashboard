@@ -1,15 +1,18 @@
 import {
   ArrowRight,
+  ArrowUpRight,
   Bookmark,
   CalendarDays,
   ClipboardCheck,
   Plus,
   UserRound,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
+
 import { DashboardHeading } from "./dashboard-heading";
-import { ActivityList, OverviewPanel, QuickLinks } from "./overview";
-import styles from "./overview.module.css";
+import { OverviewPanel, QuickLinks } from "./overview";
+import styles from "./planner.module.css";
 
 type UpcomingDeadline = {
   id: string;
@@ -27,6 +30,7 @@ type StudentAction = {
   required: boolean;
   opportunity: string;
   reason: string;
+  priority?: "overdue" | "today";
 };
 
 type StudentPlannerProps = {
@@ -39,6 +43,63 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
   timeZone: "UTC",
 });
+const monthFormat = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  timeZone: "UTC",
+});
+
+function Deadlines({ items }: { items: UpcomingDeadline[] }) {
+  return (
+    <section id="deadlines" className={styles.deadlines} tabIndex={-1}>
+      <div className={styles.book}>
+        <h2>
+          Upcoming <em>deadlines</em>
+        </h2>
+        <Image
+          src="/model/atelier/portfolio-sm.webp"
+          alt=""
+          width={583}
+          height={389}
+          unoptimized
+        />
+      </div>
+      {items.length ? (
+        <ol>
+          {items.map(({ id, title, href, date, source }) => (
+            <li key={id}>
+              <Link prefetch={false} href={href}>
+                <time dateTime={date.toISOString().slice(0, 10)}>
+                  <span className="sr-only">{dateFormat.format(date)}</span>
+                  <span aria-hidden>{monthFormat.format(date)}</span>
+                  <strong aria-hidden>{date.getUTCDate()}</strong>
+                </time>
+                <span>
+                  <strong>{title}</strong>
+                  <span className={styles.source}>
+                    {source} <span aria-hidden>· {date.getUTCFullYear()}</span>
+                  </span>
+                </span>
+                <ArrowUpRight size={17} aria-hidden />
+              </Link>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p>
+          Save a listing or start an application with a deadline to see its date
+          here.
+        </p>
+      )}
+      <Link
+        className={styles.saved}
+        href="/dashboard/student/saved"
+        prefetch={false}
+      >
+        View saved <ArrowRight aria-hidden size={16} />
+      </Link>
+    </section>
+  );
+}
 
 export function StudentPlanner({
   firstName,
@@ -46,26 +107,89 @@ export function StudentPlanner({
   deadlines,
 }: StudentPlannerProps) {
   return (
-    <>
+    <div className={styles.planner}>
       <DashboardHeading
         eyebrow={firstName ? "Welcome back, " + firstName : "Student planner"}
-        title="What needs your attention"
+        title={
+          <>
+            What needs <em>your attention</em>
+          </>
+        }
       >
-        <Link
-          className="workspace-secondary"
-          href="/dashboard/student/opportunities/add-external"
-          prefetch={false}
-        >
-          <Plus aria-hidden size={16} /> Add external application
-        </Link>
         <Link
           className="workspace-action"
           href="/dashboard/student/discover"
           prefetch={false}
         >
-          Discover opportunities <ArrowRight aria-hidden size={16} />
+          Discover opportunities <ArrowRight aria-hidden size={17} />
+        </Link>
+        <Link
+          className="workspace-link"
+          href="/dashboard/student/opportunities/add-external"
+          prefetch={false}
+        >
+          <Plus aria-hidden size={16} /> Add external application
         </Link>
       </DashboardHeading>
+      {deadlines.length > 0 && (
+        <a href="#deadlines" className={styles.nextDeadline}>
+          <CalendarDays aria-hidden size={17} /> Next deadline ·{" "}
+          {dateFormat.format(deadlines[0].date)}
+          <ArrowRight aria-hidden size={16} />
+        </a>
+      )}
+      <div className={styles.agenda}>
+        <OverviewPanel
+          title="Next steps"
+          href="/dashboard/student/tasks"
+          action="All tasks"
+        >
+          {tasks.length > 0 ? (
+            <ol className={styles.steps}>
+              {tasks.map((task) => (
+                <li key={task.id}>
+                  <Link prefetch={false} href={task.href}>
+                    <div>
+                      <p className={styles.when}>
+                        {task.priority && (
+                          <strong data-priority={task.priority}>
+                            {task.priority === "today" ? "Today" : "Overdue"}
+                          </strong>
+                        )}
+                        {task.due} · {task.required ? "Required" : "Optional"}
+                      </p>
+                      <h3>{task.title}</h3>
+                      <p>{task.opportunity}</p>
+                      {!task.priority && (
+                        <p className={styles.reason}>{task.reason}</p>
+                      )}
+                    </div>
+                    <span className={styles.go}>
+                      <ArrowRight aria-hidden size={18} />
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <div className={styles.caughtUp}>
+              <h3>No open tasks on recent applications.</h3>
+              <p>
+                Find a program to prepare for, or add an application you’re
+                working on elsewhere.
+              </p>
+              <Link
+                className="workspace-link"
+                href="/dashboard/student/opportunities"
+                prefetch={false}
+              >
+                Browse opportunities <ArrowRight aria-hidden size={16} />
+              </Link>
+            </div>
+          )}
+        </OverviewPanel>
+        <Deadlines items={deadlines} />
+      </div>
       <QuickLinks
         title="My plan"
         items={[
@@ -91,61 +215,6 @@ export function StudentPlanner({
           },
         ]}
       />
-      <div className="grid items-start gap-5 lg:grid-cols-2">
-        <OverviewPanel
-          title="Next steps"
-          href="/dashboard/student/tasks"
-          action="All tasks"
-        >
-          {tasks.length > 0 ? (
-            <ul className={styles.nextSteps}>
-              {tasks.map((task) => (
-                <li key={task.id}>
-                  <Link prefetch={false} href={task.href}>
-                    <div>
-                      <span>
-                        {task.due} · {task.required ? "Required" : "Optional"}
-                      </span>
-                      <h3>{task.title}</h3>
-                      <p>{task.opportunity}</p>
-                      <p>{task.reason}</p>
-                    </div>
-                    <ArrowRight aria-hidden size={17} />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className={styles.empty}>
-              No open tasks on recent applications.{" "}
-              <Link
-                className="underline underline-offset-4 text-primary"
-                href="/dashboard/student/opportunities"
-                prefetch={false}
-              >
-                Browse opportunities
-              </Link>{" "}
-              or add an external application to get started.
-            </p>
-          )}
-        </OverviewPanel>
-        <OverviewPanel
-          title="Upcoming deadlines"
-          href="/dashboard/student/saved"
-          action="View saved"
-        >
-          <ActivityList
-            items={deadlines.map(({ id, title, source, href, date }) => ({
-              id,
-              title,
-              href,
-              subtitle: source,
-              meta: dateFormat.format(date),
-            }))}
-            empty="Dates will appear here when you save a listing or start an application with a deadline."
-          />
-        </OverviewPanel>
-      </div>
-    </>
+    </div>
   );
 }

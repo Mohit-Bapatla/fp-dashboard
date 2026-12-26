@@ -1,11 +1,6 @@
+import { Guide, GuideLink, GuideChecklist } from "@/components/dashboard/guide";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
-import {
-  CheckCircle2,
-  DatabaseZap,
-  FileUp,
-  LifeBuoy,
-  Rocket,
-} from "lucide-react";
+import { DatabaseZap, FileUp, LifeBuoy } from "lucide-react";
 import Link from "next/link";
 
 import { assertAdminAccess } from "@/lib/admin/authorization";
@@ -36,47 +31,48 @@ export default async function AdminLaunchPage() {
   return (
     <div className="space-y-5 sm:space-y-6">
       <DashboardHeading
-        eyebrow="Internal launch"
         title="Launch Readiness"
-        description="Use this page as the admin control point for internal beta launch, deployment verification, access checks, and the gradual move away from spreadsheets and forms."
+        description="Review deployment, access and data quality before inviting beta users."
       />
 
-      <section className="grid gap-4 lg:grid-cols-3">
-        <LaunchLink
+      <Guide
+        checklist={
+          <>
+            <GuideChecklist title="Internal launch checklist">
+              {launchChecklist}
+            </GuideChecklist>
+            <GuideChecklist title="Workflow migration">
+              {replacementChecklist}
+            </GuideChecklist>
+          </>
+        }
+      >
+        <GuideLink
           description="Import sanitized students, partners, and opportunities before beta onboarding."
           href="/dashboard/admin/data-imports"
           icon={FileUp}
           title="CSV imports"
         />
-        <LaunchLink
+        <GuideLink
           description="Review missing, stale, duplicate, and incomplete records before inviting users."
           href="/dashboard/admin/data-quality"
           icon={DatabaseZap}
           title="Data quality"
         />
-        <LaunchLink
+        <GuideLink
           description="Send issues through the authenticated support page with role, URL, steps, and screenshots."
           href="/dashboard/support"
           icon={LifeBuoy}
           title="Support"
         />
-      </section>
+      </Guide>
 
-      <section className="grid gap-6 lg:grid-cols-2">
-        <ChecklistCard title="Internal launch checklist">
-          {launchChecklist}
-        </ChecklistCard>
-        <ChecklistCard title="Replace old workflow checklist">
-          {replacementChecklist}
-        </ChecklistCard>
-      </section>
-
-      <section className="workspace-panel">
+      <section className="border-t border-border pt-5">
         <h2 className="workspace-title">Launch documentation</h2>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
-          Keep the operational rollout anchored in written checklists. Repo docs
-          live in `docs/internal-launch.md`, `docs/student-beta.md`,
-          `docs/partner-beta.md`, and `docs/workflow-migration.md`.
+          The repository includes <code>docs/internal-launch.md</code>,{" "}
+          <code>docs/student-beta.md</code>, <code>docs/partner-beta.md</code>{" "}
+          and <code>docs/workflow-migration.md</code>.
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
           <DocLink href="/dashboard/admin/data-imports" label="Data imports" />
@@ -86,59 +82,6 @@ export default async function AdminLaunchPage() {
         </div>
       </section>
     </div>
-  );
-}
-
-function ChecklistCard({
-  children,
-  title,
-}: {
-  children: string[];
-  title: string;
-}) {
-  return (
-    <article className="workspace-panel">
-      <h2 className="workspace-title">{title}</h2>
-      <ul className="mt-5 space-y-3">
-        {children.map((item) => (
-          <li
-            className="flex gap-3 text-sm leading-6 text-muted-foreground"
-            key={item}
-          >
-            <CheckCircle2
-              aria-hidden="true"
-              className="mt-1 h-4 w-4 shrink-0 text-primary"
-            />
-            <span>{item}</span>
-          </li>
-        ))}
-      </ul>
-    </article>
-  );
-}
-
-function LaunchLink({
-  description,
-  href,
-  icon: Icon,
-  title,
-}: {
-  description: string;
-  href: string;
-  icon: typeof Rocket;
-  title: string;
-}) {
-  return (
-    <article className="workspace-panel">
-      <Icon aria-hidden="true" className="h-5 w-5 text-primary" />
-      <h2 className="mt-4 text-base font-semibold text-foreground">{title}</h2>
-      <p className="mt-2 text-sm leading-6 text-muted-foreground">
-        {description}
-      </p>
-      <Link className="workspace-secondary mt-5" href={href}>
-        Open
-      </Link>
-    </article>
   );
 }
 

@@ -1,0 +1,225 @@
+.filters,
+.filters nav,
+.filters a,
+.filters form,
+.index summary,
+.index a,
+.heading,
+.actions,
+.summary,
+.progress > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+.filters {
+  gap: 0.8rem 1rem;
+  justify-content: space-between;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--fp-rule);
+}
+.filters nav {
+  gap: 0.65rem 1.2rem;
+}
+.filters nav a {
+  min-height: 2.75rem;
+  font-size: 0.94rem;
+  font-weight: 760;
+  color: var(--muted-foreground);
+  position: relative;
+  gap: 0.4rem;
+}
+.filters nav a[aria-current],
+.filters nav a:hover {
+  color: var(--primary);
+}
+.filters nav a::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: currentColor;
+  transform-origin: left;
+  transform: scaleX(0);
+  transition: transform var(--fp-enter) var(--fp-ease);
+}
+.filters nav a[aria-current]::after,
+.filters nav a:hover::after {
+  transform: scaleX(1);
+}
+.filters nav span {
+  font-variant-numeric: tabular-nums;
+  font-weight: 540;
+}
+.filters form {
+  flex: 1 1 22rem;
+  max-width: 30rem;
+}
+.filters label {
+  flex: 1 1 10rem;
+}
+.index {
+  background: var(--muted);
+  padding: 0.4rem clamp(0.75rem, 1.7vw, 1.5rem);
+  border-radius: 1rem;
+  margin-bottom: 0.75rem;
+}
+.index summary {
+  min-height: 2.8rem;
+  font-size: 0.95rem;
+  font-weight: 760;
+  list-style: none;
+}
+.index summary::-webkit-details-marker {
+  display: none;
+}
+.index summary span {
+  font-size: 0.825rem;
+  color: var(--muted-foreground);
+  font-weight: 540;
+}
+.index summary::after {
+  content: "";
+  width: 0.65rem;
+  height: 0.65rem;
+  border-right: 2px solid;
+  border-bottom: 2px solid;
+  margin-left: auto;
+  margin-right: 0.45rem;
+  transform: rotate(45deg);
+  transition: transform var(--fp-hover);
+}
+.index[open] summary::after {
+  transform: rotate(225deg);
+}
+.index > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem 1.6rem;
+  padding-block: 1.05rem;
+}
+.index h2 {
+  letter-spacing: -0.035em;
+  font: 550 1.45rem/1.1 var(--display);
+  padding-bottom: 0.5rem;
+}
+.index li {
+  border-top: 1px solid var(--fp-rule);
+}
+.index a {
+  flex-wrap: nowrap;
+  min-height: 2.75rem;
+  justify-content: space-between;
+  padding-block: 0.6rem;
+  line-height: 1.45;
+  font-size: 0.9rem;
+}
+.index small {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}
+.index a:is(:focus-visible, :hover) strong {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.index svg {
+  flex: none;
+}
+.record {
+  padding-block: 1.5rem 0.8rem;
+  border-bottom: 1px solid var(--fp-rule);
+  container: record/inline-size;
+}
+.record:target {
+  box-shadow: inset 0 3px var(--primary);
+}
+.heading {
+  gap: 1rem 1.65rem;
+  justify-content: space-between;
+}
+.heading > div:first-child {
+  flex: 1 1 19rem;
+}
+.heading h2 {
+  margin-top: 0.75rem;
+  font: 550 clamp(1.6rem, 2.1vw, 2rem)/1.16 var(--display);
+  letter-spacing: -0.038em;
+}
+.heading p,
+.summary {
+  margin-top: 0.3rem;
+  color: var(--muted-foreground);
+  font-size: 0.9rem;
+  line-height: 1.48;
+}
+.summary {
+  font-size: 0.82rem;
+  margin-top: 0;
+}
+.actions {
+  gap: 0.55rem 1.2rem;
+}
+.progress {
+  background: var(--brand-apricot);
+  padding: 1rem 1.2rem;
+  border-radius: 0.85rem;
+  margin-top: 1rem;
+  font-size: 0.9rem;
+}
+.progress > div {
+  margin-bottom: 0.6rem;
+  gap: 0.3rem 1rem;
+  justify-content: space-between;
+}
+.progress > p {
+  margin-top: 0.5rem;
+  font-size: 0.825rem;
+}
+.progress progress {
+  background: #fffdfa;
+}
+.progress progress::-webkit-progress-bar {
+  background: #fffdfa;
+}
+.record details {
+  margin-top: 0.6rem;
+  border-top: 1px solid var(--border);
+}
+.record details summary {
+  padding-block: 0.65rem;
+  color: var(--primary);
+  font-size: 0.9rem;
+}
+.record details + details {
+  margin-top: 0;
+}
+.withdraw {
+  margin: 0.8rem 0;
+}
+@container record (width < 32rem) {
+  .actions {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+  }
+  .progress {
+    margin-top: 0.55rem;
+  }
+}
+@media (width < 36rem) {
+  .filters nav {
+    gap: 0.5rem 0.95rem;
+  }
+  .filters form {
+    gap: 0.65rem;
+  }
+  .filters nav a {
+    font-size: 0.9rem;
+  }
+  .filters label {
+    flex-basis: 100%;
+  }
+}

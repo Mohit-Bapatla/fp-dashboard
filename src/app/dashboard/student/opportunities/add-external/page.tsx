@@ -46,7 +46,7 @@ export default async function AddExternalOpportunityPage() {
           </Link>
         </section>
       ) : (
-        <section className="workspace-panel">
+        <section className="border-t border-border pt-6">
           <ExternalOpportunityForm />
         </section>
       )}

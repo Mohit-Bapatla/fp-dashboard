@@ -32,7 +32,7 @@ export function PartnerOpportunityManagementList({
     <ListingTable
       role="partner"
       listings={opportunities}
-      actions={({ id, status }) => (
+      actions={({ id, status, title }) => (
         <>
           <ListingAction
             action={submitPartnerOpportunityForApproval}
@@ -40,6 +40,7 @@ export function PartnerOpportunityManagementList({
             icon={Send}
             label="Submit for approval"
             opportunityId={id}
+            title={title}
             redirectTo={redirectTo}
           />
           <ListingAction
@@ -48,6 +49,7 @@ export function PartnerOpportunityManagementList({
             icon={Archive}
             label="Archive opportunity"
             opportunityId={id}
+            title={title}
             redirectTo={redirectTo}
           />
           <ListingAction
@@ -56,6 +58,7 @@ export function PartnerOpportunityManagementList({
             icon={XCircle}
             label="Close opportunity"
             opportunityId={id}
+            title={title}
             redirectTo={redirectTo}
           />
         </>

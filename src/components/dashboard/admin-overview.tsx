@@ -14,6 +14,7 @@ import {
   Users,
 } from "lucide-react";
 import Link from "next/link";
+import styles from "./overview.module.css";
 import { DashboardHeading } from "./dashboard-heading";
 import {
   ActivityList,
@@ -63,7 +64,7 @@ export function AdminOverview({
     countRows(placements) - countRows(placements, "PLACED", "CLOSED");
   return (
     <div className="space-y-5 sm:space-y-6">
-      <DashboardHeading eyebrow="Platform overview" title="Admin Dashboard">
+      <DashboardHeading title="Admin Dashboard">
         <Link
           className="workspace-secondary"
           href="/dashboard/admin/applications"
@@ -80,34 +81,12 @@ export function AdminOverview({
         </Link>
       </DashboardHeading>
 
-      <StatGroup label="Platform activity">
-        <StatCard
-          label="Students"
-          value={students.toLocaleString("en-US")}
-          helper={`${activeStudents} active in the last 30 days`}
-          href="/dashboard/admin/students"
-        />
-        <StatCard
-          label="Partners"
-          value={partners.toLocaleString("en-US")}
-          helper={`${partners - unverifiedPartners} verified`}
-          href="/dashboard/admin/partners"
-        />
-        <StatCard
-          label="Published"
-          value={countRows(opportunities, "PUBLISHED").toLocaleString("en-US")}
-          helper={`Of ${countRows(opportunities)} directory listings`}
-          href="/dashboard/admin/opportunities"
-        />
-        <StatCard
-          label="Applications"
-          value={countRows(applications).toLocaleString("en-US")}
-          helper={`${awaitingReview} awaiting a decision`}
-          href="/dashboard/admin/applications"
-        />
-      </StatGroup>
-      <div className="grid gap-5 lg:grid-cols-2">
-        <OverviewPanel title="Needs attention">
+      <div className={styles.review}>
+        <OverviewPanel
+          title="Needs attention"
+          href="/dashboard/admin/moderation"
+          action="Moderation"
+        >
           <QueueList
             items={[
               {
@@ -143,8 +122,8 @@ export function AdminOverview({
             ]}
           />
           {submissions.previous > 0 && (
-            <p className="mt-3 border-t border-border pt-3 text-sm text-muted-foreground">
-              <strong className="text-foreground">
+            <p className={styles.week}>
+              <strong>
                 {submissions.current.toLocaleString("en-US")} submitted
               </strong>{" "}
               in the past 7 days, compared with{" "}
@@ -182,6 +161,32 @@ export function AdminOverview({
         </div>
       </div>
 
+      <StatGroup label="Platform activity">
+        <StatCard
+          label="Students"
+          value={students.toLocaleString("en-US")}
+          helper={`${activeStudents} active in the last 30 days`}
+          href="/dashboard/admin/students"
+        />
+        <StatCard
+          label="Partners"
+          value={partners.toLocaleString("en-US")}
+          helper={`${partners - unverifiedPartners} verified`}
+          href="/dashboard/admin/partners"
+        />
+        <StatCard
+          label="Published"
+          value={countRows(opportunities, "PUBLISHED").toLocaleString("en-US")}
+          helper={`Of ${countRows(opportunities)} directory listings`}
+          href="/dashboard/admin/opportunities"
+        />
+        <StatCard
+          label="Applications"
+          value={countRows(applications).toLocaleString("en-US")}
+          helper={`${awaitingReview} awaiting a decision`}
+          href="/dashboard/admin/applications"
+        />
+      </StatGroup>
       <QuickLinks
         title="Platform tools"
         items={[
@@ -210,7 +215,7 @@ export function AdminOverview({
           { label: "Support", href: "/dashboard/support", icon: LifeBuoy },
         ]}
       />
-      <div className="grid items-start gap-5 xl:grid-cols-3">
+      <div className={styles.recent}>
         <OverviewPanel
           title="Recent applications"
           href="/dashboard/admin/applications"

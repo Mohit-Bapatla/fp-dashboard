@@ -3,8 +3,8 @@
 @layer components {
   .workspace-title {
     color: var(--foreground);
-    font: 550 clamp(1.38rem, 1.7vw, 1.62rem)/1.13 var(--display);
-    letter-spacing: -0.033em;
+    font: 550 clamp(1.45rem, 1.9vw, 1.8rem)/1.13 var(--display);
+    letter-spacing: -0.038em;
     overflow-wrap: anywhere;
   }
 
@@ -16,6 +16,12 @@
     min-width: 0;
   }
 
+  /* Keep a filter bar and its results on a single reading surface. */
+  .workspace-panel:has(> .workspace-filters:only-child) {
+    background-color: var(--muted);
+    border: 0;
+    padding: clamp(0.9rem, 1.5vw, 1.3rem);
+  }
   .workspace-filters {
     display: grid;
     align-items: end;
@@ -23,6 +29,10 @@
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
   }
 
+  .workspace-filters > label {
+    font-weight: 760;
+    font-size: 0.855rem;
+  }
   .workspace-filters > :is(label, div, fieldset) {
     min-width: 0;
   }
@@ -42,11 +52,11 @@
     min-height: 2.75rem;
     max-width: 100%;
     padding: 0.6rem 0.75rem;
-    border: 1px solid #a3b5a6;
+    border: 1px solid #728b7c;
     border-radius: 0.625rem;
     background-color: var(--card);
     color: var(--foreground);
-    font: 540 0.895rem/1.45 var(--reading);
+    font: 540 0.95rem/1.45 var(--reading);
     transition:
       border-color 160ms,
       box-shadow 160ms;
@@ -75,6 +85,9 @@
   .workspace-field[aria-invalid="true"] {
     border-color: var(--error);
   }
+  .workspace-field:user-invalid {
+    border-color: var(--error);
+  }
   .workspace-field:disabled {
     cursor: not-allowed;
     color: var(--muted-foreground);
@@ -89,6 +102,22 @@
     min-height: 6rem;
   }
 
+  .workspace-link {
+    min-height: 2.75rem;
+    font: 760 0.9rem/1.4 var(--reading);
+    display: inline-flex;
+    gap: 0.48rem;
+    align-items: center;
+    color: var(--primary);
+    text-underline-offset: 0.27em;
+    text-decoration: underline;
+  }
+  .workspace-link:hover {
+    text-decoration-thickness: 2px;
+  }
+  .workspace-link svg {
+    flex: none;
+  }
   .workspace-action,
   .workspace-secondary {
     display: inline-flex;
@@ -100,8 +129,9 @@
     min-height: 2.75rem;
     padding: 0.6rem 1rem;
     border: 1px solid transparent;
-    border-radius: 0.8rem;
-    font: 760 0.855rem/1.4 var(--reading);
+    border-radius: 99px;
+    font: 760 0.9rem/1.35 var(--reading);
+    letter-spacing: -0.017em;
     text-align: center;
     overflow-wrap: anywhere;
     transition:
@@ -118,7 +148,7 @@
   .workspace-secondary {
     color: var(--foreground);
     background-color: var(--background);
-    border-color: #b4c7b7;
+    border-color: #809687;
   }
 
   :is(.workspace-action, .workspace-secondary) svg {
@@ -241,8 +271,8 @@
     display: inline-flex;
     align-items: center;
     border-width: 1px;
-    border-radius: 999px;
-    font-size: 0.77rem;
+    border-radius: 0.42rem;
+    font-size: 0.795rem;
     font-weight: 700;
     padding: 0.18rem 0.55rem;
   }
@@ -286,7 +316,7 @@
   .workspace-disclosure > summary:hover {
     color: var(--primary);
   }
-  .workspace-disclosure > summary span {
+  .workspace-disclosure > summary span:where(:not(.workspace-badge)) {
     font-weight: 540;
   }
   .workspace-disclosure.workspace-panel {
@@ -300,5 +330,111 @@
 @media (pointer: coarse) {
   .workspace-field {
     font-size: 1rem;
+  }
+}
+
+@layer components {
+  .workspace-editor {
+    min-width: 0;
+  }
+  .workspace-form-section {
+    margin-top: 1.75rem;
+    min-inline-size: 0;
+  }
+  .workspace-form-section > legend {
+    display: block;
+    width: 100%;
+    padding: 1.3rem 0 1rem;
+    border-top: 1px solid var(--fp-rule);
+    color: var(--primary);
+    font: 550 clamp(1.35rem, 1.65vw, 1.55rem)/1.14 var(--display);
+    letter-spacing: -0.03em;
+  }
+
+  .workspace-review-list {
+    container: reviews / inline-size;
+    border-top: 1px solid var(--fp-rule);
+  }
+  .workspace-review-list > details {
+    padding: 0 clamp(0.25rem, 1vw, 1rem);
+    border-bottom: 1px solid var(--fp-rule);
+    background: var(--fp-paper);
+    min-width: 0;
+  }
+  .workspace-review-list > details > summary {
+    transition: background-color var(--fp-hover);
+    padding: 0.95rem clamp(0.25rem, 1vw, 1rem);
+    margin: 0 calc(-1 * clamp(0.25rem, 1vw, 1rem));
+    border-radius: 0;
+    row-gap: 0.65rem;
+  }
+  .workspace-review-list > details[open] {
+    padding-bottom: 1.35rem;
+  }
+  .workspace-review-list > details[open] > summary {
+    background: var(--fp-sage);
+  }
+  .workspace-review-list > details > summary:hover {
+    background: var(--brand-apricot);
+  }
+  .workspace-review-list > details > summary strong {
+    font: 780 0.94rem/1.4 var(--reading);
+  }
+  .workspace-review-list > details > summary > span:first-child strong {
+    font: 550 clamp(1.27rem, 1.6vw, 1.5rem)/1.13 var(--display);
+    letter-spacing: -0.028em;
+  }
+  @container reviews (width < 42rem) {
+    .workspace-review-list > details > summary {
+      position: relative;
+      padding-right: 2.1rem;
+    }
+    .workspace-review-list > details > summary > span:not(.workspace-badge) {
+      flex: 1 0 100%;
+    }
+    .workspace-review-list > details > summary::after {
+      position: absolute;
+      top: 1.5rem;
+      right: 0.38rem;
+    }
+  }
+}
+
+@layer components {
+  .workspace-tabs {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.25rem clamp(0.8rem, 1.6vw, 1.5rem);
+    border-bottom: 1px solid var(--fp-rule);
+  }
+  .workspace-tabs a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 2.9rem;
+    font-size: 0.89rem;
+    font-weight: 750;
+    border-bottom: 3px solid transparent;
+    color: var(--muted-foreground);
+    transition: border-color var(--fp-hover);
+  }
+  .workspace-tabs a strong {
+    color: var(--primary);
+    font-variant-numeric: tabular-nums;
+  }
+  .workspace-tabs a:is(:hover, [aria-current]) {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+  }
+  @media (width < 42rem) {
+    .workspace-tabs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.25rem 1.25rem;
+    }
+    .workspace-tabs a {
+      justify-content: space-between;
+    }
   }
 }

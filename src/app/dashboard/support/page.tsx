@@ -1,6 +1,7 @@
+import { Guide, GuideChecklist } from "@/components/dashboard/guide";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 import { auth } from "@clerk/nextjs/server";
-import { ClipboardList, LifeBuoy, Mail, MessageSquareText } from "lucide-react";
+import { ClipboardList, Mail, MessageSquareText } from "lucide-react";
 import { SupportCard } from "./support-card";
 
 import {
@@ -41,12 +42,30 @@ export default async function SupportPage() {
   return (
     <div className="space-y-5 sm:space-y-6">
       <DashboardHeading
-        eyebrow="Support"
-        title="Bug Reports and Beta Feedback"
+        title="Support and feedback"
         description="Get help with your account, report a problem or tell us how a recent application went."
       />
 
-      <section className="grid gap-4 lg:grid-cols-3">
+      <Guide
+        checklist={
+          <>
+            <GuideChecklist title="Include these details">
+              {reportDetails}
+            </GuideChecklist>
+            <p className="mt-5 text-sm leading-6">
+              Email{" "}
+              <a
+                aria-label={`Email Future Physicians support at ${SUPPORT_EMAIL}`}
+                className="font-semibold text-primary underline underline-offset-4"
+                href={SUPPORT_MAILTO}
+              >
+                {SUPPORT_EMAIL}
+              </a>{" "}
+              with these details.
+            </p>
+          </>
+        }
+      >
         <SupportCard
           description="Find feedback on an application or placement request."
           href={getFeedbackHref(role)}
@@ -68,30 +87,7 @@ export default async function SupportPage() {
           title="Guides"
           actionLabel="Read guide"
         />
-      </section>
-
-      <section className="workspace-panel">
-        <LifeBuoy aria-hidden="true" className="h-5 w-5 text-primary" />
-        <h2 className="mt-4 workspace-title">Include these details</h2>
-        <ul className="mt-5 list-disc space-y-2 pl-5 marker:text-primary">
-          {reportDetails.map((item) => (
-            <li className="text-sm leading-6 text-muted-foreground" key={item}>
-              {item}
-            </li>
-          ))}
-        </ul>
-        <p className="mt-5 text-sm leading-6 text-muted-foreground">
-          Need help with the FP Dashboard? Email{" "}
-          <a
-            aria-label={`Email Future Physicians support at ${SUPPORT_EMAIL}`}
-            className="font-medium text-primary underline underline-offset-4 hover:text-primary/80"
-            href={SUPPORT_MAILTO}
-          >
-            {SUPPORT_EMAIL}
-          </a>{" "}
-          and include the details above.
-        </p>
-      </section>
+      </Guide>
     </div>
   );
 }

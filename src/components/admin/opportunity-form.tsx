@@ -126,7 +126,7 @@ export function OpportunityForm({
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
       <form
         action={opportunityAction}
-        className="workspace-panel"
+        className="workspace-editor"
         ref={opportunityFormRef}
       >
         <input
@@ -134,10 +134,14 @@ export function OpportunityForm({
           type="hidden"
           value={values.opportunityId}
         />
-        <div className="border-b border-border pb-5">
+        <div>
           <h2 className="workspace-title">Opportunity details</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Create a clear admin-managed listing before publishing it.
+            Fields marked * are required. If the host is new,{" "}
+            <a className="font-semibold underline" href="#host-record">
+              add the organization
+            </a>{" "}
+            before filling out the listing.
           </p>
           {opportunityState.formError ? (
             <p
@@ -151,657 +155,670 @@ export function OpportunityForm({
           ) : null}
         </div>
 
-        <div className="mt-6 grid gap-5 md:grid-cols-2">
-          <label className="text-sm font-medium text-foreground md:col-span-2">
-            Title
-            <input
-              aria-describedby={
-                opportunityState.fieldErrors.title
-                  ? "admin-opportunity-title-error"
-                  : undefined
-              }
-              aria-invalid={Boolean(opportunityState.fieldErrors.title)}
-              className={inputClassName(
-                Boolean(opportunityState.fieldErrors.title),
-              )}
-              defaultValue={values.title}
-              id="admin-opportunity-title"
-              name="title"
-              placeholder="Clinical shadowing with community health team"
-              required
-            />
-            <FieldError
-              id="admin-opportunity-title-error"
-              message={opportunityState.fieldErrors.title}
-            />
-          </label>
-
-          <label className="text-sm font-medium text-foreground">
-            Host organization
-            <select
-              aria-describedby={
-                opportunityState.fieldErrors.organizationId
-                  ? "admin-opportunity-organization-error"
-                  : undefined
-              }
-              aria-invalid={Boolean(
-                opportunityState.fieldErrors.organizationId,
-              )}
-              className={inputClassName(
-                Boolean(opportunityState.fieldErrors.organizationId),
-              )}
-              defaultValue={values.organizationId}
-              id="admin-opportunity-organization"
-              name="organizationId"
-              required
-            >
-              <option value="">Select organization</option>
-              {organizations.map((organization) => (
-                <option key={organization.id} value={organization.id}>
-                  {organization.name}
-                </option>
-              ))}
-            </select>
-            <FieldError
-              id="admin-opportunity-organization-error"
-              message={opportunityState.fieldErrors.organizationId}
-            />
-          </label>
-
-          <label className="text-sm font-medium text-foreground">
-            Relationship
-            <select
-              aria-describedby={
-                opportunityState.fieldErrors.relationshipType
-                  ? "admin-opportunity-relationship-error"
-                  : undefined
-              }
-              aria-invalid={Boolean(
-                opportunityState.fieldErrors.relationshipType,
-              )}
-              className={inputClassName(
-                Boolean(opportunityState.fieldErrors.relationshipType),
-              )}
-              defaultValue={values.relationshipType}
-              id="admin-opportunity-relationship"
-              name="relationshipType"
-              required
-            >
-              <option value="EXTERNAL_PUBLIC">External public</option>
-              <option value="FP_PARTNER">FP Partner</option>
-              <option value="FP_OWNED">FP-Owned</option>
-            </select>
-            <FieldError
-              id="admin-opportunity-relationship-error"
-              message={opportunityState.fieldErrors.relationshipType}
-            />
-          </label>
-          <label className="text-sm font-medium text-foreground">
-            Application method
-            <select
-              aria-describedby={
-                opportunityState.fieldErrors.applicationMethod
-                  ? "admin-opportunity-application-method-error"
-                  : undefined
-              }
-              aria-invalid={Boolean(
-                opportunityState.fieldErrors.applicationMethod,
-              )}
-              className={inputClassName(
-                Boolean(opportunityState.fieldErrors.applicationMethod),
-              )}
-              defaultValue={values.applicationMethod}
-              id="admin-opportunity-application-method"
-              name="applicationMethod"
-              required
-            >
-              {applicationMethodOptions.map((item) => (
-                <option key={item} value={item}>
-                  {formatEnumLabel(item)}
-                </option>
-              ))}
-            </select>
-            <FieldError
-              id="admin-opportunity-application-method-error"
-              message={opportunityState.fieldErrors.applicationMethod}
-            />
-          </label>
-          <label className="text-sm font-medium text-foreground">
-            Availability
-            <select
-              aria-describedby={
-                opportunityState.fieldErrors.availabilityStatus
-                  ? "admin-opportunity-availability-error"
-                  : undefined
-              }
-              aria-invalid={Boolean(
-                opportunityState.fieldErrors.availabilityStatus,
-              )}
-              className={inputClassName(
-                Boolean(opportunityState.fieldErrors.availabilityStatus),
-              )}
-              defaultValue={values.availabilityStatus}
-              id="admin-opportunity-availability"
-              name="availabilityStatus"
-              required
-            >
-              {[
-                "OPEN",
-                "OPENING_SOON",
-                "ROLLING",
-                "CLOSED",
-                "EXPIRED",
-                "ARCHIVED",
-              ].map((item) => (
-                <option key={item} value={item}>
-                  {formatEnumLabel(item)}
-                </option>
-              ))}
-            </select>
-            <FieldError
-              id="admin-opportunity-availability-error"
-              message={opportunityState.fieldErrors.availabilityStatus}
-            />
-          </label>
-          <label className="text-sm font-medium text-foreground md:col-span-2">
-            Official source URL
-            <input
-              aria-describedby={
-                opportunityState.fieldErrors.officialSourceUrl
-                  ? "admin-opportunity-source-url-error"
-                  : undefined
-              }
-              aria-invalid={Boolean(
-                opportunityState.fieldErrors.officialSourceUrl,
-              )}
-              className={inputClassName(
-                Boolean(opportunityState.fieldErrors.officialSourceUrl),
-              )}
-              defaultValue={values.officialSourceUrl}
-              id="admin-opportunity-source-url"
-              name="officialSourceUrl"
-              type="url"
-            />
-            <FieldError
-              id="admin-opportunity-source-url-error"
-              message={opportunityState.fieldErrors.officialSourceUrl}
-            />
-          </label>
-          <label className="text-sm font-medium text-foreground md:col-span-2">
-            Official application URL
-            <input
-              aria-describedby={
-                opportunityState.fieldErrors.officialApplicationUrl
-                  ? "admin-opportunity-application-url-error"
-                  : undefined
-              }
-              aria-invalid={Boolean(
-                opportunityState.fieldErrors.officialApplicationUrl,
-              )}
-              className={inputClassName(
-                Boolean(opportunityState.fieldErrors.officialApplicationUrl),
-              )}
-              defaultValue={values.officialApplicationUrl}
-              id="admin-opportunity-application-url"
-              name="officialApplicationUrl"
-              type="url"
-            />
-            <FieldError
-              id="admin-opportunity-application-url-error"
-              message={opportunityState.fieldErrors.officialApplicationUrl}
-            />
-          </label>
-          <label className="text-sm font-medium text-foreground">
-            Verification status
-            <select
-              aria-describedby={
-                opportunityState.fieldErrors.verificationStatus
-                  ? "admin-opportunity-verification-status-error"
-                  : undefined
-              }
-              aria-invalid={Boolean(
-                opportunityState.fieldErrors.verificationStatus,
-              )}
-              className={inputClassName(
-                Boolean(opportunityState.fieldErrors.verificationStatus),
-              )}
-              defaultValue={values.verificationStatus}
-              id="admin-opportunity-verification-status"
-              name="verificationStatus"
-              required
-            >
-              {[
-                "NEEDS_REVIEW",
-                "VERIFIED",
-                "STALE",
-                "BROKEN_LINK",
-                "REJECTED",
-                "ARCHIVED",
-              ].map((item) => (
-                <option key={item} value={item}>
-                  {formatEnumLabel(item)}
-                </option>
-              ))}
-            </select>
-            <FieldError
-              id="admin-opportunity-verification-status-error"
-              message={opportunityState.fieldErrors.verificationStatus}
-            />
-          </label>
-          <label className="text-sm font-medium text-foreground">
-            Last verified
-            <input
-              aria-describedby={
-                opportunityState.fieldErrors.lastVerifiedAt
-                  ? "admin-opportunity-last-verified-error"
-                  : undefined
-              }
-              aria-invalid={Boolean(
-                opportunityState.fieldErrors.lastVerifiedAt,
-              )}
-              className={inputClassName(
-                Boolean(opportunityState.fieldErrors.lastVerifiedAt),
-              )}
-              defaultValue={values.lastVerifiedAt}
-              id="admin-opportunity-last-verified"
-              name="lastVerifiedAt"
-              type="date"
-            />
-            <FieldError
-              id="admin-opportunity-last-verified-error"
-              message={opportunityState.fieldErrors.lastVerifiedAt}
-            />
-          </label>
-          <label className="text-sm font-medium text-foreground">
-            Next verification
-            <input
-              aria-describedby={
-                opportunityState.fieldErrors.nextVerificationAt
-                  ? "admin-opportunity-next-verification-error"
-                  : undefined
-              }
-              aria-invalid={Boolean(
-                opportunityState.fieldErrors.nextVerificationAt,
-              )}
-              className={inputClassName(
-                Boolean(opportunityState.fieldErrors.nextVerificationAt),
-              )}
-              defaultValue={values.nextVerificationAt}
-              id="admin-opportunity-next-verification"
-              name="nextVerificationAt"
-              type="date"
-            />
-            <FieldError
-              id="admin-opportunity-next-verification-error"
-              message={opportunityState.fieldErrors.nextVerificationAt}
-            />
-          </label>
-          <label className="text-sm font-medium text-foreground">
-            Opens
-            <input
-              aria-describedby={
-                opportunityState.fieldErrors.opensAt
-                  ? "admin-opportunity-opens-error"
-                  : undefined
-              }
-              aria-invalid={Boolean(opportunityState.fieldErrors.opensAt)}
-              className={inputClassName(
-                Boolean(opportunityState.fieldErrors.opensAt),
-              )}
-              defaultValue={values.opensAt}
-              id="admin-opportunity-opens"
-              name="opensAt"
-              type="date"
-            />
-            <FieldError
-              id="admin-opportunity-opens-error"
-              message={opportunityState.fieldErrors.opensAt}
-            />
-          </label>
-          <label className="text-sm font-medium text-foreground">
-            Program starts
-            <input
-              aria-describedby={
-                opportunityState.fieldErrors.startsAt
-                  ? "admin-opportunity-starts-error"
-                  : undefined
-              }
-              aria-invalid={Boolean(opportunityState.fieldErrors.startsAt)}
-              className={inputClassName(
-                Boolean(opportunityState.fieldErrors.startsAt),
-              )}
-              defaultValue={values.startsAt}
-              id="admin-opportunity-starts"
-              name="startsAt"
-              type="date"
-            />
-            <FieldError
-              id="admin-opportunity-starts-error"
-              message={opportunityState.fieldErrors.startsAt}
-            />
-          </label>
-          <label className="text-sm font-medium text-foreground">
-            Program ends
-            <input
-              aria-describedby={
-                opportunityState.fieldErrors.endsAt
-                  ? "admin-opportunity-ends-error"
-                  : undefined
-              }
-              aria-invalid={Boolean(opportunityState.fieldErrors.endsAt)}
-              className={inputClassName(
-                Boolean(opportunityState.fieldErrors.endsAt),
-              )}
-              defaultValue={values.endsAt}
-              id="admin-opportunity-ends"
-              name="endsAt"
-              type="date"
-            />
-            <FieldError
-              id="admin-opportunity-ends-error"
-              message={opportunityState.fieldErrors.endsAt}
-            />
-          </label>
-          <label className="text-sm font-medium text-foreground">
-            City
-            <input
-              className={inputClassName()}
-              defaultValue={values.city}
-              name="city"
-            />
-          </label>
-          <label className="text-sm font-medium text-foreground">
-            State
-            <input
-              className={inputClassName()}
-              defaultValue={values.state}
-              name="state"
-            />
-          </label>
-          <label className="text-sm font-medium text-foreground">
-            Country
-            <input
-              className={inputClassName()}
-              defaultValue={values.country}
-              name="country"
-            />
-          </label>
-          <label className="text-sm font-medium text-foreground">
-            Minimum age
-            <input
-              aria-describedby={
-                opportunityState.fieldErrors.minimumAge
-                  ? "admin-opportunity-minimum-age-error"
-                  : undefined
-              }
-              aria-invalid={Boolean(opportunityState.fieldErrors.minimumAge)}
-              className={inputClassName(
-                Boolean(opportunityState.fieldErrors.minimumAge),
-              )}
-              defaultValue={values.minimumAge}
-              id="admin-opportunity-minimum-age"
-              max="100"
-              min="13"
-              name="minimumAge"
-              step="1"
-              type="number"
-            />
-            <FieldError
-              id="admin-opportunity-minimum-age-error"
-              message={opportunityState.fieldErrors.minimumAge}
-            />
-          </label>
-          <label className="text-sm font-medium text-foreground">
-            Maximum age
-            <input
-              aria-describedby={
-                opportunityState.fieldErrors.maximumAge
-                  ? "admin-opportunity-maximum-age-error"
-                  : undefined
-              }
-              aria-invalid={Boolean(opportunityState.fieldErrors.maximumAge)}
-              className={inputClassName(
-                Boolean(opportunityState.fieldErrors.maximumAge),
-              )}
-              defaultValue={values.maximumAge}
-              id="admin-opportunity-maximum-age"
-              max="100"
-              min="13"
-              name="maximumAge"
-              step="1"
-              type="number"
-            />
-            <FieldError
-              id="admin-opportunity-maximum-age-error"
-              message={opportunityState.fieldErrors.maximumAge}
-            />
-          </label>
-          <label className="text-sm font-medium text-foreground md:col-span-2">
-            Accepted grade levels
-            <input
-              aria-describedby={
-                opportunityState.fieldErrors.acceptedGradeLevels
-                  ? "admin-opportunity-grade-levels-error"
-                  : undefined
-              }
-              aria-invalid={Boolean(
-                opportunityState.fieldErrors.acceptedGradeLevels,
-              )}
-              className={inputClassName(
-                Boolean(opportunityState.fieldErrors.acceptedGradeLevels),
-              )}
-              defaultValue={values.acceptedGradeLevels}
-              id="admin-opportunity-grade-levels"
-              name="acceptedGradeLevels"
-              placeholder="High school junior, High school senior"
-            />
-            <FieldError
-              id="admin-opportunity-grade-levels-error"
-              message={opportunityState.fieldErrors.acceptedGradeLevels}
-            />
-          </label>
-          <label className="text-sm font-medium text-foreground md:col-span-2">
-            Required certifications
-            <input
-              className={inputClassName()}
-              defaultValue={values.requiredCertifications}
-              name="requiredCertifications"
-              placeholder="CPR, BLS"
-            />
-          </label>
-
-          <label className="text-sm font-medium text-foreground">
-            Status
-            <select
-              aria-describedby={
-                opportunityState.fieldErrors.status
-                  ? "admin-opportunity-status-error"
-                  : undefined
-              }
-              aria-invalid={Boolean(opportunityState.fieldErrors.status)}
-              className={inputClassName(
-                Boolean(opportunityState.fieldErrors.status),
-              )}
-              defaultValue={values.status}
-              id="admin-opportunity-status"
-              name="status"
-              required
-            >
-              {opportunityStatusOptions.map((status) => (
-                <option key={status} value={status}>
-                  {formatEnumLabel(status)}
-                </option>
-              ))}
-            </select>
-            <FieldError
-              id="admin-opportunity-status-error"
-              message={opportunityState.fieldErrors.status}
-            />
-          </label>
-
-          <label className="text-sm font-medium text-foreground">
-            Type
-            <select
-              aria-describedby={
-                opportunityState.fieldErrors.type
-                  ? "admin-opportunity-type-error"
-                  : undefined
-              }
-              aria-invalid={Boolean(opportunityState.fieldErrors.type)}
-              className={inputClassName(
-                Boolean(opportunityState.fieldErrors.type),
-              )}
-              defaultValue={values.type}
-              id="admin-opportunity-type"
-              name="type"
-              required
-            >
-              <option value="">Select type</option>
-              {opportunityTypeOptions.map((type) => (
-                <option key={type} value={type}>
-                  {formatEnumLabel(type)}
-                </option>
-              ))}
-            </select>
-            <FieldError
-              id="admin-opportunity-type-error"
-              message={opportunityState.fieldErrors.type}
-            />
-          </label>
-
-          <label className="text-sm font-medium text-foreground">
-            Specialty
-            <input
-              className={inputClassName()}
-              defaultValue={values.specialty}
-              name="specialty"
-              placeholder="Pediatrics, public health, research"
-            />
-          </label>
-
-          <label className="text-sm font-medium text-foreground">
-            Location
-            <input
-              className={inputClassName()}
-              defaultValue={values.location}
-              name="location"
-              placeholder="Chicago, IL"
-            />
-          </label>
-
-          <label className="text-sm font-medium text-foreground">
-            Remote type
-            <input
-              className={inputClassName()}
-              defaultValue={values.remoteType}
-              name="remoteType"
-              placeholder="In person, hybrid, remote"
-            />
-          </label>
-
-          <label className="text-sm font-medium text-foreground">
-            Paid status
-            <input
-              className={inputClassName()}
-              defaultValue={values.paidStatus}
-              name="paidStatus"
-              placeholder="Paid, unpaid, stipend available"
-            />
-          </label>
-
-          <label className="text-sm font-medium text-foreground">
-            Deadline
-            <input
-              aria-describedby={
-                opportunityState.fieldErrors.deadline
-                  ? "admin-opportunity-deadline-error"
-                  : undefined
-              }
-              aria-invalid={Boolean(opportunityState.fieldErrors.deadline)}
-              className={inputClassName(
-                Boolean(opportunityState.fieldErrors.deadline),
-              )}
-              defaultValue={values.deadline}
-              id="admin-opportunity-deadline"
-              name="deadline"
-              type="date"
-            />
-            <FieldError
-              id="admin-opportunity-deadline-error"
-              message={opportunityState.fieldErrors.deadline}
-            />
-          </label>
-
-          <label className="text-sm font-medium text-foreground">
-            Capacity
-            <input
-              aria-describedby={
-                opportunityState.fieldErrors.capacity
-                  ? "admin-opportunity-capacity-error"
-                  : undefined
-              }
-              aria-invalid={Boolean(opportunityState.fieldErrors.capacity)}
-              className={inputClassName(
-                Boolean(opportunityState.fieldErrors.capacity),
-              )}
-              defaultValue={values.capacity}
-              id="admin-opportunity-capacity"
-              min="1"
-              name="capacity"
-              placeholder="12"
-              type="number"
-            />
-            <FieldError
-              id="admin-opportunity-capacity-error"
-              message={opportunityState.fieldErrors.capacity}
-            />
-          </label>
-
-          <label className="text-sm font-medium text-foreground md:col-span-2">
-            Description
-            <textarea
-              className={inputClassName()}
-              defaultValue={values.description}
-              name="description"
-              placeholder="Describe the opportunity, student responsibilities, and expected outcomes."
-              rows={5}
-            />
-          </label>
-
-          <label className="text-sm font-medium text-foreground md:col-span-2">
-            Eligibility requirements
-            <textarea
-              className={inputClassName()}
-              defaultValue={values.eligibilityRequirements}
-              name="eligibilityRequirements"
-              placeholder="Grade level, interests, prerequisites, or scheduling requirements."
-              rows={4}
-            />
-          </label>
-
-          <label className="text-sm font-medium text-foreground md:col-span-2">
-            Required documents
-            <textarea
-              className={inputClassName()}
-              defaultValue={values.requiredDocuments}
-              name="requiredDocuments"
-              placeholder="Resume, transcript, parent consent"
-              rows={3}
-            />
-          </label>
-
-          <label className="text-sm font-medium text-foreground md:col-span-2">
-            Application instructions
-            <textarea
-              className={inputClassName()}
-              defaultValue={values.applicationInstructions}
-              name="applicationInstructions"
-              placeholder="How students should apply once student-facing flows are enabled."
-              rows={4}
-            />
-          </label>
-        </div>
-
+        <fieldset className="workspace-form-section">
+          <legend>Program and host</legend>
+          <div className="grid min-w-0 gap-5 md:grid-cols-2">
+            <label className="text-sm font-medium text-foreground md:col-span-2">
+              Title <span aria-hidden="true">*</span>
+              <input
+                aria-describedby={
+                  opportunityState.fieldErrors.title
+                    ? "admin-opportunity-title-error"
+                    : undefined
+                }
+                aria-invalid={Boolean(opportunityState.fieldErrors.title)}
+                className={inputClassName(
+                  Boolean(opportunityState.fieldErrors.title),
+                )}
+                defaultValue={values.title}
+                id="admin-opportunity-title"
+                name="title"
+                placeholder="Clinical shadowing with community health team"
+                required
+              />
+              <FieldError
+                id="admin-opportunity-title-error"
+                message={opportunityState.fieldErrors.title}
+              />
+            </label>
+            <label className="text-sm font-medium text-foreground">
+              Host organization <span aria-hidden="true">*</span>
+              <select
+                aria-describedby={
+                  opportunityState.fieldErrors.organizationId
+                    ? "admin-opportunity-organization-error"
+                    : undefined
+                }
+                aria-invalid={Boolean(
+                  opportunityState.fieldErrors.organizationId,
+                )}
+                className={inputClassName(
+                  Boolean(opportunityState.fieldErrors.organizationId),
+                )}
+                defaultValue={values.organizationId}
+                id="admin-opportunity-organization"
+                name="organizationId"
+                required
+              >
+                <option value="">Select organization</option>
+                {organizations.map((organization) => (
+                  <option key={organization.id} value={organization.id}>
+                    {organization.name}
+                  </option>
+                ))}
+              </select>
+              <FieldError
+                id="admin-opportunity-organization-error"
+                message={opportunityState.fieldErrors.organizationId}
+              />
+            </label>
+            <label className="text-sm font-medium text-foreground">
+              Relationship <span aria-hidden="true">*</span>
+              <select
+                aria-describedby={
+                  opportunityState.fieldErrors.relationshipType
+                    ? "admin-opportunity-relationship-error"
+                    : undefined
+                }
+                aria-invalid={Boolean(
+                  opportunityState.fieldErrors.relationshipType,
+                )}
+                className={inputClassName(
+                  Boolean(opportunityState.fieldErrors.relationshipType),
+                )}
+                defaultValue={values.relationshipType}
+                id="admin-opportunity-relationship"
+                name="relationshipType"
+                required
+              >
+                <option value="EXTERNAL_PUBLIC">External public</option>
+                <option value="FP_PARTNER">FP Partner</option>
+                <option value="FP_OWNED">FP-Owned</option>
+              </select>
+              <FieldError
+                id="admin-opportunity-relationship-error"
+                message={opportunityState.fieldErrors.relationshipType}
+              />
+            </label>
+            <label className="text-sm font-medium text-foreground">
+              Type <span aria-hidden="true">*</span>
+              <select
+                aria-describedby={
+                  opportunityState.fieldErrors.type
+                    ? "admin-opportunity-type-error"
+                    : undefined
+                }
+                aria-invalid={Boolean(opportunityState.fieldErrors.type)}
+                className={inputClassName(
+                  Boolean(opportunityState.fieldErrors.type),
+                )}
+                defaultValue={values.type}
+                id="admin-opportunity-type"
+                name="type"
+                required
+              >
+                <option value="">Select type</option>
+                {opportunityTypeOptions.map((type) => (
+                  <option key={type} value={type}>
+                    {formatEnumLabel(type)}
+                  </option>
+                ))}
+              </select>
+              <FieldError
+                id="admin-opportunity-type-error"
+                message={opportunityState.fieldErrors.type}
+              />
+            </label>
+            <label className="text-sm font-medium text-foreground">
+              Specialty
+              <input
+                className={inputClassName()}
+                defaultValue={values.specialty}
+                name="specialty"
+                placeholder="Pediatrics, public health, research"
+              />
+            </label>
+            <label className="text-sm font-medium text-foreground md:col-span-2">
+              Description
+              <textarea
+                className={inputClassName()}
+                defaultValue={values.description}
+                name="description"
+                placeholder="Describe the opportunity, student responsibilities, and expected outcomes."
+                rows={5}
+              />
+            </label>
+          </div>
+        </fieldset>
+        <fieldset className="workspace-form-section">
+          <legend>Location and format</legend>
+          <div className="grid min-w-0 gap-5 md:grid-cols-2">
+            <label className="text-sm font-medium text-foreground">
+              Location
+              <input
+                className={inputClassName()}
+                defaultValue={values.location}
+                name="location"
+                placeholder="Chicago, IL"
+              />
+            </label>
+            <label className="text-sm font-medium text-foreground">
+              Remote type
+              <input
+                className={inputClassName()}
+                defaultValue={values.remoteType}
+                name="remoteType"
+                placeholder="In person, hybrid, remote"
+              />
+            </label>
+            <label className="text-sm font-medium text-foreground">
+              City
+              <input
+                className={inputClassName()}
+                defaultValue={values.city}
+                name="city"
+              />
+            </label>
+            <label className="text-sm font-medium text-foreground">
+              State
+              <input
+                className={inputClassName()}
+                defaultValue={values.state}
+                name="state"
+              />
+            </label>
+            <label className="text-sm font-medium text-foreground">
+              Country
+              <input
+                className={inputClassName()}
+                defaultValue={values.country}
+                name="country"
+              />
+            </label>
+            <label className="text-sm font-medium text-foreground">
+              Paid status
+              <input
+                className={inputClassName()}
+                defaultValue={values.paidStatus}
+                name="paidStatus"
+                placeholder="Paid, unpaid, stipend available"
+              />
+            </label>
+          </div>
+        </fieldset>
+        <fieldset className="workspace-form-section">
+          <legend>Dates and capacity</legend>
+          <div className="grid min-w-0 gap-5 md:grid-cols-2">
+            <label className="text-sm font-medium text-foreground">
+              Opens
+              <input
+                aria-describedby={
+                  opportunityState.fieldErrors.opensAt
+                    ? "admin-opportunity-opens-error"
+                    : undefined
+                }
+                aria-invalid={Boolean(opportunityState.fieldErrors.opensAt)}
+                className={inputClassName(
+                  Boolean(opportunityState.fieldErrors.opensAt),
+                )}
+                defaultValue={values.opensAt}
+                id="admin-opportunity-opens"
+                name="opensAt"
+                type="date"
+              />
+              <FieldError
+                id="admin-opportunity-opens-error"
+                message={opportunityState.fieldErrors.opensAt}
+              />
+            </label>
+            <label className="text-sm font-medium text-foreground">
+              Deadline
+              <input
+                aria-describedby={
+                  opportunityState.fieldErrors.deadline
+                    ? "admin-opportunity-deadline-error"
+                    : undefined
+                }
+                aria-invalid={Boolean(opportunityState.fieldErrors.deadline)}
+                className={inputClassName(
+                  Boolean(opportunityState.fieldErrors.deadline),
+                )}
+                defaultValue={values.deadline}
+                id="admin-opportunity-deadline"
+                name="deadline"
+                type="date"
+              />
+              <FieldError
+                id="admin-opportunity-deadline-error"
+                message={opportunityState.fieldErrors.deadline}
+              />
+            </label>
+            <label className="text-sm font-medium text-foreground">
+              Program starts
+              <input
+                aria-describedby={
+                  opportunityState.fieldErrors.startsAt
+                    ? "admin-opportunity-starts-error"
+                    : undefined
+                }
+                aria-invalid={Boolean(opportunityState.fieldErrors.startsAt)}
+                className={inputClassName(
+                  Boolean(opportunityState.fieldErrors.startsAt),
+                )}
+                defaultValue={values.startsAt}
+                id="admin-opportunity-starts"
+                name="startsAt"
+                type="date"
+              />
+              <FieldError
+                id="admin-opportunity-starts-error"
+                message={opportunityState.fieldErrors.startsAt}
+              />
+            </label>
+            <label className="text-sm font-medium text-foreground">
+              Program ends
+              <input
+                aria-describedby={
+                  opportunityState.fieldErrors.endsAt
+                    ? "admin-opportunity-ends-error"
+                    : undefined
+                }
+                aria-invalid={Boolean(opportunityState.fieldErrors.endsAt)}
+                className={inputClassName(
+                  Boolean(opportunityState.fieldErrors.endsAt),
+                )}
+                defaultValue={values.endsAt}
+                id="admin-opportunity-ends"
+                name="endsAt"
+                type="date"
+              />
+              <FieldError
+                id="admin-opportunity-ends-error"
+                message={opportunityState.fieldErrors.endsAt}
+              />
+            </label>
+            <label className="text-sm font-medium text-foreground">
+              Capacity
+              <input
+                aria-describedby={
+                  opportunityState.fieldErrors.capacity
+                    ? "admin-opportunity-capacity-error"
+                    : undefined
+                }
+                aria-invalid={Boolean(opportunityState.fieldErrors.capacity)}
+                className={inputClassName(
+                  Boolean(opportunityState.fieldErrors.capacity),
+                )}
+                defaultValue={values.capacity}
+                id="admin-opportunity-capacity"
+                min="1"
+                name="capacity"
+                placeholder="12"
+                type="number"
+              />
+              <FieldError
+                id="admin-opportunity-capacity-error"
+                message={opportunityState.fieldErrors.capacity}
+              />
+            </label>
+            <label className="text-sm font-medium text-foreground">
+              Availability <span aria-hidden="true">*</span>
+              <select
+                aria-describedby={
+                  opportunityState.fieldErrors.availabilityStatus
+                    ? "admin-opportunity-availability-error"
+                    : undefined
+                }
+                aria-invalid={Boolean(
+                  opportunityState.fieldErrors.availabilityStatus,
+                )}
+                className={inputClassName(
+                  Boolean(opportunityState.fieldErrors.availabilityStatus),
+                )}
+                defaultValue={values.availabilityStatus}
+                id="admin-opportunity-availability"
+                name="availabilityStatus"
+                required
+              >
+                {[
+                  "OPEN",
+                  "OPENING_SOON",
+                  "ROLLING",
+                  "CLOSED",
+                  "EXPIRED",
+                  "ARCHIVED",
+                ].map((item) => (
+                  <option key={item} value={item}>
+                    {formatEnumLabel(item)}
+                  </option>
+                ))}
+              </select>
+              <FieldError
+                id="admin-opportunity-availability-error"
+                message={opportunityState.fieldErrors.availabilityStatus}
+              />
+            </label>
+          </div>
+        </fieldset>
+        <fieldset className="workspace-form-section">
+          <legend>Student eligibility</legend>
+          <div className="grid min-w-0 gap-5 md:grid-cols-2">
+            <label className="text-sm font-medium text-foreground">
+              Minimum age
+              <input
+                aria-describedby={
+                  opportunityState.fieldErrors.minimumAge
+                    ? "admin-opportunity-minimum-age-error"
+                    : undefined
+                }
+                aria-invalid={Boolean(opportunityState.fieldErrors.minimumAge)}
+                className={inputClassName(
+                  Boolean(opportunityState.fieldErrors.minimumAge),
+                )}
+                defaultValue={values.minimumAge}
+                id="admin-opportunity-minimum-age"
+                max="100"
+                min="13"
+                name="minimumAge"
+                step="1"
+                type="number"
+              />
+              <FieldError
+                id="admin-opportunity-minimum-age-error"
+                message={opportunityState.fieldErrors.minimumAge}
+              />
+            </label>
+            <label className="text-sm font-medium text-foreground">
+              Maximum age
+              <input
+                aria-describedby={
+                  opportunityState.fieldErrors.maximumAge
+                    ? "admin-opportunity-maximum-age-error"
+                    : undefined
+                }
+                aria-invalid={Boolean(opportunityState.fieldErrors.maximumAge)}
+                className={inputClassName(
+                  Boolean(opportunityState.fieldErrors.maximumAge),
+                )}
+                defaultValue={values.maximumAge}
+                id="admin-opportunity-maximum-age"
+                max="100"
+                min="13"
+                name="maximumAge"
+                step="1"
+                type="number"
+              />
+              <FieldError
+                id="admin-opportunity-maximum-age-error"
+                message={opportunityState.fieldErrors.maximumAge}
+              />
+            </label>
+            <label className="text-sm font-medium text-foreground md:col-span-2">
+              Accepted grade levels
+              <input
+                aria-describedby={
+                  opportunityState.fieldErrors.acceptedGradeLevels
+                    ? "admin-opportunity-grade-levels-error"
+                    : undefined
+                }
+                aria-invalid={Boolean(
+                  opportunityState.fieldErrors.acceptedGradeLevels,
+                )}
+                className={inputClassName(
+                  Boolean(opportunityState.fieldErrors.acceptedGradeLevels),
+                )}
+                defaultValue={values.acceptedGradeLevels}
+                id="admin-opportunity-grade-levels"
+                name="acceptedGradeLevels"
+                placeholder="High school junior, High school senior"
+              />
+              <FieldError
+                id="admin-opportunity-grade-levels-error"
+                message={opportunityState.fieldErrors.acceptedGradeLevels}
+              />
+            </label>
+            <label className="text-sm font-medium text-foreground md:col-span-2">
+              Required certifications
+              <input
+                className={inputClassName()}
+                defaultValue={values.requiredCertifications}
+                name="requiredCertifications"
+                placeholder="CPR, BLS"
+              />
+            </label>
+            <label className="text-sm font-medium text-foreground md:col-span-2">
+              Eligibility requirements
+              <textarea
+                className={inputClassName()}
+                defaultValue={values.eligibilityRequirements}
+                name="eligibilityRequirements"
+                placeholder="Grade level, interests, prerequisites, or scheduling requirements."
+                rows={4}
+              />
+            </label>
+          </div>
+        </fieldset>
+        <fieldset className="workspace-form-section">
+          <legend>How to apply</legend>
+          <div className="grid min-w-0 gap-5 md:grid-cols-2">
+            <label className="text-sm font-medium text-foreground md:col-span-2">
+              Application method <span aria-hidden="true">*</span>
+              <select
+                aria-describedby={
+                  opportunityState.fieldErrors.applicationMethod
+                    ? "admin-opportunity-application-method-error"
+                    : undefined
+                }
+                aria-invalid={Boolean(
+                  opportunityState.fieldErrors.applicationMethod,
+                )}
+                className={inputClassName(
+                  Boolean(opportunityState.fieldErrors.applicationMethod),
+                )}
+                defaultValue={values.applicationMethod}
+                id="admin-opportunity-application-method"
+                name="applicationMethod"
+                required
+              >
+                {applicationMethodOptions.map((item) => (
+                  <option key={item} value={item}>
+                    {formatEnumLabel(item)}
+                  </option>
+                ))}
+              </select>
+              <FieldError
+                id="admin-opportunity-application-method-error"
+                message={opportunityState.fieldErrors.applicationMethod}
+              />
+            </label>
+            <label className="text-sm font-medium text-foreground md:col-span-2">
+              Official source URL
+              <input
+                aria-describedby={
+                  opportunityState.fieldErrors.officialSourceUrl
+                    ? "admin-opportunity-source-url-error"
+                    : undefined
+                }
+                aria-invalid={Boolean(
+                  opportunityState.fieldErrors.officialSourceUrl,
+                )}
+                className={inputClassName(
+                  Boolean(opportunityState.fieldErrors.officialSourceUrl),
+                )}
+                defaultValue={values.officialSourceUrl}
+                id="admin-opportunity-source-url"
+                name="officialSourceUrl"
+                type="url"
+              />
+              <FieldError
+                id="admin-opportunity-source-url-error"
+                message={opportunityState.fieldErrors.officialSourceUrl}
+              />
+            </label>
+            <label className="text-sm font-medium text-foreground md:col-span-2">
+              Official application URL
+              <input
+                aria-describedby={
+                  opportunityState.fieldErrors.officialApplicationUrl
+                    ? "admin-opportunity-application-url-error"
+                    : undefined
+                }
+                aria-invalid={Boolean(
+                  opportunityState.fieldErrors.officialApplicationUrl,
+                )}
+                className={inputClassName(
+                  Boolean(opportunityState.fieldErrors.officialApplicationUrl),
+                )}
+                defaultValue={values.officialApplicationUrl}
+                id="admin-opportunity-application-url"
+                name="officialApplicationUrl"
+                type="url"
+              />
+              <FieldError
+                id="admin-opportunity-application-url-error"
+                message={opportunityState.fieldErrors.officialApplicationUrl}
+              />
+            </label>
+            <label className="text-sm font-medium text-foreground md:col-span-2">
+              Required documents
+              <textarea
+                className={inputClassName()}
+                defaultValue={values.requiredDocuments}
+                name="requiredDocuments"
+                placeholder="Resume, transcript, parent consent"
+                rows={3}
+              />
+            </label>
+            <label className="text-sm font-medium text-foreground md:col-span-2">
+              Application instructions
+              <textarea
+                className={inputClassName()}
+                defaultValue={values.applicationInstructions}
+                name="applicationInstructions"
+                placeholder="Explain each step, from preparing materials to submitting the application."
+                rows={4}
+              />
+            </label>
+          </div>
+        </fieldset>
+        <fieldset className="workspace-form-section">
+          <legend>Verification and publication</legend>
+          <div className="grid min-w-0 gap-5 md:grid-cols-2">
+            <label className="text-sm font-medium text-foreground">
+              Verification status <span aria-hidden="true">*</span>
+              <select
+                aria-describedby={
+                  opportunityState.fieldErrors.verificationStatus
+                    ? "admin-opportunity-verification-status-error"
+                    : undefined
+                }
+                aria-invalid={Boolean(
+                  opportunityState.fieldErrors.verificationStatus,
+                )}
+                className={inputClassName(
+                  Boolean(opportunityState.fieldErrors.verificationStatus),
+                )}
+                defaultValue={values.verificationStatus}
+                id="admin-opportunity-verification-status"
+                name="verificationStatus"
+                required
+              >
+                {[
+                  "NEEDS_REVIEW",
+                  "VERIFIED",
+                  "STALE",
+                  "BROKEN_LINK",
+                  "REJECTED",
+                  "ARCHIVED",
+                ].map((item) => (
+                  <option key={item} value={item}>
+                    {formatEnumLabel(item)}
+                  </option>
+                ))}
+              </select>
+              <FieldError
+                id="admin-opportunity-verification-status-error"
+                message={opportunityState.fieldErrors.verificationStatus}
+              />
+            </label>
+            <label className="text-sm font-medium text-foreground">
+              Status <span aria-hidden="true">*</span>
+              <select
+                aria-describedby={
+                  opportunityState.fieldErrors.status
+                    ? "admin-opportunity-status-error"
+                    : undefined
+                }
+                aria-invalid={Boolean(opportunityState.fieldErrors.status)}
+                className={inputClassName(
+                  Boolean(opportunityState.fieldErrors.status),
+                )}
+                defaultValue={values.status}
+                id="admin-opportunity-status"
+                name="status"
+                required
+              >
+                {opportunityStatusOptions.map((status) => (
+                  <option key={status} value={status}>
+                    {formatEnumLabel(status)}
+                  </option>
+                ))}
+              </select>
+              <FieldError
+                id="admin-opportunity-status-error"
+                message={opportunityState.fieldErrors.status}
+              />
+            </label>
+            <label className="text-sm font-medium text-foreground">
+              Last verified
+              <input
+                aria-describedby={
+                  opportunityState.fieldErrors.lastVerifiedAt
+                    ? "admin-opportunity-last-verified-error"
+                    : undefined
+                }
+                aria-invalid={Boolean(
+                  opportunityState.fieldErrors.lastVerifiedAt,
+                )}
+                className={inputClassName(
+                  Boolean(opportunityState.fieldErrors.lastVerifiedAt),
+                )}
+                defaultValue={values.lastVerifiedAt}
+                id="admin-opportunity-last-verified"
+                name="lastVerifiedAt"
+                type="date"
+              />
+              <FieldError
+                id="admin-opportunity-last-verified-error"
+                message={opportunityState.fieldErrors.lastVerifiedAt}
+              />
+            </label>
+            <label className="text-sm font-medium text-foreground">
+              Next verification
+              <input
+                aria-describedby={
+                  opportunityState.fieldErrors.nextVerificationAt
+                    ? "admin-opportunity-next-verification-error"
+                    : undefined
+                }
+                aria-invalid={Boolean(
+                  opportunityState.fieldErrors.nextVerificationAt,
+                )}
+                className={inputClassName(
+                  Boolean(opportunityState.fieldErrors.nextVerificationAt),
+                )}
+                defaultValue={values.nextVerificationAt}
+                id="admin-opportunity-next-verification"
+                name="nextVerificationAt"
+                type="date"
+              />
+              <FieldError
+                id="admin-opportunity-next-verification-error"
+                message={opportunityState.fieldErrors.nextVerificationAt}
+              />
+            </label>
+          </div>
+        </fieldset>
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <SubmitButton label="Save opportunity" />
           <a
@@ -813,11 +830,13 @@ export function OpportunityForm({
         </div>
       </form>
 
-      <aside className="space-y-6">
-        <section className="workspace-panel">
-          <h2 className="text-base font-semibold text-foreground">
-            Host organization record
-          </h2>
+      <aside
+        aria-label="Host organization record"
+        id="host-record"
+        className="space-y-6"
+      >
+        <section className="workspace-panel bg-[var(--fp-sage)]">
+          <h2 className="workspace-title">Host organization record</h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
             Add a host record here. This does not make the organization an FP
             partner.
@@ -953,7 +972,7 @@ export function OpportunityForm({
                 placeholder="Chicago metro"
               />
             </label>
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-3 xl:grid-cols-1">
               <label className="text-sm font-medium text-foreground">
                 City
                 <input

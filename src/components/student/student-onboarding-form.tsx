@@ -1,7 +1,9 @@
 "use client";
 
 import { Check, ChevronLeft, ChevronRight, Plus, Save, X } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
+import styles from "./onboarding.module.css";
 import {
   useActionState,
   useEffect,
@@ -328,9 +330,9 @@ function SpecialtyTagInput({
     <fieldset
       aria-describedby={error ? errorId : "specialty-help"}
       aria-invalid={Boolean(error)}
-      className="min-w-0 rounded-xl border border-border bg-muted/20 p-4"
+      className="min-w-0 border-none"
     >
-      <legend className="px-1 text-sm font-medium text-foreground">
+      <legend className="text-base font-semibold text-foreground">
         Interested specialties
         <span aria-hidden className="text-primary">
           {" "}
@@ -354,7 +356,7 @@ function SpecialtyTagInput({
           {error}
         </p>
       ) : null}
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className={styles.specialties}>
         {specialtySuggestions.map((suggestion) => {
           const active = selectedKeys.has(suggestion.toLowerCase());
           return (
@@ -370,9 +372,7 @@ function SpecialtyTagInput({
               onClick={() => toggleSpecialty(suggestion)}
               type="button"
             >
-              {active ? (
-                <Check aria-hidden size={15} className="shrink-0" />
-              ) : null}
+              <Check aria-hidden size={15} className="shrink-0" />
               {suggestion}
             </button>
           );
@@ -519,7 +519,7 @@ export function StudentOnboardingForm({
   return (
     <form
       action={formAction}
-      className="max-w-5xl rounded-2xl border border-border bg-background"
+      className={styles.form}
       aria-busy={isSaving}
       noValidate
       onChange={(event) => {
@@ -569,50 +569,38 @@ export function StudentOnboardingForm({
     >
       <input name="returnTo" type="hidden" value={returnTo} />
       <input name="step" type="hidden" value={step} />
-      <div className="rounded-t-2xl border-b border-border bg-muted/50 p-4 sm:p-6">
-        <ol
-          aria-label="Form progress"
-          className="grid grid-cols-4 gap-1.5 sm:gap-3"
-        >
+      <div className={styles.overview}>
+        <ol aria-label="Form progress">
           {steps.map(({ title }, position) => (
             <li
               key={title}
               aria-current={position === step ? "step" : undefined}
-              className={cn(
-                "flex min-w-0 flex-col items-center gap-1.5 border-b-[3px] pb-2.5 text-center text-[.7rem] leading-tight transition-colors sm:flex-row sm:gap-2 sm:text-sm",
-                position < step
-                  ? "border-[var(--brand-moss)] text-primary"
-                  : position === step
-                    ? "border-primary font-bold text-primary"
-                    : "border-border text-muted-foreground",
-              )}
+              data-saved={position < step || undefined}
             >
-              <span
-                className={cn(
-                  "grid size-6 shrink-0 place-items-center rounded-full border text-xs font-bold",
-                  position === step
-                    ? "border-primary bg-primary text-white"
-                    : "border-[#9eb19c] bg-background",
-                )}
-              >
+              <span>
                 {position < step ? (
                   <>
-                    <Check size={14} aria-hidden />
+                    <Check size={16} aria-hidden />
                     <span className="sr-only">Saved</span>
                   </>
                 ) : (
                   position + 1
                 )}
               </span>
-              <span>{title}</span>
+              {title}
             </li>
           ))}
         </ol>
-        <h2
-          ref={headingRef}
-          tabIndex={-1}
-          className="mt-5 scroll-mt-8 font-display text-[1.8rem] leading-tight tracking-tight outline-none"
-        >
+        <Image
+          src="/model/atelier/induction-sm.webp"
+          width={500}
+          height={333}
+          alt=""
+          unoptimized
+        />
+      </div>
+      <div className={styles.current}>
+        <h2 ref={headingRef} tabIndex={-1} className="scroll-mt-8 outline-none">
           <span className="sr-only">
             Step {step + 1} of {steps.length}.{" "}
           </span>
@@ -621,7 +609,7 @@ export function StudentOnboardingForm({
         <p className="mt-1 text-sm leading-6">{steps[step].description}</p>
         <p
           aria-live="polite"
-          className="mt-1 min-h-5 text-[.82rem] leading-5 text-muted-foreground"
+          className="mt-2 min-h-5 text-[.86rem] leading-5 font-semibold text-primary"
         >
           {isSaving
             ? "Saving this step…"
@@ -637,7 +625,7 @@ export function StudentOnboardingForm({
 
       {hasErrors ? (
         <div
-          className="border-b border-red-200 bg-red-50 px-6 py-3 text-sm text-red-700 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-600"
+          className="workspace-caution rounded-lg border px-5 py-3 text-sm"
           ref={errorSummaryRef}
           role="alert"
           tabIndex={-1}
@@ -668,7 +656,7 @@ export function StudentOnboardingForm({
         </div>
       ) : null}
 
-      <div className="p-4 sm:p-6">
+      <div className={styles.fields}>
         <section
           className={cn("grid gap-5 sm:grid-cols-2", step !== 0 && "hidden")}
         >
@@ -914,7 +902,7 @@ export function StudentOnboardingForm({
               </span>
               <span className="sr-only"> (required)</span>
             </legend>
-            <div className="mt-3 grid gap-2 min-[380px]:grid-cols-2 lg:grid-cols-3">
+            <div className={styles.options}>
               {opportunityTypeOptions.map((type) => (
                 <label
                   className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-border bg-background px-3 text-sm text-foreground transition-colors has-[:checked]:border-primary has-[:checked]:bg-primary/[0.04]"
@@ -1046,7 +1034,7 @@ export function StudentOnboardingForm({
         </section>
       </div>
 
-      <div className="flex flex-col-reverse justify-between gap-3 border-t border-border p-4 sm:flex-row sm:p-6">
+      <div className="flex flex-col-reverse justify-between gap-3 border-t border-border pt-5 sm:flex-row">
         {step > 0 ? (
           <button
             className="fp-button fp-button-secondary disabled:opacity-60"

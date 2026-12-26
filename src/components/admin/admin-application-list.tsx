@@ -3,6 +3,7 @@ import { FileText, Search } from "lucide-react";
 import { updateAdminApplicationStatus } from "@/app/dashboard/admin/applications/actions";
 import { ApplicationStatusBadge } from "@/components/admin/application-status-badge";
 import { RecordCommentThread } from "@/components/comments/record-comment-thread";
+import { SubmitAction } from "@/components/dashboard/submit-action";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import {
   ApplicationOnboardingList,
@@ -95,19 +96,16 @@ export function AdminApplicationList({
   }
 
   return (
-    <div className="grid gap-4">
+    <div className="workspace-review-list">
       {applications.map((application) => {
         const canUpdate = application.status !== "WITHDRAWN";
 
         return (
-          <details
-            className="workspace-panel workspace-disclosure"
-            key={application.id}
-          >
+          <details className="workspace-disclosure" key={application.id}>
             <summary>
               <span className="min-w-0 flex-1 basis-48">
                 <strong className="block">{getStudentName(application)}</strong>
-                <span className="mt-1 block text-xs text-muted-foreground">
+                <span className="mt-1 block text-sm text-muted-foreground">
                   {application.studentProfile.user.email}
                 </span>
               </span>
@@ -115,18 +113,27 @@ export function AdminApplicationList({
                 <strong className="block text-sm">
                   {application.opportunity.title}
                 </strong>
-                <span className="mt-1 block text-xs text-muted-foreground">
+                <span className="mt-1 block text-sm text-muted-foreground">
                   {application.opportunity.organization.name}
                 </span>
               </span>
               <span className="min-w-0 flex-1 basis-36">
                 <ApplicationStatusBadge status={application.status} />
-                <span className="mt-1 block text-xs text-muted-foreground">
+                <span className="mt-1 block text-sm text-muted-foreground">
                   {application.submittedAt ? "Submitted " : "Created "}
                   {formatDate(application.submittedAt ?? application.createdAt)}
                 </span>
               </span>
             </summary>
+            <div className="flex flex-wrap items-center justify-between gap-x-4">
+              <h2 className="workspace-title">Application materials</h2>
+              <a
+                href={`#review-status-${application.id}`}
+                className="workspace-link"
+              >
+                Jump to status
+              </a>
+            </div>
             <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_260px]">
               <div className="rounded-lg border border-border bg-muted/20 p-4">
                 <p className="text-sm font-medium text-foreground">Statement</p>
@@ -153,7 +160,9 @@ export function AdminApplicationList({
 
             <form
               action={updateAdminApplicationStatus}
-              className="mt-4 flex flex-wrap items-end gap-3 border-b border-border pb-4"
+              className="mt-5 flex flex-wrap items-end gap-3 rounded-xl bg-[var(--fp-sage)] p-4"
+              id={`review-status-${application.id}`}
+              tabIndex={-1}
             >
               <input
                 name="applicationId"
@@ -178,13 +187,23 @@ export function AdminApplicationList({
                   ))}
                 </select>
               </label>
-              <button
-                className="workspace-action"
+              <SubmitAction
                 disabled={!canUpdate}
-                type="submit"
+                pendingLabel="Updating…"
+                review={{
+                  heading: "Update application status?",
+                  subject:
+                    getStudentName(application) +
+                    " · " +
+                    application.opportunity.title,
+                  selection: "status",
+                  explanation:
+                    "This changes the application record that the student sees.",
+                  confirm: "Update status",
+                }}
               >
                 Update status
-              </button>
+              </SubmitAction>
               {!canUpdate ? (
                 <p className="text-sm text-muted-foreground">
                   Withdrawn applications cannot be changed by admins.

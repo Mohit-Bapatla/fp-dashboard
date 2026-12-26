@@ -1,3 +1,4 @@
+import { SubmitAction } from "@/components/dashboard/submit-action";
 import {
   archiveModeratedOpportunity,
   clearOpportunityFlags,
@@ -62,6 +63,7 @@ function formatDate(value: Date | null) {
 
   return new Intl.DateTimeFormat("en", {
     dateStyle: "medium",
+    timeZone: "UTC",
   }).format(value);
 }
 
@@ -72,18 +74,18 @@ export function ModerationQueue({
 }: ModerationQueueProps) {
   return (
     <div className="grid gap-8">
-      <section className="workspace-panel scroll-mt-24" id="partners">
+      <section className="pt-1" id="partners">
         <h2 className="workspace-title">Partner verification</h2>
-        <div className="mt-4 divide-y divide-border">
+        <div className="workspace-review-list mt-4">
           {partners.length > 0 ? (
             partners.map((partner) => (
-              <details className="workspace-disclosure py-2" key={partner.id}>
+              <details className="workspace-disclosure" key={partner.id}>
                 <summary>
                   <span className="flex-1 basis-56">
                     <strong className="block text-sm font-semibold text-foreground">
                       {partner.name}
                     </strong>
-                    <span className="mt-1 block text-xs text-muted-foreground">
+                    <span className="mt-1 block text-sm text-muted-foreground">
                       {partner.contactEmail ?? "No contact email"}
                     </span>
                   </span>
@@ -132,9 +134,17 @@ export function ModerationQueue({
                       name="verificationNotes"
                     />
                   </label>
-                  <button className="workspace-action" type="submit">
+                  <SubmitAction
+                    pendingLabel="Saving…"
+                    review={{
+                      heading: "Save verification changes?",
+                      subject: partner.name,
+                      selection: "verificationStatus",
+                      confirm: "Save verification",
+                    }}
+                  >
                     Save
-                  </button>
+                  </SubmitAction>
                 </form>
               </details>
             ))
@@ -146,21 +156,18 @@ export function ModerationQueue({
         </div>
       </section>
 
-      <section className="workspace-panel scroll-mt-24" id="listings">
+      <section className="pt-1" id="listings">
         <h2 className="workspace-title">Opportunity moderation</h2>
-        <div className="mt-4 divide-y divide-border">
+        <div className="workspace-review-list mt-4">
           {opportunities.length > 0 ? (
             opportunities.map((opportunity) => (
-              <details
-                className="workspace-disclosure py-2"
-                key={opportunity.id}
-              >
+              <details className="workspace-disclosure" key={opportunity.id}>
                 <summary>
                   <span className="flex-1 basis-56">
                     <strong className="block text-sm font-semibold text-foreground">
                       {opportunity.title}
                     </strong>
-                    <span className="mt-1 block text-xs text-muted-foreground">
+                    <span className="mt-1 block text-sm text-muted-foreground">
                       {opportunity.organization.name} · Deadline{" "}
                       {formatDate(opportunity.deadline)}
                     </span>
@@ -172,9 +179,16 @@ export function ModerationQueue({
                     opportunity.checks.length >
                     0 && (
                     <span className="workspace-badge workspace-flag">
-                      {opportunity.moderationFlags.length +
-                        opportunity.checks.length}{" "}
-                      checks &amp; flags
+                      {[
+                        opportunity.checks.length
+                          ? `${opportunity.checks.length} ${opportunity.checks.length === 1 ? "check" : "checks"}`
+                          : null,
+                        opportunity.moderationFlags.length
+                          ? `${opportunity.moderationFlags.length} ${opportunity.moderationFlags.length === 1 ? "flag" : "flags"}`
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </span>
                   )}
                 </summary>
@@ -238,24 +252,28 @@ export function ModerationQueue({
 
                   <div className="flex flex-wrap gap-2">
                     <ModerationButton
+                      title={opportunity.title}
                       action={publishModeratedOpportunity}
                       label="Publish"
                       opportunityId={opportunity.id}
                       redirectTo={redirectTo}
                     />
                     <ModerationButton
+                      title={opportunity.title}
                       action={rejectModeratedOpportunity}
                       label="Reject"
                       opportunityId={opportunity.id}
                       redirectTo={redirectTo}
                     />
                     <ModerationButton
+                      title={opportunity.title}
                       action={archiveModeratedOpportunity}
                       label="Archive"
                       opportunityId={opportunity.id}
                       redirectTo={redirectTo}
                     />
                     <ModerationButton
+                      title={opportunity.title}
                       action={clearOpportunityFlags}
                       label="Clear flags"
                       opportunityId={opportunity.id}
@@ -277,11 +295,13 @@ export function ModerationQueue({
 }
 
 function ModerationButton({
+  title,
   action,
   label,
   opportunityId,
   redirectTo,
 }: {
+  title: string;
   action: (formData: FormData) => void | Promise<void>;
   label: string;
   opportunityId: string;
@@ -291,9 +311,18 @@ function ModerationButton({
     <form action={action}>
       <input name="opportunityId" type="hidden" value={opportunityId} />
       <input name="redirectTo" type="hidden" value={redirectTo} />
-      <button className="workspace-secondary" type="submit">
+      <SubmitAction
+        className="workspace-secondary"
+        pendingLabel="Updating…"
+        review={{
+          heading: label + "?",
+          subject: title,
+          confirm: label,
+          destructive: label !== "Publish",
+        }}
+      >
         {label}
-      </button>
+      </SubmitAction>
     </form>
   );
 }

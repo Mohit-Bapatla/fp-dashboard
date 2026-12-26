@@ -1,0 +1,97 @@
+.inbox {
+  max-width: 68rem;
+  container: inbox / inline-size;
+}
+.inbox header,
+.inbox h2,
+.inbox li,
+.when,
+.actions,
+.textButton {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.inbox header {
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 1rem;
+  border-block: 1px solid var(--fp-rule);
+}
+.inbox h2 {
+  align-items: baseline;
+  gap: 0.35rem 0.55rem;
+  font: 550 1.65rem/1.12 var(--display);
+  letter-spacing: -0.035em;
+}
+.inbox h2 strong {
+  font-weight: 550;
+  font-size: 2.1rem;
+}
+.inbox h2 span {
+  font: 540 0.9rem/1.5 var(--reading);
+  color: var(--muted-foreground);
+  letter-spacing: normal;
+}
+.inbox li {
+  justify-content: space-between;
+  gap: 0.55rem 2rem;
+  border-bottom: 1px solid var(--fp-rule);
+  padding: 1.3rem clamp(0.9rem, 2vw, 1.6rem);
+}
+.inbox li[data-unread] {
+  background: var(--brand-apricot);
+  box-shadow: inset 3px 0 0 var(--brand-clay);
+}
+.inbox li > div:first-child {
+  flex: 1 1 25rem;
+}
+.when {
+  gap: 0.3rem 0.8rem;
+  color: var(--muted-foreground);
+  font-size: 0.845rem;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 0.4rem;
+}
+.when span {
+  color: var(--brand-clay);
+  font-weight: 760;
+}
+.inbox h3 {
+  font: 550 clamp(1.35rem, 1.75vw, 1.65rem)/1.14 var(--display);
+  letter-spacing: -0.025em;
+}
+.inbox li p {
+  font-size: 0.94rem;
+  line-height: 1.55;
+  color: #425c50;
+  max-width: 65ch;
+  margin-top: 0.38rem;
+}
+.actions {
+  gap: 0.25rem 0.9rem;
+}
+.textButton {
+  min-height: 2.75rem;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  font-weight: 760;
+  color: #415d51;
+  gap: 0.3rem;
+}
+.textButton:hover {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.textButton:disabled {
+  cursor: wait;
+}
+@container inbox (width < 28rem) {
+  .inbox li {
+    padding: 1rem 0.75rem 0.6rem;
+  }
+  .actions {
+    gap: 0.15rem 0.85rem;
+  }
+}

@@ -1,3 +1,4 @@
+import { RecordTable } from "@/components/dashboard/record-table";
 import { submittedApplicationScope } from "@/lib/applications/submission";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 
@@ -179,7 +180,7 @@ export default async function StaffAutomationsPage() {
       <DashboardHeading
         eyebrow="Operational workflows"
         title="Automations"
-        description="Run and inspect the hardcoded operational checks that keep opportunities, placement requests, partner follow-ups, applications, and outreach tasks from slipping through the cracks."
+        description="Check listings, requests, reviews and outreach for overdue work. Review each run below."
       />
 
       <StatGroup>
@@ -212,64 +213,61 @@ export default async function StaffAutomationsPage() {
 
       <AutomationRunPanel />
 
-      <section className="workspace-panel">
-        <h2
-          className="text-base font-semibold text-foreground"
-          id="recent-automation-runs-heading"
-        >
+      <section>
+        <h2 className="workspace-title" id="recent-automation-runs-heading">
           Recent automation runs
         </h2>
         {recentRuns.length > 0 ? (
-          <div
-            aria-labelledby="recent-automation-runs-heading"
-            className="mt-4 overflow-x-auto rounded-md border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            role="region"
-            tabIndex={0}
-          >
-            <table className="workspace-table min-w-[48rem]">
-              <thead className="bg-muted/40">
-                <tr className="text-left text-muted-foreground">
-                  <th className="px-3 py-2 font-medium">Started</th>
-                  <th className="px-3 py-2 font-medium">Source</th>
-                  <th className="px-3 py-2 font-medium">Scanned</th>
-                  <th className="px-3 py-2 font-medium">Changed</th>
-                  <th className="px-3 py-2 font-medium">Notified</th>
-                  <th className="px-3 py-2 font-medium">Skipped</th>
-                  <th className="px-3 py-2 font-medium">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {recentRuns.map((run) => {
-                  const summary = getRunSummary(run.metadata);
-
-                  return (
-                    <tr key={run.id}>
-                      <td className="px-3 py-2 text-muted-foreground">
-                        {formatDateTime(run.createdAt)}
-                      </td>
-                      <td className="px-3 py-2 text-muted-foreground">
-                        {summary?.source ?? "-"}
-                      </td>
-                      <td className="px-3 py-2 text-muted-foreground">
-                        {summary?.scanned ?? 0}
-                      </td>
-                      <td className="px-3 py-2 text-muted-foreground">
-                        {summary?.changed ?? 0}
-                      </td>
-                      <td className="px-3 py-2 text-muted-foreground">
-                        {summary?.notifications ?? 0}
-                      </td>
-                      <td className="px-3 py-2 text-muted-foreground">
-                        {summary?.deduped ?? 0}
-                      </td>
-                      <td className="px-3 py-2 font-medium text-foreground">
-                        {summary?.success ? "Completed" : "Needs review"}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+          <div className="mt-4">
+            <RecordTable
+              label="Recent automation runs"
+              rows={recentRuns.map((run) => ({
+                id: run.id,
+                started: run.createdAt,
+                summary: getRunSummary(run.metadata),
+              }))}
+              columns={[
+                {
+                  label: "Started",
+                  width: "20%",
+                  render: (run) => formatDateTime(run.started),
+                },
+                {
+                  label: "Source",
+                  render: (run) => run.summary?.source ?? "—",
+                },
+                {
+                  label: "Scanned",
+                  render: (run) => run.summary?.scanned ?? "—",
+                },
+                {
+                  label: "Changed",
+                  render: (run) => run.summary?.changed ?? "—",
+                },
+                {
+                  label: "Notified",
+                  render: (run) => run.summary?.notifications ?? "—",
+                },
+                {
+                  label: "Skipped",
+                  render: (run) => run.summary?.deduped ?? "—",
+                },
+                {
+                  label: "Status",
+                  width: "17%",
+                  render: (run) =>
+                    run.summary?.success ? (
+                      <span className="workspace-badge workspace-positive">
+                        Completed
+                      </span>
+                    ) : (
+                      <span className="workspace-badge workspace-flag">
+                        Needs review
+                      </span>
+                    ),
+                },
+              ]}
+            />
           </div>
         ) : (
           <p className="mt-3 rounded-md border border-dashed border-border p-4 text-sm text-muted-foreground">

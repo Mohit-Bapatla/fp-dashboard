@@ -25,9 +25,8 @@ export default async function AdminDataImportsPage() {
   return (
     <div className="space-y-5 sm:space-y-6">
       <DashboardHeading
-        eyebrow="CSV import tools"
         title="Data Imports"
-        description="Preview and import existing Future Physicians data from CSV without storing uploaded files or creating fake Clerk users."
+        description="Check CSV rows before importing students, partners or opportunities. Imports do not create sign-in accounts."
       />
 
       <StatGroup>

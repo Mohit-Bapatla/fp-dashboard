@@ -110,10 +110,13 @@ export default async function StudentProfilePage() {
   return (
     <div className="space-y-5 sm:space-y-6">
       <DashboardHeading
-        eyebrow="Student profile"
         title="Profile and Resume"
-        description="Keep your profile, interests, availability, and resume current so FP can match you to relevant opportunities."
-      />
+        description="Your interests, schedule and resume help us suggest opportunities."
+      >
+        <a className="workspace-link" href="#resume">
+          Jump to resume
+        </a>
+      </DashboardHeading>
 
       <StudentOnboardingForm initialState={initialState} />
       <StudentResumeManager

@@ -44,16 +44,19 @@ export function ExternalApplicationConfirmationForm({
           <ArrowUpRight size={16} aria-hidden="true" />
           <span className="sr-only">(opens in a new tab)</span>
         </a>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm font-semibold text-muted-foreground">
           {new URL(officialApplicationUrl).hostname}
         </p>
       </div>
-      <form action={confirm} className="space-y-4 border-t border-border pt-6">
+      <form
+        action={confirm}
+        className="space-y-4 rounded-xl bg-[var(--fp-sage)] p-5 sm:p-7"
+      >
         <input name="opportunityId" type="hidden" value={opportunityId} />
         <input name="directoryQuery" type="hidden" value={directoryQuery} />
         <p className="fp-overline">Step 2</p>
         <h2 className="workspace-title">Update your application tracker</h2>
-        <label className="flex items-start gap-3 rounded-xl border border-border bg-muted/50 p-4 text-sm leading-6 has-checked:border-primary">
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-background p-4 text-sm leading-6 has-checked:border-primary">
           <input
             className="mt-0.5 size-5 shrink-0 accent-primary"
             name="confirmedExternalSubmission"
@@ -71,11 +74,7 @@ export function ExternalApplicationConfirmationForm({
             {error}
           </p>
         ) : null}
-        <button
-          disabled={pending}
-          className="workspace-secondary"
-          type="submit"
-        >
+        <button disabled={pending} className="workspace-action" type="submit">
           {pending ? "Recording submission…" : "Confirm external submission"}
         </button>
       </form>

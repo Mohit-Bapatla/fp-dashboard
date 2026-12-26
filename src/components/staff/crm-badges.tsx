@@ -37,10 +37,7 @@ const taskPriorityStyles: Record<OutreachTaskPriority, string> = {
 export function PartnerStatusBadge({ status }: { status: PartnerStatus }) {
   return (
     <span
-      className={[
-        "inline-flex rounded-md border px-2.5 py-1 text-xs font-medium",
-        partnerStatusStyles[status],
-      ].join(" ")}
+      className={["workspace-badge", partnerStatusStyles[status]].join(" ")}
     >
       {formatEnumLabel(status)}
     </span>
@@ -53,12 +50,7 @@ export function OutreachTaskStatusBadge({
   status: OutreachTaskStatus;
 }) {
   return (
-    <span
-      className={[
-        "inline-flex rounded-md border px-2.5 py-1 text-xs font-medium",
-        taskStatusStyles[status],
-      ].join(" ")}
-    >
+    <span className={["workspace-badge", taskStatusStyles[status]].join(" ")}>
       {formatEnumLabel(status)}
     </span>
   );
@@ -71,12 +63,9 @@ export function OutreachTaskPriorityBadge({
 }) {
   return (
     <span
-      className={[
-        "inline-flex rounded-md border px-2.5 py-1 text-xs font-medium",
-        taskPriorityStyles[priority],
-      ].join(" ")}
+      className={["workspace-badge", taskPriorityStyles[priority]].join(" ")}
     >
-      {priority}
+      {formatEnumLabel(priority)}
     </span>
   );
 }

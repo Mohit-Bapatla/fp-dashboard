@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
+import { BrandMark } from "@/components/shared/brand-mark";
 import type { AppRole } from "@/lib/auth/roles";
 import { DashboardMobileNavigation } from "./dashboard-mobile-navigation";
 import { DashboardSidebar } from "./dashboard-sidebar";
@@ -46,16 +47,17 @@ export function DashboardFrame({
     : "Hide dashboard navigation";
 
   return (
-    <div className={styles.workspace}>
+    <div className={`fp-studio ${styles.workspace}`}>
       <a className={styles.skip} href="#dashboard-content">
         Skip to dashboard content
       </a>
       <aside
         id="workspace-sidebar"
+        aria-label="Dashboard sidebar"
         className={styles.sidebar}
         hidden={collapsed}
       >
-        <DashboardSidebar {...navProps} />
+        <DashboardSidebar key={role} {...navProps} />
       </aside>
       <div className={styles.page}>
         <header className={styles.toolbar}>
@@ -77,6 +79,7 @@ export function DashboardFrame({
             >
               <DashboardSidebar {...navProps} mobile />
             </DashboardMobileNavigation>
+            <BrandMark className={styles.mobileMark} compact />
             <div className={styles.breadcrumb}>
               <Link href={`/dashboard/${role}`} prefetch={false}>
                 {roleLabel}

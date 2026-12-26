@@ -153,7 +153,7 @@ export default async function StudentPlacementRequestsPage() {
         <Link
           prefetch={false}
           className="workspace-secondary mt-5"
-          href="/dashboard/student"
+          href="/dashboard/student/profile#resume"
         >
           Manage resume
         </Link>

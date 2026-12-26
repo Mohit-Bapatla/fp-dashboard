@@ -1,0 +1,80 @@
+.guide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(1.6rem, 3vw, 3.4rem);
+  align-items: start;
+}
+.index {
+  border-top: 1px solid var(--fp-rule);
+}
+.link,
+.contact {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.85rem;
+  align-items: start;
+  padding: 1.35rem 0.4rem;
+  border-bottom: 1px solid var(--fp-rule);
+  transition: background-color var(--fp-hover);
+}
+.link:hover,
+.contact:focus-within {
+  background: var(--fp-sage);
+}
+.guide h2 {
+  font: 550 clamp(1.45rem, 1.95vw, 1.9rem)/1.12 var(--display);
+  letter-spacing: -0.035em;
+}
+.index p {
+  font-size: 0.95rem;
+  color: var(--muted-foreground);
+  line-height: 1.5;
+  margin-top: 0.4rem;
+}
+.index svg {
+  color: var(--primary);
+  margin-top: 0.15rem;
+}
+.link svg:last-child {
+  transition: transform var(--fp-hover) var(--fp-ease);
+}
+.link:hover svg:last-child {
+  transform: translateX(0.2rem);
+}
+.checklist {
+  background: var(--brand-apricot);
+  border-radius: var(--radius-panel);
+  padding: clamp(1.15rem, 2vw, 2.2rem);
+}
+.checklist section + section {
+  margin-top: 2rem;
+}
+.checklist ol {
+  list-style: decimal;
+  margin-top: 1.2rem;
+  padding-left: 1.45rem;
+}
+.checklist li {
+  padding-left: 0.35rem;
+  font-size: 0.94rem;
+  line-height: 1.56;
+}
+.checklist li + li {
+  margin-top: 0.8rem;
+}
+.checklist li::marker {
+  color: var(--brand-clay);
+  font-weight: 800;
+}
+@media (width >= 53rem) {
+  .guide {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.contact {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.contact a {
+  grid-column: 2;
+  justify-self: start;
+}

@@ -1,3 +1,4 @@
+import { RecordTable } from "@/components/dashboard/record-table";
 import {
   visiblePercent as pct,
   visibleCount,
@@ -234,51 +235,37 @@ export default async function DiscoverReport() {
         {!rows.length && (
           <p>No group has reached five opted-in browsers in this period.</p>
         )}
-        <div
-          tabIndex={0}
-          role="region"
-          aria-label="Acquisition and activation, scroll horizontally"
-          className="overflow-x-auto"
-        >
-          <table className="w-full text-left whitespace-nowrap [&_td]:p-3 [&_th]:p-3">
-            <thead>
-              <tr>
-                {[
-                  "Source",
-                  "Visitors",
-                  "Viewed details",
-                  "Clicked application link",
-                  "Registered",
-                  "Activated",
-                  "Visit to registration",
-                  "Registration to activation",
-                ].map((k) => (
-                  <th key={k} scope="col">
-                    {k}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.label}>
-                  {[
-                    r.label,
-                    r.visitors,
-                    visibleCount(r.details),
-                    visibleCount(r.outbound),
-                    visibleCount(r.registered),
-                    visibleCount(r.activated),
-                    pct(r.registered, r.visitors),
-                    pct(r.activated, r.registered),
-                  ].map((v, i) => (
-                    <td key={i}>{v}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        {rows.length > 0 && (
+          <RecordTable
+            label="Acquisition and activation"
+            rows={rows.map((r, index) => ({ ...r, id: r.label + index }))}
+            columns={[
+              { label: "Source", width: "16%", render: (r) => r.label },
+              { label: "Visitors", render: (r) => r.visitors },
+              {
+                label: "Viewed details",
+                render: (r) => visibleCount(r.details),
+              },
+              {
+                label: "Clicked application link",
+                render: (r) => visibleCount(r.outbound),
+              },
+              {
+                label: "Registered",
+                render: (r) => visibleCount(r.registered),
+              },
+              { label: "Activated", render: (r) => visibleCount(r.activated) },
+              {
+                label: "Visit to registration",
+                render: (r) => pct(r.registered, r.visitors),
+              },
+              {
+                label: "Registration to activation",
+                render: (r) => pct(r.activated, r.registered),
+              },
+            ]}
+          />
+        )}
         {retained.map((r) => (
           <p key={r.n}>
             {r.n}-day active browsers <strong>{visibleCount(r.active)}</strong>{" "}

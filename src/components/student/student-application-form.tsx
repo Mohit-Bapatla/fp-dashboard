@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
-import { useFormStatus } from "react-dom";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { SubmitAction } from "@/components/dashboard/submit-action";
 import Link from "next/link";
 
 import { submitStudentApplication } from "@/app/dashboard/student/opportunities/[opportunityId]/apply/actions";
@@ -15,6 +15,7 @@ type StudentApplicationFormProps = {
   detailHref: string;
   directoryQuery: string;
   opportunityId: string;
+  opportunityTitle: string;
   recommendationSource?: string;
   resumes: Array<{
     id: string;
@@ -23,20 +24,11 @@ type StudentApplicationFormProps = {
   }>;
 };
 
-function SubmitButton() {
-  const { pending } = useFormStatus();
-
-  return (
-    <button className="workspace-action" disabled={pending} type="submit">
-      {pending ? "Submitting…" : "Submit application"}
-    </button>
-  );
-}
-
 export function StudentApplicationForm({
   detailHref,
   directoryQuery,
   opportunityId,
+  opportunityTitle,
   recommendationSource,
   resumes,
 }: StudentApplicationFormProps) {
@@ -44,6 +36,9 @@ export function StudentApplicationForm({
     submitStudentApplication,
     emptyStudentApplicationActionState,
   );
+  const [resumeId, setResumeId] = useState(resumes[0]?.id ?? "");
+  const [statement, setStatement] = useState("");
+  const selectedResume = resumes.find((resume) => resume.id === resumeId);
   const formRef = useRef<HTMLFormElement>(null);
   const formErrorRef = useRef<HTMLParagraphElement>(null);
 
@@ -109,9 +104,9 @@ export function StudentApplicationForm({
           className="mt-4 space-y-3"
           role="radiogroup"
         >
-          {resumes.map((resume, index) => (
+          {resumes.map((resume) => (
             <label
-              className="flex cursor-pointer gap-3 rounded-xl border border-border p-4 transition hover:bg-muted has-checked:border-primary has-checked:bg-muted"
+              className="flex cursor-pointer gap-3 rounded-xl border border-border p-4 transition-colors hover:bg-muted has-checked:border-primary has-checked:bg-[var(--fp-sage)]"
               key={resume.id}
             >
               <input
@@ -119,18 +114,15 @@ export function StudentApplicationForm({
                   state.fieldErrors.resumeId ? "resumeId-error" : undefined
                 }
                 className="mt-0.5 size-5 shrink-0 accent-primary"
-                defaultChecked={
-                  state.values.resumeId
-                    ? state.values.resumeId === resume.id
-                    : index === 0
-                }
+                checked={resume.id === resumeId}
+                onChange={() => setResumeId(resume.id)}
                 id={`resume-${resume.id}`}
                 name="resumeId"
                 required
                 type="radio"
                 value={resume.id}
               />
-              <span>
+              <span className="min-w-0">
                 <span className="block text-sm font-semibold text-foreground">
                   {resume.fileName}
                 </span>
@@ -155,11 +147,14 @@ export function StudentApplicationForm({
         </span>
         <textarea
           aria-describedby={
-            state.fieldErrors.statement ? "statement-error" : undefined
+            state.fieldErrors.statement
+              ? "statement-count statement-error"
+              : "statement-count"
           }
           aria-invalid={Boolean(state.fieldErrors.statement)}
           className="workspace-field mt-3"
-          defaultValue={state.values.statement}
+          value={statement}
+          onChange={(event) => setStatement(event.currentTarget.value)}
           id="statement"
           maxLength={applicationStatementMaxLength}
           name="statement"
@@ -167,6 +162,12 @@ export function StudentApplicationForm({
           rows={6}
         />
       </label>
+      <p
+        className="-mt-4 text-right text-sm tabular-nums text-muted-foreground"
+        id="statement-count"
+      >
+        {statement.length} / {applicationStatementMaxLength} characters
+      </p>
       {state.fieldErrors.statement ? (
         <p className="text-sm text-error" id="statement-error">
           {state.fieldErrors.statement}
@@ -178,7 +179,18 @@ export function StudentApplicationForm({
         statement you added. Check both before continuing.
       </p>
       <div className="flex flex-wrap gap-3">
-        <SubmitButton />
+        <SubmitAction
+          pendingLabel="Submitting…"
+          disabled={!selectedResume}
+          review={{
+            heading: "Submit this application?",
+            subject: opportunityTitle,
+            confirm: "Submit application",
+            explanation: `You’re sending ${selectedResume?.fileName}${statement.trim() ? " and your statement" : ""} with this application.`,
+          }}
+        >
+          Submit application
+        </SubmitAction>
         <Link className="workspace-secondary" href={detailHref}>
           Back to opportunity
         </Link>

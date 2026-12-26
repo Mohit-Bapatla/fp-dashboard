@@ -1,3 +1,4 @@
+import { SubmitAction } from "@/components/dashboard/submit-action";
 import { Search } from "lucide-react";
 
 import { saveOutreachContact } from "@/app/dashboard/staff/crm-actions";
@@ -144,9 +145,9 @@ function ContactForm({
         />
       </label>
       <div className="lg:col-span-3">
-        <button className="workspace-action" type="submit">
+        <SubmitAction pendingLabel="Saving…">
           {contact ? "Save contact" : "Create contact"}
-        </button>
+        </SubmitAction>
       </div>
     </form>
   );
@@ -190,12 +191,9 @@ export function StaffContactCrmList({
   }
 
   return (
-    <div className="grid gap-3">
+    <div className="workspace-review-list">
       {contacts.map((contact) => (
-        <details
-          className="workspace-panel workspace-disclosure"
-          key={contact.id}
-        >
+        <details className="workspace-disclosure" key={contact.id}>
           <summary>
             <span className="min-w-0 flex-1 basis-48">
               <strong>
@@ -203,19 +201,19 @@ export function StaffContactCrmList({
                   .filter(Boolean)
                   .join(" ")}
               </strong>
-              <span className="mt-1 block text-xs text-muted-foreground">
+              <span className="mt-1 block text-sm text-muted-foreground">
                 {contact.organization.name} · {contact.title || "No title"}
               </span>
             </span>
             <span className="min-w-0 flex-1 basis-44 text-sm">
               {contact.email || "No email"}
-              <span className="mt-1 block text-xs text-muted-foreground">
+              <span className="mt-1 block text-sm text-muted-foreground">
                 {contact.phone || "No phone"}
               </span>
             </span>
             <span className="min-w-0 flex-1 basis-40 text-sm">
               Next {formatDate(contact.nextFollowUpAt)}
-              <span className="mt-1 block text-xs text-muted-foreground">
+              <span className="mt-1 block text-sm text-muted-foreground">
                 Last contacted {formatDate(contact.lastContactedAt)}
               </span>
             </span>

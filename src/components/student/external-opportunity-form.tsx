@@ -81,7 +81,7 @@ export function ExternalOpportunityForm() {
             type="url"
           />
           <span
-            className="mt-2 block text-xs text-muted-foreground"
+            className="mt-2 block text-sm font-normal leading-6 text-muted-foreground"
             id="source-url-help"
           >
             Use a public link without login details. FP stores the address
@@ -174,42 +174,49 @@ export function ExternalOpportunityForm() {
         </label>
       </div>
 
-      <label className="block min-w-0 text-sm font-semibold">
-        Required documents{" "}
-        <span className="text-muted-foreground">(optional)</span>
-        <textarea
-          className={`${inputClass} min-h-28`}
-          defaultValue={state.values.requiredDocuments}
-          {...attributes("requiredDocuments", "documents-help")}
-          placeholder="Resume&#10;Transcript&#10;Parent consent"
-        />
-        <span
-          id="documents-help"
-          className="mt-2 block text-xs text-muted-foreground"
-        >
-          Separate documents with commas or new lines. Each becomes a private
-          preparation task.
-        </span>
-        <FieldError
-          field="requiredDocuments"
-          message={state.fieldErrors.requiredDocuments}
-        />
-      </label>
+      <fieldset className="workspace-form-section">
+        <legend>Private preparation</legend>
+        <div className="grid gap-5 md:grid-cols-2">
+          <label className="block min-w-0 text-sm font-semibold">
+            Required documents{" "}
+            <span className="text-muted-foreground">(optional)</span>
+            <textarea
+              className={`${inputClass} min-h-28`}
+              defaultValue={state.values.requiredDocuments}
+              {...attributes("requiredDocuments", "documents-help")}
+              placeholder="Resume&#10;Transcript&#10;Parent consent"
+            />
+            <span
+              id="documents-help"
+              className="mt-2 block text-sm font-normal leading-6 text-muted-foreground"
+            >
+              Separate documents with commas or new lines. Each becomes a
+              private preparation task.
+            </span>
+            <FieldError
+              field="requiredDocuments"
+              message={state.fieldErrors.requiredDocuments}
+            />
+          </label>
 
-      <label className="block min-w-0 text-sm font-semibold">
-        Private notes <span className="text-muted-foreground">(optional)</span>
-        <textarea
-          className={`${inputClass} min-h-32`}
-          defaultValue={state.values.notes}
-          maxLength={5000}
-          {...attributes("notes")}
-          placeholder="Save details you want to remember. These notes remain private to your account."
-        />
-        <FieldError field="notes" message={state.fieldErrors.notes} />
-      </label>
-
-      <fieldset className="space-y-4 rounded-xl border border-border bg-muted/50 p-4">
-        <legend className="px-1 text-sm font-semibold">After saving</legend>
+          <label className="block min-w-0 text-sm font-semibold">
+            Private notes{" "}
+            <span className="text-muted-foreground">(optional)</span>
+            <textarea
+              className={`${inputClass} min-h-32`}
+              defaultValue={state.values.notes}
+              maxLength={5000}
+              {...attributes("notes")}
+              placeholder="Save details you want to remember. These notes remain private to your account."
+            />
+            <FieldError field="notes" message={state.fieldErrors.notes} />
+          </label>
+        </div>
+      </fieldset>
+      <fieldset className="space-y-4 rounded-xl bg-[var(--fp-sage)] p-5">
+        <legend className="rounded-md bg-[var(--fp-sage)] px-2 text-sm font-semibold">
+          After saving
+        </legend>
         <label className="flex min-h-11 items-start gap-3 text-sm">
           <input
             className="mt-0.5 size-5 shrink-0 accent-primary"
@@ -245,7 +252,7 @@ export function ExternalOpportunityForm() {
         </label>
       </fieldset>
 
-      <div className="rounded-xl bg-amber-50 p-4 text-sm leading-6 text-amber-900">
+      <div className="workspace-flag rounded-xl p-4 text-sm leading-6">
         <p className="font-semibold">Student-added external application</p>
         <p>
           Future Physicians hasn’t verified this listing. Check the host’s

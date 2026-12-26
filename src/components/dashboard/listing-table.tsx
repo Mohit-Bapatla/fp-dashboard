@@ -6,6 +6,7 @@ import type {
   OpportunityStatus,
   OpportunityType,
 } from "@/generated/prisma/enums";
+import { SubmitAction } from "./submit-action";
 import { statusLabel } from "./overview";
 import { RecordActions } from "./record-actions";
 import { RecordTable, type RecordColumn } from "./record-table";
@@ -45,6 +46,7 @@ export function ListingAction({
   icon: Icon,
   label,
   opportunityId,
+  title,
   redirectTo,
 }: {
   action: (formData: FormData) => void | Promise<void>;
@@ -52,15 +54,27 @@ export function ListingAction({
   icon: LucideIcon;
   label: string;
   opportunityId: string;
+  title: string;
   redirectTo: string;
 }) {
   return (
     <form action={action}>
       <input name="opportunityId" type="hidden" value={opportunityId} />
       <input name="redirectTo" type="hidden" value={redirectTo} />
-      <button disabled={disabled} type="submit">
+      <SubmitAction
+        disabled={disabled}
+        pendingLabel="Updating…"
+        className=""
+        review={{
+          heading: label + "?",
+          subject: title,
+          confirm: label,
+          destructive:
+            label === "Archive opportunity" || label === "Close opportunity",
+        }}
+      >
         <Icon aria-hidden size={16} /> {label}
-      </button>
+      </SubmitAction>
     </form>
   );
 }

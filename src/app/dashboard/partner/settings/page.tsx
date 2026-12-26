@@ -8,7 +8,6 @@ export default async function PartnerSettingsPage() {
   return (
     <div className="space-y-5 sm:space-y-6">
       <DashboardHeading
-        eyebrow="Account settings"
         title="Settings"
         description="Manage your app-level display name and review linked organization access from the organization page."
       />

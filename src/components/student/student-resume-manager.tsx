@@ -3,7 +3,6 @@
 import {
   AlertTriangle,
   Download,
-  FileText,
   RefreshCw,
   Trash2,
   Upload,
@@ -18,6 +17,7 @@ import {
   type ResumeActionState,
   type ResumeDownloadActionState,
 } from "@/app/dashboard/student/resume/actions";
+import { SubmitAction } from "@/components/dashboard/submit-action";
 import { StudentResumeReviewPanel } from "@/components/student/student-resume-review-panel";
 import {
   getResumeParseFailureMessage,
@@ -96,10 +96,7 @@ export function StudentResumeManager({
     <article className="workspace-panel" id="resume">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
         <div>
-          <div className="flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-muted text-primary">
-            <FileText aria-hidden="true" className="h-5 w-5" />
-          </div>
-          <h2 className="mt-5 workspace-title">Resume review</h2>
+          <h2 className="workspace-title">Resume review</h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
             A resume is required to apply to most opportunities. Upload one PDF
             or DOCX file. FP reads it to improve matching and provide feedback,
@@ -175,14 +172,19 @@ export function StudentResumeManager({
                 </form>
                 <form action={deleteAction}>
                   <input name="resumeId" type="hidden" value={resume.id} />
-                  <button
+                  <SubmitAction
                     className="workspace-secondary border-error/40 text-error hover:bg-error/10 w-full"
                     disabled={deletePending}
-                    type="submit"
+                    pendingLabel="Deleting…"
+                    review={{
+                      heading: "Delete your resume?",
+                      subject: resume.fileName,
+                      confirm: "Delete resume",
+                      destructive: true,
+                    }}
                   >
-                    <Trash2 aria-hidden="true" className="h-4 w-4" />
-                    {deletePending ? "Deleting" : "Delete"}
-                  </button>
+                    <Trash2 aria-hidden size={16} /> Delete
+                  </SubmitAction>
                 </form>
                 <form action={parseAction}>
                   <input name="resumeId" type="hidden" value={resume.id} />
@@ -204,7 +206,7 @@ export function StudentResumeManager({
               </div>
 
               {resume.parseStatus === "FAILED" || processingIsStale ? (
-                <p className="mt-4 text-sm leading-6 text-red-600">
+                <p className="mt-4 text-sm leading-6 text-error">
                   {processingIsStale
                     ? "The previous analysis did not finish. Retry with the current file."
                     : getResumeParseFailureMessage(resume.parseFailureReason)}
@@ -264,7 +266,10 @@ export function StudentResumeManager({
       deleteState.error ||
       downloadState.error ||
       parseState.error ? (
-        <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div
+          role="alert"
+          className="mt-4 workspace-caution rounded-lg border px-4 py-3 text-sm"
+        >
           {uploadState.error ??
             deleteState.error ??
             downloadState.error ??
@@ -272,7 +277,10 @@ export function StudentResumeManager({
         </div>
       ) : null}
       {uploadState.success || deleteState.success || parseState.success ? (
-        <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+        <div
+          role="status"
+          className="mt-4 workspace-positive rounded-lg border px-4 py-3 text-sm"
+        >
           {uploadState.success ?? deleteState.success ?? parseState.success}
         </div>
       ) : null}

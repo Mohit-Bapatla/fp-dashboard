@@ -3,7 +3,7 @@ import { auth } from "@clerk/nextjs/server";
 
 import { redirect } from "next/navigation";
 
-import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
+import Link from "next/link";
 import { NotificationList } from "@/components/notifications/notification-list";
 import { getRoleFromSessionClaims } from "@/lib/auth/roles";
 import { syncCurrentUserFromClerk } from "@/lib/auth/user-sync";
@@ -73,26 +73,22 @@ export default async function NotificationsPage() {
   return (
     <div className="space-y-5 sm:space-y-6">
       <DashboardHeading
-        eyebrow="Inbox"
         title="Notifications"
-        description="Review your latest updates. Open a notification to see the related record."
-      />
-
-      <StatGroup label="Notification stats">
-        <StatCard
-          helper="Waiting for review"
-          label="Unread"
-          value={unreadCount.toString()}
-        />
-        <StatCard
-          helper="Excludes dismissed updates"
-          label="Total"
-          value={totalCount.toString()}
-        />
-      </StatGroup>
-
+        description="Open an update to see its related record."
+      >
+        {role === "STUDENT" && (
+          <Link
+            className="workspace-secondary"
+            href="/dashboard/student/settings#reminders"
+            prefetch={false}
+          >
+            Reminder settings
+          </Link>
+        )}
+      </DashboardHeading>
       <NotificationList
         notifications={notifications}
+        totalCount={totalCount}
         unreadCount={unreadCount}
       />
     </div>

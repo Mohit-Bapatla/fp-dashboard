@@ -5,9 +5,8 @@ import { UserRound } from "lucide-react";
 import Link from "next/link";
 
 import { EmptyState } from "@/components/dashboard/empty-state";
-import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
+import { TrackerFilters } from "@/components/student/application-tracker";
 import { StudentApplicationList } from "@/components/student/student-application-list";
-import type { ApplicationStatus } from "@/generated/prisma/enums";
 import { getRecordCommentLookup } from "@/lib/comments/record-comments";
 import { assertStudentAccess } from "@/lib/student/authorization";
 import { getCurrentStudentProfile } from "@/lib/student/profile";
@@ -17,7 +16,6 @@ import {
   activeStatuses,
   getApplicationFilters,
   historyStatuses,
-  statusOptions,
 } from "./filters";
 
 type StudentApplicationsPageProps = {
@@ -26,14 +24,6 @@ type StudentApplicationsPageProps = {
     view?: string | string[];
   }>;
 };
-
-function formatStatus(status: ApplicationStatus) {
-  return status
-    .toLowerCase()
-    .split("_")
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
-}
 
 export default async function StudentApplicationsPage({
   searchParams,
@@ -221,9 +211,8 @@ export default async function StudentApplicationsPage({
   return (
     <div className="space-y-5 sm:space-y-6">
       <DashboardHeading
-        eyebrow="Application tracker"
         title="Applications"
-        description="Continue a draft, review an interview or log hours for an accepted placement."
+        description="Track your preparation, interviews and decisions. History includes withdrawn and rejected applications."
       >
         <Link
           href="/dashboard/student/tasks"
@@ -241,70 +230,11 @@ export default async function StudentApplicationsPage({
         </Link>
       </DashboardHeading>
 
-      <StatGroup label="Application tracker stats">
-        <StatCard
-          href="/dashboard/student/applications?view=all"
-          helper="Including drafts and submissions"
-          label="Total applications"
-          value={totalCount.toString()}
-        />
-        <StatCard
-          href="/dashboard/student/applications?view=active"
-          helper="In progress or accepted"
-          label="Active"
-          value={activeCount.toString()}
-        />
-        <StatCard
-          href="/dashboard/student/applications?view=history"
-          helper="Withdrawn or rejected"
-          label="History"
-          value={historyCount.toString()}
-        />
-      </StatGroup>
-
-      <section className="workspace-panel">
-        <form key={`${view}-${status}`} className="workspace-filters">
-          <label className="text-sm font-medium text-foreground">
-            View
-            <select
-              className="workspace-field mt-2"
-              defaultValue={view}
-              name="view"
-            >
-              <option value="active">Active</option>
-              <option value="history">History</option>
-              <option value="all">All</option>
-            </select>
-          </label>
-          <label className="text-sm font-medium text-foreground">
-            Status
-            <select
-              className="workspace-field mt-2"
-              defaultValue={status}
-              name="status"
-            >
-              <option value="">Any status</option>
-              {statusOptions.map((option) => (
-                <option key={option} value={option}>
-                  {formatStatus(option)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="flex flex-wrap gap-3">
-            <button className="workspace-action" type="submit">
-              Apply filters
-            </button>
-            <Link
-              prefetch={false}
-              className="workspace-secondary"
-              href="/dashboard/student/applications"
-            >
-              Clear
-            </Link>
-          </div>
-        </form>
-      </section>
+      <TrackerFilters
+        view={view}
+        status={status}
+        totals={{ all: totalCount, active: activeCount, history: historyCount }}
+      />
 
       <StudentApplicationList
         applications={applicationsWithThreads}

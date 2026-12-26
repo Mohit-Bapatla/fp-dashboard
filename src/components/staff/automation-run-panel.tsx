@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
+import { SubmitAction } from "@/components/dashboard/submit-action";
+import { RecordTable } from "@/components/dashboard/record-table";
 
 import {
   runOperationalWorkflowsAction,
@@ -23,9 +25,7 @@ export function AutomationRunPanel() {
     <section className="workspace-panel">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h2 className="text-base font-semibold text-foreground">
-            Run operational workflows
-          </h2>
+          <h2 className="workspace-title">Run operational workflows</h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
             Manually checks expired opportunities, stale placement requests, due
             follow-ups, delayed application reviews, and overdue outreach tasks.
@@ -33,18 +33,27 @@ export function AutomationRunPanel() {
           </p>
         </div>
         <form action={formAction}>
-          <button
-            className="workspace-action"
+          <SubmitAction
+            pendingLabel="Running…"
             disabled={isPending}
-            type="submit"
+            review={{
+              heading: "Run operational workflows?",
+              subject: "Manual check",
+              explanation:
+                "This can update records and create in-app notifications. No email is sent.",
+              confirm: "Run now",
+            }}
           >
-            {isPending ? "Running..." : "Run now"}
-          </button>
+            Run now
+          </SubmitAction>
         </form>
       </div>
 
       {state.error ? (
-        <p className="mt-5 rounded-md border border-error/30 bg-error/10 px-3 py-2 text-sm text-error">
+        <p
+          className="workspace-caution mt-5 rounded-md border px-3 py-2 text-sm"
+          role="alert"
+        >
           {state.error}
         </p>
       ) : null}
@@ -65,48 +74,35 @@ export function AutomationRunPanel() {
             />
           </div>
 
-          <div
-            aria-label="Operational workflow run results"
-            className="mt-4 overflow-x-auto rounded-md border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            role="region"
-            tabIndex={0}
-          >
-            <table className="workspace-table min-w-[42rem]">
-              <thead className="bg-background">
-                <tr className="text-left text-muted-foreground">
-                  <th className="px-3 py-2 font-medium">Rule</th>
-                  <th className="px-3 py-2 font-medium">Scanned</th>
-                  <th className="px-3 py-2 font-medium">Changed</th>
-                  <th className="px-3 py-2 font-medium">Notified</th>
-                  <th className="px-3 py-2 font-medium">Skipped</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border bg-background">
-                {result.results.map((ruleResult) => (
-                  <tr key={ruleResult.rule}>
-                    <td className="px-3 py-2 font-medium text-foreground">
-                      {formatRuleName(ruleResult.rule)}
-                    </td>
-                    <td className="px-3 py-2 text-muted-foreground">
-                      {ruleResult.scanned}
-                    </td>
-                    <td className="px-3 py-2 text-muted-foreground">
-                      {ruleResult.changed}
-                    </td>
-                    <td className="px-3 py-2 text-muted-foreground">
-                      {ruleResult.notificationsCreated}
-                    </td>
-                    <td className="px-3 py-2 text-muted-foreground">
-                      {ruleResult.deduped}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="mt-4">
+            <RecordTable
+              label="Operational workflow run results"
+              rows={result.results.map((record) => ({
+                ...record,
+                id: record.rule,
+              }))}
+              columns={[
+                {
+                  label: "Rule",
+                  width: "36%",
+                  render: (record) => formatRuleName(record.rule),
+                },
+                { label: "Scanned", render: (record) => record.scanned },
+                { label: "Changed", render: (record) => record.changed },
+                {
+                  label: "Notified",
+                  render: (record) => record.notificationsCreated,
+                },
+                { label: "Skipped", render: (record) => record.deduped },
+              ]}
+            />
           </div>
 
           {result.errors.length > 0 ? (
-            <div className="mt-4 rounded-md border border-error/30 bg-error/10 px-3 py-2 text-sm text-error">
+            <div
+              role="alert"
+              className="workspace-caution mt-4 rounded-md border px-3 py-2 text-sm"
+            >
               {result.errors.join(" ")}
             </div>
           ) : null}

@@ -44,7 +44,7 @@ export function OpportunityList({
     <ListingTable
       role="admin"
       listings={opportunities}
-      actions={({ id, status }) => (
+      actions={({ id, status, title }) => (
         <>
           {status === "PUBLISHED" ? (
             <Link href={`/opportunities/${id}`} prefetch={false}>
@@ -61,6 +61,7 @@ export function OpportunityList({
             icon={CheckCircle2}
             label="Publish opportunity"
             opportunityId={id}
+            title={title}
             redirectTo={redirectTo}
           />
           <ListingAction
@@ -69,6 +70,7 @@ export function OpportunityList({
             icon={Archive}
             label="Archive opportunity"
             opportunityId={id}
+            title={title}
             redirectTo={redirectTo}
           />
           <ListingAction
@@ -77,6 +79,7 @@ export function OpportunityList({
             icon={XCircle}
             label="Close opportunity"
             opportunityId={id}
+            title={title}
             redirectTo={redirectTo}
           />
         </>

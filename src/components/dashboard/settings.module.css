@@ -1,0 +1,267 @@
+.account,
+.preferences {
+  container: settings / inline-size;
+  max-width: 69rem;
+  font-size: 0.92rem;
+}
+.account {
+  display: grid;
+  gap: 1.5rem 2rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19.5rem), 1fr));
+  padding-block: clamp(1.45rem, 2.2vw, 2rem);
+  border-top: 1px solid var(--fp-rule);
+}
+.account header {
+  max-width: 26rem;
+}
+.account h2,
+.preferences h2 {
+  font: 550 clamp(1.7rem, 2.25vw, 2.15rem)/1.1 var(--display);
+  letter-spacing: -0.04em;
+}
+.account header p,
+.preferences header p {
+  line-height: 1.58;
+  margin-top: 0.55rem;
+  color: var(--muted-foreground);
+}
+.account header strong {
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+.names,
+.hours {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  gap: 1rem;
+}
+.names label,
+.hours label {
+  font-size: 0.9rem;
+  font-weight: 760;
+}
+.names input,
+.hours input {
+  font-weight: 540;
+}
+.preferences > header {
+  display: grid;
+  align-items: start;
+  gap: 0.32rem 2.2rem;
+  padding-block: 1.4rem;
+}
+.preferences > header p {
+  max-width: 42rem;
+}
+.preferences fieldset {
+  margin: 0;
+  padding-block: 1.45rem;
+  border-top: 1px solid var(--fp-rule);
+  display: flow-root;
+}
+.preferences legend {
+  float: left;
+  width: 100%;
+  font: 550 1.4rem/1.18 var(--display);
+  letter-spacing: -0.03em;
+  margin-bottom: 0.8rem;
+}
+.preferences fieldset > div {
+  clear: both;
+}
+.preferences fieldset > div > p:not(:first-child) {
+  margin-top: 0.6rem;
+}
+.option {
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  min-height: 3rem;
+  padding: 0.92rem 0.15rem;
+}
+.option:first-child {
+  padding-top: 0;
+}
+.option:last-child {
+  padding-bottom: 0;
+}
+.option + .option {
+  border-top: 1px solid var(--border);
+}
+.option strong {
+  font-size: 0.96rem;
+  line-height: 1.4;
+}
+.option small,
+.help {
+  display: block;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+  font-weight: 540;
+  font-size: 0.875rem;
+}
+.option small {
+  margin-top: 0.15rem;
+}
+.option:has(:disabled) {
+  cursor: not-allowed;
+}
+.option:hover:has(:enabled) strong {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.switch {
+  display: grid;
+  flex: none;
+  position: relative;
+  align-items: center;
+  cursor: inherit;
+}
+.switch input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: inherit;
+}
+.track {
+  border: 1px solid #607e6a;
+  width: 3rem;
+  height: 1.65rem;
+  border-radius: 3rem;
+  padding: 0.18rem;
+  display: flex;
+  align-items: center;
+  background: #edf2e7;
+  transition: background-color var(--fp-hover);
+  pointer-events: none;
+}
+.track::after {
+  content: "";
+  width: 1.13rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #4b6957;
+  transition:
+    transform var(--fp-enter) var(--fp-settle),
+    background-color var(--fp-hover);
+}
+.switch input:checked + .track {
+  border-color: var(--primary);
+  background-color: var(--primary);
+}
+.switch input:checked + .track::after {
+  background: white;
+  transform: translateX(1.35rem);
+}
+.switch input:disabled + .track {
+  opacity: 0.58;
+}
+.switch input:focus-visible + .track {
+  outline: 3px solid var(--ring);
+  outline-offset: 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .option:active input:enabled + .track::after {
+    transform: scaleX(1.1);
+  }
+  .option:active input:checked:enabled + .track::after {
+    transform: translateX(1.35rem) scaleX(1.1);
+  }
+}
+@media (forced-colors: active) {
+  .switch input {
+    position: static;
+    opacity: 1;
+    width: 1.4rem;
+    height: 1.4rem;
+  }
+  .track {
+    display: none;
+  }
+}
+.days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+.days label {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.72rem;
+  border-radius: 0.65rem;
+  border: 1px solid #819383;
+  font-size: 0.865rem;
+}
+.days label:has(:checked) {
+  background: var(--muted);
+  border-color: var(--primary);
+}
+.days label:has(:disabled) {
+  cursor: not-allowed;
+}
+.days label:has(:focus-visible) {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+}
+.hours {
+  margin-top: 1rem;
+}
+.hours .help {
+  font-size: 0.8rem;
+  margin-top: 0.38rem;
+}
+.save {
+  margin-top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 0.95rem;
+  align-items: center;
+}
+.save p {
+  font-size: 0.89rem;
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+}
+.save svg {
+  flex: none;
+}
+.save p[role="status"] {
+  color: var(--primary);
+}
+.notice {
+  background: var(--brand-apricot);
+  margin-bottom: 1rem;
+  padding: 1rem;
+  border-radius: 0.8rem;
+  line-height: 1.5;
+}
+@container settings (width > 43rem) {
+  .preferences fieldset > div {
+    clear: none;
+  }
+  .preferences > header {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.95fr);
+  }
+  .preferences > header p {
+    margin-top: 0;
+  }
+  .preferences legend {
+    width: 34%;
+    padding-right: 2rem;
+  }
+  .preferences fieldset > div {
+    margin-left: 34%;
+  }
+  .preferences .save {
+    margin-left: 34%;
+  }
+}

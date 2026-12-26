@@ -124,7 +124,6 @@ export default async function StudentOnboardingPage({
   return (
     <div className="space-y-5 sm:space-y-6">
       <DashboardHeading
-        eyebrow="Your student profile"
         title={
           progress.isComplete
             ? "Edit your profile"

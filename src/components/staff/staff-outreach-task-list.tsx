@@ -1,3 +1,4 @@
+import { SubmitAction } from "@/components/dashboard/submit-action";
 import { Search } from "lucide-react";
 
 import { saveOutreachTask } from "@/app/dashboard/staff/crm-actions";
@@ -268,9 +269,9 @@ function TaskForm({
         />
       </label>
       <div className="lg:col-span-3">
-        <button className="workspace-action" type="submit">
+        <SubmitAction pendingLabel="Saving…">
           {task ? "Save task" : "Create task"}
-        </button>
+        </SubmitAction>
       </div>
     </form>
   );
@@ -319,21 +320,21 @@ export function StaffOutreachTaskList({
   }
 
   return (
-    <div className="grid gap-3">
+    <div className="workspace-review-list">
       {tasks.map((task) => (
-        <details className="workspace-panel workspace-disclosure" key={task.id}>
+        <details className="workspace-disclosure" key={task.id}>
           <summary>
             <span className="min-w-0 flex-1 basis-56">
               <strong>{task.title}</strong>
-              <span className="mt-1 block text-xs text-muted-foreground">
+              <span className="mt-1 block text-sm text-muted-foreground">
                 {task.partnerOrganization?.name ?? "No organization"} ·{" "}
                 {task.contact ? getContactName(task.contact) : "No contact"}
               </span>
             </span>
             <span className="min-w-0 flex-1 basis-40 text-sm">
               {task.assignedTo ? getUserName(task.assignedTo) : "Unassigned"}
-              <span className="mt-1 block text-xs text-muted-foreground">
-                Due {formatDate(task.dueAt)}
+              <span className="mt-1 block text-sm text-muted-foreground">
+                {task.dueAt ? "Due " + formatDate(task.dueAt) : "No due date"}
               </span>
             </span>
             <OutreachTaskStatusBadge status={task.status} />

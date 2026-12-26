@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { SubmitAction } from "@/components/dashboard/submit-action";
 
 import {
   deleteStudentCustomApplicationTask,
@@ -48,22 +49,32 @@ export function StudentTaskControls({
     deleteStudentCustomApplicationTask,
     initialState,
   );
+  const [lastAction, setLastAction] = useState<"status" | "edit" | "delete">(
+    "status",
+  );
+  const feedback = {
+    status: statusState,
+    edit: editState,
+    delete: deleteState,
+  }[lastAction];
+  const pending = statusPending || editPending || deletePending;
   const closed = status === "COMPLETE" || status === "SKIPPED";
   const hasGenericStatusControls =
     !completionRequiresApplicationAction || !closed;
 
   return (
-    <div className="mt-4 space-y-4 border-t border-border pt-4">
+    <div className="mt-3 space-y-3">
       {completionRequiresApplicationAction ? (
         <p className="text-sm leading-6 text-muted-foreground">
           {closed
             ? "This completion was recorded by the submission workflow and cannot be reopened here."
-            : "Use Open action to submit or confirm through the application workflow; this task cannot be completed manually."}
+            : "Use Open action to submit or confirm your application. Only that step can mark this task complete."}
         </p>
       ) : null}
 
       {hasGenericStatusControls ? (
         <div
+          onSubmitCapture={() => setLastAction("status")}
           aria-label="Task status controls"
           className="flex flex-wrap gap-2"
           role="group"
@@ -88,7 +99,7 @@ export function StudentTaskControls({
                   taskId={taskId}
                 />
               ) : null}
-              {status !== "IN_PROGRESS" ? (
+              {status === "NOT_STARTED" ? (
                 <StatusButton
                   action={statusAction}
                   disabled={statusPending}
@@ -129,11 +140,15 @@ export function StudentTaskControls({
       ) : null}
 
       {customTaskEditable ? (
-        <details className="rounded-lg border border-border bg-muted/20 p-4">
+        <details className="workspace-disclosure border-t border-border">
           <summary className="cursor-pointer text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
             Edit or delete private task
           </summary>
-          <form action={editAction} className="mt-4 grid gap-4">
+          <form
+            action={editAction}
+            onSubmit={() => setLastAction("edit")}
+            className="mt-4 grid gap-4"
+          >
             <input name="taskId" type="hidden" value={taskId} />
             <label className="block text-sm font-medium text-foreground">
               Title
@@ -173,41 +188,43 @@ export function StudentTaskControls({
           </form>
           <form
             action={deleteAction}
+            onSubmit={() => setLastAction("delete")}
             className="mt-4 border-t border-border pt-4"
-            onSubmit={(event) => {
-              if (!window.confirm("Delete this private task?")) {
-                event.preventDefault();
-              }
-            }}
           >
             <input name="taskId" type="hidden" value={taskId} />
-            <button
+            <SubmitAction
               className="workspace-secondary border-error/40 text-error hover:bg-error/10"
               disabled={deletePending || editPending}
-              type="submit"
+              pendingLabel="Deleting…"
+              review={{
+                heading: "Delete this private task?",
+                subject: title,
+                confirm: "Delete private task",
+                destructive: true,
+              }}
             >
-              {deletePending ? "Deleting" : "Delete private task"}
-            </button>
+              Delete private task
+            </SubmitAction>
           </form>
         </details>
       ) : null}
 
-      {statusState.error || editState.error || deleteState.error ? (
+      {!pending && feedback.error && (
         <p
-          className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+          className="workspace-caution rounded-lg border px-3 py-2 text-sm"
           role="alert"
         >
-          {statusState.error ?? editState.error ?? deleteState.error}
+          {feedback.error}
         </p>
-      ) : null}
-      {statusState.success || editState.success || deleteState.success ? (
+      )}
+      {!pending && feedback.success && (
         <p
-          aria-live="polite"
-          className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700"
+          role="status"
+          className="workspace-positive rounded-lg border px-3 py-2 text-sm"
         >
-          {statusState.success ?? editState.success ?? deleteState.success}
+          {feedback.success}
         </p>
-      ) : null}
+      )}
     </div>
   );
 }

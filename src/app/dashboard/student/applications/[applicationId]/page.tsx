@@ -1,4 +1,7 @@
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
+import { SubmitAction } from "@/components/dashboard/submit-action";
+import { ApplicationWorkspaceOverview } from "@/components/student/application-workspace-overview";
+import styles from "@/components/student/application-workspace.module.css";
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -40,15 +43,6 @@ import {
   startApplicationWorkspace,
   updateApplicationWorkspace,
 } from "../workspace-actions";
-
-function formatDate(value: Date | null) {
-  return value
-    ? new Intl.DateTimeFormat("en", {
-        dateStyle: "medium",
-        timeZone: "UTC",
-      }).format(value)
-    : "Not specified";
-}
 
 function formatStatus(value: string) {
   return value
@@ -201,37 +195,44 @@ export default async function ApplicationWorkspacePage({
             {organizationName} {" · "} {formatStatus(application.status)}
           </>
         }
-      />
-      {isPrivateStudentOpportunity ? (
-        <p className="mt-3 inline-flex workspace-badge workspace-info">
-          Student-added external application · Private · Not verified by FP
-        </p>
-      ) : null}
-      <div className="mt-4 rounded-lg border border-border bg-muted/30 p-4 text-sm text-muted-foreground">
-        <OpportunityRelationshipDisclaimer
-          relationshipType={application.opportunity.relationshipType}
-        />
-      </div>
-      <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-muted-foreground">
-          Official deadline:{" "}
-          <span className="font-semibold text-foreground">
-            {formatDate(application.opportunity.deadline)}
-          </span>
-        </p>
-        {officialApplicationAction ? (
+      >
+        {officialApplicationAction && (
           <a
-            className="workspace-action w-full sm:w-auto"
+            className="workspace-secondary"
             href={officialApplicationAction.href}
             rel="noopener noreferrer"
             target="_blank"
           >
-            <ExternalLink aria-hidden="true" className="h-4 w-4" />
+            <ExternalLink aria-hidden="true" size={16} />
             {officialApplicationAction.label}
-            <span className="sr-only"> for {organizationName}</span>
+            <span className="sr-only">
+              {" "}
+              for {organizationName} (opens in a new tab)
+            </span>
           </a>
-        ) : null}
+        )}
+      </DashboardHeading>
+      <div className={styles.context}>
+        {isPrivateStudentOpportunity && (
+          <p className="workspace-badge workspace-info mb-2">
+            Student-added external application · Private · Not verified by FP
+          </p>
+        )}
+        <OpportunityRelationshipDisclaimer
+          relationshipType={application.opportunity.relationshipType}
+        />
       </div>
+      <ApplicationWorkspaceOverview
+        availability={applicationDateLabel(
+          application.opportunity.opensAt,
+          opening,
+          opportunitySubmissionAllowed,
+        )}
+        officialDeadline={application.opportunity.deadline}
+        targetDeadline={application.targetDeadline}
+        progress={progress}
+        nextAction={nextAction}
+      />
 
       {!optionalDataAvailable ? (
         <section
@@ -245,7 +246,7 @@ export default async function ApplicationWorkspacePage({
       ) : null}
 
       {!hasStructuredPlan ? (
-        <section className="rounded-xl border border-primary/20 bg-primary/[0.04] p-6">
+        <section className={styles.submission}>
           <h2 className="workspace-title">Build your application plan</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             This external application is saved, but its required preparation
@@ -257,59 +258,16 @@ export default async function ApplicationWorkspacePage({
               type="hidden"
               value={application.opportunityId}
             />
-            <button className="workspace-action" type="submit">
+            <SubmitAction pendingLabel="Creating tasks…">
               Create preparation tasks
-            </button>
+            </SubmitAction>
           </form>
-        </section>
-      ) : null}
-
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <WorkspaceFact
-          label="Applications"
-          value={applicationDateLabel(
-            application.opportunity.opensAt,
-            opening,
-            opportunitySubmissionAllowed,
-          )}
-        />
-        <WorkspaceFact
-          label="Official deadline"
-          value={formatDate(application.opportunity.deadline)}
-        />
-        <WorkspaceFact
-          label="Personal target"
-          value={formatDate(application.targetDeadline)}
-        />
-        <div className="rounded-xl border border-border p-5">
-          <p className="text-sm text-muted-foreground">Progress</p>
-          <p className="mt-1 font-semibold">{progress.percent}%</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {progress.requiredTotal > 0
-              ? `${progress.completedRequired} of ${progress.requiredTotal} required tasks`
-              : "Calculated as tasks are added"}
-          </p>
-        </div>
-      </section>
-
-      {nextAction ? (
-        <section className="rounded-xl border border-primary/20 bg-primary/[0.04] p-6">
-          <p className="text-sm font-semibold uppercase tracking-[0.16em] text-primary">
-            Next best action
-          </p>
-          <h2 className="mt-2 workspace-title">{nextAction.task.title}</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {nextAction.whyItMatters}
-          </p>
-          <Link className="workspace-action mt-4" href={nextAction.href}>
-            Open next action
-          </Link>
         </section>
       ) : null}
 
       <form
         action={updateApplicationWorkspace}
-        className="workspace-panel"
+        className={styles.editor}
         id="workspace-plan"
       >
         <input name="applicationId" type="hidden" value={application.id} />
@@ -318,61 +276,70 @@ export default async function ApplicationWorkspacePage({
           type="hidden"
           value={application.updatedAt.toISOString()}
         />
-        <h2 className="workspace-title">Your plan</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Progress and next actions are calculated from required tasks. Your
-          notes and target date stay private.
-        </p>
-        {workspaceStatus ? (
-          <WorkspaceSaveStatus
-            reference={safeReference}
-            status={workspaceStatus}
-          />
-        ) : null}
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
-          <label className="block text-sm font-medium">
-            Personal target date
-            <input
-              className="workspace-field mt-2"
-              defaultValue={
-                application.targetDeadline?.toISOString().slice(0, 10) ?? ""
-              }
-              name="targetDeadline"
-              type="date"
-            />
-          </label>
-          <label className="block text-sm font-medium">
-            Resume for this application
-            <select
-              className="workspace-field mt-2"
-              defaultValue={application.resumeId ?? ""}
-              name="resumeId"
+        <div>
+          <div>
+            <h2>Your plan</h2>
+            <p>
+              Your target date and notes stay private. Completing required tasks
+              updates your progress and next action.
+            </p>
+            {workspaceStatus && (
+              <WorkspaceSaveStatus
+                reference={safeReference}
+                status={workspaceStatus}
+              />
+            )}
+          </div>
+          <div>
+            <div className="grid gap-4 md:grid-cols-2">
+              <label className="block text-sm font-medium">
+                Personal target date
+                <input
+                  className="workspace-field mt-2"
+                  defaultValue={
+                    application.targetDeadline?.toISOString().slice(0, 10) ?? ""
+                  }
+                  name="targetDeadline"
+                  type="date"
+                />
+              </label>
+              <label className="block text-sm font-medium">
+                Resume for this application
+                <select
+                  className="workspace-field mt-2"
+                  defaultValue={application.resumeId ?? ""}
+                  name="resumeId"
+                >
+                  <option value="">No resume selected</option>
+                  {resumes.map((resume) => (
+                    <option key={resume.id} value={resume.id}>
+                      {resume.fileName}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <label className="mt-4 block text-sm font-medium">
+              Private notes
+              <textarea
+                className="workspace-field mt-2"
+                defaultValue={application.privateNotes ?? ""}
+                maxLength={10000}
+                name="privateNotes"
+                rows={4}
+              />
+            </label>
+            <SubmitAction
+              pendingLabel="Saving workspace…"
+              className="workspace-action mt-4"
             >
-              <option value="">No resume selected</option>
-              {resumes.map((resume) => (
-                <option key={resume.id} value={resume.id}>
-                  {resume.fileName}
-                </option>
-              ))}
-            </select>
-          </label>
+              Save workspace
+            </SubmitAction>
+          </div>
         </div>
-        <label className="mt-4 block text-sm font-medium">
-          Private notes
-          <textarea
-            className="mt-2 w-full rounded-lg border border-border bg-background p-3"
-            defaultValue={application.privateNotes ?? ""}
-            maxLength={10000}
-            name="privateNotes"
-            rows={5}
-          />
-        </label>
-        <button className="workspace-action mt-4" type="submit">
-          Save workspace
-        </button>
       </form>
 
-      <section className="workspace-panel">
+      <section className="pt-3">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="workspace-title">Application tasks</h2>
@@ -391,6 +358,7 @@ export default async function ApplicationWorkspacePage({
         </div>
         <div className="mt-6">
           <StudentApplicationTaskList
+            inWorkspace
             groups={taskGroups}
             now={now}
             timezone={notificationPreference.timezone}
@@ -398,10 +366,10 @@ export default async function ApplicationWorkspacePage({
         </div>
       </section>
 
-      <section className="rounded-xl border border-border bg-muted/30 p-6">
+      <section className={styles.submission}>
         {submissionAllowed ? (
           <>
-            <h2 className="font-semibold">Submission is always your action</h2>
+            <h2>Submission is always your action</h2>
             <p className="mt-2 text-sm text-muted-foreground">
               {application.applicationMethod === "EXTERNAL_PORTAL"
                 ? isPrivateStudentOpportunity
@@ -413,7 +381,7 @@ export default async function ApplicationWorkspacePage({
               {application.applicationMethod === "EXTERNAL_PORTAL" &&
               externalSubmissionUrl ? (
                 <a
-                  className="rounded-lg border border-border px-4 py-2 text-sm font-medium"
+                  className="workspace-secondary"
                   href={externalSubmissionUrl}
                   rel="noreferrer"
                   target="_blank"
@@ -425,7 +393,7 @@ export default async function ApplicationWorkspacePage({
               ) : null}
               <Link
                 prefetch={false}
-                className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+                className="workspace-action"
                 href={`/dashboard/student/opportunities/${application.opportunityId}/apply`}
               >
                 {application.applicationMethod === "EXTERNAL_PORTAL"
@@ -438,14 +406,14 @@ export default async function ApplicationWorkspacePage({
           </>
         ) : isPreSubmissionApplication ? (
           <>
-            <h2 className="font-semibold">Continue preparation</h2>
+            <h2>Continue preparation</h2>
             <p className="mt-2 text-sm text-muted-foreground">
               {submissionUnavailableMessage} Submission and confirmation
               controls will appear only when the opportunity is open.
             </p>
             {officialSourceUrl ? (
               <a
-                className="mt-4 inline-flex rounded-lg border border-border px-4 py-2 text-sm font-medium"
+                className="workspace-secondary mt-4"
                 href={officialSourceUrl}
                 rel="noreferrer"
                 target="_blank"
@@ -456,7 +424,7 @@ export default async function ApplicationWorkspacePage({
           </>
         ) : (
           <>
-            <h2 className="font-semibold">
+            <h2>
               Application {formatStatus(application.status).toLowerCase()}
             </h2>
             <p className="mt-2 text-sm text-muted-foreground">
@@ -467,7 +435,7 @@ export default async function ApplicationWorkspacePage({
             </p>
             {officialSourceUrl ? (
               <a
-                className="mt-4 inline-flex rounded-lg border border-border px-4 py-2 text-sm font-medium"
+                className="workspace-secondary mt-4"
                 href={officialSourceUrl}
                 rel="noreferrer"
                 target="_blank"
@@ -498,7 +466,7 @@ function WorkspaceSaveStatus({
       "Too many updates were attempted. Wait a moment and try again.",
     saved: "Workspace saved.",
   };
-  const message = messages[status];
+  const message = Object.hasOwn(messages, status) ? messages[status] : null;
 
   if (!message) {
     return null;
@@ -515,14 +483,5 @@ function WorkspaceSaveStatus({
     >
       {message}
     </p>
-  );
-}
-
-function WorkspaceFact({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border border-border p-5">
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="mt-1 font-semibold">{value}</p>
-    </div>
   );
 }

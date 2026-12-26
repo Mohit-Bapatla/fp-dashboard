@@ -20,7 +20,7 @@ import {
   countRows,
   type StatusCounts,
 } from "./overview";
-import { StatCard, StatGroup } from "./stat-card";
+import styles from "./overview.module.css";
 
 export type StaffOverviewProps = {
   placements: StatusCounts;
@@ -50,49 +50,36 @@ export function StaffOverview({
   const open = countRows(mine) - completed;
   return (
     <div className="space-y-5 sm:space-y-6">
-      <DashboardHeading eyebrow="Operations" title="Staff Dashboard">
+      <DashboardHeading title="Staff Dashboard">
         <Link
           className="workspace-secondary"
-          href="/dashboard/staff/tasks?view=mine"
-          prefetch={false}
-        >
-          <ListChecks aria-hidden size={17} /> My tasks
-        </Link>
-        <Link
-          className="workspace-action"
           href="/dashboard/staff/placement-requests"
           prefetch={false}
         >
           Open placement queue
         </Link>
       </DashboardHeading>
-      <StatGroup label="Workload">
-        <StatCard
-          label="Assigned to me"
-          href="/dashboard/staff/tasks?view=mine"
-          value={open.toString()}
-          helper={`${myOverdue} past due · ${completed} completed`}
-        />
-        <StatCard
-          label="Open placements"
-          href="/dashboard/staff/placement-requests"
-          value={activeRequests.toString()}
-          helper={`Of ${totalRequests} requests`}
-        />
-        <StatCard
-          label="Outreach due"
-          href="/dashboard/staff/outreach"
-          value={(dueContacts + dueTasks).toString()}
-          helper={`${dueContacts} follow-ups · ${dueTasks} tasks`}
-        />
-        <StatCard
-          label="Partners"
-          href="/dashboard/staff/partners"
-          value={partners.toString()}
-          helper={`${contacts} linked contacts`}
-        />
-      </StatGroup>
-      <div className="grid items-start gap-5 lg:grid-cols-2">
+      <div className={styles.shift}>
+        <section className={styles.assignment}>
+          <h2>
+            Assigned to <em>me</em>
+          </h2>
+          <p>
+            <strong>{open.toLocaleString("en-US")}</strong> open{" "}
+            {open === 1 ? "task" : "tasks"}
+          </p>
+          <p>
+            {myOverdue.toLocaleString("en-US")} past due ·{" "}
+            {completed.toLocaleString("en-US")} completed
+          </p>
+          <Link
+            className="workspace-action"
+            href="/dashboard/staff/tasks?view=mine"
+            prefetch={false}
+          >
+            <ListChecks aria-hidden size={17} /> My tasks
+          </Link>
+        </section>
         <OverviewPanel title="Team priorities">
           <QueueList
             items={[
@@ -123,7 +110,26 @@ export function StaffOverview({
             ]}
           />
         </OverviewPanel>
-        <div className="space-y-5">
+      </div>
+      <div className={styles.workloads}>
+        <div className={styles.report}>
+          <p>
+            Outreach due{" "}
+            <strong>{(dueContacts + dueTasks).toLocaleString("en-US")}</strong>
+          </p>
+          <p>
+            <Link
+              className="workspace-link"
+              href="/dashboard/staff/partners"
+              prefetch={false}
+            >
+              {partners.toLocaleString("en-US")} partners
+            </Link>
+            {" · "}
+            {contacts.toLocaleString("en-US")} linked contacts
+          </p>
+        </div>
+        <div className={styles.distributions}>
           <OverviewPanel
             title="Outreach activity"
             href="/dashboard/staff/tasks"
@@ -138,6 +144,10 @@ export function StaffOverview({
             title="Placement status"
             href="/dashboard/staff/placement-requests"
           >
+            <p className="mt-2 text-sm text-muted-foreground">
+              {activeRequests.toLocaleString("en-US")} open ·{" "}
+              {totalRequests.toLocaleString("en-US")} total requests
+            </p>
             <StatusBreakdown
               items={placements}
               empty="No requests yet. The team can assign and prioritize new requests here."

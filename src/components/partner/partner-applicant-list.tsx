@@ -8,6 +8,7 @@ import {
 
 import { updatePartnerApplicationStatus } from "@/app/dashboard/partner/applicants/actions";
 import { RecordCommentThread } from "@/components/comments/record-comment-thread";
+import { SubmitAction } from "@/components/dashboard/submit-action";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import {
   FeedbackForm,
@@ -196,7 +197,7 @@ export function PartnerApplicantList({
   }
 
   return (
-    <div className="grid gap-3">
+    <div className="workspace-review-list">
       {applications.map((application) => {
         const name = getStudentName(application);
         const statusUpdateAllowed = canUpdateStatus(application.status);
@@ -208,14 +209,11 @@ export function PartnerApplicantList({
         });
 
         return (
-          <details
-            className="workspace-panel workspace-disclosure"
-            key={application.id}
-          >
+          <details className="workspace-disclosure" key={application.id}>
             <summary>
               <span className="min-w-0 flex-1 basis-48">
                 <strong>{name}</strong>
-                <span className="mt-1 block text-xs text-muted-foreground">
+                <span className="mt-1 block text-sm text-muted-foreground">
                   {application.studentProfile.user.email}
                 </span>
               </span>
@@ -223,19 +221,28 @@ export function PartnerApplicantList({
                 <strong className="block text-sm">
                   {application.opportunity.title}
                 </strong>
-                <span className="mt-1 block text-xs text-muted-foreground">
+                <span className="mt-1 block text-sm text-muted-foreground">
                   {application.opportunity.organization.name} ·{" "}
                   {formatEnumLabel(application.opportunity.type)}
                 </span>
               </span>
               <span className="min-w-0 flex-1 basis-36">
                 <PartnerApplicantStatusBadge status={application.status} />
-                <span className="mt-1 block text-xs text-muted-foreground">
+                <span className="mt-1 block text-sm text-muted-foreground">
                   {application.submittedAt ? "Submitted " : "Created "}
                   {formatDate(application.submittedAt ?? application.createdAt)}
                 </span>
               </span>
             </summary>
+            <div className="flex flex-wrap items-center justify-between gap-x-4">
+              <h2 className="workspace-title">Application materials</h2>
+              <a
+                href={`#review-status-${application.id}`}
+                className="workspace-link"
+              >
+                Jump to status
+              </a>
+            </div>
             <div className="mt-5 grid gap-4 md:grid-cols-2">
               <DetailPill
                 label="School"
@@ -336,6 +343,56 @@ export function PartnerApplicantList({
               </div>
             </div>
 
+            <form
+              action={updatePartnerApplicationStatus}
+              className="mt-5 flex flex-wrap items-end gap-3 rounded-xl bg-[var(--fp-sage)] p-4"
+              id={`review-status-${application.id}`}
+              tabIndex={-1}
+            >
+              <input
+                name="applicationId"
+                type="hidden"
+                value={application.id}
+              />
+              <input name="redirectTo" type="hidden" value={redirectTo} />
+              <label className="text-sm font-medium text-foreground sm:w-56">
+                Review status
+                <select
+                  className="workspace-field mt-2"
+                  defaultValue=""
+                  disabled={!statusUpdateAllowed}
+                  name="status"
+                  required
+                >
+                  <option value="">Choose status</option>
+                  {updateStatuses.map((status) => (
+                    <option key={status} value={status}>
+                      {formatEnumLabel(status)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <SubmitAction
+                disabled={!statusUpdateAllowed}
+                pendingLabel="Updating…"
+                review={{
+                  heading: "Update application status?",
+                  subject: name + " · " + application.opportunity.title,
+                  selection: "status",
+                  explanation:
+                    "This changes the application record that the student sees.",
+                  confirm: "Update status",
+                }}
+              >
+                Update status
+              </SubmitAction>
+              {!statusUpdateAllowed ? (
+                <p className="text-sm text-muted-foreground">
+                  Withdrawn applications cannot be changed by partners.
+                </p>
+              ) : null}
+            </form>
+
             {application.status === "ACCEPTED" ? (
               <div className="mt-5 space-y-5">
                 <ApplicationOnboardingList
@@ -389,47 +446,6 @@ export function PartnerApplicantList({
                 title="Review usefulness feedback"
               />
             </div>
-
-            <form
-              action={updatePartnerApplicationStatus}
-              className="mt-5 flex flex-col gap-3 rounded-lg border border-border bg-background p-4 sm:flex-row sm:items-end"
-            >
-              <input
-                name="applicationId"
-                type="hidden"
-                value={application.id}
-              />
-              <input name="redirectTo" type="hidden" value={redirectTo} />
-              <label className="text-sm font-medium text-foreground sm:w-56">
-                Review status
-                <select
-                  className="workspace-field mt-2"
-                  defaultValue=""
-                  disabled={!statusUpdateAllowed}
-                  name="status"
-                  required
-                >
-                  <option value="">Choose status</option>
-                  {updateStatuses.map((status) => (
-                    <option key={status} value={status}>
-                      {formatEnumLabel(status)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button
-                className="workspace-action"
-                disabled={!statusUpdateAllowed}
-                type="submit"
-              >
-                Update status
-              </button>
-              {!statusUpdateAllowed ? (
-                <p className="text-sm text-muted-foreground">
-                  Withdrawn applications cannot be changed by partners.
-                </p>
-              ) : null}
-            </form>
           </details>
         );
       })}

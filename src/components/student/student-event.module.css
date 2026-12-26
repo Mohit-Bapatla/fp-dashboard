@@ -1,0 +1,89 @@
+.schedule {
+  container: events / inline-size;
+}
+.event {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem 1.5rem;
+  padding: 1.4rem 0;
+  border-top: 1px solid var(--fp-rule);
+}
+.event time {
+  display: block;
+  font-weight: 760;
+  font-size: 0.95rem;
+  color: var(--brand-clay);
+}
+.event h2,
+.detail h1 {
+  font: 550 clamp(1.55rem, 2.15vw, 2.15rem)/1.12 var(--display);
+  letter-spacing: -0.04em;
+}
+.event h2 a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.event p,
+.event dl,
+.detail dl {
+  font-size: 0.94rem;
+  color: var(--muted-foreground);
+  line-height: 1.55;
+}
+.event p {
+  margin-top: 0.35rem;
+}
+.event p + span {
+  margin-top: 0.55rem;
+}
+.event dl,
+.detail dl {
+  margin-top: 1.2rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem 1.65rem;
+}
+.event dt,
+.detail dt {
+  font-weight: 750;
+  color: var(--foreground);
+}
+.actions {
+  display: flex;
+  gap: 0.7rem 1rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.detail {
+  border-top: 1px solid var(--fp-rule);
+  padding-top: 1.5rem;
+}
+.detail h1 {
+  font-size: clamp(2.3rem, 3vw, 3.5rem);
+}
+.detail dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  padding: clamp(1rem, 2vw, 1.7rem);
+  border-radius: var(--radius-panel);
+  background: var(--fp-sage);
+}
+@container events (width >= 43rem) {
+  .event {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+  .actions {
+    grid-column: 2;
+  }
+}
+@container events (width >= 59rem) {
+  .event {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.45fr) minmax(11rem, auto);
+  }
+  .actions {
+    grid-column: 3;
+    align-items: center;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+}

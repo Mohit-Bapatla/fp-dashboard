@@ -116,9 +116,8 @@ export default async function AdminModerationPage({
   return (
     <div className="space-y-5 sm:space-y-6">
       <DashboardHeading
-        eyebrow="Quality and safety"
         title="Moderation"
-        description="Review partner verification state, opportunity quality checks, moderation flags, and safe publish/reject/archive actions."
+        description="Verify partners and address listing issues before publication."
       />
 
       {typeof error === "string" && error && (
@@ -131,18 +130,18 @@ export default async function AdminModerationPage({
       )}
       <StatGroup>
         <StatCard
-          helper="Partners that are not currently verified."
+          href="#partners"
           label="Unverified partners"
           value={partners.length.toString()}
         />
         <StatCard
-          helper="Opportunities waiting for moderation."
-          label="Pending"
+          href="#listings"
+          label="Pending approval"
           value={pendingCount.toString()}
         />
         <StatCard
-          helper="Opportunities with stored moderation flags."
-          label="Flagged"
+          href="#listings"
+          label="Flagged opportunities"
           value={flaggedCount.toString()}
         />
       </StatGroup>

@@ -32,12 +32,7 @@ export function StudentApplicationStatusBadge({
   status,
 }: StudentApplicationStatusBadgeProps) {
   return (
-    <span
-      className={[
-        "inline-flex rounded-full border px-2.5 py-0.5 text-xs font-medium",
-        statusStyles[status],
-      ].join(" ")}
-    >
+    <span className={["workspace-badge", statusStyles[status]].join(" ")}>
       {formatStatus(status)}
     </span>
   );

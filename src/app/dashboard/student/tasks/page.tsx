@@ -209,11 +209,20 @@ export default async function StudentTasksPage({
       </DashboardHeading>
 
       {applications.length > 0 ? (
-        <section className="workspace-panel">
-          <h2 className="workspace-title">Filter tasks</h2>
-          <form className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <details
+          className="workspace-panel workspace-disclosure"
+          open={Boolean(
+            applicationId || type || due !== "ALL" || completion !== "ALL",
+          )}
+        >
+          <summary>Filter tasks</summary>
+          <form className="mt-3 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             <FilterLabel label="Application">
-              <select defaultValue={applicationId ?? ""} name="applicationId">
+              <select
+                className="workspace-field mt-2"
+                defaultValue={applicationId ?? ""}
+                name="applicationId"
+              >
                 <option value="">All applications</option>
                 {applicationOptions.map((application) => (
                   <option key={application.id} value={application.id}>
@@ -223,7 +232,11 @@ export default async function StudentTasksPage({
               </select>
             </FilterLabel>
             <FilterLabel label="Task type">
-              <select defaultValue={type ?? ""} name="type">
+              <select
+                className="workspace-field mt-2"
+                defaultValue={type ?? ""}
+                name="type"
+              >
                 <option value="">All task types</option>
                 {applicationTaskTypes.map((taskType) => (
                   <option key={taskType} value={taskType}>
@@ -233,7 +246,11 @@ export default async function StudentTasksPage({
               </select>
             </FilterLabel>
             <FilterLabel label="Due date">
-              <select defaultValue={due} name="due">
+              <select
+                className="workspace-field mt-2"
+                defaultValue={due}
+                name="due"
+              >
                 <option value="ALL">Any due date</option>
                 <option value="OVERDUE">Overdue</option>
                 <option value="TODAY">Today</option>
@@ -242,7 +259,11 @@ export default async function StudentTasksPage({
               </select>
             </FilterLabel>
             <FilterLabel label="Completion">
-              <select defaultValue={completion} name="completion">
+              <select
+                className="workspace-field mt-2"
+                defaultValue={completion}
+                name="completion"
+              >
                 <option value="ALL">Any status</option>
                 <option value="OPEN">Open</option>
                 <option value="COMPLETED">Completed or skipped</option>
@@ -262,18 +283,18 @@ export default async function StudentTasksPage({
               </Link>
             </div>
           </form>
-        </section>
+        </details>
       ) : null}
 
       {applications.length > 0 ? (
-        <section className="workspace-panel">
-          <h2 className="workspace-title">Add a private task</h2>
+        <details className="workspace-panel workspace-disclosure">
+          <summary>Add a private task</summary>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
             Custom task titles and descriptions remain inside your application
             workspace and are not included in audit logs.
           </p>
           <StudentCustomTaskForm applications={applicationOptions} />
-        </section>
+        </details>
       ) : null}
 
       {applications.length === 0 ? (
@@ -321,9 +342,7 @@ function FilterLabel({
   return (
     <label className="block text-sm font-medium text-foreground">
       {label}
-      <span className="mt-2 block [&>select]:min-h-10 [&>select]:w-full [&>select]:rounded-lg [&>select]:border [&>select]:border-border [&>select]:bg-background [&>select]:px-3 [&>select]:text-sm [&>select]:shadow-sm [&>select]:focus-visible:outline-none [&>select]:focus-visible:ring-2 [&>select]:focus-visible:ring-primary [&>select]:focus-visible:ring-offset-2">
-        {children}
-      </span>
+      {children}
     </label>
   );
 }

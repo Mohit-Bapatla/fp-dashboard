@@ -16,17 +16,17 @@ export default function ApplicationWorkspaceError({
   }, [error]);
 
   return (
-    <main className="flex min-h-[60vh] items-center justify-center px-4 py-12">
+    <div className="flex min-h-[60vh] items-center justify-center py-8">
       <section
         aria-labelledby="application-workspace-error-heading"
-        className="w-full max-w-2xl rounded-2xl border border-border bg-background p-7 text-center shadow-sm sm:p-10"
+        className="workspace-panel w-full max-w-2xl bg-[var(--brand-apricot)] text-center sm:p-10"
         role="alert"
       >
-        <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
+        <p className="text-sm font-semibold text-[var(--brand-clay)]">
           Application workspace
         </p>
         <h1
-          className="mt-3 text-3xl font-semibold text-brand-navy"
+          className="workspace-title mt-3 sm:text-3xl"
           id="application-workspace-error-heading"
         >
           We could not load this application
@@ -44,10 +44,7 @@ export default function ApplicationWorkspaceError({
           <button className="workspace-action" onClick={reset} type="button">
             Try again
           </button>
-          <Link
-            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-primary/25 px-5 text-sm font-semibold text-primary"
-            href="/contact"
-          >
+          <Link className="workspace-secondary" href="/contact">
             Contact support
           </Link>
           <Link
@@ -59,6 +56,6 @@ export default function ApplicationWorkspaceError({
           </Link>
         </div>
       </section>
-    </main>
+    </div>
   );
 }
