@@ -4,6 +4,7 @@ import { useSession, useUser } from "@clerk/nextjs";
 import { ArrowRight, LoaderCircle, ShieldCheck } from "lucide-react";
 import { useActionState, useEffect, useRef, useState } from "react";
 
+import { useRetainedForm } from "@/components/dashboard/use-retained-form";
 import { createPartnerWorkspace } from "@/app/(auth)/partner-onboarding/actions";
 import {
   validatePartnerOnboardingForm,
@@ -181,6 +182,7 @@ export function PartnerOnboardingForm({
     initialState,
   );
 
+  const formRef = useRetainedForm();
   const [existing, setExisting] = useState(false);
   const [validationErrors, setValidationErrors] =
     useState<PartnerOnboardingFieldErrors | null>(null);
@@ -238,6 +240,7 @@ export function PartnerOnboardingForm({
 
   return (
     <form
+      ref={formRef}
       action={formAction}
       aria-busy={isPending}
       noValidate
@@ -247,6 +250,10 @@ export function PartnerOnboardingForm({
         setValidationErrors(validation.success ? null : validation.errors);
       }}
       onSubmit={(event) => {
+        if (isPending) {
+          event.preventDefault();
+          return;
+        }
         const validation = validateSetup(event.currentTarget);
         if (!validation.success) {
           event.preventDefault();
