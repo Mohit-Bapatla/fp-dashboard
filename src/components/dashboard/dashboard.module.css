@@ -219,6 +219,7 @@
 }
 
 .barInner {
+  container: dashboard-tools / inline-size;
   display: flex;
   min-height: var(--toolbar-height);
   align-items: center;
@@ -539,6 +540,25 @@
   .breadcrumb a,
   .breadcrumb svg {
     display: none;
+  }
+}
+
+/* At increased text sizes, leave room for the current destination and
+   keep the navigation, notifications and account targets within reach. */
+@container dashboard-tools (width < 18rem) {
+  .mobileMark,
+  .accountMenu summary svg {
+    display: none;
+  }
+  .mobileToggle,
+  .bell {
+    width: min(2.75rem, 54px);
+  }
+  .accountMenu summary {
+    padding-inline: 0.15rem;
+  }
+  .accountPlaceholder {
+    width: min(5.5rem, 108px);
   }
 }
 
