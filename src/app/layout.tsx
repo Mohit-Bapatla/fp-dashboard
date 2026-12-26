@@ -5,6 +5,7 @@ import type { Metadata, Viewport } from "next";
 import { siteConfig } from "@/lib/site-config";
 
 import "./globals.css";
+import "./studio.css";
 
 export const metadata: Metadata = {
   verification: {

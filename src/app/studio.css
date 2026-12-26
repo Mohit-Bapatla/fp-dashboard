@@ -1,0 +1,52 @@
+/* Opt-in interaction language. The home campus, masthead and footer keep
+   their original timings, typography and controls. */
+.fp-studio {
+  --fp-press: 80ms;
+  --fp-hover: 160ms;
+  --fp-enter: 180ms;
+  --fp-exit: 120ms;
+  --fp-layout: 240ms;
+  --fp-reveal: 420ms;
+  --fp-ease: var(--ease-out-model);
+  --fp-settle: cubic-bezier(0.22, 1.18, 0.36, 1);
+  --fp-forest: #0d382f;
+  --fp-ink: #113d32;
+  --fp-paper: #fffdf6;
+  --fp-sage: #eaf2e3;
+  --fp-peach: #ffd399;
+  --fp-gutter: clamp(1.125rem, 5.55vw, 7rem);
+  --fp-rule: color-mix(in srgb, var(--fp-ink) 23%, transparent);
+}
+:where(.fp-studio)
+  :where(
+    a[href],
+    button,
+    input,
+    textarea,
+    summary,
+    select,
+    [tabindex]
+  ):focus-visible {
+  outline: 3px solid var(--fp-focus, #993908);
+  outline-offset: 4px;
+}
+:where(.fp-studio) :where(h2, h3, section, [id]) {
+  scroll-margin-top: calc(var(--campus-header-height) + 1rem);
+}
+:where(.fp-studio) :where(button:enabled, a[href], summary) {
+  touch-action: manipulation;
+}
+:where(.fp-studio) :where(button:enabled, a[href], summary):active {
+  text-decoration-thickness: 0.13em;
+  transition-duration: var(--fp-press);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fp-studio {
+    --fp-press: 0ms;
+    --fp-hover: 0ms;
+    --fp-enter: 0ms;
+    --fp-exit: 0ms;
+    --fp-layout: 0ms;
+    --fp-reveal: 0ms;
+  }
+}
