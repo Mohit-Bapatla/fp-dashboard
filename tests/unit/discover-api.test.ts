@@ -79,12 +79,10 @@ describe("Discover read API", () => {
     service.query.mockResolvedValue([]);
   });
   it("denies signed-out and non-student sessions without reading profiles", async () => {
-    service.auth
-      .mockResolvedValueOnce({ userId: null })
-      .mockResolvedValueOnce({
-        userId: "u",
-        sessionClaims: { metadata: { role: "STAFF" } },
-      });
+    service.auth.mockResolvedValueOnce({ userId: null }).mockResolvedValueOnce({
+      userId: "u",
+      sessionClaims: { metadata: { role: "STAFF" } },
+    });
     await request("mode=page", 401);
     await request("mode=next", 403);
     expect(service.user).not.toHaveBeenCalled();
