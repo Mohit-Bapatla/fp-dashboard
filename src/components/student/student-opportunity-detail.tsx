@@ -161,7 +161,7 @@ export function StudentOpportunityDetail({
               ? "Private application tracker"
               : getApplicationMethodLabel(opportunity)}
           </h2>
-          {opening ? (
+          {!isPrivate && opening ? (
             <p>{opening.message} You can prepare your materials now.</p>
           ) : null}
           {isPrivate ? (
@@ -204,6 +204,7 @@ export function StudentOpportunityDetail({
           <PublishedRequirements opportunity={opportunity} />
           <OpportunitySchedule opportunity={opportunity} />
           <ApplicationMaterials
+            studentEntered={isPrivate}
             opportunity={opportunity}
             opening={opening}
             submissionAllowed={submissionAllowed}

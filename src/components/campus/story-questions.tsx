@@ -18,7 +18,7 @@ export function StoryQuestions({ partner = false }: { partner?: boolean }) {
           {questions.map(({ question, summary, id }) => (
             <details key={id}>
               <summary>
-                {question}
+                <span>{question}</span>
                 <Plus size={22} aria-hidden />
               </summary>
               <p>{summary}</p>

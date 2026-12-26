@@ -22,12 +22,17 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: min(1rem, 3.6vw);
   padding-block: 1.1rem;
   padding-inline-end: 0.38rem;
   min-height: 3.8rem;
   font: 760 clamp(1rem, 1.38vw, 1.28rem)/1.38 var(--reading);
   list-style: none;
+}
+.items summary span {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 .items summary::-webkit-details-marker {
   display: none;
@@ -51,7 +56,7 @@
 }
 @media (min-width: 850px) {
   .inner {
-    grid-template-columns: 1fr 1.47fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.47fr);
     column-gap: 7%;
   }
   .inner h2 {

@@ -59,6 +59,16 @@ export function applicationDateLabel(
   return opensAt ? `Opened ${formatOpportunityDate(opensAt)}` : "Open now";
 }
 
+/** Keep the host's wording. Prefer the first full sentence to a mid-word CSS crop. */
+export function listingExcerpt(text: string, limit = 150) {
+  const copy = text.trim().replace(/\s+/g, " ");
+  if (copy.length <= limit) return copy;
+  const end = copy.slice(0, limit + 1).match(/^.{45,}?[.!?](?=\s)/u);
+  if (end) return end[0];
+  const cut = copy.lastIndexOf(" ", limit);
+  return cut > 0 ? copy.slice(0, cut).replace(/[,;:]$/, "") + "…" : copy;
+}
+
 export function opportunityLocation({
   location,
   city,

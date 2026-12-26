@@ -197,7 +197,9 @@ export default async function StudentOpportunityApplyPage({
           </p>
         ) : null}
         <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
-          {opening || opportunity.opensAt ? (
+          {isPrivateStudentOpportunity ? (
+            <li>Confirm dates with the host</li>
+          ) : opening || opportunity.opensAt ? (
             <li>
               {applicationDateLabel(
                 opportunity.opensAt,
@@ -207,6 +209,9 @@ export default async function StudentOpportunityApplyPage({
             </li>
           ) : null}
           <li className="font-bold text-primary">
+            {isPrivateStudentOpportunity && opportunity.deadline
+              ? "Deadline you entered · "
+              : null}
             {deadlineLabel(opportunity)}
           </li>
           {[
@@ -283,9 +288,11 @@ export default async function StudentOpportunityApplyPage({
           <FileText aria-hidden="true" className="text-primary" />
           <h2 className="workspace-title">Prepare your materials</h2>
           <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
-            {opening?.message} You can organize documents and set a target date
-            now. Return after applications open to submit or confirm a host
-            submission.
+            {isPrivateStudentOpportunity
+              ? "Check the host’s opening date."
+              : opening?.message}{" "}
+            You can organize documents and set a target date now. Return after
+            applications open to submit or confirm a host submission.
           </p>
           <div className="flex flex-wrap gap-3">
             {existingApplication ? (

@@ -124,10 +124,8 @@
   overflow-wrap: anywhere;
 }
 .description {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
   margin-top: 0.48rem;
 }
 .labels {

@@ -91,6 +91,11 @@ function ImpactReport() {
               <h2>
                 <strong>{value}</strong>
                 <span>{label}</span>
+                {link.id === "funding" && (
+                  <small className={css.channel}>
+                    Through workforce partners
+                  </small>
+                )}
               </h2>
               <div>
                 <p>{note}</p>

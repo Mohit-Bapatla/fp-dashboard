@@ -25,6 +25,7 @@ import {
   ageLabel,
   deadlineLabel,
   listingEducationLabel,
+  listingExcerpt,
   formatOpportunityEnum,
   getOpportunityOpening,
   opportunityLocation,
@@ -357,7 +358,9 @@ export function PublicOpportunityCard({
           </h3>
           {opportunity.shortDescription || opportunity.description ? (
             <p className={styles.description}>
-              {opportunity.shortDescription || opportunity.description}
+              {listingExcerpt(
+                opportunity.shortDescription || opportunity.description,
+              )}
             </p>
           ) : null}
         </div>

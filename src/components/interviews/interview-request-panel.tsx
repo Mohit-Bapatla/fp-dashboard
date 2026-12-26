@@ -207,7 +207,7 @@ export function InterviewRequestPanel({
               </label>
             </div>
             <label className="text-sm font-medium text-foreground">
-              Notes
+              Notes for the student
               <textarea
                 className="workspace-field mt-2 min-h-20"
                 name="notes"

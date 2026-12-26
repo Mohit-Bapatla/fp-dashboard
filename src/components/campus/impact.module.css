@@ -35,6 +35,12 @@
   letter-spacing: -0.025em;
   text-wrap: pretty;
 }
+.channel {
+  color: var(--note);
+  font-size: 0.85em;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
 .students strong,
 .figures strong,
 .results strong {

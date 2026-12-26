@@ -1,20 +1,11 @@
 "use client";
 
 import { Plus, X } from "lucide-react";
-import {
-  useId,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 
+import { useHydrated } from "@/hooks/use-hydrated";
 import { SubmitAction } from "@/components/dashboard/submit-action";
 import { resolveSlot, type LocalSlot } from "@/lib/interviews/local-slots";
-
-const subscribe = () => () => {};
-const ready = () => true;
-const server = () => false;
 
 type Row = LocalSlot & { id: number };
 
@@ -38,6 +29,18 @@ const choiceLabel = new Intl.DateTimeFormat("en-US", {
   timeZoneName: "longOffset",
 });
 
+function duration(start: Date, end: Date) {
+  const minutes = (end.getTime() - start.getTime()) / 60_000;
+  const hours = Math.floor(minutes / 60);
+  const remainder = minutes % 60;
+  return [
+    hours ? hours + (hours === 1 ? " hour" : " hours") : "",
+    remainder ? remainder + (remainder === 1 ? " minute" : " minutes") : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
 export function InterviewInvitation({
   subject,
   children,
@@ -45,7 +48,7 @@ export function InterviewInvitation({
   subject: string;
   children: ReactNode;
 }) {
-  const interactive = useSyncExternalStore(subscribe, ready, server);
+  const interactive = useHydrated();
   const [rows, setRows] = useState<Row[]>([]);
   const sequence = useRef(0);
   const add = useRef<HTMLButtonElement>(null);
@@ -58,7 +61,9 @@ export function InterviewInvitation({
         (start.instant.toDateString() === end.instant.toDateString()
           ? timeOnly
           : display
-        ).format(end.instant)
+        ).format(end.instant) +
+        " · " +
+        duration(start.instant, end.instant)
       : null,
   );
   function update(id: number, fields: Partial<Row>) {
@@ -125,6 +130,18 @@ export function InterviewInvitation({
                         type="datetime-local"
                         required
                         id={control}
+                        onInvalid={(event) => {
+                          if (!issue) return;
+                          // The associated error is already visible and announced.
+                          event.preventDefault();
+                          const input = event.currentTarget;
+                          if (
+                            input.form?.querySelector(
+                              "input:invalid,select:invalid,textarea:invalid",
+                            ) === input
+                          )
+                            input.focus();
+                        }}
                         aria-invalid={!!issue || undefined}
                         aria-describedby={
                           issue ? control + "-issue" : undefined
@@ -162,11 +179,12 @@ export function InterviewInvitation({
                             }
                           >
                             <option value="">Choose time</option>
-                            {choices.map((option) => (
+                            {choices.map((option, occurrence) => (
                               <option
                                 key={option.toISOString()}
                                 value={option.toISOString()}
                               >
+                                {occurrence === 0 ? "First" : "Second"} ·{" "}
                                 {choiceLabel.format(option)}
                               </option>
                             ))}
@@ -234,6 +252,7 @@ export function InterviewInvitation({
                   ? "No proposed times. "
                   : ""}
               This moves the application to Interview and notifies the student.
+              The student can read the meeting details and notes.
             </>
           ),
           confirm: "Request interview",

@@ -194,15 +194,24 @@
   background: var(--brand-leaf);
 }
 .items li div a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25em;
+  text-wrap: pretty;
   font-size: 1.05rem;
   color: var(--primary);
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.22em;
 }
+.items li div a span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .items li div a svg {
-  display: inline;
-  vertical-align: middle;
+  flex: none;
+  align-self: flex-start;
+  margin-top: 0.23em;
 }
 .items li div p {
   font-size: 0.94rem;

@@ -405,7 +405,9 @@ export function ApplicationMaterials({
   opportunity,
   opening,
   submissionAllowed,
+  studentEntered = false,
 }: {
+  studentEntered?: boolean;
   opportunity: Materials;
   opening: OpportunityOpening;
   submissionAllowed: boolean;
@@ -419,11 +421,13 @@ export function ApplicationMaterials({
         facts={[
           [
             "Applications",
-            applicationDateLabel(
-              opportunity.opensAt,
-              opening,
-              submissionAllowed,
-            ),
+            studentEntered
+              ? "Confirm with host"
+              : applicationDateLabel(
+                  opportunity.opensAt,
+                  opening,
+                  submissionAllowed,
+                ),
           ],
           [
             "Estimated time",

@@ -165,7 +165,9 @@ export function AdminApplicationList({
                   {application.resume?.fileName ?? "Resume no longer available"}
                 </p>
                 <p className="mt-3 text-xs text-muted-foreground">
-                  Reviewed {formatDate(application.reviewedAt)}
+                  {application.reviewedAt
+                    ? `Reviewed ${formatDate(application.reviewedAt)}`
+                    : "No review recorded"}
                 </p>
               </div>
             </div>

@@ -186,7 +186,9 @@ export function StudentTaskControls({
               pendingLabel="Deleting…"
               review={{
                 heading: "Delete this private task?",
-                subject: title,
+                subject: `Saved task · ${title}`,
+                explanation:
+                  "This removes the saved task from your plan. You’ll lose any unsaved edits to it.",
                 confirm: "Delete private task",
                 destructive: true,
               }}

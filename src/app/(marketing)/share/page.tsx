@@ -173,7 +173,8 @@ export default async function Share({
                         rel="noopener noreferrer"
                         prefetch={false}
                       >
-                        {x.title} <ArrowUpRight size={16} aria-hidden />
+                        <span>{x.title}</span>{" "}
+                        <ArrowUpRight size={16} aria-hidden />
                         <span className="sr-only"> (opens in a new tab)</span>
                       </Link>
                       <p>{x.organization.name}</p>
