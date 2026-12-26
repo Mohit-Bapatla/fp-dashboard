@@ -18,6 +18,12 @@ const subscribe = () => () => {};
 const localFormat = () => local;
 const serverFormat = () => utc;
 
+export function EventTimeLabel({ value }: { value: Date }) {
+  return useSyncExternalStore(subscribe, localFormat, serverFormat).format(
+    value,
+  );
+}
+
 /** Render a labelled, deterministic UTC instant until the browser can supply its local zone. */
 export function StudentEventTime({ value }: { value: Date | null }) {
   const formatter = useSyncExternalStore(subscribe, localFormat, serverFormat);

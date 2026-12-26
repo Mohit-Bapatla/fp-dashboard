@@ -10,19 +10,19 @@ import {
   type InterviewRequestView,
 } from "@/lib/interviews/interviews";
 
+import {
+  EventTimeLabel,
+  StudentEventTime,
+} from "@/components/student/student-event-time";
+import { InterviewInvitation } from "./interview-invitation";
+
 type InterviewRequestPanelProps = {
+  subject?: string;
   applicationId: string;
   interviewRequests: InterviewRequestView[];
   mode: "partner" | "student" | "readonly";
   redirectTo: string;
 };
-
-function formatDateTime(value: Date) {
-  return new Intl.DateTimeFormat("en", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(value);
-}
 
 function isOpen(status: InterviewRequestStatus) {
   return !["CANCELED", "COMPLETED", "DECLINED"].includes(status);
@@ -30,6 +30,7 @@ function isOpen(status: InterviewRequestStatus) {
 
 export function InterviewRequestPanel({
   applicationId,
+  subject,
   interviewRequests,
   mode,
   redirectTo,
@@ -42,8 +43,8 @@ export function InterviewRequestPanel({
             Interview scheduling
           </p>
           <p className="mt-1 text-sm leading-6 text-muted-foreground">
-            Manual interview requests and proposed times. External calendars are
-            not connected.
+            Arrange a time here. Add the agreed time to your calendar
+            separately.
           </p>
         </div>
         <span className="rounded-md border border-border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
@@ -97,9 +98,9 @@ export function InterviewRequestPanel({
                       className="rounded-md border border-border bg-background px-3 py-2 text-sm text-muted-foreground"
                       key={slot.id}
                     >
-                      {formatDateTime(slot.startsAt)} -{" "}
-                      {formatDateTime(slot.endsAt)}
-                      {slot.selected ? " | selected" : ""}
+                      <StudentEventTime value={slot.startsAt} /> –{" "}
+                      <StudentEventTime value={slot.endsAt} />
+                      {slot.selected ? " · Selected" : ""}
                     </p>
                   ))}
                 </div>
@@ -118,8 +119,8 @@ export function InterviewRequestPanel({
                       <option value="">No slot selected</option>
                       {request.proposedSlots.map((slot) => (
                         <option key={slot.id} value={slot.id}>
-                          {formatDateTime(slot.startsAt)} -{" "}
-                          {formatDateTime(slot.endsAt)}
+                          <EventTimeLabel value={slot.startsAt} /> –{" "}
+                          <EventTimeLabel value={slot.endsAt} />
                         </option>
                       ))}
                     </select>
@@ -190,35 +191,29 @@ export function InterviewRequestPanel({
       {mode === "partner" ? (
         <form
           action={createInterviewRequest}
-          className="mt-4 grid gap-3 rounded-lg border border-border bg-muted/20 p-4"
+          className="mt-4 grid min-w-0 grid-cols-1 gap-3 rounded-lg border border-border bg-muted/20 p-3 sm:p-4"
         >
           <input name="applicationId" type="hidden" value={applicationId} />
           <input name="redirectTo" type="hidden" value={redirectTo} />
-          <label className="text-sm font-medium text-foreground">
-            Proposed slots
-            <span className="mt-1 block text-xs font-normal leading-5 text-muted-foreground">
-              One per line: start | end. Example: 2026-06-01T09:00 |
-              2026-06-01T09:30
-            </span>
-            <textarea className="workspace-field mt-2 min-h-20" name="slots" />
-          </label>
-          <div className="grid gap-3 md:grid-cols-2">
+          <InterviewInvitation subject={subject ?? "Selected application"}>
+            <div className="grid gap-3 md:grid-cols-2">
+              <label className="text-sm font-medium text-foreground">
+                Meeting link
+                <input className="workspace-field mt-2" name="meetingLink" />
+              </label>
+              <label className="text-sm font-medium text-foreground">
+                Location
+                <input className="workspace-field mt-2" name="location" />
+              </label>
+            </div>
             <label className="text-sm font-medium text-foreground">
-              Meeting link
-              <input className="workspace-field mt-2" name="meetingLink" />
+              Notes
+              <textarea
+                className="workspace-field mt-2 min-h-20"
+                name="notes"
+              />
             </label>
-            <label className="text-sm font-medium text-foreground">
-              Location
-              <input className="workspace-field mt-2" name="location" />
-            </label>
-          </div>
-          <label className="text-sm font-medium text-foreground">
-            Notes
-            <textarea className="workspace-field mt-2 min-h-20" name="notes" />
-          </label>
-          <button className="workspace-action w-fit" type="submit">
-            Request interview
-          </button>
+          </InterviewInvitation>
         </form>
       ) : null}
     </section>
