@@ -22,6 +22,14 @@ import {
   dashboardUrgentTasks,
   applicationDerivedFields,
 } from "@/lib/student/task-summary";
+import {
+  readStudentApplicationPage,
+  type StudentApplicationParams,
+} from "@/lib/student/application-pages";
+import {
+  readStudentPlacementRequests,
+  readStudentEvents,
+} from "@/lib/student/activity-pages";
 import { readStudentTaskPage } from "@/lib/student/task-page";
 import { readWorkspaceOptions } from "@/lib/student/workspace-options";
 import { requireMatchLab } from "./match-lab";
@@ -39,6 +47,8 @@ const report = {
   options: 0,
   summaries: 0,
   commentPages: 0,
+  applicationPages: 0,
+  activityPages: 0,
 };
 
 async function populate(tx: Tx) {
@@ -394,6 +404,283 @@ async function checkComments(tx: Tx) {
   }
 }
 
+async function checkApplications(tx: Tx) {
+  const second = prefix + "app-02",
+    interview = prefix + "interview-05";
+  const numbered = (label: string, n: number) =>
+    prefix + label + "-" + String(n).padStart(2, "0");
+  const ids = (label: string, n: number) =>
+    Array.from({ length: n }, (_, i) => numbered(label, i + 1));
+  await tx.application.update({
+    where: { id: first },
+    data: { status: "ACCEPTED", resumeId: prefix + "resume-45" },
+  });
+  await tx.application.update({
+    where: { id: second },
+    data: { status: "WITHDRAWN", resumeId: prefix + "resume-65" },
+  });
+  await tx.feedback.create({
+    data: {
+      id: prefix + "feedback",
+      entityId: first,
+      authorId: studentProfileId,
+      entityType: "APPLICATION",
+      feedbackType: "STUDENT_APPLICATION_EXPERIENCE",
+      rating: 4,
+      notes: "Owned experience",
+    },
+  });
+  await tx.feedback.create({
+    data: {
+      id: prefix + "foreign-feedback",
+      entityId: first,
+      authorId: other,
+      entityType: "APPLICATION",
+      feedbackType: "STUDENT_APPLICATION_EXPERIENCE",
+      rating: 2,
+      notes: "Invisible",
+    },
+  });
+  await tx.applicationOnboardingItem.createMany({
+    data: ids("intro", 19).map((id) => ({
+      id,
+      applicationId: first,
+      title: id,
+      createdAt: now,
+    })),
+  });
+  const hour = {
+    applicationId: first,
+    opportunityId: prefix + "1",
+    hours: 1,
+    partnerOrganizationId: "host-1",
+    updatedAt: now,
+  };
+  await tx.serviceHourRecord.createMany({
+    data: [
+      ...ids("hours", 17).map((id) => ({ ...hour, id, studentProfileId })),
+      {
+        ...hour,
+        id: prefix + "foreign-hours",
+        studentProfileId: other,
+        description: "Invisible",
+      },
+    ],
+  });
+  await tx.interviewRequest.createMany({
+    data: ids("interview", 8).map((id) => ({
+      id,
+      applicationId: first,
+      createdAt: now,
+    })),
+  });
+  await tx.proposedInterviewSlot.createMany({
+    data: ids("slot", 20).map((id) => ({
+      id,
+      interviewRequestId: interview,
+      startsAt: now,
+      endsAt: new Date(+now + 3600000),
+    })),
+  });
+  const read = async (
+    params: StudentApplicationParams = {},
+    statusScope?: ("ACCEPTED" | "WITHDRAWN" | "REJECTED")[],
+  ) => {
+    report.applicationPages++;
+    const page = await readStudentApplicationPage(
+      { studentProfileId, userId: studentProfileId, params, statusScope, now },
+      tx,
+    );
+    assert(!JSON.stringify(page).includes("Invisible"));
+    assert(page.applications.length <= 20);
+    return page;
+  };
+  const pages: string[] = [];
+  for (let i = 1; i <= 4; i++) {
+    const page = await read({ page: String(i) });
+    pages.push(...page.applications.map((app) => app.id));
+    assert.equal(page.list.totalCount, 64);
+    assert.equal(page.list.totalPages, 4);
+    assert.equal(page.list.page, i);
+    if (i === 1) {
+      assert.equal(page.applications[0].resume?.fileName, "literal %_.pdf");
+      assert.equal(page.applications[0].feedback?.notes, "Owned experience");
+      assert.equal(page.applications[0].panels.hours.totalCount, 17);
+      assert.equal(page.applications[1].resume, null);
+    }
+  }
+  assert.deepEqual(pages, ids("app", 64));
+  assert.equal(
+    (await read({ page: "999" }, ["WITHDRAWN"])).applications[0].id,
+    second,
+  );
+  assert.equal((await read({}, ["REJECTED"])).applications.length, 0);
+  const collect = async (
+    section: "hours" | "onboarding" | "interviews",
+    label: string,
+    n: number,
+  ) => {
+    const seen: string[] = [];
+    for (let page = 1; page <= 3; page++) {
+      const result = await read(
+        {
+          application: first,
+          section,
+          sectionPage: page === 3 ? "999" : String(page),
+        },
+        ["ACCEPTED"],
+      );
+      const app = result.applications[0];
+      const rows =
+        section === "onboarding"
+          ? app.onboardingItems
+          : section === "hours"
+            ? app.serviceHourRecords
+            : app.interviewRequests;
+      assert.equal(app.panels[section].page, page);
+      assert.equal(app.panels.totalHours, 17);
+      seen.push(...rows.map((item) => item.id));
+    }
+    assert.deepEqual(seen, ids(label, n));
+  };
+  await collect("onboarding", "intro", 19);
+  await collect("hours", "hours", 17);
+  await collect("interviews", "interview", 8);
+  const slots: string[] = [];
+  for (let page = 1; page <= 3; page++) {
+    const result = await read(
+      {
+        application: first,
+        section: "interviews",
+        sectionPage: "2",
+        interview,
+        slotsPage: String(page),
+      },
+      ["ACCEPTED"],
+    );
+    const current = result.applications[0];
+    assert.equal(current.panels.slots.get(interview)?.page, page);
+    slots.push(
+      ...current.interviewRequests[1].proposedSlots.map((slot) => slot.id),
+    );
+  }
+  assert.deepEqual(slots, ids("slot", 20));
+  const unauthorized = await read(
+    { application: other, section: "hours", sectionPage: "2" },
+    ["ACCEPTED"],
+  );
+  assert.equal(unauthorized.applications[0].panels.hours.page, 1);
+}
+
+async function checkActivity(tx: Tx) {
+  const ids = (label: string, n: number) =>
+    Array.from(
+      { length: n },
+      (_, i) => prefix + label + "-" + String(i + 1).padStart(2, "0"),
+    );
+  const events = ids("event", 46);
+  await tx.programEvent.createMany({
+    data: events.map((id, i) => ({
+      id,
+      title: id,
+      startAt: new Date(+now + (i < 3 ? -1 : 1) * 86400000),
+      capacity: 10,
+      status: i < 42 ? "PUBLISHED" : "DRAFT",
+    })),
+  });
+  await tx.eventRegistration.createMany({
+    data: [
+      ...events.map((eventId) => ({ eventId, studentProfileId: other })),
+      ...events
+        .filter((_, i) => i % 4 === 0)
+        .map((eventId) => ({
+          eventId,
+          studentProfileId,
+          status: "REGISTERED" as const,
+        })),
+      { eventId: events[41], studentProfileId, status: "WAITLISTED" },
+      { eventId: events[39], studentProfileId, status: "CANCELED" },
+    ],
+  });
+  const requests = ids("request", 43);
+  await tx.placementRequest.createMany({
+    data: [
+      ...requests.map((id, i) => ({
+        id,
+        title: id,
+        studentProfileId,
+        status: i % 2 ? ("PLACED" as const) : ("NEW" as const),
+        updatedAt: now,
+        notes: "Private staff note",
+      })),
+      {
+        id: prefix + "foreign-request",
+        title: "Invisible",
+        studentProfileId: other,
+        updatedAt: now,
+      },
+    ],
+  });
+  await tx.feedback.createMany({
+    data: [
+      {
+        authorId: studentProfileId,
+        entityId: requests[41],
+        feedbackType: "STUDENT_PLACEMENT_REQUEST",
+        entityType: "PLACEMENT_REQUEST",
+        notes: "Later page",
+        rating: 5,
+      },
+      {
+        authorId: other,
+        entityId: requests[41],
+        feedbackType: "STUDENT_PLACEMENT_REQUEST",
+        entityType: "PLACEMENT_REQUEST",
+        notes: "Invisible",
+        rating: 1,
+      },
+    ],
+  });
+  const seenEvents: string[] = [],
+    seenRequests: string[] = [];
+  for (const i of ["1", "2", "999"]) {
+    const eventPage = await readStudentEvents(studentProfileId, i, now, tx);
+    const requestPage = await readStudentPlacementRequests(
+      studentProfileId,
+      studentProfileId,
+      i,
+      tx,
+    );
+    assert.equal(requestPage.pagination.totalCount, 43);
+    assert.equal(requestPage.activeCount, 22);
+    assert.equal(requestPage.closedCount, 21);
+    assert.equal(eventPage.pagination.totalCount, 42);
+    assert.equal(eventPage.upcomingCount, 39);
+    assert.equal(eventPage.registeredCount, 12);
+    assert(!JSON.stringify(requestPage).match(/Invisible|Private staff note/));
+    assert(eventPage.events.length <= 20 && requestPage.requests.length <= 20);
+    seenEvents.push(...eventPage.events.map((event) => event.id));
+    seenRequests.push(...requestPage.requests.map((request) => request.id));
+    if (i === "999") {
+      assert.equal(eventPage.events[0].occupied, 2);
+      assert.equal(eventPage.events[1].occupied, 1);
+      assert.equal(eventPage.events[1].registrationStatus, "WAITLISTED");
+      assert.equal(requestPage.requests[1].feedback?.notes, "Later page");
+    }
+    report.activityPages += 2;
+  }
+  assert.deepEqual(seenEvents, events.slice(0, 42));
+  assert.deepEqual(seenRequests, requests);
+  const incomplete = await readStudentEvents(undefined, "1", now, tx);
+  assert.equal(incomplete.registeredCount, 0);
+  assert(
+    incomplete.events.every(
+      (row) => row.registrationId === null && row.registrationStatus === null,
+    ),
+  );
+  report.activityPages++;
+}
+
 async function main() {
   const { size } = await requireMatchLab();
   const rollback = new Error("roll back synthetic workspace");
@@ -404,6 +691,8 @@ async function main() {
         await checkOptions(tx);
         await checkTasks(tx);
         await checkComments(tx);
+        await checkApplications(tx);
+        await checkActivity(tx);
         throw rollback;
       },
       { timeout: 30000 },

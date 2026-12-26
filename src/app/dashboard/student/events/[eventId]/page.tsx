@@ -34,9 +34,9 @@ export default async function StudentEventDetailPage({
     },
     include: {
       registrations: {
-        where: {
-          studentProfileId: studentProfileId ?? "__missing__",
-        },
+        where: studentProfileId ? { studentProfileId } : { id: { in: [] } },
+        select: { id: true, status: true },
+        take: 1,
       },
       _count: {
         select: {
@@ -136,6 +136,14 @@ export default async function StudentEventDetailPage({
                 Cancel registration
               </button>
             </form>
+          ) : !studentProfileId && canRegister ? (
+            <Link
+              className="workspace-action"
+              href="/dashboard/student/onboarding"
+              prefetch={false}
+            >
+              Complete profile to register
+            </Link>
           ) : (
             <form action={registerForProgramEvent}>
               <input name="eventId" type="hidden" value={event.id} />

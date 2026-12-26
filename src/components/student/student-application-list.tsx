@@ -1,3 +1,9 @@
+import { PaginationControls } from "@/components/dashboard/pagination-controls";
+import type {
+  PanelSection,
+  StudentPanelPages,
+  StudentApplicationParams,
+} from "@/lib/student/application-pages";
 import { formatOfficialDeadline } from "@/lib/opportunities/official-deadline";
 import type { ApplicationTaskProgress } from "@/lib/student/application-tasks";
 import { ArrowRight, ClipboardCheck, FileText } from "lucide-react";
@@ -29,6 +35,7 @@ export type StudentApplicationListItem = {
   id: string;
   status: ApplicationStatus;
   progress: ApplicationTaskProgress;
+  panels: StudentPanelPages;
   statement: string | null;
   submittedAt: Date | null;
   createdAt: Date;
@@ -55,6 +62,8 @@ export type StudentApplicationListItem = {
 type StudentApplicationListProps = {
   applications: StudentApplicationListItem[];
   hasAnyApplications: boolean;
+  filters: Record<string, string>;
+  params: StudentApplicationParams;
 };
 
 const withdrawableStatuses = new Set<ApplicationStatus>([
@@ -80,9 +89,81 @@ function formatDate(value: Date | null) {
   }).format(value);
 }
 
+const pathname = "/dashboard/student/applications";
+
+function panelNavigation(
+  application: StudentApplicationListItem,
+  filters: Record<string, string>,
+  section: PanelSection,
+  interview?: string,
+) {
+  const base = application.panels[section];
+  const current = interview ? application.panels.slots.get(interview) : base;
+  if (!current || current.totalPages <= 1) return null;
+  const searchParams = {
+    ...filters,
+    application: application.id,
+    section,
+    ...(interview ? { interview, sectionPage: String(base.page) } : {}),
+  };
+  return (
+    <PaginationControls
+      page={current.page}
+      totalPages={current.totalPages}
+      totalCount={current.totalCount}
+      pageKey={interview ? "slotsPage" : "sectionPage"}
+      pathname={pathname}
+      anchor={
+        interview ? "interview-" + interview : section + "-" + application.id
+      }
+      label={
+        interview
+          ? "Proposed time pages"
+          : section === "hours"
+            ? "Service hour pages"
+            : section === "onboarding"
+              ? "Onboarding pages"
+              : "Interview pages"
+      }
+      searchParams={searchParams}
+    />
+  );
+}
+
+// Preserve only resolved UI parameters, never an arbitrary return URL.
+export function applicationListReturnPath(
+  records: StudentApplicationListItem[],
+  filters: Record<string, string>,
+  params: StudentApplicationParams,
+) {
+  const query = new URLSearchParams(filters);
+  const current = records.find((app) => app.id === params.application);
+  const section = params.section;
+  if (
+    current &&
+    (section === "hours" ||
+      section === "onboarding" ||
+      section === "interviews")
+  ) {
+    query.set("application", current.id);
+    query.set("section", section);
+    query.set("sectionPage", String(current.panels[section].page));
+    if (section === "interviews" && typeof params.interview === "string") {
+      const slots = current.panels.slots.get(params.interview);
+      if (slots) {
+        query.set("interview", params.interview);
+        query.set("slotsPage", String(slots.page));
+      }
+    }
+  }
+  return pathname + (query.size ? "?" + query.toString() : "");
+}
+
 export function StudentApplicationList({
   applications,
   hasAnyApplications,
+  filters,
+  params,
 }: StudentApplicationListProps) {
   if (applications.length === 0) {
     return (
@@ -110,10 +191,15 @@ export function StudentApplicationList({
     );
   }
 
+  const redirectTo = applicationListReturnPath(applications, filters, params);
   return (
     <div className="grid gap-4">
       {applications.map((application) => (
-        <article className="workspace-panel" key={application.id}>
+        <article
+          className="workspace-panel"
+          id={"application-" + application.id}
+          key={application.id}
+        >
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -230,29 +316,41 @@ export function StudentApplicationList({
 
           {application.status === "ACCEPTED" ? (
             <div className="mt-5 space-y-5">
-              <ApplicationOnboardingList
-                applicationId={application.id}
-                items={application.onboardingItems}
-                mode="student"
-                redirectTo="/dashboard/student/applications"
-              />
-              <ServiceHourPanel
-                applicationId={application.id}
-                mode="student"
-                records={application.serviceHourRecords}
-                redirectTo="/dashboard/student/applications"
-              />
+              <div className="space-y-3" id={"onboarding-" + application.id}>
+                <ApplicationOnboardingList
+                  applicationId={application.id}
+                  items={application.onboardingItems}
+                  mode="student"
+                  redirectTo={redirectTo}
+                />
+                {panelNavigation(application, filters, "onboarding")}
+              </div>
+              <div className="space-y-3" id={"hours-" + application.id}>
+                <ServiceHourPanel
+                  applicationId={application.id}
+                  mode="student"
+                  records={application.serviceHourRecords}
+                  totalHours={application.panels.totalHours}
+                  redirectTo={redirectTo}
+                />
+                {panelNavigation(application, filters, "hours")}
+              </div>
             </div>
           ) : null}
 
           {application.interviewRequests.length > 0 && (
-            <div className="mt-5">
+            <div className="mt-5 space-y-3" id={"interviews-" + application.id}>
               <InterviewRequestPanel
                 applicationId={application.id}
                 interviewRequests={application.interviewRequests}
                 mode="student"
-                redirectTo="/dashboard/student/applications"
+                totalRequests={application.panels.interviews.totalCount}
+                slotNavigation={(requestId) =>
+                  panelNavigation(application, filters, "interviews", requestId)
+                }
+                redirectTo={redirectTo}
               />
+              {panelNavigation(application, filters, "interviews")}
             </div>
           )}
           <details className="workspace-disclosure mt-4 border-t border-border">
@@ -260,7 +358,7 @@ export function StudentApplicationList({
             <RecordCommentThread
               entityId={application.id}
               entityType="APPLICATION"
-              redirectTo="/dashboard/student/applications"
+              redirectTo={redirectTo}
               thread={application.commentThread}
             />
 
@@ -271,7 +369,7 @@ export function StudentApplicationList({
                 entityType="APPLICATION"
                 existingFeedback={application.feedback}
                 feedbackType="STUDENT_APPLICATION_EXPERIENCE"
-                redirectTo="/dashboard/student/applications"
+                redirectTo={redirectTo}
                 title="Application feedback"
               />
             </div>

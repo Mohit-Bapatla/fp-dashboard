@@ -29,3 +29,15 @@ The student, partner, staff and administrator lists use the same comment compone
 Each group of up to 20 authorized records is a single query with independent per-record limits. Visibility stays inside each limited query and is checked again when assembling the result. Staff application scope still requires a public, submitted application with a real host. The assignment checks fetch only the current viewer's membership. The optional thread property `historyViewer` enables controls for long conversations. No dashboard caller needs to supply that key.
 
 The 1,000-listing transaction compared all ten synthetic thread pages across student, partner and internal visibility, including equal timestamps, a second short conversation, a same-ID record of a different type, deleted authors and bidirectional navigation. Unit tests additionally cover stale access and deleted assignments. These tests do not authenticate real users or post comments.
+
+## Application tracker
+
+The list returns up to 20 owner-scoped applications with exact status totals and filtered page counts. A single page can expose up to eight onboarding items, eight service-hour records and three interview requests per application. Each interview can show eight proposed times. Each section has independent navigation for longer histories. The service-hour badge reports the sum over all matching hours. The page retains only resolved filters, application IDs and current panel pages in action redirects.
+
+The 1,000-listing transaction verified 19 application and panel pages, with tied submission, creation and update dates, separate active and withdrawn statuses, a failed foreign résumé relationship, unrelated feedback, a foreign hours record and an out-of-range section. It checked full service totals, access to later interview slots and the complete ordered ID sets. Direct server rendering with synthetic Clerk claims verified five student list and task scenarios. Three additional tests used mocked persistence and notification transports to verify response handling. Choosing a proposed interview now stores the selected start instant. A slot outside the owned request causes no update or send. The previous no-slot handling remains in place.
+
+## Events and placement requests
+
+Student events and placement requests use 20 records per page and exact account-wide counts. Event capacity includes registered and attended seats. Waitlisted events contribute to a student's registration total without occupying a seat. A missing completed profile has no registration lookup and sees an onboarding link for eligible events. Placement feedback is queried only for the viewer and the displayed request IDs. Actions preserve the current page.
+
+Seven synthetic activity pages in the rollback fixture checked 42 published events, four drafts, 43 requests, ties, foreign attendance and feedback, incomplete onboarding and final-page clamping. The direct render suite also checks the event, registration and placement controls with synthetic profiles.
