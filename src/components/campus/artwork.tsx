@@ -214,6 +214,11 @@ export function GardenArt({
     return (
       <picture>
         <source
+          type="image/avif"
+          media="(max-width: 430px)"
+          srcSet="/model/compact/greenhouse.avif"
+        />
+        <source
           media="(max-width: 430px)"
           srcSet="/model/garden/greenhouse-sm.webp"
         />

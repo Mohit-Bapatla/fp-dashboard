@@ -608,7 +608,19 @@ test("events and chapters describe their next steps on the canonical site", asyn
   ];
   const sitemap = await page.request.get("/sitemap.xml");
   expect(sitemap.ok()).toBe(true);
-  const xml = await sitemap.text();
+  const index = await sitemap.text();
+  expect(index).not.toContain("<loc>https://futurephysicians.org");
+  let xml = index;
+  if (index.includes("<sitemapindex")) {
+    expect(index).toContain(`<loc>${origin}/sitemaps/pages.xml</loc>`);
+    expect(index).toContain(
+      `<loc>${origin}/sitemaps/opportunities-1.xml</loc>`,
+    );
+    const pages = await page.request.get("/sitemaps/pages.xml");
+    expect(pages.ok()).toBe(true);
+    xml = await pages.text();
+  }
+  expect(xml).toContain("<urlset");
   expect(xml).not.toContain("<loc>https://futurephysicians.org");
   const robots = await page.request.get("/robots.txt");
   expect(await robots.text()).toContain(`Sitemap: ${origin}/sitemap.xml`);

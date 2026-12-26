@@ -36,16 +36,25 @@ export function DiscoveryIntro({
           </p>
           {children}
         </div>
-        <Image
-          unoptimized
-          fetchPriority="high"
-          loading="eager"
-          src={"/model/guide/" + art + ".webp"}
-          height={380}
-          width={460}
-          alt=""
-          className="mx-auto h-44 w-full object-contain md:h-72"
-        />
+        <picture className="contents">
+          {art === "atlas-sm" && (
+            <source
+              type="image/avif"
+              srcSet="/model/compact/atlas.avif"
+              media="(max-width: 740px)"
+            />
+          )}
+          <Image
+            unoptimized
+            fetchPriority="high"
+            loading="eager"
+            src={"/model/guide/" + art + ".webp"}
+            height={380}
+            width={460}
+            alt=""
+            className="mx-auto h-44 w-full object-contain md:h-72"
+          />
+        </picture>
       </MarketingContainer>
     </header>
   );
