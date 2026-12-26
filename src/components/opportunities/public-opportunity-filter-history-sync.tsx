@@ -48,7 +48,15 @@ export function RestoreListingPosition() {
       const card = document.getElementById(id);
       if (!card) return;
       const focus = document.activeElement;
-      if (focus && focus !== document.body && focus !== card) return;
+      // WebKit may put focus on the route landmark during navigation.
+      // Leave any specific link or control the visitor chose alone.
+      if (
+        focus &&
+        focus !== document.body &&
+        focus.id !== "main-content" &&
+        focus !== card
+      )
+        return;
       card.scrollIntoView({ block: "start", behavior: "instant" });
       card
         .querySelector<HTMLAnchorElement>("h2 a, h3 a")

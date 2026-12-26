@@ -5,15 +5,19 @@ import {
   ChevronDown,
   Grid2x2,
   List,
+  Map as MapIcon,
   Search,
   SlidersHorizontal,
   X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
+  lazy,
+  Suspense,
   type FormEvent,
   type ReactNode,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -39,7 +43,10 @@ import {
   PublicOpportunityFilterHistorySync,
   RestoreListingPosition,
 } from "./public-opportunity-filter-history-sync";
+import { ComparisonProvider } from "./compare";
 import styles from "./directory.module.css";
+
+const LocationMap = lazy(() => import("./location-map"));
 
 type Choice = readonly [value: string, label: string];
 type Field = {
@@ -167,12 +174,22 @@ function Sort({
   onChange?: () => void;
   form?: string;
 }) {
+  const select = useRef<HTMLSelectElement>(null);
+  // Keep the control mounted when sorting. The search form resets on
+  // history changes, so its default option must follow the canonical URL.
+  useLayoutEffect(() => {
+    if (!form || !select.current) return;
+    for (const option of select.current.options) {
+      option.defaultSelected = option.value === filters.sort;
+    }
+  }, [form, filters.sort]);
   return (
     <label className={styles.sort}>
       <span>Sort by</span>
       <span className={styles.select}>
         <select
           name="sort"
+          ref={select}
           defaultValue={filters.sort}
           onChange={onChange}
           form={form}
@@ -300,19 +317,19 @@ function FilterSheet({
 }
 
 // The choice is tab-local. Only the layout is stored, never queries or profile
-// information. The server and first hydrated render both start with the grid.
+// information. The server and first hydrated render both start with the list.
 const layoutKey = "fp.directory.layout";
 const subscribe = () => () => {};
 function readLayout() {
   try {
-    return window.sessionStorage.getItem(layoutKey) === "list";
+    return window.sessionStorage.getItem(layoutKey) !== "grid";
   } catch {
-    return false;
+    return true;
   }
 }
 
 function useDirectoryLayout() {
-  const stored = useSyncExternalStore(subscribe, readLayout, () => false);
+  const stored = useSyncExternalStore(subscribe, readLayout, () => true);
   const [selection, setSelection] = useState<boolean | null>(null);
   function select(list: boolean) {
     setSelection(list);
@@ -336,10 +353,12 @@ export function OpportunityDirectory({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [list, setList] = useDirectoryLayout();
+  const [mapOpen, setMapOpen] = useState(false);
   const [sheetQuery, setSheetQuery] = useState<string | null>(null);
   const toolbar = useRef<HTMLFormElement>(null);
   const queryInput = useRef<HTMLInputElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const mapTrigger = useRef<HTMLButtonElement>(null);
   const fields = filterFields(options, showEligibility);
   const active = fields.filter((field) => filters[field.name]);
   const chips = active.map((field) => ({
@@ -372,7 +391,15 @@ export function OpportunityDirectory({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const data = new FormData(event.currentTarget);
+    submitData(new FormData(event.currentTarget));
+  }
+
+  function closeMap() {
+    setMapOpen(false);
+    mapTrigger.current?.focus({ preventScroll: true });
+  }
+
+  function submitData(data: FormData) {
     const values: Record<string, string> = {};
     data.forEach((value, name) => {
       if (typeof value === "string") values[name] = value;
@@ -385,172 +412,245 @@ export function OpportunityDirectory({
 
   function reset() {
     toolbar.current?.reset();
+    if (sheetQuery === null) queryInput.current?.focus({ preventScroll: true });
     navigate(path);
   }
 
   return (
-    <div
-      className={styles.directory}
-      data-scope={scope}
-      data-view={list ? "list" : "grid"}
-    >
-      <form
-        action={path}
-        method="get"
-        id={searchFormId}
-        ref={toolbar}
-        role="search"
-        className={styles.toolbar}
-        onSubmit={submit}
+    <ComparisonProvider>
+      <div
+        className={`fp-studio ${styles.directory}`}
+        data-scope={scope}
+        data-view={list ? "list" : "grid"}
       >
-        <RestoreListingPosition />
-        <PublicOpportunityFilterHistorySync stateKey={key} />
-        <div className={styles.search}>
-          <label className="sr-only" htmlFor="directory-query">
-            Search opportunities
-          </label>
-          <Search size={19} aria-hidden="true" />
-          <div className={styles.query}>
-            <input
-              key={key}
-              id="directory-query"
-              name="q"
-              type="search"
-              enterKeyHint="search"
-              maxLength={120}
-              placeholder="Search"
-              defaultValue={filters.q}
-              ref={queryInput}
-              aria-describedby="opportunity-search-help"
-            />
-            <span aria-hidden="true">{searchPlaceholder}</span>
-          </div>
-          <span className="sr-only" id="opportunity-search-help">
-            Search by title, host organization, or keyword.
-          </span>
-          <button className={styles.primary} type="submit" aria-label="Search">
-            <span>Search</span>
-            <ArrowRight size={18} aria-hidden="true" />
-          </button>
-        </div>
-        <button
-          type="button"
-          ref={trigger}
-          className={styles.openSheet}
-          aria-haspopup="dialog"
-          onClick={() => setSheetQuery(queryInput.current?.value ?? filters.q)}
+        <form
+          action={path}
+          method="get"
+          id={searchFormId}
+          ref={toolbar}
+          role="search"
+          className={styles.toolbar}
+          onSubmit={submit}
         >
-          <SlidersHorizontal size={18} aria-hidden="true" />
-          Filters{active.length > 0 ? ` (${active.length})` : ""}
-        </button>
-      </form>
-
-      <aside className={styles.sidebar} aria-label="Opportunity filters">
-        <div className={styles.filterTitle}>
-          <h2>
-            <SlidersHorizontal size={18} aria-hidden="true" /> Filters
-          </h2>
-          {chips.length > 0 || key ? (
-            <button type="button" onClick={reset}>
-              Reset filters
+          <RestoreListingPosition />
+          <PublicOpportunityFilterHistorySync stateKey={key} />
+          <div className={styles.search}>
+            <label className="sr-only" htmlFor="directory-query">
+              Search opportunities
+            </label>
+            <Search size={19} aria-hidden="true" />
+            <div className={styles.query}>
+              <input
+                id="directory-query"
+                name="q"
+                type="search"
+                enterKeyHint="search"
+                maxLength={120}
+                placeholder="Search"
+                defaultValue={filters.q}
+                ref={queryInput}
+                aria-describedby="opportunity-search-help"
+              />
+              <span aria-hidden="true">{searchPlaceholder}</span>
+            </div>
+            <span className="sr-only" id="opportunity-search-help">
+              Search by title, host organization, or keyword.
+            </span>
+            <button
+              className={styles.primary}
+              type="submit"
+              aria-label="Search"
+            >
+              <span>Search</span>
+              <ArrowRight size={18} aria-hidden="true" />
             </button>
-          ) : null}
-        </div>
-        <div className={styles.fields} key={key}>
-          <FilterFields fields={fields} filters={filters} form={searchFormId} />
-        </div>
-        <div className={styles.actions}>
-          <button form={searchFormId} type="submit" className={styles.primary}>
-            Apply filters <ArrowRight size={16} aria-hidden="true" />
+          </div>
+          <noscript>
+            <a href="#directory-filters">Filters</a>
+          </noscript>
+          {scope === "public" && options.locations.length > 0 && (
+            <button
+              ref={mapTrigger}
+              type="button"
+              className={styles.mapButton}
+              aria-haspopup="dialog"
+              aria-label="Location map"
+              onClick={() => setMapOpen(true)}
+            >
+              <MapIcon size={19} aria-hidden />
+              <span>Map</span>
+            </button>
+          )}
+          <button
+            type="button"
+            ref={trigger}
+            className={styles.openSheet}
+            aria-haspopup="dialog"
+            onClick={() =>
+              setSheetQuery(queryInput.current?.value ?? filters.q)
+            }
+          >
+            <SlidersHorizontal size={18} aria-hidden="true" />
+            Filters{active.length > 0 ? ` (${active.length})` : ""}
           </button>
-        </div>
-      </aside>
+        </form>
 
-      {sheetQuery !== null ? (
-        <FilterSheet
-          fields={fields}
-          filters={filters}
-          scope={scope}
-          query={sheetQuery}
-          close={() => {
-            setSheetQuery(null);
-            trigger.current?.focus({ preventScroll: true });
-          }}
-          submit={submit}
-          reset={reset}
-        />
-      ) : null}
+        {mapOpen && (
+          <Suspense
+            fallback={
+              <p className={styles.mapLoading} role="status">
+                Opening location map…
+              </p>
+            }
+          >
+            <LocationMap
+              current={filters.location}
+              locations={options.locations}
+              dismiss={closeMap}
+              apply={(location) => {
+                if (!toolbar.current) return;
+                const data = new FormData(toolbar.current);
+                data.set("location", location);
+                closeMap();
+                submitData(data);
+              }}
+            />
+          </Suspense>
+        )}
 
-      <section
-        aria-labelledby="directory-results-heading"
-        className={styles.results}
-        id="directory-results"
-      >
-        <div className={styles.heading}>
-          <h2 id="directory-results-heading">
-            {resultCount}{" "}
-            {resultCount === 1
-              ? "verified opportunity"
-              : "verified opportunities"}
-          </h2>
-          <Sort
-            key={key}
-            scope={scope}
-            filters={filters}
-            form={searchFormId}
-            onChange={() => toolbar.current?.requestSubmit()}
-          />
-          <div className={styles.views} role="group" aria-label="Result layout">
-            <button
-              type="button"
-              title="Grid view"
-              aria-label="Grid view"
-              aria-pressed={!list}
-              onClick={() => setList(false)}
-            >
-              <Grid2x2 size={17} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              title="List view"
-              aria-label="List view"
-              aria-pressed={list}
-              onClick={() => setList(true)}
-            >
-              <List size={19} aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-        <p className={styles.status} role="status">
-          {pending
-            ? "Updating opportunities…"
-            : `${resultCount} ${resultCount === 1 ? "opportunity" : "opportunities"} found.`}
-        </p>
-        {chips.length ? (
-          <div className={styles.chips}>
-            {chips.map(({ name, label, value }) => {
-              const next = directoryParams(filters);
-              next.delete(name);
-              return (
-                <button
-                  key={name}
-                  type="button"
-                  aria-label={`Remove ${label} filter, ${value}`}
-                  onClick={() => navigate(directoryHref(path, next))}
-                >
-                  <span>{value}</span> <X size={14} aria-hidden="true" />
+        <aside
+          className={styles.sidebar}
+          id="directory-filters"
+          aria-label="Opportunity filters"
+        >
+          <div className={styles.filterTitle}>
+            <h2>
+              <SlidersHorizontal size={18} aria-hidden="true" /> Filters
+            </h2>
+            {chips.length > 0 || key ? (
+              <>
+                <button type="button" onClick={reset}>
+                  Reset filters
                 </button>
-              );
-            })}
-            <button type="button" className={styles.clear} onClick={reset}>
-              Clear all
+                <noscript>
+                  <a href={path}>Reset filters</a>
+                </noscript>
+              </>
+            ) : null}
+          </div>
+          <div className={styles.fields} key={key}>
+            <FilterFields
+              fields={fields}
+              filters={filters}
+              form={searchFormId}
+            />
+          </div>
+          <div className={styles.actions}>
+            <button
+              form={searchFormId}
+              type="submit"
+              className={styles.primary}
+            >
+              Apply filters <ArrowRight size={16} aria-hidden="true" />
             </button>
           </div>
+        </aside>
+
+        {sheetQuery !== null ? (
+          <FilterSheet
+            fields={fields}
+            filters={filters}
+            scope={scope}
+            query={sheetQuery}
+            close={() => {
+              setSheetQuery(null);
+              trigger.current?.focus({ preventScroll: true });
+            }}
+            submit={submit}
+            reset={reset}
+          />
         ) : null}
-        <div aria-busy={pending} className={styles.content}>
-          {children}
-        </div>
-      </section>
-    </div>
+
+        <section
+          aria-labelledby="directory-results-heading"
+          className={styles.results}
+          id="directory-results"
+        >
+          <div className={styles.heading}>
+            <h2
+              id="directory-results-heading"
+              aria-label={`${resultCount} ${resultCount === 1 ? "verified opportunity" : "verified opportunities"}`}
+            >
+              {resultCount.toLocaleString("en-US")}{" "}
+              {resultCount === 1
+                ? "verified opportunity"
+                : "verified opportunities"}
+            </h2>
+            <Sort
+              scope={scope}
+              filters={filters}
+              form={searchFormId}
+              onChange={() => toolbar.current?.requestSubmit()}
+            />
+            <div
+              className={styles.views}
+              role="group"
+              aria-label="Result layout"
+            >
+              <button
+                type="button"
+                title="List view"
+                aria-label="List view"
+                aria-pressed={list}
+                onClick={() => setList(true)}
+              >
+                <List size={19} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                title="Grid view"
+                aria-label="Grid view"
+                aria-pressed={!list}
+                onClick={() => setList(false)}
+              >
+                <Grid2x2 size={17} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+          <p className={styles.status} role="status" data-pending={pending}>
+            {pending
+              ? "Updating opportunities…"
+              : `${resultCount} ${resultCount === 1 ? "opportunity" : "opportunities"} found.`}
+          </p>
+          {chips.length ? (
+            <div className={styles.chips}>
+              {chips.map(({ name, label, value }) => {
+                const next = directoryParams(filters);
+                next.delete(name);
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    aria-label={`Remove ${label} filter, ${value}`}
+                    onClick={() => {
+                      queryInput.current?.focus({ preventScroll: true });
+                      navigate(directoryHref(path, next));
+                    }}
+                  >
+                    <span>{value}</span> <X size={14} aria-hidden="true" />
+                  </button>
+                );
+              })}
+              <button type="button" className={styles.clear} onClick={reset}>
+                Clear all
+              </button>
+            </div>
+          ) : null}
+          <div aria-busy={pending} className={styles.content}>
+            {children}
+          </div>
+        </section>
+      </div>
+    </ComparisonProvider>
   );
 }

@@ -1,7 +1,6 @@
 import {
   ArrowRight,
   BadgeCheck,
-  Bookmark,
   CalendarDays,
   Coins,
   GraduationCap,
@@ -31,6 +30,8 @@ import {
   opportunityLocation,
 } from "./opportunity-presentation";
 import { SaveOpportunity } from "./save-opportunity";
+import { SaveHeart } from "./save-heart";
+import { CompareButton, type ComparisonItem } from "./compare";
 import styles from "./opportunity-card.module.css";
 
 export {
@@ -138,7 +139,7 @@ export function ListingSave({
     viewerRole,
     params,
   );
-  const Icon = action.kind === "dashboard" ? LayoutDashboard : Bookmark;
+
   const needsProfile = action.kind === "save";
   const label = needsProfile ? "Set up to save" : action.label;
   const href = needsProfile
@@ -153,7 +154,11 @@ export function ListingSave({
       href={href}
       prefetch={false}
     >
-      <Icon aria-hidden="true" size={17} />
+      {action.kind === "dashboard" ? (
+        <LayoutDashboard aria-hidden="true" size={17} />
+      ) : (
+        <SaveHeart />
+      )}
       <span>{label}</span>
     </Link>
   );
@@ -161,9 +166,44 @@ export function ListingSave({
 
 type ListingFacts = Omit<OpportunitySummary, "organization">;
 
+function locationLabel(opportunity: ListingFacts) {
+  const location = opportunityLocation(opportunity);
+  return opportunity.remoteType && opportunity.remoteType !== location
+    ? `${location} · ${opportunity.remoteType}`
+    : location;
+}
+
+export function comparisonItem(
+  opportunity: ListingFacts & { organization: { name: string } },
+  now: Date,
+  href: string,
+  availability?: string,
+): ComparisonItem {
+  const age = ageLabel(opportunity.minimumAge, opportunity.maximumAge);
+  return {
+    id: opportunity.id,
+    title: opportunity.title,
+    host: opportunity.organization.name,
+    href,
+    type: [formatOpportunityEnum(opportunity.type), opportunity.specialty]
+      .filter(Boolean)
+      .join(" · "),
+    availability:
+      availability ??
+      getOpportunityOpening(opportunity, now)?.label ??
+      formatOpportunityEnum(opportunity.availabilityStatus),
+    deadline: deadlineLabel(opportunity),
+    location: locationLabel(opportunity),
+    education: [educationLabel(opportunity.acceptedGradeLevels), age]
+      .filter(Boolean)
+      .join(" · "),
+    money: opportunity.paidStatus || "Check with host",
+    application: getApplicationMethodLabel(opportunity),
+  };
+}
+
 export function ListingFacts({ opportunity }: { opportunity: ListingFacts }) {
   const age = ageLabel(opportunity.minimumAge, opportunity.maximumAge);
-  const location = opportunityLocation(opportunity);
   return (
     <dl className={styles.facts}>
       <div>
@@ -171,12 +211,7 @@ export function ListingFacts({ opportunity }: { opportunity: ListingFacts }) {
           <MapPin size={16} aria-hidden="true" />
           <span className="sr-only">Location and format</span>
         </dt>
-        <dd>
-          {location}
-          {opportunity.remoteType && opportunity.remoteType !== location
-            ? ` · ${opportunity.remoteType}`
-            : ""}
-        </dd>
+        <dd>{locationLabel(opportunity)}</dd>
       </div>
       <div>
         <dt>
@@ -193,17 +228,21 @@ export function ListingFacts({ opportunity }: { opportunity: ListingFacts }) {
           ) : null}
         </dd>
       </div>
-      <div>
+      <div className={styles.due}>
         <dt>
           <CalendarDays size={16} aria-hidden="true" />
           <span className="sr-only">Application deadline</span>
         </dt>
         <dd>{deadlineLabel(opportunity)}</dd>
       </div>
-      <div>
+      <div
+        className={
+          opportunity.paidStatus === "Fee required" ? styles.fee : undefined
+        }
+      >
         <dt>
           <Coins size={16} aria-hidden="true" />
-          <span className="sr-only">Compensation</span>
+          <span className="sr-only">Pay or cost</span>
         </dt>
         <dd>{opportunity.paidStatus || "Compensation not listed"}</dd>
       </div>
@@ -226,6 +265,7 @@ export function OpportunityIllustration({
       width={size}
       height={size}
       unoptimized
+      loading="eager"
       className={styles.art}
     />
   );
@@ -233,6 +273,7 @@ export function OpportunityIllustration({
 
 export function PublicOpportunityCard({
   children,
+  compare = false,
   eligibility,
   now,
   opportunity,
@@ -242,6 +283,7 @@ export function PublicOpportunityCard({
   params,
 }: {
   children?: ReactNode;
+  compare?: boolean;
   eligibility?: EligibilityResult | null;
   now: Date;
   opportunity: ListingFacts & { organization: { name: string } };
@@ -267,13 +309,10 @@ export function PublicOpportunityCard({
       <div className={styles.content}>
         <div className={styles.top}>
           <div className={styles.kind}>
-            <OpportunityIllustration type={opportunity.type} />
+            <OpportunityIllustration type={opportunity.type} size={54} />
             <div>
               <span>{formatOpportunityEnum(opportunity.type)}</span>
-              <span>
-                <BadgeCheck size={14} aria-hidden="true" />
-                Verified listing
-              </span>
+              {opportunity.specialty && <span>{opportunity.specialty}</span>}
             </div>
           </div>
           <ListingSave
@@ -284,7 +323,13 @@ export function PublicOpportunityCard({
           />
         </div>
         <div className={styles.summary}>
-          <p className={styles.org}>{opportunity.organization.name}</p>
+          <p className={styles.org}>
+            {opportunity.organization.name}{" "}
+            <span title="Verified listing">
+              <BadgeCheck size={15} aria-hidden="true" />
+              <span className="sr-only">Verified listing</span>
+            </span>
+          </p>
           <h3 id={`listing-title-${opportunity.id}`}>
             <Link href={detailHref} prefetch={false}>
               {opportunity.title}
@@ -296,20 +341,19 @@ export function PublicOpportunityCard({
             </p>
           ) : null}
         </div>
-        {eligibility || opening || opportunity.specialty ? (
-          <div className={styles.labels}>
-            {opening ? (
-              <span className="text-warning">{opening.label}</span>
-            ) : null}
-            {eligibility ? (
-              <EligibilityBadge category={eligibility.category} />
-            ) : null}
-            {opportunity.specialty ? (
-              <span>{opportunity.specialty}</span>
-            ) : null}
-          </div>
-        ) : null}
-        <ListingFacts opportunity={opportunity} />
+        <div className={styles.information}>
+          {eligibility || opening ? (
+            <div className={styles.labels}>
+              {opening ? (
+                <span className="text-warning">{opening.label}</span>
+              ) : null}
+              {eligibility ? (
+                <EligibilityBadge category={eligibility.category} />
+              ) : null}
+            </div>
+          ) : null}
+          <ListingFacts opportunity={opportunity} />
+        </div>
         {children}
         <div className={styles.foot}>
           <Link href={detailHref} className={styles.details} prefetch={false}>
@@ -323,6 +367,11 @@ export function PublicOpportunityCard({
               : getApplicationMethodLabel(opportunity)}
             <span className="sr-only"> for {opportunity.title}</span>
           </Link>
+          {compare && (
+            <CompareButton
+              item={comparisonItem(opportunity, now, detailHref)}
+            />
+          )}
         </div>
       </div>
     </article>

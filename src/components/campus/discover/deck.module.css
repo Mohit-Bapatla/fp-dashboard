@@ -1,6 +1,6 @@
 .discover {
   container: discover / inline-size;
-  max-width: 65rem;
+  max-width: 70rem;
   margin-inline: auto;
   color: var(--foreground);
 }
@@ -9,19 +9,20 @@
   display: grid;
   grid-template-columns: minmax(0, 0.76fr) minmax(0, 1.36fr);
   align-items: start;
-  gap: clamp(2rem, 6cqi, 4.5rem);
+  gap: clamp(1.8rem, 5.8cqi, 4.65rem);
 }
 
 .controls {
   display: grid;
   gap: 1rem;
-  padding-block: 2rem;
+  padding-block: 0.65rem 1rem;
 }
 
 .file {
-  width: min(80%, 14.5rem);
+  width: min(75%, 13rem);
   height: auto;
   margin-left: -2%;
+  margin-bottom: 0.35rem;
 }
 
 .heading,
@@ -57,7 +58,7 @@
   justify-content: center;
   gap: 0.42rem;
   min-height: 2.75rem;
-  border-radius: 0.85rem;
+  border-radius: 2rem;
   font: 760 0.905rem/1.25 var(--reading);
   text-align: center;
 }
@@ -79,7 +80,7 @@
 .dialogLayout header button {
   color: var(--primary);
   background: var(--card);
-  border-color: #b5c9b6;
+  border-color: #688575;
 }
 
 .link {
@@ -153,8 +154,8 @@
   width: 100%;
   height: 2.875rem;
   padding: 0 0.78rem;
-  border: 1px solid #a9bfac;
-  border-radius: 0.72rem;
+  border: 1px solid #688575;
+  border-radius: 0.68rem;
   background-color: var(--card);
   color: var(--foreground);
   font: 540 0.9375rem/1.4 var(--reading);
@@ -162,7 +163,8 @@
 }
 
 .search input {
-  padding-right: 3rem;
+  padding-inline: 1.1rem 3.2rem;
+  border-radius: 2rem;
 }
 
 .search input::placeholder,
@@ -298,10 +300,10 @@
   inset: 1rem auto auto 1rem;
   align-items: center;
   gap: 0.35rem;
-  background: var(--primary);
+  background: var(--brand-leaf);
   padding: 0.62rem 1rem;
   border-radius: 2rem;
-  color: var(--primary-foreground);
+  color: var(--foreground);
   box-shadow: var(--elevation);
   font-size: 1.05rem;
   font-weight: 760;
@@ -313,6 +315,7 @@
   right: 1rem;
   left: auto;
   background: var(--brand-clay);
+  color: var(--brand-paper);
 }
 
 .surface[data-direction="save"] .intent:not(:last-child),
@@ -348,8 +351,9 @@
 .card,
 .empty {
   display: grid;
-  gap: 1rem;
-  padding: clamp(1.15rem, 3.1cqi, 2.15rem);
+  --card-inset: clamp(1.15rem, 3.1cqi, 2.2rem);
+  gap: 1.08rem;
+  padding: var(--card-inset);
   border: 1px solid #c4d1bd;
   border-radius: 1.4rem;
   background: var(--card);
@@ -365,9 +369,7 @@
 
 .topline > span:first-child,
 .type {
-  letter-spacing: 0.12em;
-  font-size: 0.75rem;
-  text-transform: uppercase;
+  font-size: 0.88rem;
   color: var(--brand-clay);
 }
 
@@ -383,6 +385,49 @@
   grid-template-columns: minmax(0, 1fr) clamp(5.7rem, 13cqi, 9.5rem);
   column-gap: 0.75rem;
   min-height: clamp(9.2rem, 15.7cqi, 10.3rem);
+}
+.card {
+  position: relative;
+  border-color: #a5baa7;
+  border-radius: 1.3rem;
+  align-content: start;
+  overflow: hidden;
+}
+.topline {
+  background: var(--brand-apricot);
+  padding: 0.95rem var(--card-inset);
+  margin: calc(var(--card-inset) * -1) calc(var(--card-inset) * -1) 0;
+}
+.fit,
+.receipt {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 760;
+  line-height: 1.4;
+}
+.fit {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding-top: 0.94rem;
+  border-top: 1px solid var(--fp-rule);
+  font-size: 0.875rem;
+  color: var(--primary);
+}
+.fit > span:last-child {
+  font-weight: 540;
+  font-size: 0.825rem;
+  color: var(--muted-foreground);
+}
+.fit[data-match="NOT_ELIGIBLE"] {
+  color: var(--error);
+}
+.fit[data-match="POSSIBLE_MATCH"] {
+  color: var(--warning);
+}
+.receipt {
+  justify-content: center;
 }
 
 .byline img {
@@ -463,6 +508,7 @@
 }
 
 .facts dd {
+  white-space: pre-line;
   text-wrap: pretty;
   font-size: 0.92rem;
   line-height: 1.4;
@@ -479,7 +525,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 0.62rem;
   align-content: space-between;
-  min-height: 9.25rem;
+  min-height: 9.875rem;
 }
 .card .facts dt {
   line-height: 1.4rem;
@@ -501,7 +547,7 @@
     -webkit-line-clamp: 3;
   }
   .card .facts {
-    min-height: 10.75rem;
+    min-height: 11rem;
   }
   .card .facts > div {
     grid-template-columns: 7.8rem minmax(0, 1fr);
@@ -516,8 +562,27 @@
 }
 
 .actions button {
-  min-height: 3.05rem;
+  min-height: 3.15rem;
   padding: 0.65rem 0.35rem;
+}
+.actions .primary {
+  background: var(--brand-leaf);
+  color: var(--foreground);
+  border: 1px solid var(--primary);
+}
+.actions .primary:hover {
+  background: #e7fbad;
+}
+.actions button:active {
+  transition-duration: var(--fp-press);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .surface[data-direction] .front .card {
+    box-shadow: 0 0.85rem 2.5rem -1.5rem #0d382f72;
+  }
+  .card .facts > div:first-child {
+    transition: color var(--fp-hover);
+  }
 }
 
 .hint,
@@ -551,12 +616,20 @@
 }
 
 .status {
-  min-height: 1.5em;
+  line-height: 1.45;
   color: var(--primary);
   font-weight: 760;
 }
 
+.status[data-visible="true"],
 .error {
+  margin-top: 0.7rem;
+}
+.error {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  justify-content: space-between;
   padding: 0.75rem;
   border-radius: 0.8rem;
   border: 1px solid var(--error);
@@ -564,6 +637,9 @@
   background: var(--card);
 }
 
+.error button {
+  flex: none;
+}
 .empty {
   text-align: center;
   justify-items: center;
@@ -732,7 +808,7 @@
 
   .quick {
     gap: 0.5rem;
-    grid-template-columns: 1fr 1fr auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
   }
 
   .hint > p:first-child:not(:only-child) {
@@ -764,6 +840,12 @@
 }
 
 @container discover (width < 31rem) {
+  .controls {
+    gap: 0.5rem;
+  }
+  .layout {
+    gap: 0.12rem;
+  }
   .quick {
     grid-template-columns: minmax(0, 1fr) auto;
   }
@@ -774,10 +856,22 @@
     padding-inline: 0.75rem;
   }
   .card {
-    gap: 0.72rem;
-    padding: 1rem;
+    --card-inset: 1rem;
+    gap: 0.625rem;
+    padding: var(--card-inset);
+  }
+  .topline {
+    padding-block: 0.65rem;
+  }
+  .fit {
+    padding-top: 0.66rem;
+    font-size: 0.81rem;
+  }
+  .fit > span:last-child {
+    font-size: 0.77rem;
   }
   .byline {
+    min-height: 8.45rem;
     grid-template-columns: minmax(0, 1fr) clamp(4.2rem, 19cqi, 5.7rem);
     gap: 0.5rem;
   }
@@ -794,8 +888,6 @@
   }
   .summary {
     font-size: 0.88rem;
-    -webkit-line-clamp: 3;
-    min-height: 4.5em;
   }
   .facts {
     gap: 0.8rem 0.55rem;
@@ -809,8 +901,8 @@
     font-size: 0.84rem;
   }
   .card .facts {
-    min-height: 8.8rem;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    min-height: 9.2rem;
+    grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr);
   }
   .card .facts > div {
     display: block;
@@ -861,28 +953,97 @@
     font-size: 0.84rem;
   }
   .topline > span:first-child {
-    font-size: 0.7rem;
+    font-size: 0.8rem;
   }
   .topline {
     font-size: 0.76rem;
   }
   .byline {
-    min-height: 7.8rem;
+    min-height: 6.9rem;
     grid-template-columns: minmax(0, 1fr) 3.25rem;
+  }
+  .fit > span:last-child {
+    display: none;
   }
   .byline h2 {
     font-size: 1.32rem;
-    -webkit-line-clamp: 5;
+    -webkit-line-clamp: 3;
   }
   .byline p {
     font-size: 0.8rem;
-    -webkit-line-clamp: 4;
+    -webkit-line-clamp: 2;
   }
   .summary {
     display: none;
   }
+  .card .facts {
+    min-height: 8.9rem;
+    gap: 0.5rem;
+  }
   .facts dd {
     font-size: 0.81rem;
+  }
+}
+
+@media (max-height: 700px) {
+  @container discover (width < 31rem) {
+    .controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .heading {
+      flex: 1;
+    }
+    .heading h1 {
+      font-size: clamp(1.65rem, 8.5cqi, 2rem);
+    }
+    .quick,
+    .applied {
+      flex: none;
+      max-width: 100%;
+    }
+    .quick {
+      display: block;
+    }
+    .quick label {
+      display: none;
+    }
+    .quick .secondary {
+      padding-inline: 0.6rem;
+    }
+    .card {
+      gap: 0.52rem;
+      --card-inset: 0.85rem;
+    }
+    .actions {
+      margin-top: 1.45rem;
+    }
+    .summary {
+      display: none;
+    }
+  }
+}
+
+@media (max-height: 800px) {
+  @container discover (width >= 45rem) {
+    .card {
+      gap: 0.85rem;
+      --card-inset: 1.4rem;
+    }
+    .byline {
+      min-height: 8.4rem;
+    }
+    .summary {
+      min-height: 3em;
+      -webkit-line-clamp: 2;
+    }
+    .card .facts {
+      min-height: 9.875rem;
+    }
+    .fit {
+      padding-top: 0.7rem;
+    }
   }
 }
 

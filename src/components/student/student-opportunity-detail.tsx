@@ -19,7 +19,8 @@ import { EligibilityBadge } from "@/components/opportunities/eligibility-badge";
 import {
   ApplicationMaterials,
   DetailBackLink,
-  DetailSection,
+  DetailContents,
+  OpportunityDescription,
   OpportunityHeading,
   OpportunitySchedule,
   PublishedRequirements,
@@ -120,7 +121,7 @@ export function StudentOpportunityDetail({
   );
 
   return (
-    <div className={styles.detail}>
+    <div className={`fp-studio ${styles.detail}`}>
       <div className={styles.backRow}>
         <DetailBackLink back={back} />
         {!isPrivate && canPrepare ? (
@@ -149,11 +150,11 @@ export function StudentOpportunityDetail({
           ) : null}
         </OpportunityHeading>
         <aside
-          className={`${styles.panel} ${styles.sage}`}
+          className={`${styles.panel} ${styles.studentApply}`}
           id="apply"
           aria-labelledby="application-path"
         >
-          <p className="fp-overline mb-3">Next step</p>
+          <p className={styles.actionLabel}>Next step</p>
           <h2 id="application-path">
             {getApplicationMethodLabel(opportunity)}
           </h2>
@@ -188,11 +189,10 @@ export function StudentOpportunityDetail({
           </div>
         </aside>
       </div>
+      <DetailContents />
       <div className={`${styles.columns} ${styles.article}`}>
         <div>
-          <DetailSection title="About this opportunity">
-            <p>{opportunity.description || "No description is available."}</p>
-          </DetailSection>
+          <OpportunityDescription opportunity={opportunity} />
           <PublishedRequirements opportunity={opportunity} />
           <OpportunitySchedule opportunity={opportunity} />
           <ApplicationMaterials
@@ -256,7 +256,7 @@ export function StudentOpportunityDetail({
               </details>
             ) : null}
           </section>
-          <section className={styles.panel}>
+          <section id="source" className={styles.panel}>
             <h2>Host and source</h2>
             <h3>{organizationName}</h3>
             {isPrivate ? (
@@ -459,26 +459,27 @@ export function SimilarOpportunities({
   }[];
 }) {
   return (
-    <section className="border-t border-border pt-6">
-      <h2 className="workspace-title">Similar published opportunities</h2>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <section className={`fp-studio ${styles.related}`}>
+      <h2>Similar published opportunities</h2>
+      <div className={styles.similar}>
         {listings.map((item) => (
           <Link
-            className="workspace-panel transition hover:border-primary hover:bg-muted"
+            className={styles.similarItem}
             key={item.id}
             href={`/dashboard/student/opportunities/${item.id}`}
             prefetch={false}
           >
             <OpportunityIllustration type={item.type} />
-            <h3 className="mt-3 font-bold">{item.title}</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {item.organization.name}
-            </p>
-            <p className="mt-3 text-xs text-muted-foreground">
-              {formatOpportunityEnum(item.type)}
-              {item.specialty ? ` · ${item.specialty}` : ""} ·{" "}
-              {Math.round(item.similarity * 100)}% text similarity
-            </p>
+            <div>
+              <h3>{item.title}</h3>
+              <p>{item.organization.name}</p>
+              <p>
+                {formatOpportunityEnum(item.type)}
+                {item.specialty ? ` · ${item.specialty}` : ""} ·{" "}
+                {Math.round(item.similarity * 100)}% text similarity
+              </p>
+            </div>
+            <ArrowRight aria-hidden size={19} />
           </Link>
         ))}
       </div>

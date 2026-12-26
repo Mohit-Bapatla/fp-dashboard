@@ -2,7 +2,6 @@ import { JsonLd } from "@/components/marketing/json-ld";
 import { siteConfig } from "@/lib/site-config";
 import { prisma } from "@/lib/db/prisma";
 import { studentDirectoryOpportunityWhere } from "@/lib/opportunities/student-visibility";
-import { Suspense } from "react";
 
 import { DashboardEntryButton } from "@/components/marketing/dashboard-entry-button";
 import {
@@ -12,7 +11,6 @@ import {
 } from "@/components/opportunities/directory-sections";
 import { OpportunityDirectory } from "@/components/opportunities/public-opportunity-filters";
 import { PublicOpportunityCard } from "@/components/opportunities/public-opportunity-card";
-import { PublicOpportunityDirectorySkeleton } from "@/components/opportunities/public-opportunity-loading";
 import styles from "@/components/opportunities/directory.module.css";
 import { getMarketingViewer } from "@/lib/auth/marketing-viewer";
 import { evaluateOpportunityEligibility } from "@/lib/matching/opportunity-eligibility";
@@ -78,14 +76,14 @@ export default function PublicOpportunitiesPage(
   props: PublicOpportunitiesPageProps,
 ) {
   return (
-    <>
+    <div className="fp-studio">
       <DirectoryIntro />
       <div className={styles.container}>
-        <Suspense fallback={<PublicOpportunityDirectorySkeleton />}>
-          <PublicOpportunitiesContent {...props} />
-        </Suspense>
+        {/* Keep the listing links and GET form usable in the first HTML
+            document, including for readers without JavaScript. */}
+        <PublicOpportunitiesContent {...props} />
       </div>
-    </>
+    </div>
   );
 }
 
@@ -175,6 +173,7 @@ async function PublicOpportunitiesContent({
         <div className={styles.cards}>
           {listings.map(({ opportunity, eligibility }) => (
             <PublicOpportunityCard
+              compare
               key={opportunity.id}
               now={now}
               opportunity={opportunity}

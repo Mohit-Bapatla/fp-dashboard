@@ -3,8 +3,6 @@
 import {
   ArrowLeft,
   ArrowRight,
-  Bookmark,
-  BookmarkCheck,
   BookOpen,
   RotateCcw,
   SearchX,
@@ -13,6 +11,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { SaveHeart } from "@/components/opportunities/save-heart";
 import type { DiscoverListing } from "./listing";
 import { ListingDialog, OpportunityCard } from "./discover/card";
 import { DeckControls } from "./discover/controls";
@@ -79,8 +78,17 @@ export function SwipeDeck({
   const item = matches[index];
   const next = matches[index + 1];
   const expanded = item && hash === "listing-" + encodeURIComponent(item.id);
-  const { saved, save, failures, pending, visitSaved, isPending } =
-    useSavedListings(initial, persistAction);
+  const {
+    saved,
+    save,
+    failures,
+    pending,
+    visitSaved,
+    isPending,
+    confirmedIds,
+    receipt,
+    clearReceipt,
+  } = useSavedListings(initial, persistAction);
   const alreadySaved = item && saved.has(item.id);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [leaving, setLeaving] = useState<(Turn & { offset: number }) | null>(
@@ -92,6 +100,12 @@ export function SwipeDeck({
     last &&
     last.nextId === item?.id &&
     matches.some((row) => row.id === last.item.id);
+  const addedToSaved = Boolean(
+    canUndo &&
+    last?.added &&
+    confirmedIds.has(last.item.id) &&
+    !failures.has(last.item.id),
+  );
   const deck = useRef<HTMLDivElement>(null);
   const surface = useSwipe(expanded ? undefined : item?.id, turn);
   const hasFilters = filterQuery(filters).size > 0;
@@ -154,14 +168,16 @@ export function SwipeDeck({
     if (
       event.defaultPrevented ||
       event.repeat ||
+      event.isComposing ||
+      !(event.target instanceof Element) ||
+      event.target.closest("input, select, textarea, [contenteditable]") ||
       event.altKey ||
       event.ctrlKey ||
       event.metaKey ||
       event.shiftKey ||
       expanded ||
       document.querySelector("dialog[open]") ||
-      (event.target !== document.body &&
-        !deck.current?.contains(event.target as Node))
+      !deck.current?.contains(event.target)
     ) {
       return;
     }
@@ -183,7 +199,7 @@ export function SwipeDeck({
 
   return (
     <div
-      className={styles.discover}
+      className={`fp-studio ${styles.discover}`}
       onClickCapture={(event) => {
         if (event.target instanceof Element && event.target.closest("a"))
           flush();
@@ -245,7 +261,7 @@ export function SwipeDeck({
                   href={listingHref(filters, item.id)}
                 />
                 <span className={styles.intent} aria-hidden>
-                  <Bookmark size={19} /> {alreadySaved ? "Keep" : "Save"}
+                  <SaveHeart size={20} /> {alreadySaved ? "Keep" : "Save"}
                 </span>
                 <span className={styles.intent} aria-hidden>
                   <X size={19} /> Skip
@@ -255,7 +271,7 @@ export function SwipeDeck({
               <div className={styles.empty}>
                 {matches.length ? (
                   <>
-                    <BookmarkCheck size={32} aria-hidden />
+                    <BookOpen size={34} aria-hidden />
                     <h2>You’ve reviewed every match.</h2>
                     <p>
                       See your shortlist or take another look at these listings.
@@ -349,50 +365,42 @@ export function SwipeDeck({
                 onClick={() => turn("save")}
                 aria-keyshortcuts="ArrowRight"
               >
+                <SaveHeart filled={confirmedIds.has(item.id)} />
                 {alreadySaved ? (
                   <>
-                    <BookmarkCheck size={18} aria-hidden /> Keep
-                    <span>saved</span>
+                    Keep <span>saved</span>
                   </>
                 ) : (
-                  <>
-                    <Bookmark size={18} aria-hidden /> Save
-                  </>
+                  "Save"
                 )}
               </button>
             </div>
           )}
 
-          <div id="discover-hint" className={styles.hint}>
-            {item ? (
-              <>
-                <p>
-                  <ArrowLeft size={15} aria-hidden /> Swipe to skip
-                  <span>
-                    Swipe to save <ArrowRight size={15} aria-hidden />
-                  </span>
-                </p>
-                <p className={styles.keyboard}>
-                  Use the arrow keys or a trackpad. Press Z to undo.
-                </p>
-                <p>Skipping keeps earlier saves.</p>
-              </>
-            ) : matches.length ? (
-              <p>Restarting keeps your saved opportunities.</p>
-            ) : null}
-          </div>
-          <p role="status" aria-atomic="true" className={styles.status}>
+          <p
+            role="status"
+            aria-atomic="true"
+            className={styles.status}
+            data-visible={pending > 0 || addedToSaved}
+          >
             <span className="sr-only">
               {announcement}{" "}
               {item
                 ? `Card ${index + 1} of ${matches.length}. ${item.title}.`
                 : `${matches.length} matches.`}
             </span>
-            {pending
-              ? "Updating Saved…"
-              : canUndo && last?.added && saved.has(last.item.id)
-                ? "Added to Saved"
-                : ""}
+            {pending ? (
+              "Updating Saved…"
+            ) : addedToSaved && last ? (
+              <span className={styles.receipt} onAnimationEnd={clearReceipt}>
+                <SaveHeart
+                  size={19}
+                  filled
+                  confirmed={receipt === last.item.id}
+                />{" "}
+                Added to Saved
+              </span>
+            ) : null}
           </p>
           {Array.from(failures, ([id, desired]) => (
             <div className={styles.error} role="alert" key={id}>
@@ -409,6 +417,24 @@ export function SwipeDeck({
               </button>
             </div>
           ))}
+          <div id="discover-hint" className={styles.hint}>
+            {item ? (
+              <>
+                <p>
+                  <ArrowLeft size={15} aria-hidden /> Swipe to skip
+                  <span>
+                    Swipe to save <ArrowRight size={15} aria-hidden />
+                  </span>
+                </p>
+                <p className={styles.keyboard}>
+                  Focus the deck and use the arrow keys. Press Z to undo.
+                </p>
+                <p>Skipping keeps earlier saves.</p>
+              </>
+            ) : matches.length ? (
+              <p>Restarting keeps your saved opportunities.</p>
+            ) : null}
+          </div>
           <noscript>
             Enable JavaScript to swipe or{" "}
             <Link href="/dashboard/student/opportunities">
@@ -423,7 +449,9 @@ export function SwipeDeck({
           item={item}
           href={listingHref(filters, item.id)}
           applyHref={listingHref(filters, item.id, "apply")}
-          saved={alreadySaved}
+          saved={confirmedIds.has(item.id)}
+          confirmed={receipt === item.id}
+          clearReceipt={clearReceipt}
           toggle={() => save(item.id, !alreadySaved)}
           dismiss={closeDetails}
           pending={isPending(item.id)}

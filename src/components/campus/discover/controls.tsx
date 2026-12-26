@@ -1,7 +1,8 @@
-import { Bookmark, Search, SlidersHorizontal, X } from "lucide-react";
+import { Search, SlidersHorizontal, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useId, useRef, useState } from "react";
+import { SaveHeart } from "@/components/opportunities/save-heart";
 import type { DiscoverListing } from "../listing";
 import {
   emptyFilters,
@@ -182,13 +183,13 @@ export function DeckControls({
           aria-busy={pending > 0}
           onNavigate={visitSaved}
         >
-          <Bookmark size={17} aria-hidden />
+          <SaveHeart size={18} />
           Saved
         </Link>
       </div>
       <p className={styles.intro}>
-        Swipe right to save a listing or left to skip it. You can undo either
-        choice.
+        Swipe right to save a listing or left to skip it. You can also use the
+        buttons below the card.
       </p>
       <form
         className={styles.quick}

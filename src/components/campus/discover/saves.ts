@@ -63,6 +63,7 @@ export function useSavedListings(initial: string[], persist: SaveAction) {
   const queue = useRef<Changes>(new Map());
   const openingSaved = useRef(false);
   const [changes, setChanges] = useState<Changes>(new Map());
+  const [receipt, setReceipt] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(() => ({
     source: initial,
     ids: new Set(initial),
@@ -91,7 +92,14 @@ export function useSavedListings(initial: string[], persist: SaveAction) {
 
   function save(id: string, desired: boolean) {
     if (!queue.current.has(id) && saved.has(id) === desired) return;
+    setReceipt(null);
     void syncSave(queue.current, id, desired, persist, (result) => {
+      if (
+        result &&
+        !queue.current.has(id) &&
+        !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      )
+        setReceipt(id);
       if (result !== undefined) {
         setConfirmed((current) => {
           const ids = new Set(current.ids);
@@ -142,6 +150,11 @@ export function useSavedListings(initial: string[], persist: SaveAction) {
     pending,
     failures,
     visitSaved,
+    confirmedIds: confirmed.ids,
+    receipt,
+    clearReceipt() {
+      setReceipt(null);
+    },
     isPending(id: string) {
       return changes.has(id) && !failures.has(id);
     },

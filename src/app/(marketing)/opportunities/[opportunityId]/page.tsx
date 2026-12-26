@@ -1,3 +1,7 @@
+import {
+  ComparisonProvider,
+  CompareButton,
+} from "@/components/opportunities/compare";
 import { CopyLink } from "@/components/opportunities/share-tools";
 import { JsonLd } from "@/components/marketing/json-ld";
 import { ArrowRight, ArrowUpRight, ShieldCheck } from "lucide-react";
@@ -11,12 +15,14 @@ import { EligibilityBadge } from "@/components/opportunities/eligibility-badge";
 import {
   ApplicationMaterials,
   DetailBackLink,
-  DetailSection,
+  DetailContents,
+  OpportunityDescription,
   OpportunityHeading,
   OpportunitySchedule,
   PublishedRequirements,
 } from "@/components/opportunities/opportunity-detail";
 import {
+  comparisonItem,
   getApplicationMethodLabel,
   getPublicApplicationMethod,
   ListingSave,
@@ -174,191 +180,206 @@ export default async function PublicOpportunityPage({
   const back = directoryBackLink("public", query, opportunity.id);
 
   return (
-    <article className={styles.detail}>
-      <JsonLd
-        data={{
-          "@context": "https://schema.org",
-          "@type": "WebPage",
-          name: opportunity.title,
-          url:
-            siteConfig.url +
-            "/opportunities/" +
-            encodeURIComponent(opportunity.id),
-          description: metadataDescription(opportunity),
-          isPartOf: { "@id": siteConfig.url + "/#website" },
-          about: {
-            "@type": "Organization",
-            name: opportunity.organization.name,
-          },
-          citation: opportunity.officialSourceUrl ?? undefined,
-        }}
-      />
-      <div className={styles.overview}>
-        <div className={directory.container}>
-          <div className="flex flex-wrap items-center justify-between gap-x-4">
-            <DetailBackLink back={back} />
-            <div className="flex flex-wrap items-center gap-x-4 text-sm">
-              <CopyLink path={"/opportunities/" + opportunity.id} />
-              <Link
-                className="py-3 font-bold text-primary underline underline-offset-4"
-                href={"/share?items=" + encodeURIComponent(opportunity.id)}
-                prefetch={false}
+    <ComparisonProvider key={opportunity.id} related>
+      <article className={`fp-studio ${styles.detail}`}>
+        <JsonLd
+          data={{
+            "@context": "https://schema.org",
+            "@type": "WebPage",
+            name: opportunity.title,
+            url:
+              siteConfig.url +
+              "/opportunities/" +
+              encodeURIComponent(opportunity.id),
+            description: metadataDescription(opportunity),
+            isPartOf: { "@id": siteConfig.url + "/#website" },
+            about: {
+              "@type": "Organization",
+              name: opportunity.organization.name,
+            },
+            citation: opportunity.officialSourceUrl ?? undefined,
+          }}
+        />
+        <div className={styles.overview}>
+          <div className={directory.container}>
+            <div className={styles.backRow}>
+              <DetailBackLink back={back} />
+              <div className={styles.utilities}>
+                {similar.length > 0 && (
+                  <CompareButton
+                    item={comparisonItem(
+                      opportunity,
+                      now,
+                      directoryHref(
+                        `/opportunities/${opportunity.id}`,
+                        paramsToKeep,
+                      ),
+                    )}
+                  />
+                )}
+                <CopyLink path={"/opportunities/" + opportunity.id} />
+                <Link
+                  className="py-3 font-bold text-primary underline underline-offset-4"
+                  href={"/share?items=" + encodeURIComponent(opportunity.id)}
+                  prefetch={false}
+                >
+                  Start a collection
+                </Link>
+              </div>
+            </div>
+            <div className={`${styles.columns} ${styles.lead}`}>
+              <OpportunityHeading
+                opportunity={opportunity}
+                opening={opening}
+                submissionAllowed={submissionAllowed}
+                organizationName={opportunity.organization.name}
+                summary={opportunity.shortDescription}
               >
-                Start a collection
-              </Link>
+                {eligibility ? (
+                  <EligibilityBadge category={eligibility.category} />
+                ) : null}
+              </OpportunityHeading>
+              <aside
+                className={`${styles.panel} ${styles.apply}`}
+                id="apply"
+                aria-labelledby="application-path"
+              >
+                <p className={styles.actionLabel}>How to apply</p>
+                <h2 id="application-path">
+                  {getApplicationMethodLabel(opportunity)}
+                </h2>
+                <p>
+                  {!submissionAllowed
+                    ? opening
+                      ? `${opening.message} Save this listing and prepare your materials now.`
+                      : "Applications are unavailable. Check with the host for updates."
+                    : method === "EXTERNAL_PORTAL"
+                      ? "Apply on the host’s website. Sign in to FP to track your application and deadlines."
+                      : method === "FP_REFERRAL"
+                        ? "Request an introduction from Future Physicians and follow the next steps in your dashboard."
+                        : "Prepare your materials and submit your application through Future Physicians."}
+                </p>
+                {submissionAllowed &&
+                  method === "EXTERNAL_PORTAL" &&
+                  opportunity.officialApplicationUrl && (
+                    <a
+                      className={`fp-button ${styles.external}`}
+                      href={opportunity.officialApplicationUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-discover="application-click"
+                      data-opportunity-id={opportunity.id}
+                    >
+                      Official application{" "}
+                      <ArrowUpRight size={16} aria-hidden />
+                    </a>
+                  )}
+                <div className={styles.actions}>
+                  {viewer.role === "STUDENT" ? (
+                    <>
+                      <Link
+                        className="fp-button"
+                        href={destination}
+                        prefetch={false}
+                      >
+                        {applyAction}
+                        <ArrowRight size={16} aria-hidden="true" />
+                      </Link>
+                      <ListingSave
+                        params={paramsToKeep}
+                        opportunity={opportunity}
+                        viewerRole={viewer.role}
+                        saved={
+                          student?.canSave
+                            ? student.saved.has(opportunity.id)
+                            : undefined
+                        }
+                      />
+                    </>
+                  ) : viewer.userId ? (
+                    <DashboardEntryButton />
+                  ) : (
+                    <>
+                      <Link
+                        className="fp-button"
+                        href={`/sign-up?redirect_url=${encodeURIComponent(destination)}`}
+                        prefetch={false}
+                      >
+                        Create free profile
+                        <ArrowRight size={16} aria-hidden="true" />
+                      </Link>
+                      <Link
+                        className="fp-button fp-button-secondary"
+                        href={`/sign-in?redirect_url=${encodeURIComponent(destination)}`}
+                        prefetch={false}
+                      >
+                        Sign in to continue
+                      </Link>
+                    </>
+                  )}
+                </div>
+                <p className={styles.small}>
+                  The host sets eligibility requirements and makes the final
+                  selection.
+                </p>
+              </aside>
             </div>
           </div>
-          <div className={`${styles.columns} ${styles.lead}`}>
-            <OpportunityHeading
-              opportunity={opportunity}
-              opening={opening}
-              submissionAllowed={submissionAllowed}
-              organizationName={opportunity.organization.name}
-              summary={opportunity.shortDescription}
-            >
-              {eligibility ? (
-                <EligibilityBadge category={eligibility.category} />
-              ) : null}
-            </OpportunityHeading>
-            <aside
-              className={styles.panel}
-              id="apply"
-              aria-labelledby="application-path"
-            >
-              <p className="fp-overline mb-3">How to apply</p>
-              <h2 id="application-path">
-                {getApplicationMethodLabel(opportunity)}
-              </h2>
-              <p>
-                {!submissionAllowed
-                  ? opening
-                    ? `${opening.message} Save this listing and prepare your materials now.`
-                    : "Applications are unavailable. Check with the host for updates."
-                  : method === "EXTERNAL_PORTAL"
-                    ? "Apply on the host’s website. Sign in to FP to track your application and deadlines."
-                    : method === "FP_REFERRAL"
-                      ? "Request an introduction from Future Physicians and follow the next steps in your dashboard."
-                      : "Prepare your materials and submit your application through Future Physicians."}
-              </p>
-              {submissionAllowed &&
-                method === "EXTERNAL_PORTAL" &&
-                opportunity.officialApplicationUrl && (
-                  <a
-                    className="fp-button fp-button-secondary mt-3"
-                    href={opportunity.officialApplicationUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    data-discover="application-click"
-                    data-opportunity-id={opportunity.id}
-                  >
-                    Official application <ArrowUpRight size={16} aria-hidden />
-                  </a>
-                )}
-              <div className={styles.actions}>
-                {viewer.role === "STUDENT" ? (
-                  <>
-                    <Link
-                      className="fp-button"
-                      href={destination}
-                      prefetch={false}
-                    >
-                      {applyAction}
-                      <ArrowRight size={16} aria-hidden="true" />
-                    </Link>
-                    <ListingSave
-                      params={paramsToKeep}
-                      opportunity={opportunity}
-                      viewerRole={viewer.role}
-                      saved={
-                        student?.canSave
-                          ? student.saved.has(opportunity.id)
-                          : undefined
-                      }
-                    />
-                  </>
-                ) : viewer.userId ? (
-                  <DashboardEntryButton />
-                ) : (
-                  <>
-                    <Link
-                      className="fp-button"
-                      href={`/sign-up?redirect_url=${encodeURIComponent(destination)}`}
-                      prefetch={false}
-                    >
-                      Create free profile
-                      <ArrowRight size={16} aria-hidden="true" />
-                    </Link>
-                    <Link
-                      className="fp-button fp-button-secondary"
-                      href={`/sign-in?redirect_url=${encodeURIComponent(destination)}`}
-                      prefetch={false}
-                    >
-                      Sign in to continue
-                    </Link>
-                  </>
-                )}
-              </div>
-              <p className={styles.small}>
-                The host sets eligibility requirements and makes the final
-                selection.
-              </p>
+        </div>
+        <div className={directory.container}>
+          <DetailContents />
+          <div className={`${styles.columns} ${styles.article}`}>
+            <div>
+              <OpportunityDescription opportunity={opportunity} />
+              <PublishedRequirements opportunity={opportunity} />
+              <OpportunitySchedule opportunity={opportunity} />
+              <ApplicationMaterials
+                opportunity={opportunity}
+                opening={opening}
+                submissionAllowed={submissionAllowed}
+              />
+            </div>
+            <aside aria-label="Eligibility and source">
+              <EligibilityPanel
+                eligibility={eligibility}
+                isStudent={viewer.role === "STUDENT"}
+                detailPath={detailPath}
+              />
+              <SourcePanel opportunity={opportunity} />
             </aside>
           </div>
+          {similar.length ? (
+            <section
+              className={styles.related}
+              aria-labelledby="related-heading"
+            >
+              <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-5">
+                <h2 id="related-heading">Related opportunities</h2>
+                <Link className={textLinkClass} href="/opportunities">
+                  View the full directory{" "}
+                  <ArrowRight size={16} aria-hidden="true" />
+                </Link>
+              </div>
+              <div className={styles.relatedGrid}>
+                {similar.map(({ item, eligibility }) => (
+                  <PublicOpportunityCard
+                    compare
+                    key={item.id}
+                    now={now}
+                    opportunity={item}
+                    eligibility={eligibility}
+                    viewerRole={viewer.role}
+                    saved={
+                      student?.canSave ? student.saved.has(item.id) : undefined
+                    }
+                  />
+                ))}
+              </div>
+            </section>
+          ) : null}
         </div>
-      </div>
-      <div className={directory.container}>
-        <div className={`${styles.columns} ${styles.article}`}>
-          <div>
-            <DetailSection title="About this opportunity">
-              <p>
-                {opportunity.description ||
-                  "The organization has not published a full description yet."}
-              </p>
-            </DetailSection>
-            <PublishedRequirements opportunity={opportunity} />
-            <OpportunitySchedule opportunity={opportunity} />
-            <ApplicationMaterials
-              opportunity={opportunity}
-              opening={opening}
-              submissionAllowed={submissionAllowed}
-            />
-          </div>
-          <aside aria-label="Eligibility and source">
-            <EligibilityPanel
-              eligibility={eligibility}
-              isStudent={viewer.role === "STUDENT"}
-              detailPath={detailPath}
-            />
-            <SourcePanel opportunity={opportunity} />
-          </aside>
-        </div>
-        {similar.length ? (
-          <section className={styles.related} aria-labelledby="related-heading">
-            <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-5">
-              <h2 id="related-heading">Related opportunities</h2>
-              <Link className={textLinkClass} href="/opportunities">
-                View the full directory{" "}
-                <ArrowRight size={16} aria-hidden="true" />
-              </Link>
-            </div>
-            <div className={styles.relatedGrid}>
-              {similar.map(({ item, eligibility }) => (
-                <PublicOpportunityCard
-                  key={item.id}
-                  now={now}
-                  opportunity={item}
-                  eligibility={eligibility}
-                  viewerRole={viewer.role}
-                  saved={
-                    student?.canSave ? student.saved.has(item.id) : undefined
-                  }
-                />
-              ))}
-            </div>
-          </section>
-        ) : null}
-      </div>
-    </article>
+      </article>
+    </ComparisonProvider>
   );
 }
 
@@ -441,7 +462,7 @@ function SourcePanel({ opportunity }: { opportunity: PublicOpportunity }) {
     relationshipType: opportunity.relationshipType,
   });
   return (
-    <section className={styles.panel}>
+    <section id="source" className={styles.panel}>
       <h2>Source and verification</h2>
       <p className="mb-3 flex items-center gap-2 font-bold text-primary">
         <ShieldCheck size={17} aria-hidden="true" />

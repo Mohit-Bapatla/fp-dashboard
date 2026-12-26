@@ -1,0 +1,32 @@
+.heart {
+  flex: none;
+  display: block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wave {
+    animation: fillUp var(--fp-reveal, 420ms) var(--ease-out-model) both;
+  }
+
+  @keyframes fillUp {
+    from {
+      transform: translate(46px, 53px);
+    }
+    to {
+      transform: translate(0, 0);
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  .heart > path:first-child {
+    stroke: ButtonText;
+  }
+  .heart:has(path + path) > path:first-child,
+  .wave {
+    fill: ButtonText;
+  }
+  .heart > path:last-child:not(:first-child) {
+    fill: ButtonFace;
+  }
+}

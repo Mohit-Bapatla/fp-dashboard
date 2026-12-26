@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, SearchX } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -12,59 +12,48 @@ import {
 } from "@/lib/student/opportunity-filters";
 import styles from "./directory.module.css";
 
+const resources = [
+  ["/explore", "Explore collections"],
+  ["/opportunities/guides", "Opportunity guides"],
+  ["/resources", "Application advice"],
+  ["/share", "Share a collection"],
+] as const;
+
+function DirectoryLinks() {
+  return (
+    <nav aria-label="Opportunity resources">
+      {resources.map(([href, title]) => (
+        <Link key={href} href={href} prefetch={false}>
+          {title} <ArrowRight size={14} aria-hidden />
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 export function DirectoryIntro() {
   return (
     <header className={styles.intro}>
       <div className={styles.container}>
-        <div>
-          <p className={styles.eyebrow}>FP Discover · Opportunity directory</p>
-          <h1>
-            Find your next <br />
-            healthcare <em>experience.</em>
-          </h1>
-          <div className="mt-3 flex flex-wrap items-center gap-x-5 text-sm font-bold text-primary">
-            <Link
-              className="inline-flex min-h-11 items-center underline underline-offset-4"
-              href="/opportunities/guides"
-            >
-              Browse guides
-            </Link>
-            <Link
-              className="inline-flex min-h-11 items-center underline underline-offset-4"
-              href="/share"
-            >
-              Share a collection
-            </Link>
-          </div>
-        </div>
-        <picture>
-          <source
-            type="image/avif"
-            media="(max-width: 740px)"
-            srcSet="/model/compact/cardfile.avif"
-            width={272}
-            height={179}
-          />
-          <source
-            type="image/avif"
-            media="(min-width: 741px)"
-            srcSet="/model/compact/atlas.avif"
-          />
-          <source
-            media="(max-width: 740px)"
-            srcSet="/model/guide/cardfile-sm.webp"
-            width={440}
-            height={290}
-          />
-          <Image
-            alt=""
-            src="/model/guide/atlas-sm.webp"
-            unoptimized
-            width={730}
-            height={270}
-            loading="eager"
-          />
-        </picture>
+        <h1>
+          Find your next healthcare <em>experience.</em>
+        </h1>
+        <DirectoryLinks />
+        <details>
+          <summary>
+            Guides and collections <ChevronDown size={16} aria-hidden />
+          </summary>
+          <DirectoryLinks />
+        </details>
+        <Image
+          alt=""
+          aria-hidden="true"
+          src="/model/guide/registry-sm.webp"
+          unoptimized
+          width={425}
+          height={170}
+          loading="eager"
+        />
       </div>
     </header>
   );
@@ -80,29 +69,37 @@ export function DirectoryEmpty({
   children?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center rounded-3xl bg-muted/65 px-4 py-10 text-center sm:py-16">
-      <SearchX aria-hidden="true" className="size-8 text-primary" />
-      <h3 className="mt-4 text-balance font-display text-3xl tracking-tight">
-        {filtered
-          ? "No opportunities match these filters"
-          : "No public listings are open right now"}
-      </h3>
-      <p className="mt-3 max-w-md text-pretty text-sm leading-relaxed text-muted-foreground">
-        {filtered
-          ? "Try a shorter search or remove a filter to see more results."
-          : "New listings appear here once Future Physicians verifies them and the host opens them for students."}
-      </p>
-      <div className="mt-6 flex flex-wrap justify-center gap-3">
-        {filtered ? (
-          <Link
-            className="inline-flex min-h-11 items-center rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground transition hover:bg-primary-hover"
-            href={directoryPath(scope)}
-            prefetch={false}
-          >
-            Reset filters
-          </Link>
-        ) : null}
-        {children}
+    <div className={styles.empty}>
+      <Image
+        src="/model/guide/mentorship.webp"
+        width={140}
+        height={126}
+        unoptimized
+        alt=""
+      />
+      <div>
+        <h3 className="text-balance font-display text-3xl tracking-tight">
+          {filtered
+            ? "No opportunities match these filters"
+            : "No public listings are open right now"}
+        </h3>
+        <p className="mt-3 max-w-md text-pretty text-sm leading-relaxed text-muted-foreground">
+          {filtered
+            ? "Try a shorter search or remove a filter to see more results."
+            : "New listings appear here once Future Physicians verifies them and the host opens them for students."}
+        </p>
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          {filtered ? (
+            <Link
+              className="inline-flex min-h-11 items-center rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground transition hover:bg-primary-hover"
+              href={directoryPath(scope)}
+              prefetch={false}
+            >
+              Reset filters
+            </Link>
+          ) : null}
+          {children}
+        </div>
       </div>
     </div>
   );

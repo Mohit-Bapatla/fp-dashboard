@@ -1,8 +1,8 @@
 "use client";
 
-import { Bookmark, BookmarkCheck, LoaderCircle } from "lucide-react";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { updateDiscoverSave } from "@/app/dashboard/student/saved/actions";
+import { SaveHeart } from "./save-heart";
 import styles from "./opportunity-card.module.css";
 
 export function SaveOpportunity({
@@ -17,19 +17,40 @@ export function SaveOpportunity({
   removeLabel?: string;
 }) {
   const [pending, startTransition] = useTransition();
-  const [error, setError] = useState(false);
-  const Icon = pending ? LoaderCircle : saved ? BookmarkCheck : Bookmark;
-  const label = saved ? (removeLabel ?? "Unsave") : "Save";
+  const busy = useRef(false);
+  const [feedback, setFeedback] = useState<{
+    id: string;
+    result: "saved" | "failed";
+  } | null>(null);
+  const state = feedback?.id === id ? feedback.result : null;
+  const label = pending
+    ? saved
+      ? "Removing…"
+      : "Saving…"
+    : saved
+      ? (removeLabel ?? "Saved")
+      : "Save";
 
   function toggle() {
-    if (pending) return;
-    setError(false);
+    if (pending || busy.current) return;
+    busy.current = true;
+    setFeedback(null);
     startTransition(async () => {
+      let updated = false;
       try {
-        const updated = await updateDiscoverSave(id, !saved);
-        setError(!updated);
+        updated = await updateDiscoverSave(id, !saved);
       } catch {
-        setError(true);
+        // A connection error gives us no confirmation. Keep the last
+        // server-backed state and let the student retry the same action.
+      } finally {
+        busy.current = false;
+      }
+      if (!updated) setFeedback({ id, result: "failed" });
+      else if (
+        !saved &&
+        !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
+        setFeedback({ id, result: "saved" });
       }
     });
   }
@@ -40,18 +61,20 @@ export function SaveOpportunity({
         type="button"
         onClick={toggle}
         aria-label={`${label} ${title}`}
-        aria-pressed={saved}
-        disabled={pending}
+        aria-pressed={removeLabel ? undefined : saved}
+        aria-disabled={pending}
         aria-busy={pending}
+        title={saved ? "Remove from Saved" : "Save opportunity"}
+        onAnimationEnd={() => {
+          if (state === "saved") setFeedback(null);
+        }}
       >
-        <Icon
-          aria-hidden="true"
-          size={18}
-          className={pending ? "motion-safe:animate-spin" : undefined}
-        />
+        <SaveHeart filled={saved} confirmed={state === "saved" && !pending} />
         {label}
       </button>
-      {error ? <p role="alert">Couldn’t update. Please try again.</p> : null}
+      {state === "failed" ? (
+        <p role="alert">Couldn’t confirm the change. Try again.</p>
+      ) : null}
     </div>
   );
 }

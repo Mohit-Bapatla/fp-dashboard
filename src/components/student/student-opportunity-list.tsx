@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { Bookmark, Layers, Plus, ChevronDown } from "lucide-react";
+import { Layers, Plus, ChevronDown } from "lucide-react";
 import type { ComponentProps } from "react";
+import { SaveHeart } from "@/components/opportunities/save-heart";
+import student from "@/components/opportunities/student-browser.module.css";
 import { PublicOpportunityCard } from "@/components/opportunities/public-opportunity-card";
 import {
   formatOpportunityDate,
@@ -19,21 +21,21 @@ export function StudentDirectoryHeader({
   savedCount: number;
 }) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-4 pb-2">
+    <header className={`fp-studio ${student.mast}`}>
       <div>
-        <h1 className="font-display text-4xl tracking-tight sm:text-5xl">
-          Browse opportunities
+        <h1>
+          Browse <em>opportunities</em>
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
           {publishedCount} published{" "}
-          {publishedCount === 1 ? "listing" : "listings"} · {savedCount} saved
+          {publishedCount === 1 ? "listing" : "listings"}
         </p>
       </div>
-      <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
+      <nav aria-label="Student opportunity tools">
         <Link
           href="/dashboard/student/discover"
           prefetch={false}
-          className="workspace-secondary"
+          className={student.link}
         >
           <Layers size={16} aria-hidden="true" />
           Discover
@@ -41,20 +43,20 @@ export function StudentDirectoryHeader({
         <Link
           href="/dashboard/student/saved"
           prefetch={false}
-          className="workspace-secondary"
+          className={student.link}
         >
-          <Bookmark size={16} aria-hidden="true" />
-          Saved
+          <SaveHeart size={19} filled={savedCount > 0} />
+          Saved ({savedCount})
         </Link>
         <Link
           href="/dashboard/student/opportunities/add-external"
           prefetch={false}
-          className="workspace-action col-span-2"
+          className={student.add}
         >
           <Plus size={16} aria-hidden="true" />
           Add external application
         </Link>
-      </div>
+      </nav>
     </header>
   );
 }
@@ -86,6 +88,7 @@ export function StudentOpportunityList({
       {listings.map(
         ({ opportunity, eligibility, match, saved, vectorSimilarity }) => (
           <PublicOpportunityCard
+            compare
             key={opportunity.id}
             now={now}
             opportunity={opportunity}
@@ -95,7 +98,7 @@ export function StudentOpportunityList({
             saved={saved}
             viewerRole="STUDENT"
           >
-            <details className="group text-sm">
+            <details className={`group ${student.reasons}`}>
               <summary className="flex min-h-11 list-none items-center justify-between gap-2 font-bold text-primary [&::-webkit-details-marker]:hidden">
                 {saved === undefined
                   ? "Eligibility and dates"
@@ -106,7 +109,7 @@ export function StudentOpportunityList({
                   className="transition group-open:rotate-180"
                 />
               </summary>
-              <div className="space-y-3 rounded-xl bg-muted/60 p-4 text-sm leading-relaxed">
+              <div className={student.explanation}>
                 <OpportunityRelationshipBadge
                   relationshipType={opportunity.relationshipType}
                 />
@@ -118,7 +121,7 @@ export function StudentOpportunityList({
                     <p className="text-xs text-muted-foreground">
                       Ranking score {match.score}
                       {vectorSimilarity > 0 ? " · Semantic boost" : ""}. This
-                      measures profile fit, not acceptance odds.
+                      reflects profile fit. The host decides admission.
                     </p>
                     <Reasons
                       title="Matches"

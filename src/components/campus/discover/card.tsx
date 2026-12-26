@@ -1,8 +1,6 @@
 import {
   ArrowUpRight,
   BadgeCheck,
-  Bookmark,
-  BookmarkCheck,
   CalendarDays,
   GraduationCap,
   MapPin,
@@ -15,6 +13,7 @@ import {
   formatGradeLevelCode,
   gradeLevelCodes,
 } from "@/lib/matching/grade-levels";
+import { SaveHeart } from "@/components/opportunities/save-heart";
 import type { DiscoverListing } from "../listing";
 import { DeckDialog } from "./dialog";
 import { matchLabels, methodLabels, typeName } from "./filters";
@@ -94,11 +93,11 @@ function facts(item: DiscoverListing) {
           item.rolling && "Rolling",
         ]
           .filter(Boolean)
-          .join(" · ") || "Check with host",
+          .join("\n") || "Check with host",
     },
     {
       icon: Wallet,
-      label: "Compensation",
+      label: "Pay or cost",
       value: item.paidStatus || "Not listed",
     },
   ];
@@ -167,6 +166,10 @@ export function OpportunityCard({
       </div>
       <p className={styles.summary}>{item.summary || item.description}</p>
       <Facts item={item} />
+      <p className={styles.fit} data-match={item.eligibility}>
+        <span>{matchLabels[item.eligibility]}</span>
+        <span>Host decides eligibility</span>
+      </p>
     </article>
   );
 }
@@ -174,6 +177,8 @@ export function OpportunityCard({
 export function ListingDialog({
   item,
   saved,
+  confirmed,
+  clearReceipt,
   toggle,
   href,
   applyHref,
@@ -184,6 +189,8 @@ export function ListingDialog({
 }: {
   item: DiscoverListing;
   saved: boolean;
+  confirmed?: boolean;
+  clearReceipt?: () => void;
   toggle: () => void;
   href: string;
   applyHref: string;
@@ -199,7 +206,7 @@ export function ListingDialog({
       notice={
         failed && (
           <div role="alert" className={styles.notice}>
-            Couldn’t update Saved.
+            Couldn’t confirm the change.
             <button type="button" className={styles.link} onClick={retry}>
               Retry
             </button>
@@ -211,15 +218,21 @@ export function ListingDialog({
           <button
             type="button"
             aria-pressed={saved}
+            aria-label={`${pending ? "Updating" : saved ? "Saved" : "Save"} ${item.title}`}
+            title={saved ? "Remove from Saved" : "Save opportunity"}
             aria-busy={pending}
+            aria-disabled={pending}
             className={styles.secondary}
-            onClick={toggle}
+            onClick={() => {
+              if (!pending) toggle();
+            }}
+            onAnimationEnd={clearReceipt}
           >
-            {saved ? (
-              <BookmarkCheck size={17} aria-hidden />
-            ) : (
-              <Bookmark size={17} aria-hidden />
-            )}
+            <SaveHeart
+              filled={saved}
+              confirmed={confirmed && !pending}
+              size={19}
+            />
             {pending ? "Updating…" : saved ? "Saved" : "Save"}
           </button>
           {item.external ? (

@@ -1,0 +1,236 @@
+import Image from "next/image";
+import Link from "next/link";
+import { ArrowRight, Bell, CalendarClock } from "lucide-react";
+
+import { startApplicationWorkspace } from "@/app/dashboard/student/applications/workspace-actions";
+import { FollowOpportunity } from "@/components/student/student-opportunity-actions";
+import { getStudentOpportunityOnboardingHref } from "@/components/student/student-opportunity-detail";
+import type { Prisma } from "@/generated/prisma/client";
+import type { EligibilityResult } from "@/lib/matching/opportunity-eligibility";
+import {
+  isOpportunityPreparable,
+  isOpportunitySubmittable,
+} from "@/lib/opportunities/student-visibility";
+import type { directorySelect } from "@/lib/student/opportunity-directory";
+import { ComparisonProvider, CompareButton } from "./compare";
+import { EligibilityBadge } from "./eligibility-badge";
+import { OpportunityRelationshipBadge } from "./opportunity-relationship-badge";
+import {
+  applicationDateLabel,
+  formatOpportunityDate,
+  formatOpportunityEnum,
+  getOpportunityOpening,
+} from "./opportunity-presentation";
+import { RestoreListingPosition } from "./public-opportunity-filter-history-sync";
+import {
+  ListingFacts,
+  OpportunityIllustration,
+  comparisonItem,
+} from "./public-opportunity-card";
+import { SaveOpportunity } from "./save-opportunity";
+import styles from "./student-browser.module.css";
+
+type SavedListing = Prisma.OpportunityGetPayload<{
+  select: typeof directorySelect & {
+    status: true;
+    verificationStatus: true;
+    lastVerifiedAt: true;
+  };
+}>;
+
+type Entry = {
+  opportunity: SavedListing;
+  eligibility: EligibilityResult;
+  followReopening: boolean;
+};
+
+const browse = "/dashboard/student/opportunities";
+
+export function StudentShortlist({
+  now,
+  entries,
+  hasProfile,
+}: {
+  now: Date;
+  entries: Entry[];
+  hasProfile: boolean;
+}) {
+  const following = entries.filter((entry) => entry.followReopening).length;
+  return (
+    <div className={`fp-studio ${styles.shortlist}`}>
+      <RestoreListingPosition />
+      <header className={styles.mast}>
+        <div>
+          <h1>
+            Saved <em>opportunities</em>
+          </h1>
+          {!!entries.length && (
+            <p>
+              {entries.length} saved
+              <span>
+                <Bell size={15} aria-hidden />
+                {following} with alerts on
+              </span>
+            </p>
+          )}
+        </div>
+        {!!entries.length && (
+          <Link className={styles.add} href={browse}>
+            Browse opportunities <ArrowRight size={16} aria-hidden />
+          </Link>
+        )}
+      </header>
+      {!entries.length ? (
+        <section className={styles.empty}>
+          <Image
+            src="/model/guide/cardfile-sm.webp"
+            width={440}
+            height={290}
+            alt=""
+            unoptimized
+          />
+          <div>
+            <h2>
+              {hasProfile
+                ? "No saved opportunities yet"
+                : "Complete your profile to save"}
+            </h2>
+            <p>
+              {hasProfile
+                ? "Choose Save on a listing to compare programs here, follow opening dates and prepare your application."
+                : "Your student profile connects the listings you save with your eligibility and application plans."}
+            </p>
+            <Link
+              className="workspace-action"
+              href={
+                hasProfile
+                  ? browse
+                  : getStudentOpportunityOnboardingHref(browse)
+              }
+            >
+              {hasProfile ? "Browse opportunities" : "Complete profile"}
+              <ArrowRight size={16} aria-hidden />
+            </Link>
+          </div>
+        </section>
+      ) : (
+        <ComparisonProvider
+          availableIds={entries.map(({ opportunity }) => opportunity.id)}
+        >
+          {entries.map((entry) => (
+            <SavedEntry
+              key={entry.opportunity.id}
+              entry={entry}
+              now={now}
+              compare={entries.length > 1}
+            />
+          ))}
+        </ComparisonProvider>
+      )}
+    </div>
+  );
+}
+
+function SavedEntry({
+  entry: { opportunity, eligibility, followReopening },
+  now,
+  compare,
+}: {
+  entry: Entry;
+  now: Date;
+  compare: boolean;
+}) {
+  const note =
+    eligibility.blockingReasons[0] ??
+    eligibility.concerns[0] ??
+    eligibility.unknowns[0] ??
+    eligibility.confirmedMatches[0];
+  const preparable = isOpportunityPreparable(opportunity, now);
+  const submittable = isOpportunitySubmittable(opportunity, now);
+  const awaitingOpening = preparable && !submittable;
+  const verified = formatOpportunityDate(opportunity.lastVerifiedAt);
+  const opening = awaitingOpening
+    ? getOpportunityOpening(opportunity, now)
+    : null;
+  const availability =
+    opening?.label ??
+    (submittable
+      ? formatOpportunityEnum(opportunity.availabilityStatus)
+      : "Applications unavailable");
+  const href = `${browse}/${opportunity.id}?from=saved`;
+  return (
+    <article
+      className={styles.entry}
+      id={`listing-${opportunity.id}`}
+      aria-labelledby={`saved-${opportunity.id}`}
+    >
+      <div className={styles.cover}>
+        <div>
+          <OpportunityIllustration type={opportunity.type} size={56} />
+          {formatOpportunityEnum(opportunity.type)}
+        </div>
+        <SaveOpportunity
+          id={opportunity.id}
+          saved
+          title={opportunity.title}
+          removeLabel="Remove"
+        />
+      </div>
+      <div className={styles.summary}>
+        <p>{opportunity.organization.name}</p>
+        <h2 id={`saved-${opportunity.id}`}>
+          <Link href={href} prefetch={false}>
+            {opportunity.title}
+          </Link>
+        </h2>
+        <div className={styles.labels}>
+          <OpportunityRelationshipBadge
+            relationshipType={opportunity.relationshipType}
+          />
+          <EligibilityBadge category={eligibility.category} />
+        </div>
+        {note && <p className={styles.note}>{note}</p>}
+      </div>
+      <div className={styles.facts}>
+        <strong>{availability}</strong>
+        <ListingFacts opportunity={opportunity} />
+        <p>
+          {submittable && opportunity.opensAt && (
+            <span>
+              <CalendarClock size={15} aria-hidden />
+              {applicationDateLabel(opportunity.opensAt, opening, submittable)}
+            </span>
+          )}
+          <span>
+            {formatOpportunityEnum(opportunity.verificationStatus)}
+            {verified && opportunity.verificationStatus === "VERIFIED"
+              ? ` · ${verified}`
+              : ""}
+          </span>
+        </p>
+      </div>
+      <div className={styles.actions}>
+        {preparable && (
+          <form action={startApplicationWorkspace}>
+            <input name="opportunityId" type="hidden" value={opportunity.id} />
+            <button className="workspace-action" type="submit">
+              {submittable
+                ? "Start or continue application"
+                : "Start or continue preparation"}
+            </button>
+          </form>
+        )}
+        <FollowOpportunity
+          id={opportunity.id}
+          awaitingOpening={awaitingOpening}
+          following={followReopening}
+        />
+        {compare && (
+          <CompareButton
+            item={comparisonItem(opportunity, now, href, availability)}
+          />
+        )}
+      </div>
+    </article>
+  );
+}

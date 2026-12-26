@@ -41,6 +41,9 @@ type Overview = Pick<
   | "deadline"
   | "isRolling"
   | "paidStatus"
+  | "minimumAge"
+  | "maximumAge"
+  | "lastVerifiedAt"
   | "acceptedGradeLevels"
 >;
 
@@ -74,13 +77,14 @@ export function OpportunityHeading({
   children?: ReactNode;
   isPrivate?: boolean;
 }) {
+  const age = ageLabel(opportunity.minimumAge, opportunity.maximumAge);
   const verified = !isPrivate && opportunity.verificationStatus === "VERIFIED";
   return (
     <header className={styles.heading}>
       <div className={styles.category}>
-        <OpportunityIllustration size={62} type={opportunity.type} />
+        <OpportunityIllustration size={86} type={opportunity.type} />
         <div>
-          <p className="fp-overline">
+          <p className={styles.type}>
             {formatOpportunityEnum(opportunity.type)}
             {opportunity.specialty ? ` · ${opportunity.specialty}` : ""}
           </p>
@@ -88,7 +92,9 @@ export function OpportunityHeading({
             {verified ? (
               <span>
                 <BadgeCheck size={15} aria-hidden="true" />
-                Verified listing
+                {opportunity.lastVerifiedAt
+                  ? `Verified ${formatOpportunityDate(opportunity.lastVerifiedAt)}`
+                  : "Verified listing"}
               </span>
             ) : isPrivate ? (
               <span className="text-warning">Private · Not verified by FP</span>
@@ -114,52 +120,80 @@ export function OpportunityHeading({
         <div>
           <dt>
             <MapPin size={17} aria-hidden="true" />
-            <span className="sr-only">Location</span>
+            <span>Location</span>
           </dt>
           <dd>{opportunityLocation(opportunity)}</dd>
         </div>
         <div>
           <dt>
             <BriefcaseBusiness size={17} aria-hidden="true" />
-            <span className="sr-only">Format</span>
+            <span>Format</span>
           </dt>
           <dd>{opportunity.remoteType || "Format not listed"}</dd>
         </div>
         <div>
           <dt>
             <CalendarDays size={17} aria-hidden="true" />
-            <span className="sr-only">Deadline</span>
+            <span>Deadline</span>
           </dt>
           <dd>{deadlineLabel(opportunity)}</dd>
         </div>
         <div>
           <dt>
             <Coins size={17} aria-hidden="true" />
-            <span className="sr-only">Compensation</span>
+            <span>Pay or cost</span>
           </dt>
-          <dd>{opportunity.paidStatus || "Compensation not listed"}</dd>
+          <dd
+            className={
+              opportunity.paidStatus === "Fee required" ? styles.fee : undefined
+            }
+          >
+            {opportunity.paidStatus || "Check with host"}
+          </dd>
         </div>
         <div>
           <dt>
             <GraduationCap size={17} aria-hidden="true" />
-            <span className="sr-only">Education</span>
+            <span>Education and age</span>
           </dt>
-          <dd>{educationLabel(opportunity.acceptedGradeLevels)}</dd>
+          <dd>
+            {educationLabel(opportunity.acceptedGradeLevels)}
+            {age && ` · ${age}`}
+          </dd>
         </div>
       </dl>
+      {opportunity.paidStatus !== "Free" && (
+        <p className={styles.costNote}>
+          {opportunity.paidStatus === "Fee required"
+            ? "Ask the host for the full cost and any fee waivers."
+            : "Confirm any participation fees with the host."}
+        </p>
+      )}
     </header>
+  );
+}
+
+export function DetailContents() {
+  return (
+    <nav className={styles.contents} aria-label="On this listing">
+      <a href="#requirements">Eligibility</a>
+      <a href="#materials">How to apply</a>
+      <a href="#source">Source</a>
+    </nav>
   );
 }
 
 export function DetailSection({
   title,
   children,
+  id,
 }: {
   title: string;
   children: ReactNode;
+  id?: string;
 }) {
   return (
-    <section className={styles.section}>
+    <section id={id} className={styles.section}>
       <h2>{title}</h2>
       {children}
     </section>
@@ -209,7 +243,7 @@ export function PublishedRequirements({
   const required = (value: boolean | null) =>
     value == null ? null : value ? "Required" : "Not required";
   return (
-    <DetailSection title="Eligibility requirements">
+    <DetailSection id="requirements" title="Eligibility requirements">
       {opportunity.eligibilityRequirements ? (
         <p>{opportunity.eligibilityRequirements}</p>
       ) : null}
@@ -249,6 +283,30 @@ export function PublishedRequirements({
   );
 }
 
+// Preserve all published text. Some hosts repeat the full opening summary
+// verbatim at the start of the longer description.
+export function OpportunityDescription({
+  opportunity,
+}: {
+  opportunity: Pick<PublicOpportunity, "shortDescription" | "description">;
+}) {
+  const summary = opportunity.shortDescription?.trim();
+  const full = opportunity.description?.trim();
+  if (!full || full === summary) return null;
+  const description =
+    summary &&
+    /[.!?]$/.test(summary) &&
+    full.startsWith(summary) &&
+    /^\s/.test(full.slice(summary.length))
+      ? full.slice(summary.length).trimStart()
+      : full;
+  return (
+    <DetailSection title="About this opportunity">
+      <p>{description}</p>
+    </DetailSection>
+  );
+}
+
 type Schedule = Pick<
   PublicOpportunity,
   | "startsAt"
@@ -265,9 +323,12 @@ export function OpportunitySchedule({
   opportunity: Schedule;
 }) {
   const hours = opportunity.estimatedWeeklyHours;
+  const start = formatOpportunityDate(opportunity.startsAt);
+  const end = formatOpportunityDate(opportunity.endsAt);
+  const sameDay = start && start === end;
   const facts: [string, string | null][] = [
-    ["Starts", formatOpportunityDate(opportunity.startsAt)],
-    ["Ends", formatOpportunityDate(opportunity.endsAt)],
+    [sameDay ? "Date" : "Starts", start],
+    ["Ends", sameDay ? null : end],
     [
       "Weekly commitment",
       hours != null ? `${hours} ${hours === 1 ? "hour" : "hours"}` : null,
@@ -307,7 +368,7 @@ export function ApplicationMaterials({
   submissionAllowed: boolean;
 }) {
   return (
-    <DetailSection title="How to apply">
+    <DetailSection id="materials" title="How to apply">
       {opportunity.applicationInstructions ? (
         <p>{opportunity.applicationInstructions}</p>
       ) : null}
@@ -332,11 +393,22 @@ export function ApplicationMaterials({
       />
       <h3>Required documents</h3>
       {opportunity.requiredDocuments.length > 0 ? (
-        <ul>
-          {opportunity.requiredDocuments.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
+        <>
+          <p className={styles.note}>
+            Check off what you have ready. This checklist lasts while the page
+            is open.
+          </p>
+          <ul className={styles.checklist}>
+            {opportunity.requiredDocuments.map((item, index) => (
+              <li key={index}>
+                <label>
+                  <input type="checkbox" autoComplete="off" />
+                  <span>{item}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </>
       ) : (
         <p>
           No required documents are listed. Check with the host before applying.

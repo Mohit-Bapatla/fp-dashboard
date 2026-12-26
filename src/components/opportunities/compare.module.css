@@ -1,0 +1,193 @@
+.choice,
+.dock,
+.dock button,
+.launch,
+.dialog button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  justify-content: center;
+  font: 760 0.84rem/1.35 var(--reading);
+  min-height: 2.75rem;
+}
+.choice,
+.dialog button {
+  color: var(--primary);
+}
+.choice[aria-pressed="true"] {
+  border-bottom: 2px solid currentColor;
+}
+.choice:hover,
+.dialog h3 a:hover,
+.dialog button:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.dock {
+  --fp-focus: var(--brand-leaf);
+  position: sticky;
+  justify-self: center;
+  z-index: 6;
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  width: fit-content;
+  max-width: calc(100% - 1rem);
+  padding: 0.28rem;
+  margin: 0.5rem auto;
+  display: flex;
+  border-radius: 2rem;
+  background: var(--fp-forest, #0d382f);
+  box-shadow: 0 6px 22px -7px #0d382f80;
+  color: var(--brand-paper);
+}
+.dock > span {
+  margin-inline: 0.85rem 0.35rem;
+}
+.dock .launch {
+  color: var(--foreground);
+  background: var(--brand-leaf);
+  padding: 0.55rem 1rem;
+  border-radius: 2rem;
+}
+.dock .clear {
+  width: 2.75rem;
+  flex: none;
+}
+.dock svg {
+  flex: none;
+}
+.dock .launch:hover {
+  background: var(--brand-paper);
+}
+.dock .clear:hover {
+  color: var(--brand-leaf);
+}
+:global(html):has(.dialog[open]) {
+  overflow: hidden;
+}
+.dialog {
+  margin: auto;
+  padding: 0;
+  width: min(47rem, 100% - 2rem);
+  max-width: 100%;
+  max-height: none;
+  border-radius: 1.25rem;
+  color: var(--foreground);
+  background: var(--brand-paper);
+  overflow-wrap: anywhere;
+}
+.dialog > div {
+  display: flex;
+  flex-direction: column;
+  max-height: 89dvh;
+}
+.dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.875rem 1.5rem;
+  background: var(--muted);
+}
+.dialog header button {
+  width: 2.75rem;
+  flex: none;
+}
+.dialog h2 {
+  font: 550 clamp(1.55rem, 3.4vw, 2rem)/1.05 var(--display);
+  letter-spacing: -0.038em;
+  padding-top: 0.15em;
+}
+.sheet {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.45rem;
+}
+.sheet:focus-visible {
+  outline-offset: -3px;
+}
+.titles,
+.sheet dl > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.18rem 1rem;
+}
+.sheet dl > div {
+  border-top: 1px solid var(--border);
+  padding-block: 0.8rem;
+}
+.sheet h3 {
+  font: 550 clamp(1.25rem, 2.7vw, 1.65rem)/1.15 var(--display);
+  letter-spacing: -0.03em;
+  margin-top: 0.45rem;
+}
+.sheet h3 a,
+.sheet h3 {
+  overflow-wrap: anywhere;
+}
+.sheet h3 a {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 0.13em;
+  text-decoration-thickness: 1px;
+}
+.sheet dt,
+.sheet p {
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+.sheet dt,
+.titles p {
+  font-weight: 760;
+}
+.sheet dt {
+  grid-column: 1 / -1;
+}
+.sheet dd {
+  font-size: 0.94rem;
+  line-height: 1.5;
+}
+.sheet > p {
+  margin-top: 0.6rem;
+}
+@media (max-width: 40rem) {
+  .dialog {
+    margin: auto 0 0;
+    width: 100%;
+    border-radius: 1.25rem 1.25rem 0 0;
+  }
+  .dialog > div {
+    max-height: 94dvh;
+  }
+  .dialog header {
+    padding: 0.55rem 1rem;
+  }
+  .sheet {
+    padding: 1rem 1rem max(1.5rem, env(safe-area-inset-bottom));
+  }
+  .sheet dd {
+    font-size: 0.875rem;
+  }
+  .dock .launch,
+  .dock > span {
+    font-size: 0.8rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dialog[open],
+  .dock {
+    animation: enter var(--fp-enter, 180ms) var(--ease-out-model);
+  }
+}
+@keyframes enter {
+  from {
+    transform: translateY(0.85rem);
+    opacity: 0;
+  }
+}
+
+@media (scripting: none) {
+  .choice {
+    display: none;
+  }
+}
