@@ -155,6 +155,10 @@ export default async function PublicOpportunityPage({
         rank[b.eligibility?.category ?? "POSSIBLE_MATCH"],
     )
     .slice(0, 3);
+  const saved = await student?.savedFor([
+    opportunity.id,
+    ...similar.map(({ item }) => item.id),
+  ]);
   const submissionAllowed = isOpportunitySubmittable(opportunity, now);
   const opening = getOpportunityOpening(opportunity, now);
   const method = getPublicApplicationMethod(opportunity);
@@ -272,11 +276,7 @@ export default async function PublicOpportunityPage({
                       params={paramsToKeep}
                       opportunity={opportunity}
                       viewerRole={viewer.role}
-                      saved={
-                        student?.canSave
-                          ? student.saved.has(opportunity.id)
-                          : undefined
-                      }
+                      saved={saved?.has(opportunity.id)}
                     />
                   </>
                 ) : viewer.userId ? (
@@ -352,9 +352,7 @@ export default async function PublicOpportunityPage({
                   opportunity={item}
                   eligibility={eligibility}
                   viewerRole={viewer.role}
-                  saved={
-                    student?.canSave ? student.saved.has(item.id) : undefined
-                  }
+                  saved={saved?.has(item.id)}
                 />
               ))}
             </div>

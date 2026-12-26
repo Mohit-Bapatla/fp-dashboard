@@ -132,6 +132,20 @@ describe("opportunity directory navigation", () => {
     expect(
       directoryBackLink("student", { ...params, from: "saved" }, "opp").href,
     ).toBe("/dashboard/student/saved#listing-opp");
+    expect(
+      directoryBackLink(
+        "student",
+        { ...params, from: "saved", page: "3" },
+        "opp",
+      ).href,
+    ).toBe("/dashboard/student/saved?page=3#listing-opp");
+    expect(
+      directoryBackLink(
+        "student",
+        { from: "saved", page: "3&next=//example.org" },
+        "opp",
+      ).href,
+    ).toBe("/dashboard/student/saved#listing-opp");
     expect(directoryBackLink("public", params, "opp").href).toBe(
       "/opportunities?q=cardio+%26+clinic&grade=HS_10&sort=best-fit#listing-opp",
     );

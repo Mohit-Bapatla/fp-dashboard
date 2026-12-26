@@ -24,21 +24,31 @@ export async function getDirectoryViewer(viewer: MarketingViewer) {
           opportunityTypes: true,
           school: true,
           state: true,
-          savedOpportunities: {
-            where: { dismissedAt: null },
-            select: { opportunityId: true },
-          },
+          id: true,
         },
       },
     },
   });
   const profile = student?.studentProfile;
   if (!profile) return null;
+  const canSave = Boolean(getCompletedStudentProfile(profile));
   return {
     profile,
-    canSave: Boolean(getCompletedStudentProfile(profile)),
-    saved: new Set(
-      profile.savedOpportunities.map(({ opportunityId }) => opportunityId),
-    ),
+    async savedFor(pageIds: readonly string[]) {
+      if (!canSave) return undefined;
+      const ids = [...new Set(pageIds)];
+      if (!ids.length) return new Set<string>();
+      if (ids.length > 100) throw new RangeError("Expected one directory page");
+      const saved = await prisma.savedOpportunity.findMany({
+        where: {
+          studentProfileId: profile.id,
+          dismissedAt: null,
+          opportunityId: { in: ids },
+        },
+        select: { opportunityId: true },
+        take: ids.length,
+      });
+      return new Set(saved.map(({ opportunityId }) => opportunityId));
+    },
   };
 }
