@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, PencilLine } from "lucide-react";
+import { ArrowDown, ArrowRight, PencilLine } from "lucide-react";
 import { PublicList } from "@/components/opportunities/public-list";
 import { ModelImage } from "@/components/campus/model-image";
 import { collectionIds } from "@/lib/public/collections";
@@ -19,6 +19,20 @@ export default async function Collection({
 }) {
   const ids = collectionIds((await searchParams).items);
   const items = await getPublicCollection(ids);
+  const actions = (
+    <div className={s.recipientLinks}>
+      <Link
+        className={!items.length ? "fp-button" : undefined}
+        href="/opportunities"
+      >
+        Explore all opportunities <ArrowRight size={17} aria-hidden />
+      </Link>
+      <Link href={"/share?items=" + items.map((i) => i.id).join(",")}>
+        <PencilLine aria-hidden size={17} />
+        Make your own list
+      </Link>
+    </div>
+  );
   return (
     <div className={"fp-studio " + s.shortlist}>
       <div className={s.recipient}>
@@ -36,15 +50,16 @@ export default async function Collection({
             {items.length > 0 && items.length < ids.length && (
               <p>Some shared listings are no longer available.</p>
             )}
-            <div className={s.recipientLinks}>
-              <Link className="fp-button" href="/opportunities">
-                Explore all opportunities <ArrowRight size={17} aria-hidden />
-              </Link>
-              <Link href={"/share?items=" + items.map((i) => i.id).join(",")}>
-                <PencilLine aria-hidden size={17} />
-                Make your own list
-              </Link>
-            </div>
+            {items.length ? (
+              <a className="fp-button mt-6" href="#shared-opportunities">
+                {items.length === 1
+                  ? "View the opportunity"
+                  : "View " + items.length + " opportunities"}
+                <ArrowDown size={17} aria-hidden />
+              </a>
+            ) : (
+              actions
+            )}
           </div>
           <ModelImage
             src="/model/atelier/portfolio-sm.webp"
@@ -57,11 +72,12 @@ export default async function Collection({
       </div>
       {items.length > 0 && (
         <section className={s.frame + " " + s.chosen}>
-          <h2>
+          <h2 id="shared-opportunities" tabIndex={-1}>
             {items.length} current{" "}
             {items.length === 1 ? "opportunity" : "opportunities"}
           </h2>
           <PublicList items={items} />
+          {actions}
         </section>
       )}
     </div>

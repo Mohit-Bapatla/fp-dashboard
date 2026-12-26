@@ -198,8 +198,9 @@ export function PartnerOnboardingForm({
 
   if (state.status === "review_requested")
     return (
-      <section
+      <div
         data-setup-outcome
+        ref={errorRef}
         role="status"
         className="rounded-xl border bg-background p-6"
         tabIndex={-1}
@@ -213,7 +214,7 @@ export function PartnerOnboardingForm({
         <a className="fp-button" href={siteConfig.mailto.support}>
           Contact support
         </a>
-      </section>
+      </div>
     );
   if (state.status === "complete") return <PartnerSessionRefresh />;
 

@@ -114,6 +114,13 @@
   border-top: 1px solid var(--line);
   padding-top: 1.2rem;
 }
+.example {
+  display: block;
+  font: 730 0.82rem/1.5 var(--reading);
+  letter-spacing: 0.04em;
+  color: var(--primary);
+  margin-bottom: 0.4rem;
+}
 .question h3 {
   font: 550 clamp(1.48rem, 2.2vw, 2.4rem)/1.16 var(--display);
   text-wrap: pretty;

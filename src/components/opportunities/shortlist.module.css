@@ -382,6 +382,21 @@
   gap: 1rem 1.5rem;
   margin-top: 1.65rem;
 }
+.chosen .recipientLinks {
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--fp-rule);
+}
+.chosen .recipientLinks a {
+  gap: 0.5rem;
+  min-height: 44px;
+  color: var(--primary);
+  font-weight: 760;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.chosen > h2 {
+  scroll-margin-block-start: 7.25rem;
+}
 .chosen {
   padding-block: clamp(2rem, 4.3vw, 4.5rem);
 }

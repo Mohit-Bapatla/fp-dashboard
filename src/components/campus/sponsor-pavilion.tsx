@@ -37,7 +37,8 @@ Restrictions or reporting requirements:
         <StoryLink href={program.href}>{program.action}</StoryLink>
       </div>
       <div className={css.question}>
-        <h3>{program.question}</h3>
+        <span className={css.example}>Sample inquiry</span>
+        <h3>“{program.question}”</h3>
         <StoryLink primary href={mailto}>
           Draft an inquiry
         </StoryLink>

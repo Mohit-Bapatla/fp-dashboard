@@ -1,6 +1,6 @@
 "use client";
 import { usePathname } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useSyncExternalStore } from "react";
 import {
   acquisitionChannel,
   insightPage,
@@ -14,6 +14,51 @@ const privacySignal = () =>
   navigator.doNotTrack === "1" ||
   ("globalPrivacyControl" in navigator &&
     navigator.globalPrivacyControl === true);
+const changed = "fp-insights-choice";
+function browserPreference() {
+  if (privacySignal()) return "signal";
+  try {
+    const expiration = Number(localStorage.getItem(key));
+    return Number.isFinite(expiration) && expiration > Date.now()
+      ? expiration
+      : "off";
+  } catch {
+    return "unavailable";
+  }
+}
+
+function subscribeToPreference(update: () => void) {
+  let timer: number | undefined;
+  const refresh = () => {
+    clearTimeout(timer);
+    const expiration = browserPreference();
+    if (typeof expiration === "number") {
+      // A 31-day preference can exceed the longest supported browser timeout.
+      timer = window.setTimeout(
+        refresh,
+        Math.min(2_147_483_647, expiration - Date.now() + 1),
+      );
+    }
+    update();
+  };
+  const storage = (event: StorageEvent) => {
+    if (event.key === key || event.key === null) refresh();
+  };
+  window.addEventListener("storage", storage);
+  window.addEventListener(changed, refresh);
+  window.addEventListener("pageshow", refresh);
+  window.addEventListener("focus", refresh);
+  refresh();
+  return () => {
+    clearTimeout(timer);
+    window.removeEventListener("storage", storage);
+    window.removeEventListener(changed, refresh);
+    window.removeEventListener("pageshow", refresh);
+    window.removeEventListener("focus", refresh);
+  };
+}
+
+const serverPreference = () => "unknown" as const;
 function request(data: Record<string, unknown>) {
   return fetch("/api/discover-visit", {
     method: "POST",
@@ -30,6 +75,7 @@ async function pulse(event: InsightEvent) {
       return;
     if (privacySignal()) {
       localStorage.removeItem(key);
+      window.dispatchEvent(new Event(changed));
       await request({ event: "forget" });
       return;
     }
@@ -46,7 +92,10 @@ async function pulse(event: InsightEvent) {
       source,
       ref: referralCandidate(query.get("ref")),
     });
-    if (res.status === 403) localStorage.removeItem(key);
+    if (res.status === 403) {
+      localStorage.removeItem(key);
+      window.dispatchEvent(new Event(changed));
+    }
   } catch {
     /* Measurement is optional, including in browsers that restrict storage. */
   }
@@ -71,10 +120,14 @@ export function DiscoverInsights() {
   return null;
 }
 export function InsightsChoice() {
+  const preference = useSyncExternalStore<
+    ReturnType<typeof browserPreference> | "unknown"
+  >(subscribeToPreference, browserPreference, serverPreference);
   const [message, set] = useState("");
   const [pending, setPending] = useState(false);
   async function choose(on: boolean) {
     setPending(true);
+    set("");
     try {
       const agree = on && !privacySignal();
       localStorage.removeItem(key);
@@ -97,16 +150,17 @@ export function InsightsChoice() {
         );
       set(
         agree
-          ? "Measurement on for up to 31 days."
+          ? "Preference saved for up to 31 days."
           : on
             ? "Your browser’s privacy setting keeps measurement off."
-            : "Measurement off. Records for the current browser ID have been removed.",
+            : "Records for the current browser ID have been removed.",
       );
     } catch {
       set(
         "Could not save this change. Check your connection and browser storage, then try again.",
       );
     } finally {
+      window.dispatchEvent(new Event(changed));
       setPending(false);
     }
   }
@@ -129,6 +183,25 @@ export function InsightsChoice() {
         measurement off clears the current browser ID and its visits. Aggregated
         reports may remain. Use Data requests for help.
       </p>
+      <p className="text-sm" aria-live="polite" aria-atomic="true">
+        <strong>Measurement choice on this browser</strong>
+        {" · "}
+        {pending
+          ? "Saving…"
+          : preference === "unknown"
+            ? "Checking browser preference…"
+            : preference === "unavailable"
+              ? "Can’t read browser storage."
+              : preference === "signal"
+                ? "Off by browser privacy setting."
+                : preference === "off"
+                  ? "Off"
+                  : "Allowed until " +
+                    new Date(preference).toLocaleDateString("en-US", {
+                      dateStyle: "medium",
+                    })}
+      </p>
+      <noscript>JavaScript is needed to check or change this choice.</noscript>
       <div
         className="flex flex-wrap items-stretch gap-3 py-2"
         role="group"
@@ -137,7 +210,7 @@ export function InsightsChoice() {
         {[true, false].map((on) => (
           <button
             type="button"
-            disabled={pending}
+            disabled={pending || preference === "unknown"}
             key={String(on)}
             className="min-h-12 min-w-0 flex-1 basis-48 rounded-full border border-primary bg-background px-4 py-2 text-base font-bold text-primary hover:bg-muted disabled:cursor-wait disabled:opacity-70"
             onClick={() => void choose(on)}
