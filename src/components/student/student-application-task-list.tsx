@@ -35,6 +35,7 @@ export type StudentApplicationTaskListItem = ApplicationTaskLike & {
 
 type StudentApplicationTaskListProps = {
   groups: ApplicationTaskGroups<StudentApplicationTaskListItem>;
+  paginated?: boolean;
   now: Date;
   timezone?: string;
 };
@@ -75,11 +76,13 @@ export function StudentApplicationTaskList({
   groups,
   now,
   timezone = "UTC",
+  paginated = false,
 }: StudentApplicationTaskListProps) {
   return (
     <div className="space-y-8">
       {sections.map((section) => {
         const tasks = groups[section.key];
+        if (paginated && tasks.length === 0) return null;
         return (
           <section aria-labelledby={`tasks-${section.key}`} key={section.key}>
             <div className="flex items-end justify-between gap-4">
@@ -96,6 +99,7 @@ export function StudentApplicationTaskList({
               </div>
               <span className="rounded-full border border-border bg-background px-3 py-1 text-xs font-semibold text-muted-foreground">
                 {tasks.length}
+                {paginated ? " on this page" : ""}
               </span>
             </div>
             {tasks.length > 0 ? (

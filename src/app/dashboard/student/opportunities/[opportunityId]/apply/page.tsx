@@ -1,3 +1,8 @@
+import {
+  emptyWorkspaceOptions,
+  readWorkspaceOptions,
+  workspaceViewer,
+} from "@/lib/student/workspace-options";
 import { ArrowUpRight, CheckCircle2, FileText, UserRound } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -93,18 +98,10 @@ export default async function StudentOpportunityApplyPage({
 
   const [resumes, existingApplication] = profile
     ? await Promise.all([
-        prisma.resume.findMany({
-          where: {
-            studentProfileId: profile.id,
-          },
-          orderBy: {
-            updatedAt: "desc",
-          },
-          select: {
-            id: true,
-            fileName: true,
-            updatedAt: true,
-          },
+        readWorkspaceOptions(profile.id, {
+          kind: "resume",
+          page: 1,
+          search: "",
         }),
         prisma.application.findUnique({
           where: {
@@ -126,7 +123,7 @@ export default async function StudentOpportunityApplyPage({
           },
         }),
       ])
-    : [[], null];
+    : [emptyWorkspaceOptions, null];
 
   // A URL alone cannot establish that an application was submitted.
   const isSuccess =
@@ -328,7 +325,7 @@ export default async function StudentOpportunityApplyPage({
               : "Official application link unavailable"
           }
         />
-      ) : resumes.length === 0 ? (
+      ) : resumes.items.length === 0 ? (
         <section className="space-y-4">
           <EmptyState
             description="Upload a PDF or DOCX resume to your profile, then return to apply."
@@ -348,6 +345,11 @@ export default async function StudentOpportunityApplyPage({
             Apply through Future Physicians
           </h2>
           <StudentApplicationForm
+            key={
+              profile
+                ? workspaceViewer(userId, profile.id) + opportunity.id
+                : ""
+            }
             detailHref={detailHref}
             directoryQuery={returnParams.toString()}
             opportunityId={opportunity.id}
@@ -355,6 +357,7 @@ export default async function StudentOpportunityApplyPage({
               query.source === "recommendation" ? "recommendation" : ""
             }
             resumes={resumes}
+            resumeViewer={profile ? workspaceViewer(userId, profile.id) : ""}
           />
         </section>
       )}

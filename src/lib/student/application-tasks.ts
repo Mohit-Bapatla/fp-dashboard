@@ -467,7 +467,7 @@ function compareTasks(left: ApplicationTaskLike, right: ApplicationTaskLike) {
   return left.title.localeCompare(right.title);
 }
 
-export function groupApplicationTasks<T extends ApplicationTaskLike>(
+export function groupOrderedApplicationTasks<T extends ApplicationTaskLike>(
   tasks: readonly T[],
   now = new Date(),
   timezone = "UTC",
@@ -484,6 +484,15 @@ export function groupApplicationTasks<T extends ApplicationTaskLike>(
     groups[taskDateBucket(task, now, timezone)].push(task);
   }
 
+  return groups;
+}
+
+export function groupApplicationTasks<T extends ApplicationTaskLike>(
+  tasks: readonly T[],
+  now = new Date(),
+  timezone = "UTC",
+): ApplicationTaskGroups<T> {
+  const groups = groupOrderedApplicationTasks(tasks, now, timezone);
   groups.overdue.sort(compareTasks);
   groups.today.sort(compareTasks);
   groups.thisWeek.sort(compareTasks);

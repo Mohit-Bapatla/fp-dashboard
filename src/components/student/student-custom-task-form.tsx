@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkspaceSelect } from "@/components/student/workspace-select";
+import type { WorkspaceOptions } from "@/lib/student/workspace-options";
 import { useActionState, useEffect, useRef } from "react";
 
 import {
@@ -12,15 +14,12 @@ const initialState: StudentTaskActionState = {
   success: null,
 };
 
-type ApplicationOption = {
-  id: string;
-  label: string;
-};
-
 export function StudentCustomTaskForm({
   applications,
+  viewer,
 }: {
-  applications: ApplicationOption[];
+  applications: WorkspaceOptions;
+  viewer: string;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [state, action, pending] = useActionState(
@@ -32,7 +31,7 @@ export function StudentCustomTaskForm({
     if (state.success) formRef.current?.reset();
   }, [state.success]);
 
-  if (applications.length === 0) {
+  if (applications.items.length === 0) {
     return (
       <p className="mt-4 rounded-lg border border-dashed border-border bg-muted/30 p-4 text-sm text-muted-foreground">
         Start an application workspace before adding a private task.
@@ -43,21 +42,15 @@ export function StudentCustomTaskForm({
   return (
     <form action={action} className="mt-5 space-y-4" ref={formRef}>
       <div className="grid gap-4 md:grid-cols-2">
-        <label className="block text-sm font-medium text-foreground">
-          Application
-          <select
-            className="workspace-field mt-2"
-            name="applicationId"
-            required
-          >
-            <option value="">Choose an application</option>
-            {applications.map((application) => (
-              <option key={application.id} value={application.id}>
-                {application.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <WorkspaceSelect
+          initial={applications}
+          viewer={viewer}
+          name="applicationId"
+          label="Application"
+          placeholder="Choose an application"
+          required
+          clearOnReset
+        />
         <label className="block text-sm font-medium text-foreground">
           Due date (optional)
           <input className="workspace-field mt-2" name="dueAt" type="date" />
