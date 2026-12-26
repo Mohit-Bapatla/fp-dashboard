@@ -22,6 +22,14 @@ The student directory counts all filtered records and requests 12 cards with the
 
 Related opportunities use compatible stored vectors from up to 24 recent records in the same specialty, 24 in the same type and 12 across all types. A stable sort returns up to three positive similarities. This shortlist can miss older related records. Saved listings use a separate count of active saves and reopening alerts, followed by 20 cards at a time. Both reads require the same student and saved-listing visibility.
 
+## Discover
+
+The signed-in first page returns 16 card summaries, bounded filter choices and a continuation. An authenticated, read-only endpoint checks the current Clerk session, matching database role, partner membership, profile completion and account continuity on each subsequent request. It sends private, no-store headers for successes and errors. Each candidate must still be public, verified and discoverable. Changing the timestamp or ID in a cursor only changes the order boundary. The server checks visibility and filters separately. Opening Details loads one visible public record, evaluates the current profile and sanitizes outbound destinations. The client never receives profile fields, full matching explanations or unselected detail records.
+
+When five cards remain, the deck prefetches 16 more. It keeps up to 33 summaries and the last 12 undo decisions, with up to two cards rendered during an animation. A bookmark reload checks the referenced card against current filters and counts its position. Continuing through the deck uses the last delivered sort tuple, including an ID tie-breaker. No running count or growing list of skipped IDs accompanies those requests. This keeps paging stable for unchanged results. If listings are edited while a student is swiping, previously seen cards outside the active window may move across the cursor. Restart to see the complete updated order.
+
+Save retries preserve the last intent per listing. The deck caps unresolved changes at eight so a disconnected device cannot build an unlimited write queue. Earlier saves survive skipping. Undo reverses a save only when the current turn added it. Delayed filter and detail responses are discarded after a change of account or query. Requests time out after 12 seconds and can be retried. A stale account requires a reload.
+
 ## Isolated checks
 
 Start in a clean checkout with generated Prisma client. Use the socket-only `scripts/scale/lab.sh` setup. Disconnect AI, Clerk, email and hosted database credentials. The lab creates a fresh database for each size and runs the integrated migration history before seeding.
@@ -33,6 +41,10 @@ lab_guard
 node --conditions=react-server --import tsx scripts/scale/eligibility-check.ts
 lab_guard
 node --conditions=react-server --import tsx scripts/scale/directory-check.ts
+lab_guard
+node --conditions=react-server --import tsx scripts/scale/swipe-check.ts
+lab_guard
+node --conditions=react-server --import tsx scripts/scale/swipe-browser.ts
 git show 6df0a8e23a20d24c4121c5e06cd8e1a702d06f11:src/lib/matching/recommendations.ts > .scale/discovery-original.ts
 lab_guard
 node --conditions=react-server --import tsx --expose-gc scripts/scale/recommendation-check.ts
@@ -40,3 +52,5 @@ lab_stop
 ```
 
 Use a fresh local lab after any migration changes. The comparison verifies the reference module hash before loading it. The reference reader intentionally loads the synthetic catalog, so run it serially, with sufficient memory. Only the lab scripts use this reader. To undo the specialty index, first revert the readers and then apply `scripts/scale/revert-specialty.sql` in a guarded transaction. The index is additive and contains no user data.
+
+The isolated browser check requires local Playwright Chromium. It bundles the actual deck, CSS, images, fonts and gesture logic with framework component substitutes. Playwright intercepts the reserved test origin and feeds it only the synthetic database readers. Save responses are scripted. One card batch and one save fail intentionally to test retry. The phone scenario uses 4× CPU throttling and models 240 ms latency plus 1.6 Mbps on data responses only. Browser measurements run from an input event to the next animation frame after the card ID changes. This is a component response measurement. It excludes real Clerk, framework navigation, hosted deployment latency and full-page Web Vitals.

@@ -1,3 +1,7 @@
+import type {
+  PublicOpportunityFilterOptions,
+  DirectoryFacet,
+} from "@/lib/public/directory-facets";
 import type { DiscoverListing } from "../listing";
 import {
   formatGradeLevelCode,
@@ -53,7 +57,25 @@ export function typeName(type: string) {
 }
 
 type Choice = [value: string, label: string];
-type Options = Record<Field, Choice[]>;
+export type Options = Record<Field, Choice[]> & {
+  searchable?: DirectoryFacet[];
+};
+
+export function discoverChoices(
+  facets: PublicOpportunityFilterOptions,
+): Options {
+  function choices(values: string[]): Choice[] {
+    return values.map((value) => [value, value]);
+  }
+  return {
+    ...filterChoices([]),
+    location: choices(facets.locations),
+    paidStatus: choices(facets.paidStatuses),
+    remoteType: choices(facets.remoteTypes),
+    specialty: choices(facets.specialties),
+    searchable: facets.searchable,
+  };
+}
 
 export function filterChoices(rows: DiscoverListing[]): Options {
   function choices(
@@ -102,11 +124,17 @@ export function readFilters(
 ): Filters {
   const filters = {
     ...emptyFilters,
-    q: params.get("q")?.trim().slice(0, 120) || "",
+    q: params.get("q")?.replaceAll("\0", "").trim().slice(0, 120) || "",
   };
   for (const key of fields) {
-    const value = params.get(key);
-    if (value && options[key].some(([choice]) => choice === value)) {
+    const value = params.get(key)?.trim();
+    if (
+      value &&
+      value.length <= 256 &&
+      !value.includes("\0") &&
+      (options.searchable?.some((field) => field === key) ||
+        options[key].some(([choice]) => choice === value))
+    ) {
       filters[key] = value;
     }
   }

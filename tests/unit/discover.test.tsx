@@ -1,3 +1,4 @@
+import { Prisma } from "@/generated/prisma/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import DiscoverPage from "@/app/dashboard/student/discover/page";
@@ -25,8 +26,7 @@ import {
 const server = vi.hoisted(() => ({
   auth: vi.fn(),
   student: vi.fn(),
-  opportunities: vi.fn(),
-  saved: vi.fn(),
+  query: vi.fn(),
   persist: vi.fn(),
 }));
 vi.mock("@/lib/student/authorization", () => ({
@@ -37,9 +37,16 @@ vi.mock("@/lib/student/profile", () => ({
 }));
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
-    opportunity: { findMany: server.opportunities },
-    savedOpportunity: { findMany: server.saved },
+    $queryRaw: server.query,
   },
+}));
+vi.mock("@/lib/public/directory-facets", () => ({
+  getPublicOpportunityFilterOptions: async () => ({
+    locations: ["Austin, Texas"],
+    specialties: ["Public health"],
+    paidStatuses: ["Paid"],
+    remoteTypes: ["In person"],
+  }),
 }));
 vi.mock("@/app/dashboard/student/saved/actions", () => ({
   updateDiscoverSave: server.persist,
@@ -80,6 +87,13 @@ const record: Parameters<typeof toListing>[0] = {
   maximumAge: null,
   requiredCertifications: [],
   scheduleRequirements: null,
+  minimumGpa: null,
+  residencyRequirement: null,
+  citizenshipRequirement: null,
+  requiredExperience: null,
+  parentPermissionRequired: null,
+  workAuthorizationRequired: null,
+  eligibilityUnknowns: [],
 };
 
 const listing = toListing(record, { ageYears: 16, city: "Private city" }, now);
@@ -105,8 +119,7 @@ describe("Discover page access", () => {
     await expect(DiscoverPage(request)).rejects.toMatchObject({
       digest: expect.stringContaining("/dashboard/student/onboarding"),
     });
-    expect(server.saved).not.toHaveBeenCalled();
-    expect(server.opportunities).not.toHaveBeenCalled();
+    expect(server.query).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -151,8 +164,7 @@ describe("Discover page access", () => {
           `/dashboard/student/onboarding?${encoded};`,
         ),
       });
-      expect(server.saved).not.toHaveBeenCalled();
-      expect(server.opportunities).not.toHaveBeenCalled();
+      expect(server.query).not.toHaveBeenCalled();
     },
   );
 
@@ -171,39 +183,52 @@ describe("Discover page access", () => {
         careerGoals: "Research",
       },
     });
-    server.opportunities.mockResolvedValue([record]);
-    server.saved.mockResolvedValue([
-      { opportunityId: record.id },
-      { opportunityId: "no-longer-visible" },
-    ]);
+    server.query
+      .mockResolvedValueOnce([
+        { id: record.id, createdAt: now, publishedAt: now },
+      ])
+      .mockResolvedValueOnce([
+        {
+          ...record,
+          organization: record.organization.name,
+          summary: record.description,
+          saved: true,
+        },
+      ])
+      .mockResolvedValueOnce([{ n: 1 }])
+      .mockResolvedValueOnce([{ n: 0 }]);
     const page = await DiscoverPage(request);
     expect(server.student).toHaveBeenCalledWith("student-account");
-    expect(server.opportunities).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          status: "PUBLISHED",
-          visibility: "PUBLIC_DIRECTORY",
-          verificationStatus: "VERIFIED",
-          organization: {
-            isSystemPlaceholder: false,
-            verificationStatus: "VERIFIED",
-          },
-          availabilityStatus: { in: ["OPEN", "OPENING_SOON", "ROLLING"] },
-          OR: [{ deadline: null }, { deadline: { gte: expect.any(Date) } }],
-        }),
-      }),
-    );
-    expect(server.saved).toHaveBeenCalledWith({
-      where: { studentProfileId: "private-profile", dismissedAt: null },
-      select: { opportunityId: true },
-    });
+    const [parts, ...bindings] = server.query.mock.calls[1];
+    const query = Prisma.sql(parts, ...bindings);
+    for (const predicate of [
+      `o.status = 'PUBLISHED'`,
+      `o.visibility = 'PUBLIC_DIRECTORY'`,
+      `o."verificationStatus" = 'VERIFIED'`,
+      `org."verificationStatus" = 'VERIFIED'`,
+      `NOT org."isSystemPlaceholder"`,
+      `'OPEN', 'OPENING_SOON', 'ROLLING'`,
+      `o.deadline IS NULL OR o.deadline >=`,
+      `s."studentProfileId"=`,
+      `s."opportunityId"=o.id`,
+      `s."dismissedAt" IS NULL`,
+    ]) {
+      expect(query.text).toContain(predicate);
+    }
+    expect(query.values).toContain("private-profile");
+    expect(query.values.at(-1)).toBe(17);
     expect(page.props).toMatchObject({
-      initial: [record.id],
+      initial: {
+        saved: [record.id],
+        rows: [{ id: record.id, description: null }],
+        offset: 0,
+        total: 1,
+      },
       initialQuery: "type=RESEARCH&card=opportunity-1",
       persistAction: server.persist,
     });
     expect(JSON.stringify(page.props)).not.toMatch(
-      /private-profile|Private school|no-longer-visible/,
+      /private-profile|Private school|student-account|applicationInstructions|host.example|blockingReasons/,
     );
   });
 });
@@ -489,6 +514,21 @@ describe("Discover persistence", () => {
     expect(write.mock.calls).toEqual([["a", true]]);
     expect(queue.size).toBe(0);
   });
+  it("sends the inverse after an interrupted write whose server outcome is unknown", async () => {
+    const queue: Queue = new Map();
+    const write = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce(true);
+    await syncSave(queue, "a", true, write, vi.fn());
+    expect(queue.get("a")?.uncertain).toBe(true);
+    await syncSave(queue, "a", false, write, vi.fn());
+    expect(write.mock.calls).toEqual([
+      ["a", true],
+      ["a", false],
+    ]);
+    expect(queue.size).toBe(0);
+  });
   it("offers retry after a rejected or interrupted write, without presenting a false success", async () => {
     const queue: Queue = new Map();
     const write = vi
@@ -499,7 +539,11 @@ describe("Discover persistence", () => {
     const publish = vi.fn();
     for (let i = 0; i < 2; i++) {
       await syncSave(queue, "a", true, write, publish);
-      expect(queue.get("a")).toEqual({ desired: true, failed: true });
+      expect(queue.get("a")).toEqual({
+        desired: true,
+        failed: true,
+        ...(i === 1 ? { uncertain: true } : {}),
+      });
       expect(publish).not.toHaveBeenCalledWith(true);
     }
     await syncSave(queue, "a", true, write, publish);

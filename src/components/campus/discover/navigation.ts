@@ -124,8 +124,9 @@ export function useDiscoverLocation(initialQuery: string) {
   );
   const [search, hash] = query.split("#");
   const params = new URLSearchParams(search);
-  const cardId = params.get("card");
-  const complete = params.get("reviewed") === "all";
+  const card = params.get("card");
+  const cardId = card && /^[a-zA-Z0-9_-]{1,128}$/.test(card) ? card : null;
+  const complete = !cardId && params.get("reviewed") === "all";
   params.delete("card");
   params.delete("reviewed");
   return {

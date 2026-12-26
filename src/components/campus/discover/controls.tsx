@@ -2,13 +2,14 @@ import { Bookmark, Search, SlidersHorizontal, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useId, useRef, useState } from "react";
-import type { DiscoverListing } from "../listing";
+import { SearchableFacet } from "@/components/opportunities/searchable-facet";
+import { useDeckRequest } from "./network";
 import {
   emptyFilters,
   fieldLabels,
   fields,
   filterChoices,
-  filterListings,
+  filterQuery,
   type Field,
   type Filters,
 } from "./filters";
@@ -30,54 +31,75 @@ function SelectField({
   update: (value: string) => void;
   compact?: boolean;
 }) {
+  const searchable = options.searchable?.find((key) => key === field);
   return (
     <label className={styles.field}>
       <span className={compact ? styles.quickLabel : undefined}>
         {fieldLabels[field]}
       </span>
-      <select
-        name={field}
-        aria-label={fieldLabels[field]}
-        value={value}
-        onChange={(event) => update(event.currentTarget.value)}
-      >
-        {field !== "sort" && (
-          <option value="">
-            {field === "type"
-              ? "All types"
-              : field === "deadline"
-                ? "Any deadline"
-                : "Any"}
-          </option>
-        )}
-        {options[field].map(([option, label]) => (
-          <option key={option} value={option}>
-            {label}
-          </option>
-        ))}
-      </select>
+      {searchable ? (
+        <SearchableFacet
+          field={searchable}
+          name={field}
+          options={options[field].map(([name]) => name)}
+          value={value}
+          onChange={update}
+        />
+      ) : (
+        <select
+          name={field}
+          aria-label={fieldLabels[field]}
+          value={value}
+          onChange={(event) => update(event.currentTarget.value)}
+        >
+          {field !== "sort" && (
+            <option value="">
+              {field === "type"
+                ? "All types"
+                : field === "deadline"
+                  ? "Any deadline"
+                  : "Any"}
+            </option>
+          )}
+          {options[field].map(([option, label]) => (
+            <option key={option} value={option}>
+              {label}
+            </option>
+          ))}
+        </select>
+      )}
     </label>
   );
 }
 
 function FiltersDialog({
+  appliedQuery,
   filters,
   options,
   apply,
   dismiss,
-  rows,
-  asOf,
+  viewer,
+  total,
 }: {
+  appliedQuery: string;
   filters: Filters;
   options: Options;
   apply: (filters: Filters) => void;
   dismiss: () => void;
-  rows: DiscoverListing[];
-  asOf: number;
+  viewer: string;
+  total: number;
 }) {
   const [draft, setDraft] = useState(filters);
   const id = useId();
-  const count = filterListings(rows, draft, asOf).length;
+  const query = filterQuery(draft);
+  const unchanged = query.toString() === appliedQuery;
+  query.set("mode", "count");
+  const { value } = useDeckRequest<{ total: number }>(
+    viewer,
+    unchanged ? null : query.toString(),
+    300,
+  );
+  const count = unchanged ? total : value?.total;
   return (
     <DeckDialog
       title="All filters"
@@ -92,7 +114,9 @@ function FiltersDialog({
             Reset filters
           </button>
           <button className={styles.primary} type="submit" form={id}>
-            Show {count} {count === 1 ? "match" : "matches"}
+            {count === undefined
+              ? "Show matches"
+              : `Show ${count.toLocaleString("en-US")} ${count === 1 ? "match" : "matches"}`}
           </button>
         </>
       }
@@ -140,16 +164,16 @@ function FiltersDialog({
 export function DeckControls({
   filters,
   options,
-  rows,
-  asOf,
+  viewer,
+  total,
   apply,
   pending,
   visitSaved,
 }: {
   filters: Filters;
   options: Options;
-  rows: DiscoverListing[];
-  asOf: number;
+  viewer: string;
+  total: number;
   apply: (filters: Filters) => void;
   pending: number;
   visitSaved: (event: { preventDefault: () => void }) => void;
@@ -244,7 +268,9 @@ export function DeckControls({
             const label =
               key === "q"
                 ? filters.q
-                : options[key].find(([value]) => value === filters[key])?.[1];
+                : (options[key].find(
+                    ([value]) => value === filters[key],
+                  )?.[1] ?? filters[key]);
             return (
               <button
                 type="button"
@@ -270,10 +296,11 @@ export function DeckControls({
       )}
       {draft && (
         <FiltersDialog
+          appliedQuery={filterQuery(filters).toString()}
           filters={draft}
           options={options}
-          rows={rows}
-          asOf={asOf}
+          viewer={viewer}
+          total={total}
           dismiss={() => setDraft(null)}
           apply={apply}
         />
