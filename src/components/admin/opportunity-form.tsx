@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
+import { useHydrated } from "@/hooks/use-hydrated";
 
 import {
   createPartnerOrganization,
@@ -39,11 +40,21 @@ function formatEnumLabel(value: string) {
     .join(" ");
 }
 
-function SubmitButton({ label }: { label: string }) {
+function SubmitButton({
+  label,
+  disabled,
+}: {
+  label: string;
+  disabled?: boolean;
+}) {
   const { pending } = useFormStatus();
 
   return (
-    <button className="workspace-action" disabled={pending} type="submit">
+    <button
+      className="workspace-action"
+      disabled={pending || disabled}
+      type="submit"
+    >
       {pending ? "Saving..." : label}
     </button>
   );
@@ -77,14 +88,27 @@ export function OpportunityForm({
     formError: null,
     values: initialValues,
   };
-  const [opportunityState, opportunityAction] = useActionState(
+  const hydrated = useHydrated();
+  const [opportunityState, opportunityAction, savingListing] = useActionState(
     saveOpportunity,
     initialOpportunityState,
   );
-  const [partnerState, partnerAction] = useActionState(
+  const [partnerState, partnerAction, savingHost] = useActionState(
     createPartnerOrganization,
     emptyPartnerOrganizationActionState,
   );
+  // Only the returned id and display name are kept until the server list catches up.
+  const [earlierHosts, setEarlierHosts] = useState<
+    Pick<PartnerOrganizationOption, "id" | "name">[]
+  >([]);
+  const created = partnerState.createdOrganization;
+  const additions = (
+    created && !earlierHosts.some((host) => host.id === created.id)
+      ? [...earlierHosts, created]
+      : earlierHosts
+  ).filter((host) => !organizations.some((option) => option.id === host.id));
+  const hostSelection = useRef<HTMLSelectElement>(null);
+  const confirmation = useRef<HTMLDivElement>(null);
   const values = opportunityState.values;
   const opportunityFormRef = useRef<HTMLFormElement>(null);
   const opportunityFormErrorRef = useRef<HTMLParagraphElement>(null);
@@ -108,6 +132,10 @@ export function OpportunityForm({
   }, [opportunityState.fieldErrors, opportunityState.formError]);
 
   useEffect(() => {
+    if (created) {
+      confirmation.current?.focus();
+      return;
+    }
     const invalidControl = partnerFormRef.current?.querySelector<HTMLElement>(
       '[aria-invalid="true"]',
     );
@@ -120,7 +148,7 @@ export function OpportunityForm({
     if (partnerState.formError) {
       partnerFormErrorRef.current?.focus();
     }
-  }, [partnerState.fieldErrors, partnerState.formError]);
+  }, [created, partnerState.fieldErrors, partnerState.formError]);
 
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
@@ -141,7 +169,10 @@ export function OpportunityForm({
             <a className="font-semibold underline" href="#host-record">
               add the organization
             </a>{" "}
-            before filling out the listing.
+            before filling out the listing.{" "}
+            {hydrated
+              ? "Saving a host keeps this form open. Save the opportunity separately."
+              : "Saving a host reloads this page and clears unsaved listing details."}
           </p>
           {opportunityState.formError ? (
             <p
@@ -198,11 +229,12 @@ export function OpportunityForm({
                   )}
                   defaultValue={values.organizationId}
                   id="admin-opportunity-organization"
+                  ref={hostSelection}
                   name="organizationId"
                   required
                 >
                   <option value="">Select organization</option>
-                  {organizations.map((organization) => (
+                  {[...additions, ...organizations].map((organization) => (
                     <option key={organization.id} value={organization.id}>
                       {organization.name}
                     </option>
@@ -833,7 +865,7 @@ export function OpportunityForm({
           </div>
         </fieldset>
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          <SubmitButton label="Save opportunity" />
+          <SubmitButton label="Save opportunity" disabled={savingHost} />
           <a
             className="workspace-secondary"
             href="/dashboard/admin/opportunities"
@@ -852,16 +884,47 @@ export function OpportunityForm({
         <section className="workspace-panel bg-[var(--fp-sage)]">
           <h2 className="workspace-title">Host organization record</h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Saving a new host reloads the listing form. Add the host first to
-            avoid losing unsaved entries. This does not make the organization an
-            FP partner.
+            {hydrated
+              ? "Choose the new host after saving its record."
+              : "Save the host first. Reloading clears unsaved listing details."}{" "}
+            A host record alone does not establish an FP partnership.
           </p>
+          {created && (
+            <div
+              ref={confirmation}
+              tabIndex={-1}
+              className="mt-4 space-y-3 rounded-md border bg-background p-3 focus-visible:outline-offset-4"
+            >
+              <p role="status" className="text-sm">
+                <strong>{created.name}</strong> added. Choose it for your
+                listing or keep the current selection.
+              </p>
+              <button
+                type="button"
+                className="workspace-action"
+                onClick={() => {
+                  if (hostSelection.current) {
+                    hostSelection.current.value = created.id;
+                    hostSelection.current.focus();
+                  }
+                }}
+              >
+                Use this host
+              </button>
+            </div>
+          )}
           <form
             action={partnerAction}
+            onSubmit={() => {
+              if (created) setEarlierHosts(additions);
+            }}
             className="mt-5 space-y-4"
             ref={partnerFormRef}
           >
             <input name="redirectTo" type="hidden" value={currentPath} />
+            {hydrated && (
+              <input name="returnToEditor" type="hidden" value="1" />
+            )}
             {partnerState.formError ? (
               <p
                 className="rounded-lg border border-error/40 bg-error/10 px-3 py-2 text-sm text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error focus-visible:ring-offset-2"
@@ -1033,7 +1096,7 @@ export function OpportunityForm({
               />
             </label>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-              <SubmitButton label="Save host record" />
+              <SubmitButton label="Save host record" disabled={savingListing} />
               <a
                 className="workspace-link"
                 href="#admin-opportunity-organization"

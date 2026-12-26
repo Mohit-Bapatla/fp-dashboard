@@ -18,6 +18,7 @@ import type {
   PartnerOrganizationActionState,
 } from "@/lib/admin/opportunity-validation";
 import {
+  emptyPartnerOrganizationActionState,
   validateOpportunityForm,
   validateOpportunityOrganizationReadiness,
   validateOpportunityPublishReadiness,
@@ -280,6 +281,14 @@ export async function createPartnerOrganization(
   });
 
   revalidateAdminOpportunityPaths();
+  // The enhanced form can add the returned host without abandoning a listing.
+  // Keep the original redirect for unenhanced submissions.
+  if (getString(formData, "returnToEditor") === "1") {
+    return {
+      ...emptyPartnerOrganizationActionState,
+      createdOrganization: { id: organizationId, name: validation.data.name },
+    };
+  }
   redirect(listingResultPath(redirectTo, "partnerCreated", "1"));
 }
 

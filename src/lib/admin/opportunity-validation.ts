@@ -181,6 +181,7 @@ export type OpportunityActionState = {
 };
 
 export type PartnerOrganizationActionState = {
+  createdOrganization?: { id: string; name: string };
   fieldErrors: PartnerOrganizationFieldErrors;
   formError: string | null;
   values: PartnerOrganizationFormValues;
