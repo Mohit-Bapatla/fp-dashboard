@@ -9,7 +9,20 @@ import {
   getOpportunityChoices,
   getOrganizationChoices,
 } from "@/lib/dashboard/catalog-choices";
+import {
+  getAdminPartnerSummaries,
+  getPendingPartnerLinks,
+} from "@/lib/admin/partner-summary";
 import { getAdminOpportunityPage } from "@/lib/admin/opportunity-page";
+import { submittedApplicationScope } from "@/lib/applications/submission";
+import {
+  getPartnerMembershipPage,
+  getPartnerOverview,
+  partnerOpportunityWhere,
+  partnerOrganizationWhere,
+  whenPartnerRecordExists,
+} from "@/lib/partner/membership";
+import { getPartnerOrganizationChoices } from "@/lib/dashboard/catalog-choices";
 import { getModerationPage } from "@/lib/moderation/queue";
 import { getRecommendationReport } from "@/lib/analytics/recommendation-report";
 import { getAdvancedAnalytics } from "@/lib/analytics/advanced-analytics";
@@ -105,6 +118,22 @@ async function seedReports(tx: Prisma.TransactionClient) {
       },
     ],
   });
+  await guard(tx);
+  await tx.user.createMany({
+    data: [partner, other, placeholder].map((id) => ({
+      id: "reporter-" + id,
+      email: "lab-" + id + "@example.invalid",
+      clerkUserId: "clerk-" + id,
+      role: "PARTNER" as const,
+    })),
+  });
+  await guard(tx);
+  await tx.partnerMember.createMany({
+    data: [partner, other, placeholder].map((id) => ({
+      organizationId: id,
+      userId: "reporter-" + id,
+    })),
+  });
   const applications: Prisma.ApplicationCreateManyInput[] = [];
   for (let i = 1; i <= 12; i++) {
     for (let j = 1; j <= i; j++) {
@@ -193,21 +222,27 @@ async function assertReports(tx: Prisma.TransactionClient) {
   expect(lifetime.staffTaskCompletion.map((r) => r.value)).toEqual([
     1, 1, 1, 2,
   ]);
-  expect(await getPartnerOpportunityVolume([], 1)).toEqual([]);
-  expect(await getPartnerOpportunityVolume([placeholder], 1)).toEqual([]);
-  expect(await getPartnerOpportunityVolume(["' OR 1=1 --"], 1)).toEqual([]);
-  const first = await getPartnerOpportunityVolume([partner], 1);
-  const second = await getPartnerOpportunityVolume([partner], 2);
+  expect(await getPartnerOpportunityVolume("", 1)).toEqual([]);
+  expect(
+    await getPartnerOpportunityVolume("reporter-" + placeholder, 1),
+  ).toEqual([]);
+  expect(await getPartnerOpportunityVolume("' OR 1=1 --", 1)).toEqual([]);
+  const first = await getPartnerOpportunityVolume("reporter-" + partner, 1);
+  const second = await getPartnerOpportunityVolume("reporter-" + partner, 2);
   expect(first).toHaveLength(20);
   expect(second).toHaveLength(4);
   expect([...first, ...second].map((r) => r.id).sort()).toEqual(
     listings.map((l) => l.id).sort(),
   );
   expect(first.slice(0, 10)).toEqual(ranking);
-  expect(await getPartnerOpportunityVolume([partner], "top")).toEqual(ranking);
-  expect(await getPartnerAverageReviewDays([partner])).toBe(3);
-  expect(await getPartnerAverageReviewDays([other])).toBe(40);
-  expect(await getPartnerAverageReviewDays([placeholder])).toBeNull();
+  expect(
+    await getPartnerOpportunityVolume("reporter-" + partner, "top"),
+  ).toEqual(ranking);
+  expect(await getPartnerAverageReviewDays("reporter-" + partner)).toBe(3);
+  expect(await getPartnerAverageReviewDays("reporter-" + other)).toBe(40);
+  expect(
+    await getPartnerAverageReviewDays("reporter-" + placeholder),
+  ).toBeNull();
   const draft = await tx.application.findFirstOrThrow({
     where: { status: "DRAFT" },
     select: { id: true },
@@ -340,9 +375,9 @@ async function assertChoices(tx: Prisma.TransactionClient) {
   });
   await guard(tx);
   await tx.partnerMember.create({
-    data: { organizationId: partner, userId: account.id },
+    data: { organizationId: partner, userId: account.id, isPrimary: true },
   });
-  const linked = { role: "partner", clerkUserId } as const;
+  const linked = { role: "partner", userId: account.id } as const;
   const admin = { role: "admin" } as const;
   const first = await getOpportunityChoices(linked, { query: "reported" });
   const next = await getOpportunityChoices(linked, {
@@ -411,12 +446,88 @@ async function assertChoices(tx: Prisma.TransactionClient) {
   expect(
     (await getOrganizationChoices(true, { query: "Review queue" })).items,
   ).toEqual([]);
+  // Keep exactly the same predicate across a membership revocation. Both
+  // the read and conditional write must stop matching without a cache flush.
+  const scope = partnerOpportunityWhere(account.id);
+  expect(await tx.opportunity.count({ where: scope })).toBe(48);
+  expect(
+    await tx.opportunity.count({ where: { ...scope, id: "hidden" } }),
+  ).toBe(0);
+  const submitted = {
+    opportunity: scope,
+    opportunityId: "reported-1",
+    ...submittedApplicationScope,
+  };
+  expect(await tx.application.count({ where: submitted })).toBe(1);
   await guard(tx);
-  await tx.partnerMember.delete({
-    where: {
-      userId_organizationId: { userId: account.id, organizationId: partner },
-    },
+  expect(
+    (
+      await tx.application.updateMany({
+        where: submitted,
+        data: { nextAction: "Lab note" },
+      })
+    ).count,
+  ).toBe(1);
+  await guard(tx);
+  await tx.partnerMember.createMany({
+    data: Array.from({ length: 24 }, (_, n) => ({
+      organizationId: "queue-host-" + n,
+      userId: account.id,
+    })),
   });
+  const overview = await getPartnerOverview(account.id);
+  expect(overview.organizationCount).toBe(25);
+  expect(overview.primaryOrganization?.id).toBe(partner);
+  const rest = await getPartnerMembershipPage(account.id, {
+    excludeId: partner,
+    page: 2,
+  });
+  expect(rest.items).toHaveLength(4);
+  expect(rest.hasNext).toBe(false);
+  const choices = await getPartnerOrganizationChoices(account.id, {
+    query: "Review queue",
+    selectedId: partner,
+  });
+  expect(choices.hasNext).toBe(true);
+  expect(choices.items).toHaveLength(20);
+  expect(choices.selected?.id).toBe(partner);
+  expect(
+    (await getPartnerOrganizationChoices(account.id, { selectedId: other }))
+      .selected,
+  ).toBeNull();
+  await guard(tx);
+  await tx.partnerMember.deleteMany({ where: { userId: account.id } });
+  expect(await tx.opportunity.count({ where: scope })).toBe(0);
+  expect(await tx.application.count({ where: submitted })).toBe(0);
+  await guard(tx);
+  expect(
+    (
+      await tx.application.updateMany({
+        where: submitted,
+        data: { nextAction: "Invalid" },
+      })
+    ).count,
+  ).toBe(0);
+  await guard(tx);
+  expect(
+    (
+      await tx.opportunity.updateMany({
+        where: { id: "reported-1", ...scope },
+        data: { title: "Invalid" },
+      })
+    ).count,
+  ).toBe(0);
+  expect(
+    (await getPartnerOrganizationChoices(account.id, { selectedId: partner }))
+      .selected,
+  ).toBeNull();
+  expect(await getPartnerOverview(account.id)).toEqual({
+    organizationCount: 0,
+    primaryOrganization: null,
+  });
+  expect(await getPartnerOpportunityVolume(account.id, 1)).toEqual([]);
+  expect(await getPartnerAverageReviewDays(account.id)).toBeNull();
+  expect(await getPartnerAverageReviewDays("reporter-" + other)).toBe(40);
   const revoked = await getOpportunityChoices(linked, {
     selectedId: first.items[0].id,
   });
@@ -505,6 +616,181 @@ async function assertListingPages(tx: Prisma.TransactionClient) {
   }
 }
 
+async function assertPartnerSummaries(tx: Prisma.TransactionClient) {
+  const before = await getAdminPartnerSummaries([
+    partner,
+    other,
+    placeholder,
+    "queue-host-1",
+  ]);
+  expect(before.get(partner)).toMatchObject({
+    opportunityCount: 48,
+    applicationCount: 78,
+    livePartnerOffer: false,
+  });
+  expect(before.get(other)).toMatchObject({
+    opportunityCount: 1,
+    applicationCount: 1,
+    livePartnerOffer: false,
+  });
+  expect(before.has(placeholder)).toBe(false);
+  expect(before.get("queue-host-1")).toMatchObject({
+    opportunityCount: 0,
+    applicationCount: 0,
+    livePartnerOffer: false,
+    listings: [],
+  });
+  await guard(tx);
+  await tx.opportunity.update({
+    where: { id: "reported-24" },
+    data: {
+      status: "PUBLISHED",
+      verificationStatus: "VERIFIED",
+      relationshipType: "FP_PARTNER",
+      availabilityStatus: "OPENING_SOON",
+      deadline: date(-1),
+      updatedAt: date(200),
+    },
+  });
+  const summary = (await getAdminPartnerSummaries([partner])).get(partner);
+  expect(summary?.livePartnerOffer).toBe(true);
+  expect(summary?.listings).toHaveLength(6);
+  expect(summary?.listings.map((r) => r.id)).not.toContain("reported-24");
+  expect(
+    (await getAdminPartnerSummaries([partner], date(-2))).get(partner)
+      ?.livePartnerOffer,
+  ).toBe(false);
+  await guard(tx);
+  await tx.user.createMany({
+    data: Array.from({ length: 16 }, (_, index) => ({
+      id: "pending-user-" + index,
+      role: "PARTNER" as const,
+      clerkUserId: "pending-clerk-" + index,
+      email: "pending-" + index + "@example.invalid",
+    })),
+  });
+  const pages = await Promise.all(
+    [1, 2, 3].map((n) => getPendingPartnerLinks(n)),
+  );
+  expect(pages[0].count).toBe(17);
+  expect(pages[0].organizations?.items).toHaveLength(20);
+  expect(pages[0].organizations?.hasNext).toBe(true);
+  expect(pages.map((p) => p.users.length)).toEqual([8, 8, 1]);
+  expect(new Set(pages.flatMap((p) => p.users.map((row) => row.id))).size).toBe(
+    17,
+  );
+  expect((await getPendingPartnerLinks(999)).page).toBe(3);
+}
+
+async function assertNestedWrites(tx: Prisma.TransactionClient) {
+  const userId = "reporter-" + partner;
+  const host = { id: partner, ...partnerOrganizationWhere(userId) };
+  const actorScope = partnerOpportunityWhere(userId);
+  const listing = {
+    organization: { connect: host },
+    title: "Scoped edit",
+    type: "RESEARCH" as const,
+  };
+  await guard(tx);
+  const created = await tx.opportunity.create({
+    data: listing,
+    select: { id: true },
+  });
+  const edit = {
+    where: { id: created.id, status: "DRAFT" as const, ...actorScope },
+    data: { ...listing, title: "Scoped edit updated" },
+    select: { id: true },
+  };
+  await guard(tx);
+  expect(await whenPartnerRecordExists(tx.opportunity.update(edit))).toEqual(
+    created,
+  );
+
+  const studentProfileId = "profile-1";
+  const opportunityId = "reported-1";
+  const submission = await tx.application.findFirstOrThrow({
+    where: {
+      studentProfileId,
+      opportunityId,
+      opportunity: actorScope,
+      status: "ACCEPTED",
+    },
+    select: { id: true },
+  });
+  const application = {
+    id: submission.id,
+    studentProfileId,
+    opportunityId,
+    ...submittedApplicationScope,
+    status: "ACCEPTED" as const,
+    opportunity: { ...actorScope, organizationId: partner },
+  };
+  const hours = {
+    hours: 3,
+    application: { connect: application },
+    opportunity: { connect: { id: opportunityId, ...actorScope } },
+    partnerOrganization: { connect: host },
+    studentProfile: { connect: { id: studentProfileId } },
+    verifiedBy: { connect: { id: userId } },
+  };
+  await guard(tx);
+  const record = await tx.serviceHourRecord.create({
+    data: hours,
+    select: { id: true },
+  });
+  const editHours = {
+    where: {
+      id: record.id,
+      application,
+      partnerOrganizationId: partner,
+      partnerOrganization: partnerOrganizationWhere(userId),
+      studentProfileId,
+      opportunityId,
+    },
+    data: { hours: 5, verifiedById: userId },
+    select: { id: true },
+  };
+  await guard(tx);
+  expect(
+    await whenPartnerRecordExists(tx.serviceHourRecord.update(editHours)),
+  ).toEqual(record);
+
+  await guard(tx);
+  const interview = await tx.interviewRequest.create({
+    data: { applicationId: submission.id, createdById: userId },
+  });
+  const statusChange = {
+    where: {
+      id: interview.id,
+      application: { ...submittedApplicationScope, opportunity: actorScope },
+      status: { notIn: ["CANCELED" as const, "COMPLETED" as const] },
+    },
+    data: { status: "SCHEDULED" as const },
+  };
+  await guard(tx);
+  expect((await tx.interviewRequest.updateMany(statusChange)).count).toBe(1);
+
+  await guard(tx);
+  await tx.partnerMember.deleteMany({ where: { userId } });
+  await guard(tx);
+  expect((await tx.interviewRequest.updateMany(statusChange)).count).toBe(0);
+  await guard(tx);
+  expect(await whenPartnerRecordExists(tx.opportunity.update(edit))).toBeNull();
+  await guard(tx);
+  expect(
+    await whenPartnerRecordExists(tx.serviceHourRecord.update(editHours)),
+  ).toBeNull();
+  await guard(tx);
+  expect(
+    await whenPartnerRecordExists(tx.serviceHourRecord.create({ data: hours })),
+  ).toBeNull();
+  await guard(tx);
+  expect(
+    await whenPartnerRecordExists(tx.opportunity.create({ data: listing })),
+  ).toBeNull();
+  expect(await tx.serviceHourRecord.count()).toBe(1);
+}
+
 test("submission ranking, cohort statistics and organization boundaries", async (context) => {
   if (process.env.PGDATABASE !== "fp_scale_1000") return context.skip();
   await guard(db);
@@ -526,6 +812,8 @@ test("submission ranking, cohort statistics and organization boundaries", async 
         await assertModeration(tx);
         await assertChoices(tx);
         await assertListingPages(tx);
+        await assertPartnerSummaries(tx);
+        await assertNestedWrites(tx);
         throw rollback;
       },
       { timeout: 60000 },

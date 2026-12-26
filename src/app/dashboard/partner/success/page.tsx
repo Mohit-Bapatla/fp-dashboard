@@ -1,4 +1,8 @@
 import {
+  partnerOrganizationWhere,
+  partnerOpportunityWhere,
+} from "@/lib/partner/membership";
+import {
   getPartnerAverageReviewDays,
   getPartnerOpportunityVolume,
 } from "@/lib/analytics/opportunity-volume";
@@ -8,7 +12,7 @@ import { BarChart3, Clock } from "lucide-react";
 
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
-import { getCurrentPartnerContext } from "@/lib/partner/context";
+import { getCurrentPartnerOverview } from "@/lib/partner/context";
 import { prisma } from "@/lib/db/prisma";
 
 function formatEnumLabel(value: string) {
@@ -20,9 +24,9 @@ function formatEnumLabel(value: string) {
 }
 
 export default async function PartnerSuccessPage() {
-  const context = await getCurrentPartnerContext();
+  const context = await getCurrentPartnerOverview();
 
-  if (context.organizationIds.length === 0) {
+  if (!context.primaryOrganization) {
     return (
       <div className="space-y-5">
         <DashboardHeading title="Success Dashboard" />
@@ -44,20 +48,12 @@ export default async function PartnerSuccessPage() {
     feedbackAverage,
     reviewDays,
   ] = await Promise.all([
-    getPartnerOpportunityVolume(context.organizationIds, "top"),
+    getPartnerOpportunityVolume(context.user.id, "top"),
     prisma.application.groupBy({
       by: ["status"],
       where: {
         ...submittedApplicationScope,
-        opportunity: {
-          visibility: "PUBLIC_DIRECTORY",
-          organizationId: {
-            in: context.organizationIds,
-          },
-          organization: {
-            isSystemPlaceholder: false,
-          },
-        },
+        opportunity: partnerOpportunityWhere(context.user.id),
       },
       _count: {
         _all: true,
@@ -68,15 +64,7 @@ export default async function PartnerSuccessPage() {
       where: {
         application: {
           ...submittedApplicationScope,
-          opportunity: {
-            visibility: "PUBLIC_DIRECTORY",
-            organizationId: {
-              in: context.organizationIds,
-            },
-            organization: {
-              isSystemPlaceholder: false,
-            },
-          },
+          opportunity: partnerOpportunityWhere(context.user.id),
         },
       },
       _count: {
@@ -85,18 +73,8 @@ export default async function PartnerSuccessPage() {
     }),
     prisma.serviceHourRecord.aggregate({
       where: {
-        partnerOrganizationId: {
-          in: context.organizationIds,
-        },
-        partnerOrganization: {
-          isSystemPlaceholder: false,
-        },
-        opportunity: {
-          visibility: "PUBLIC_DIRECTORY",
-          organization: {
-            isSystemPlaceholder: false,
-          },
-        },
+        partnerOrganization: partnerOrganizationWhere(context.user.id),
+        opportunity: partnerOpportunityWhere(context.user.id),
         verificationStatus: "VERIFIED",
       },
       _sum: {
@@ -113,7 +91,7 @@ export default async function PartnerSuccessPage() {
         rating: true,
       },
     }),
-    getPartnerAverageReviewDays(context.organizationIds),
+    getPartnerAverageReviewDays(context.user.id),
   ]);
   const acceptedCount =
     applicationStatusCounts.find((row) => row.status === "ACCEPTED")?._count

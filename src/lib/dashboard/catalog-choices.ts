@@ -2,6 +2,10 @@ import "server-only";
 
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db/prisma";
+import {
+  getPartnerMembershipPage,
+  partnerOpportunityWhere,
+} from "@/lib/partner/membership";
 import { getPagination } from "@/lib/pagination";
 import { dashboardSearch, literalContains } from "@/lib/dashboard/search";
 
@@ -14,7 +18,7 @@ export type ChoicePage = {
   query: string;
 };
 type Request = { query?: string; page?: number; selectedId?: string };
-type Viewer = { role: "admin" } | { role: "partner"; clerkUserId: string };
+type Viewer = { role: "admin" } | { role: "partner"; userId: string };
 
 function options(input: Request) {
   const query = dashboardSearch(
@@ -85,18 +89,13 @@ export async function getOpportunityChoices(
   input: Request = {},
 ): Promise<ChoicePage> {
   const { query, skip, take, page, selectedId } = options(input);
-  if (viewer.role === "partner" && !viewer.clerkUserId) {
-    return { query, page, items: [], selected: null, hasNext: false };
-  }
-  const scope: Prisma.OpportunityWhereInput = {
-    visibility: "PUBLIC_DIRECTORY",
-    organization: {
-      isSystemPlaceholder: false,
-      ...(viewer.role === "partner"
-        ? { members: { some: { user: { clerkUserId: viewer.clerkUserId } } } }
-        : {}),
-    },
-  };
+  const scope: Prisma.OpportunityWhereInput =
+    viewer.role === "admin"
+      ? {
+          visibility: "PUBLIC_DIRECTORY",
+          organization: { isSystemPlaceholder: false },
+        }
+      : partnerOpportunityWhere(viewer.userId);
   const select = {
     id: true,
     title: true,
@@ -148,5 +147,23 @@ export async function getOpportunityChoices(
     items: rows.slice(0, take).map(choice),
     selected: chosen ? choice(chosen) : null,
     hasNext: rows.length > take,
+  };
+}
+
+export async function getPartnerOrganizationChoices(
+  userId: string,
+  input: Request = {},
+): Promise<ChoicePage> {
+  const result = await getPartnerMembershipPage(userId, options(input));
+  const choice = (organization: { id: string; name: string }) => ({
+    id: organization.id,
+    label: organization.name,
+  });
+  return {
+    query: result.query,
+    page: result.page,
+    hasNext: result.hasNext,
+    items: result.items.map(choice),
+    selected: result.selected ? choice(result.selected) : null,
   };
 }

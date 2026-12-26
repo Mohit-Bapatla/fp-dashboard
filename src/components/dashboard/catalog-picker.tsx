@@ -64,7 +64,15 @@ export function CatalogPicker({
   return (
     <fieldset className="min-w-0 text-sm font-medium text-foreground">
       <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-        <label htmlFor={selectId}>{label}</label>
+        <label htmlFor={selectId}>
+          {label}
+          {required && (
+            <span aria-hidden="true" className="text-primary">
+              {" "}
+              *
+            </span>
+          )}
+        </label>
         {initial.hasNext && (
           <button
             type="button"

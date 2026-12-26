@@ -1,34 +1,15 @@
-import { prisma } from "@/lib/db/prisma";
-import {
-  assertPartnerAccess,
-  getOrCreateCurrentPartnerUser,
-} from "@/lib/partner/authorization";
+import "server-only";
+
+import { assertPartnerAccess } from "@/lib/partner/authorization";
+import { getPartnerOverview } from "@/lib/partner/membership";
 
 export async function getCurrentPartnerContext() {
-  const { userId } = await assertPartnerAccess();
-  const user = await getOrCreateCurrentPartnerUser(userId);
-  const memberships = await prisma.partnerMember.findMany({
-    where: {
-      userId: user.id,
-      organization: { isSystemPlaceholder: false },
-    },
-    orderBy: [
-      {
-        isPrimary: "desc",
-      },
-      {
-        createdAt: "asc",
-      },
-    ],
-    include: {
-      organization: true,
-    },
-  });
+  const { user } = await assertPartnerAccess();
+  return { user };
+}
 
-  return {
-    memberships,
-    organizationIds: memberships.map((membership) => membership.organizationId),
-    primaryOrganization: memberships.at(0)?.organization ?? null,
-    user,
-  };
+export async function getCurrentPartnerOverview() {
+  const { user } = await getCurrentPartnerContext();
+  const overview = await getPartnerOverview(user.id);
+  return { user, ...overview };
 }

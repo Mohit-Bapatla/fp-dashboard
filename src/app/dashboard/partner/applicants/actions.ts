@@ -1,4 +1,5 @@
 "use server";
+import { partnerOpportunityWhere } from "@/lib/partner/membership";
 
 import { submittedApplicationScope } from "@/lib/applications/submission";
 import {
@@ -70,11 +71,7 @@ export async function updatePartnerApplicationStatus(formData: FormData) {
     redirect(listingResultPath(redirectTo, "error", "rate_limited"));
   }
 
-  if (
-    !applicationId ||
-    !partnerUpdateStatuses.includes(status) ||
-    context.organizationIds.length === 0
-  ) {
+  if (!applicationId || !partnerUpdateStatuses.includes(status)) {
     redirect(redirectTo);
   }
 
@@ -85,15 +82,7 @@ export async function updatePartnerApplicationStatus(formData: FormData) {
       status: {
         not: "WITHDRAWN",
       },
-      opportunity: {
-        visibility: "PUBLIC_DIRECTORY",
-        organizationId: {
-          in: context.organizationIds,
-        },
-        organization: {
-          isSystemPlaceholder: false,
-        },
-      },
+      opportunity: partnerOpportunityWhere(context.user.id),
     },
     select: {
       id: true,
@@ -128,11 +117,7 @@ export async function updatePartnerApplicationStatus(formData: FormData) {
     where: {
       id: application.id,
       ...submittedApplicationScope,
-      opportunity: {
-        visibility: "PUBLIC_DIRECTORY",
-        organizationId: { in: context.organizationIds },
-        organization: { isSystemPlaceholder: false },
-      },
+      opportunity: partnerOpportunityWhere(context.user.id),
       status: application.status,
     },
     data: {
@@ -234,7 +219,7 @@ export async function createPartnerApplicantResumeSignedUrl(
   const context = await getCurrentPartnerContext();
   const applicationId = getString(formData, "applicationId");
 
-  if (!applicationId || context.organizationIds.length === 0) {
+  if (!applicationId) {
     return {
       error: "Application was not found.",
       signedUrl: null,
@@ -245,15 +230,7 @@ export async function createPartnerApplicantResumeSignedUrl(
     where: {
       id: applicationId,
       ...submittedApplicationScope,
-      opportunity: {
-        visibility: "PUBLIC_DIRECTORY",
-        organizationId: {
-          in: context.organizationIds,
-        },
-        organization: {
-          isSystemPlaceholder: false,
-        },
-      },
+      opportunity: partnerOpportunityWhere(context.user.id),
     },
     select: {
       resume: {

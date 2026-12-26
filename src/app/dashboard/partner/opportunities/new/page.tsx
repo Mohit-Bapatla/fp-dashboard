@@ -1,3 +1,4 @@
+import { getPartnerOrganizationChoices } from "@/lib/dashboard/catalog-choices";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 import { Building2 } from "lucide-react";
 
@@ -8,12 +9,10 @@ import { emptyPartnerOpportunityFormValues } from "@/lib/partner/opportunity-val
 
 export default async function NewPartnerOpportunityPage() {
   const context = await getCurrentPartnerContext();
-  const organizations = context.memberships.map((membership) => ({
-    id: membership.organizationId,
-    name: membership.organization.name,
-  }));
+  const organizations = await getPartnerOrganizationChoices(context.user.id);
+  const primary = organizations.items[0];
 
-  if (organizations.length === 0) {
+  if (!primary) {
     return (
       <div className="space-y-5 sm:space-y-6">
         <DashboardHeading title="New Opportunity" />
@@ -29,7 +28,7 @@ export default async function NewPartnerOpportunityPage() {
 
   const initialValues = {
     ...emptyPartnerOpportunityFormValues,
-    organizationId: organizations[0]?.id ?? "",
+    organizationId: primary.id,
   };
 
   return (
@@ -40,9 +39,10 @@ export default async function NewPartnerOpportunityPage() {
       />
 
       <PartnerOpportunityForm
+        key={context.user.id}
         canEdit
         initialValues={initialValues}
-        organizations={organizations}
+        organizations={{ ...organizations, selected: primary }}
         statusLabel="Draft"
       />
     </div>

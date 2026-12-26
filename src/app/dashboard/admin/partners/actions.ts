@@ -54,7 +54,7 @@ export async function createAdminPartnerOrganization(formData: FormData) {
   const redirectTo = listingReturnPath(
     getString(formData, "redirectTo"),
     "/dashboard/admin/partners",
-    ["q", "status"],
+    ["q", "status", "pending", "pendingPage"],
   );
   const rateLimit = await enforceRateLimit({
     action: "admin_mutation",
@@ -135,7 +135,7 @@ export async function linkPartnerUserToOrganization(formData: FormData) {
   const redirectTo = listingReturnPath(
     getString(formData, "redirectTo"),
     "/dashboard/admin/partners",
-    ["q", "status"],
+    ["q", "status", "pending", "pendingPage"],
   );
   const rateLimit = await enforceRateLimit({
     action: "admin_mutation",

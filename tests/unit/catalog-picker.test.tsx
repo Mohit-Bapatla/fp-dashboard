@@ -25,12 +25,14 @@ vi.mock("@/lib/partner/authorization", () => ({
 vi.mock("@/lib/dashboard/catalog-choices", () => ({
   getOrganizationChoices: denied.query,
   getOpportunityChoices: denied.query,
+  getPartnerOrganizationChoices: denied.query,
 }));
 import {
   searchOrganizations,
   searchVerifiedOrganizations,
   searchAdminOpportunities,
   searchPartnerOpportunities,
+  searchPartnerOrganizations,
 } from "@/app/dashboard/choice-actions";
 
 const initial: ChoicePage = {
@@ -93,8 +95,11 @@ describe("authorized catalog choices", () => {
     await expect(searchPartnerOpportunities("term", 1)).rejects.toThrow(
       "partner denied",
     );
+    await expect(searchPartnerOrganizations("term", 1)).rejects.toThrow(
+      "partner denied",
+    );
     expect(denied.admin).toHaveBeenCalledTimes(3);
-    expect(denied.partner).toHaveBeenCalledTimes(1);
+    expect(denied.partner).toHaveBeenCalledTimes(2);
     expect(denied.query).not.toHaveBeenCalled();
   });
 });
