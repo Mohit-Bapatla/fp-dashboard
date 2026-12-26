@@ -1,104 +1,157 @@
 "use client";
 
+import { ArrowDown, ArrowRight, ArrowUpRight, Check } from "lucide-react";
+import { useRef } from "react";
+import { siteConfig } from "@/lib/site-config";
 import { ChapterBook } from "./chapter-book";
-import {
-  ArrowRight,
-  Building,
-  Check,
-  FileText,
-  Leaf,
-  UsersRound,
-} from "lucide-react";
-import { Closing, usePreview, Readout, ExperienceArt } from "./shared";
-import * as React from "react";
-import { siteConfig, seminar } from "@/lib/site-config";
+import { ExperienceArt } from "./artwork";
 import { CampusLink } from "./campus-link";
-import { secondaryButtonClass } from "@/components/marketing/page-shell";
-
-function chooseStep(control: HTMLButtonElement, keyboard: boolean) {
-  if (!keyboard) return;
-  const section = control.closest("section");
-  requestAnimationFrame(() =>
-    section?.querySelector<HTMLElement>(".exp-go")?.focus({
-      preventScroll: true,
-    }),
-  );
-}
+import { destinations } from "./content";
+import { ModelImage } from "./model-image";
+import { photos } from "./photos";
+import { Readout } from "./preview";
+import { useChapterPreview } from "./use-chapter-preview";
+import guide from "./guide.module.css";
+import styles from "./chapters.module.css";
 
 const chapterSteps = [
   {
     name: "Plan",
-    icon: UsersRound,
     title: "Find your founding team.",
-    note: "Check your school’s rules. Find classmates who can lead with you, decide how to welcome members and sketch a first activity.",
-    step: "Prepare the proposal",
+    note: "Check your school’s club rules. Find classmates who can lead with you, decide how to welcome new members and sketch a first activity.",
     alt: "Blueprints, a notebook and a pencil on the foundation.",
   },
   {
     name: "Apply",
-    icon: FileText,
     title: "Share your proposal.",
-    note: "Introduce your school and leadership team in the official Google Form. Explain your plans and who will supervise activities.",
-    step: "See how review works",
+    note: "Introduce your school and leadership team in the official Google Form. Describe your first activity and who will supervise it.",
     alt: "Two classroom walls, arched windows and a chalkboard.",
   },
   {
     name: "Review",
-    icon: Building,
     title: "Wait for approval.",
-    note: "Talk through responsibilities with FP and follow your school’s requirements. Wait for approval before announcing a chapter or representing FP.",
-    step: "Plan a first meeting",
+    note: "Discuss responsibilities with FP and follow your school’s requirements. Wait for approval before announcing a chapter or representing FP.",
     alt: "A table and chairs added to the classroom.",
   },
   {
     name: "Launch",
-    icon: Leaf,
     title: "Bring students together.",
     note: "After approval, share accurate opportunities and plan activities your group can manage. Tell FP when leadership or contact details change.",
-    step: "Choose a meeting idea",
     alt: "A completed meeting room with books, a microscope and plants.",
   },
 ];
 
-function ChapterSteps() {
-  const { index, show, choice } = usePreview(),
-    current = chapterSteps[index];
+function JoinChapter() {
   return (
     <section
-      className="exp exp-build"
+      className={`${guide.wrap} ${styles.join}`}
+      id="chapter-join"
+      aria-labelledby="chapter-join-title"
+    >
+      <div>
+        <h2 id="chapter-join-title">Join an existing chapter</h2>
+        <p>
+          Send student support your school’s name and city. Ask whether there’s
+          a chapter, how to reach its leaders and when the group meets.
+        </p>
+        <div className={styles.actions}>
+          <CampusLink
+            className={guide.button}
+            href={siteConfig.contact.generalSupport.href}
+          >
+            Contact student support <ArrowRight size={17} aria-hidden />
+          </CampusLink>
+          <CampusLink className={guide.link} href="#chapter-steps">
+            How to start a chapter <ArrowDown size={17} aria-hidden />
+          </CampusLink>
+        </div>
+      </div>
+      <figure>
+        <ModelImage
+          src="/model/together.webp"
+          width={640}
+          height={427}
+          alt={photos.together.alt}
+          loading="lazy"
+          decoding="async"
+        />
+        <figcaption>
+          Illustrative photo · {photos.together.photographer}
+        </figcaption>
+      </figure>
+    </section>
+  );
+}
+
+// The pencil drawing completes the model's empty foundation. The next
+// selection replaces the lines with the finished walls in the same space.
+function RoomSketch() {
+  return (
+    <svg
+      className={styles.sketch}
+      viewBox="0 0 768 512"
+      aria-hidden
+      fill="none"
+      stroke="currentColor"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+    >
+      <path
+        strokeWidth="3"
+        d="M53 330V112L398 42 703 100V327M398 42V246M83 315V119L398 55 686 110V313"
+      />
+      <path
+        strokeWidth="2"
+        d="M52 112L82 119M686 110L703 100M428 86L650 126V266L428 220Z"
+      />
+      <path
+        strokeWidth="4"
+        d="M106 283V184C106 95 225 72 225 162V256ZM252 250V152C252 67 362 49 362 134V225Z"
+      />
+      <path
+        strokeWidth="2"
+        d="M165 113V270M108 181L224 158M106 236L224 209M308 83V237M252 152L362 132M252 202L362 179"
+      />
+      <path
+        strokeDasharray="7 10"
+        strokeWidth="1.8"
+        d="M39 90L398 18 715 78M32 109V331M727 95V329M419 57V234M98 294L373 235M442 205V104L637 140V248Z"
+      />
+    </svg>
+  );
+}
+
+function ChapterSteps() {
+  const { index, show, choice } = useChapterPreview();
+  const next = chapterSteps[index + 1];
+  const planner = useRef<HTMLAnchorElement>(null);
+
+  return (
+    <section
+      className={styles.steps}
       aria-labelledby="exp-build-title"
       id="chapter-steps"
     >
-      <div className="exp-inner">
-        <div className="exp-build-title">
-          <p className="exp-tag">Chapter guide</p>
-          <h2 id="exp-build-title">
-            {"How to start "}
-            <em>a chapter.</em>
-          </h2>
-        </div>
-        <div className="exp-room" aria-hidden="true">
-          <div className="exp-room-light" />
-          <div className="exp-drawing">
-            <ExperienceArt name="room-4" />
+      <div className={`${guide.wrap} ${styles.build}`}>
+        <h2 id="exp-build-title">
+          How to start <em>a chapter.</em>
+        </h2>
+        <div className={styles.workshop}>
+          <div className={styles.room} aria-hidden>
+            {index === 0 && <RoomSketch />}
+            {chapterSteps.map((stage, position) => (
+              <div
+                key={stage.name}
+                className={styles.stage}
+                data-active={position === index}
+              >
+                <ExperienceArt name={"room-" + (position + 1)} />
+              </div>
+            ))}
           </div>
-          {chapterSteps.map((stage, position) => (
-            <div
-              key={stage.name}
-              className="exp-stage"
-              data-active={position === index}
-            >
-              <ExperienceArt name={"room-" + (position + 1)} />
-            </div>
-          ))}
-          {index === 0 && (
-            <span className="exp-caption">Your chapter starts here</span>
-          )}
-        </div>
-        <div className="exp-construction">
           <div
             role="group"
-            className="exp-builder"
+            className={`${styles.stages} ${styles.interactive}`}
             aria-label="Choose a chapter stage"
           >
             {chapterSteps.map((stage, position) => (
@@ -107,48 +160,61 @@ function ChapterSteps() {
                 type="button"
                 {...choice(position, "room-note")}
               >
-                <stage.icon size={21} aria-hidden />
+                <span aria-hidden>{position + 1}</span>
                 {stage.name}
               </button>
             ))}
           </div>
-          <Readout className="exp-blueprint" id="room-note" index={index}>
-            {chapterSteps.map((stage) => (
+        </div>
+        <div className={styles.instructions}>
+          <Readout id="room-note" index={index} className={styles.interactive}>
+            {chapterSteps.map((stage, position) => (
               <div key={stage.name}>
-                <span className="sr-only">{stage.alt}</span>
+                <span className="sr-only">
+                  Step {position + 1} of {chapterSteps.length}. {stage.alt}
+                </span>
                 <h3>{stage.title}</h3>
                 <p>{stage.note}</p>
               </div>
             ))}
           </Readout>
-          <div className="exp-choices">
-            {index === 3 ? (
-              <CampusLink href="#first-meeting" className="exp-go">
-                {current.step}
-              </CampusLink>
-            ) : (
+          <div className={styles.actions}>
+            {next ? (
               <button
                 type="button"
-                className="exp-go"
+                className={`${guide.button} ${styles.interactive}`}
                 onClick={(event) => {
-                  if (index === 2)
-                    chooseStep(event.currentTarget, event.detail === 0);
+                  // The last button becomes an in-page link. Keep keyboard
+                  // focus at the same point in the guide when the tag changes.
+                  if (index === chapterSteps.length - 2 && event.detail === 0) {
+                    requestAnimationFrame(() =>
+                      planner.current?.focus({ preventScroll: true }),
+                    );
+                  }
                   show(index + 1);
                 }}
               >
-                {current.step}
+                Next step · {next.name} <ArrowRight size={17} aria-hidden />
               </button>
+            ) : (
+              <CampusLink
+                href="#first-meeting"
+                className={guide.button}
+                ref={planner}
+              >
+                Choose a meeting idea <ArrowDown size={17} aria-hidden />
+              </CampusLink>
             )}
             <CampusLink
               href={siteConfig.links.chapterApplication}
               rel="noopener noreferrer"
               target="_blank"
-              className="exp-txt"
+              className={guide.link}
             >
-              Open the registration form
+              Apply in Google Forms <ArrowUpRight size={17} aria-hidden />
             </CampusLink>
           </div>
-          <details className="exp-notes">
+          <details className={styles.allSteps}>
             <summary>Read all four stages</summary>
             <ol>
               {chapterSteps.map((stage) => (
@@ -180,21 +246,21 @@ const meetingSteps = [
       ],
     ],
     action: "Find volunteer roles",
-    href: "/opportunities?type=VOLUNTEERING",
+    href: destinations.volunteering,
   },
   {
     label: "Meet a speaker",
     image: "mic",
     title: "Ask about a day in healthcare.",
     intro:
-      "Invite a local healthcare professional to describe their work. Use the seminar recap to plan your questions.",
+      "Invite a local healthcare professional to describe their work. Use the seminar recording to plan your questions.",
     items: [
       ["Open", "Collect one question from each member."],
       ["Ask", "What surprised you in your first year in this role?"],
       ["Leave with", "A thank-you note and one career to explore."],
     ],
     action: "Watch the seminar",
-    href: "/events/" + seminar.slug,
+    href: destinations.seminar,
   },
   {
     label: "Plan a service day",
@@ -211,92 +277,74 @@ const meetingSteps = [
       ],
     ],
     action: "Explore service roles",
-    href: "/opportunities?type=VOLUNTEERING",
+    href: destinations.volunteering,
   },
 ];
 
 function FirstMeeting() {
-  const { index, choice } = usePreview(),
-    meeting = meetingSteps[index];
+  const { index, choice } = useChapterPreview();
+  const agendas = meetingSteps.map((topic) => (
+    <article key={topic.label}>
+      <h3>{topic.title}</h3>
+      <p>{topic.intro}</p>
+      <dl>
+        {topic.items.map(([title, detail]) => (
+          <div key={title}>
+            <dt>{title}</dt>
+            <dd>{detail}</dd>
+          </div>
+        ))}
+      </dl>
+      <CampusLink className={guide.button} href={topic.href}>
+        {topic.action} <ArrowRight size={17} aria-hidden />
+      </CampusLink>
+    </article>
+  ));
+
   return (
     <section
-      className="exp exp-meeting"
+      className={`${guide.wrap} ${styles.meeting}`}
       id="first-meeting"
       aria-labelledby="exp-meet-title"
     >
-      <div className="exp-inner">
-        <div className="exp-meet-menu">
-          <p className="exp-tag">First meeting planner</p>
-          <h2 id="exp-meet-title">
-            {"What will you "}
-            <em>do together?</em>
-          </h2>
-          <p className="exp-prose">
-            Explore three ideas for your chapter’s first meeting.
-          </p>
-          <div
-            role="group"
-            aria-label="Choose a meeting activity"
-            className="exp-tray"
-          >
-            {meetingSteps.map((topic, position) => (
-              <button
-                key={topic.image}
-                type="button"
-                {...choice(position, "exp-plan")}
-              >
-                <span>
-                  <ExperienceArt name={topic.image} />
-                  {index === position && <Check size={19} aria-hidden />}
-                </span>
-                {topic.label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <article className="exp-plan" id="exp-plan">
-          <Readout index={index}>
-            {meetingSteps.map((topic) => (
-              <div key={topic.label}>
-                <h3>{topic.title}</h3>
-                <p>{topic.intro}</p>
-                <ul>
-                  {topic.items.map(([title, detail]) => (
-                    <li key={title}>
-                      <strong>{title}</strong>
-                      {" · "}
-                      {detail}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </Readout>
-          <CampusLink className="exp-go" href={meeting.href}>
-            {meeting.action} <ArrowRight size={17} aria-hidden />
-          </CampusLink>
-        </article>
-        <noscript>
-          {meetingSteps.slice(1).map((topic) => (
-            <p key={topic.label}>
-              <strong>{topic.label}.</strong> {topic.intro}{" "}
-              {topic.items.map(([title, detail]) => (
-                <span key={title}>
-                  <b>{title}</b>
-                  {" · "}
-                  {detail}{" "}
-                </span>
-              ))}
-              <CampusLink href={topic.href}>{topic.action}</CampusLink>
-            </p>
+      <div>
+        <h2 id="exp-meet-title">
+          Plan your <em>first meeting.</em>
+        </h2>
+        <div
+          role="group"
+          aria-label="Choose a meeting activity"
+          className={`${styles.menu} ${styles.interactive}`}
+        >
+          {meetingSteps.map((topic, position) => (
+            <button
+              key={topic.image}
+              type="button"
+              {...choice(position, "exp-plan")}
+            >
+              <ExperienceArt name={topic.image} />
+              {topic.label}
+              <Check size={21} aria-hidden />
+            </button>
           ))}
-        </noscript>
-        <p className="exp-support-note">
-          <strong>For approved chapters</strong>
-          {
-            " · FP may offer guidance, communication materials and program updates. Funding, events and placements depend on availability and are never guaranteed."
-          }
+        </div>
+      </div>
+      <div className={`${guide.dark} ${styles.agenda}`}>
+        <Readout id="exp-plan" index={index} className={styles.interactive}>
+          {agendas}
+        </Readout>
+        <noscript>{agendas}</noscript>
+      </div>
+      <div className={styles.resources}>
+        <p>
+          <strong>For approved chapters.</strong> FP may offer guidance,
+          communication materials and program updates. Activities vary by
+          school. Approval doesn’t guarantee funding, events, hospital access or
+          placement.
         </p>
+        <CampusLink className={guide.link} href="/faq#chapters-events">
+          Chapter and event FAQs <ArrowRight size={17} aria-hidden />
+        </CampusLink>
       </div>
     </section>
   );
@@ -304,26 +352,11 @@ function FirstMeeting() {
 
 export function Chapters() {
   return (
-    <React.Fragment>
+    <div className={`fp-studio ${guide.guide} ${styles.chapters}`}>
       <ChapterBook />
+      <JoinChapter />
       <ChapterSteps />
       <FirstMeeting />
-      <Closing
-        eyebrow="School chapters"
-        title="Ready to share your plan?"
-        description="Send your proposal to FP for review. You’ll complete the registration form in Google Forms."
-        actions={
-          <CampusLink
-            className={secondaryButtonClass}
-            href={siteConfig.links.chapterApplication}
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            {"Open the chapter application "}
-            <ArrowRight size={17} aria-hidden />
-          </CampusLink>
-        }
-      />
-    </React.Fragment>
+    </div>
   );
 }

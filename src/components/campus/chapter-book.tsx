@@ -1,14 +1,13 @@
 "use client";
-import { ArrowDown, BookOpen, NotebookPen } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { useEffectEvent, useLayoutEffect } from "react";
 import { siteConfig } from "@/lib/site-config";
-import {
-  GardenArt,
-  GuideLink,
-  Readout,
-  destinations,
-  usePreview,
-} from "./shared";
+import { GardenArt } from "./artwork";
+import { Readout } from "./preview";
+import { useChapterPreview } from "./use-chapter-preview";
+import { destinations } from "./content";
+import guide from "./guide.module.css";
+import styles from "./chapters.module.css";
 import { CampusLink } from "./campus-link";
 
 const meetingIdeas = [
@@ -41,8 +40,18 @@ const meetingIdeas = [
     action: "Browse opportunities",
   },
 ];
+// A cached failure may precede hydration. Keep all four controls in place
+// on a paper spread if the illustration cannot be displayed.
+function checkBook(model: HTMLDivElement | null) {
+  const book = model?.querySelector("img");
+  model?.toggleAttribute(
+    "data-paper",
+    Boolean(book?.complete && !book.naturalWidth),
+  );
+}
+
 export function ChapterBook() {
-  const { choice, index, show } = usePreview();
+  const { choice, index, show } = useChapterPreview();
   const restore = useEffectEvent(show);
   const remember = useEffectEvent((event: MouseEvent) => {
     if (!(event.target instanceof Element) || !event.target.closest("a[href]"))
@@ -69,122 +78,111 @@ export function ChapterBook() {
     <article key={idea.name}>
       <h2>{idea.title}</h2>
       <p>{idea.text}</p>
-      <GuideLink href={idea.href}>{idea.action}</GuideLink>
+      <CampusLink className={guide.link} href={idea.href}>
+        {idea.action} <ArrowRight size={17} aria-hidden />
+      </CampusLink>
     </article>
   ));
   return (
     <section
-      className="gd gd-life"
+      className={styles.life}
       id="chapter-life"
       aria-labelledby="chapter-title"
     >
-      <div className="gd-wrap gd-book">
-        <div className="gd-book-head">
-          <p className="gd-label">
-            <BookOpen size={18} aria-hidden />
-            Join or start a student chapter
-          </p>
+      <div className={`${guide.wrap} ${styles.cover}`}>
+        <div className={styles.intro}>
           <h1 id="chapter-title">
-            {"Explore medicine "}
-            <em>together.</em>
+            Student <em>chapters</em>
           </h1>
-          <p className="gd-lead">
-            Find classmates who share your interest in healthcare. Ask about a
-            group at your school or apply to start one.
+          <p>
+            Explore healthcare with classmates. Invite a clinician to speak or
+            plan a supply drive at your school.
           </p>
-          <div className="gd-actions">
-            <GuideLink
+          <div className={styles.entry}>
+            <CampusLink
+              className={guide.button}
               href={siteConfig.contact.generalSupport.href}
-              primary={true}
             >
-              Find out if my school has a chapter
-            </GuideLink>
-            <GuideLink
+              Find out if my school has a chapter{" "}
+              <ArrowRight size={17} aria-hidden />
+            </CampusLink>
+            <CampusLink
+              className={guide.link}
               href={siteConfig.links.chapterApplication}
-              external={true}
+              rel="noopener noreferrer"
+              target="_blank"
+              aria-describedby="chapter-form"
             >
-              Start a chapter
-            </GuideLink>
+              Start a chapter <ArrowUpRight size={17} aria-hidden />
+            </CampusLink>
+            <span id="chapter-form">Opens Google Forms</span>
           </div>
-          <p className="gd-note">Chapter requests use Google Forms.</p>
         </div>
-        <div className="gd-pop-up">
-          <div className="gd-book-model">
-            <GardenArt
-              name="chapter-book"
-              sizes="(max-width: 879px) 96vw, (max-width: 1400px) 53vw, 712px"
-              eager={true}
-              alt="An open book with a microscope, a service booth, a speaker’s stage and a workshop table connected by garden paths."
-            />
-            <div
-              role="group"
-              className="gd-switch gd-stops"
-              aria-label="Explore the chapter model"
-            >
-              {meetingIdeas.map((idea, position) => (
-                <button
-                  key={idea.name}
-                  type="button"
-                  {...choice(position, "gd-reader")}
-                  aria-label={"Stop " + (position + 1) + " · " + idea.name}
-                >
-                  <span>{position + 1}</span>
-                </button>
-              ))}
-            </div>
-          </div>
+
+        <div
+          className={styles.model}
+          ref={checkBook}
+          onErrorCapture={(event) => checkBook(event.currentTarget)}
+          onLoadCapture={(event) => checkBook(event.currentTarget)}
+        >
+          <p className={`${styles.hint} ${styles.interactive}`}>
+            <svg aria-hidden viewBox="0 0 120 65" fill="none">
+              <path d="M117 5C85 0 19 6 10 57M3 43C4 50 6 57 9 62L24 48" />
+            </svg>
+            Pick a number for a meeting idea
+          </p>
+          <GardenArt
+            name="chapter-book"
+            sizes="(max-width: 550px) 96vw, (max-width: 880px) 600px, (max-width: 1630px) 48vw, 780px"
+            eager
+            alt="An open book with a microscope, a service booth, a speaker’s stage and a workshop table connected by garden paths."
+          />
           <div
-            className="gd-switch gd-tabs"
-            data-selected={index}
             role="group"
-            aria-label="Chapter activities"
+            className={`${styles.stops} ${styles.interactive}`}
+            aria-label="Explore the chapter model"
           >
             {meetingIdeas.map((idea, position) => (
               <button
                 key={idea.name}
                 type="button"
                 {...choice(position, "gd-reader")}
+                data-activity={idea.name}
+                aria-label={"Stop " + (position + 1) + " · " + idea.name}
               >
-                <span aria-hidden>{position + 1}</span>
-                {idea.name}
+                <span>{position + 1}</span>
               </button>
             ))}
           </div>
         </div>
-        <div id="gd-reader" className="gd-reader" data-preview-panel={true}>
-          <div className="gd-journal-heading">
-            <p className="gd-label">
-              <NotebookPen size={17} aria-hidden />
-              Meeting ideas
-            </p>
-            <span aria-hidden="true">
-              {String(index + 1).padStart(2, "0")} / 04
-            </span>
+      </div>
+
+      <div className={guide.dark}>
+        <div className={`${guide.wrap} ${styles.spread}`}>
+          <div className={styles.interactive}>
+            <div
+              className={styles.key}
+              role="group"
+              aria-label="Chapter activities"
+            >
+              {meetingIdeas.map((idea, position) => (
+                <button
+                  key={idea.name}
+                  type="button"
+                  {...choice(position, "gd-reader")}
+                >
+                  <span aria-hidden>{position + 1}</span>
+                  {idea.name}
+                </button>
+              ))}
+            </div>
           </div>
-          <Readout className="gd-switch" index={index}>
-            {entries}
-          </Readout>
-          <noscript>{entries}</noscript>
-        </div>
-        <section className="gd-join" aria-labelledby="chapter-join-title">
-          <h2 id="chapter-join-title">Join an existing chapter</h2>
-          <p>
-            <CampusLink href={siteConfig.contact.generalSupport.href}>
-              Contact student support
-            </CampusLink>{" "}
-            with your school’s name and city. Ask whether there’s a chapter at
-            your school and how to reach its leaders.
-          </p>
-        </section>
-        <div className="gd-qualify">
-          <p className="gd-note">
-            Activities vary by school. Approval doesn’t guarantee funding,
-            hospital access or a placement.
-          </p>
-          <CampusLink className="gd-link" href="#chapter-steps">
-            {"How to start a chapter "}
-            <ArrowDown size={17} aria-hidden />
-          </CampusLink>
+          <div id="gd-reader" className={styles.reader} data-preview-panel>
+            <Readout className={styles.interactive} index={index}>
+              {entries}
+            </Readout>
+            <noscript>{entries}</noscript>
+          </div>
         </div>
       </div>
     </section>
