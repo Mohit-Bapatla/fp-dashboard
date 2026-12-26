@@ -91,17 +91,16 @@ export function recommendationCandidateSql({
 }) {
   const clauses = [visibleSql(now), noEligibilityConflictSql(profile)];
   if (studentProfileId) {
-    clauses.push(
-      Prisma.sql`NOT EXISTS (
-        SELECT 1 FROM "Application" a
-        WHERE a."studentProfileId"=${studentProfileId} AND a."opportunityId"=o.id
-      )`,
-      // Both saved and dismissed items stay out, regardless of signal age.
-      Prisma.sql`NOT EXISTS (
-        SELECT 1 FROM "SavedOpportunity" s
-        WHERE s."studentProfileId"=${studentProfileId} AND s."opportunityId"=o.id
-      )`,
-    );
+    // Build the account exclusion set inside PostgreSQL once per lane.
+    // Both keys are required in the schema. Explicit null guards also keep
+    // NOT IN safe if a future migration changes either relation.
+    clauses.push(Prisma.sql`o.id NOT IN (
+        SELECT a."opportunityId" FROM "Application" a
+        WHERE a."studentProfileId"=${studentProfileId} AND a."opportunityId" IS NOT NULL
+        UNION ALL
+        SELECT s."opportunityId" FROM "SavedOpportunity" s
+        WHERE s."studentProfileId"=${studentProfileId} AND s."opportunityId" IS NOT NULL
+      )`);
   }
   if (!studentProfileId && profile.opportunityTypes.length)
     clauses.push(categories(profile.opportunityTypes));

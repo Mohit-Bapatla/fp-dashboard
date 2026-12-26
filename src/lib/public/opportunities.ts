@@ -2,6 +2,10 @@ import "server-only";
 import { guideWhere, type Guide } from "./guides";
 
 import { Prisma } from "@/generated/prisma/client";
+import {
+  countVisibleEligibility,
+  latestPublicIds,
+} from "@/lib/matching/eligibility-groups";
 import { eligibilitySql } from "@/lib/matching/eligibility-sql";
 import type {
   EligibilityCategory,
@@ -388,34 +392,46 @@ export async function getPublicOpportunityPage(
   const pageSize = normalizeLimit(requestedSize, publicOpportunityPageSize);
   const requested = normalizePage(requestedPage);
   const order = directoryOrderSql(input.sort);
-  const filtered =
-    eligibility ||
-    Object.entries(input).some(
-      ([key, value]) => key !== "sort" && key !== "limit" && Boolean(value),
-    );
+  const filtered = Object.entries(input).some(
+    ([key, value]) => key !== "sort" && key !== "limit" && Boolean(value),
+  );
+  const personalCount =
+    eligibility && !filtered
+      ? await countVisibleEligibility(eligibility.student, eligibility.category)
+      : null;
 
-  if (!filtered) {
+  if (!filtered && (!eligibility || personalCount !== null)) {
     // Reuse the exact count from the deadline-aware public facet snapshot.
     // For a numbered page near the end, start at the opposite index edge.
-    const totalCount = await getPublicDirectoryCount();
+    const totalCount = personalCount ?? (await getPublicDirectoryCount());
     const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
     const page = Math.min(requested, totalPages);
     const offset = (page - 1) * pageSize;
     const take = Math.min(pageSize, totalCount - offset);
     const fromEnd = totalCount - offset - take;
     const reverse = fromEnd < offset;
-    const rows =
-      take > 0
-        ? await prisma.$queryRaw<PublicOpportunitySummary[]>`
+    async function read(prefix?: string[]) {
+      if (take <= 0) return [];
+      return prisma.$queryRaw<PublicOpportunitySummary[]>`
       WITH picked AS MATERIALIZED (
         SELECT o.id ${directoryFromSql} WHERE ${visibleSql(new Date())}
+        ${eligibility ? Prisma.sql`AND (${eligibilitySql(eligibility.student, eligibility.category)})` : Prisma.empty}
+        ${prefix ? Prisma.sql`AND o.id = ANY(${prefix}::text[])` : Prisma.empty}
         ORDER BY ${directoryOrderSql(input.sort, reverse)}
         LIMIT ${take} OFFSET ${reverse ? fromEnd : offset}
       )
       SELECT ${summaryColumns} ${directoryFromSql}
       JOIN picked ON picked.id = o.id
-      ORDER BY ${order}`
-        : [];
+      ORDER BY ${order}`;
+    }
+    const probe =
+      eligibility &&
+      take > 0 &&
+      page === 1 &&
+      !reverse &&
+      (!input.sort || input.sort === "newest");
+    let rows = await read(probe ? await latestPublicIds() : undefined);
+    if (probe && rows.length < take) rows = await read();
     return {
       opportunities: rows.map(sanitizedSummary),
       page,

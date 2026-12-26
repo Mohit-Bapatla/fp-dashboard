@@ -1,6 +1,7 @@
 // Run with scripts/scale/lab.sh and node --conditions=react-server --import tsx.
 // Never log a URL or profile. These fixtures only address the synthetic lab.
 import assert from "node:assert/strict";
+import { loadavg } from "node:os";
 import { performance } from "node:perf_hooks";
 import { prisma } from "@/lib/db/prisma";
 
@@ -42,7 +43,7 @@ type Operation = () => Promise<{
   payload?: unknown;
 }>;
 
-async function stats() {
+export async function matchStats() {
   const [row] = await prisma.$queryRaw<
     Array<{
       queries: number;
@@ -78,13 +79,13 @@ export async function benchmarkMatch(
   const times: number[] = [];
   for (let i = 0; i <= cycles; i++) {
     global.gc?.();
-    const before = await stats();
+    const before = await matchStats();
     const cpu = process.cpuUsage();
     const t0 = performance.now();
     const result = await run();
     const ms = performance.now() - t0;
     const usage = process.cpuUsage(cpu);
-    const after = await stats();
+    const after = await matchStats();
     const keys = Object.keys(after) as Array<keyof typeof after>;
     const delta = Object.fromEntries(
       keys.map((key) => [key, after[key] - before[key]]),
@@ -96,6 +97,8 @@ export async function benchmarkMatch(
         workload,
         n: lab.size,
         sample: i,
+        end: new Date(),
+        load: loadavg()[0],
         ms,
         ...delta,
         items: result.items.length,

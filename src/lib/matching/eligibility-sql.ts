@@ -77,6 +77,16 @@ export function noEligibilityConflictSql(student: EligibilityStudent) {
   return Prisma.sql`(${Prisma.join(conditions, " AND ")})`;
 }
 
+// These fields can prevent a strong match but never create a conflict.
+export const noUnresolvedRequirementsSql = Prisma.sql`(o."minimumGpa" IS NULL
+    AND nullif(o."residencyRequirement", '') IS NULL
+    AND nullif(o."citizenshipRequirement", '') IS NULL
+    AND o."workAuthorizationRequired" IS NOT TRUE
+    AND nullif(o."requiredExperience", '') IS NULL
+    AND o."parentPermissionRequired" IS NOT TRUE
+    AND coalesce(cardinality(o."eligibilityUnknowns"), 0) = 0
+    AND nullif(o."scheduleRequirements", '') IS NULL)`;
+
 // On conflict-free rows, known age and grade provide the two mandatory
 // confirmations. Specialty and type preferences never override an unknown.
 export function allRequirementsKnownSql(student: EligibilityStudent) {
@@ -85,14 +95,7 @@ export function allRequirementsKnownSql(student: EligibilityStudent) {
   return Prisma.sql`(
     (o."minimumAge" IS NOT NULL OR o."maximumAge" IS NOT NULL)
     AND NOT (${missingGrade})
-    AND o."minimumGpa" IS NULL
-    AND nullif(o."residencyRequirement", '') IS NULL
-    AND nullif(o."citizenshipRequirement", '') IS NULL
-    AND o."workAuthorizationRequired" IS NOT TRUE
-    AND nullif(o."requiredExperience", '') IS NULL
-    AND o."parentPermissionRequired" IS NOT TRUE
-    AND coalesce(cardinality(o."eligibilityUnknowns"), 0) = 0
-    AND nullif(o."scheduleRequirements", '') IS NULL
+    AND ${noUnresolvedRequirementsSql}
     AND ${student.certifications?.length ? Prisma.sql`TRUE` : noCertifications}
     AND (nullif(o."geographicScope", '') IS NULL OR
       CASE WHEN ${nationwide} THEN ${isUsLocation(student.country)}

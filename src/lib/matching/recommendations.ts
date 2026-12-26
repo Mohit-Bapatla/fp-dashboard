@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { OpportunityType } from "@/generated/prisma/enums";
+import { getRecommendationProfile } from "@/lib/matching/recommendation-profile";
 import { prisma } from "@/lib/db/prisma";
 import { getOpportunityMatchScore } from "@/lib/matching/match-score";
 import { evaluateOpportunityEligibility } from "@/lib/matching/opportunity-eligibility";
@@ -39,8 +40,6 @@ type Options = {
   since?: Date;
 };
 
-const signals = { select: { type: true, specialty: true } } as const;
-
 const topicWords = (value?: string | null) =>
   simple(value)
     .split(/[^a-z]+/)
@@ -66,66 +65,7 @@ async function getProfile(
   quick: Options["quick"],
 ) {
   const profile = studentProfileId
-    ? await prisma.studentProfile.findUnique({
-        where: {
-          id: studentProfileId,
-        },
-        select: {
-          applications: {
-            take: 48,
-            orderBy: [{ lastActivityAt: "desc" }, { id: "asc" }],
-            select: {
-              opportunity: signals,
-            },
-          },
-          savedOpportunities: {
-            where: { dismissedAt: null },
-            take: 48,
-            orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
-            select: {
-              dismissedAt: true,
-              opportunity: signals,
-            },
-          },
-          maximumTravelMiles: true,
-          paidOnlyPreference: true,
-          feePreference: true,
-          preferredSeasons: true,
-          graduationYear: true,
-          major: true,
-          careerGoals: true,
-          experienceLevel: true,
-          user: {
-            select: {
-              recommendationEvents: {
-                where: { eventType: { in: ["CLICK", "IMPRESSION"] } },
-                orderBy: [{ createdAt: "desc" }, { id: "asc" }],
-                take: 75,
-                select: { opportunityId: true, eventType: true },
-              },
-            },
-          },
-          availability: true,
-          city: true,
-          country: true,
-          interestedSpecialties: true,
-          locationPreference: true,
-          opportunityTypes: true,
-          remotePreference: true,
-          state: true,
-          ageYears: true,
-          gradeYear: true,
-          certifications: true,
-          resumes: {
-            orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
-            select: {
-              extractedSkills: true,
-              id: true,
-            },
-            take: 1,
-          },
-        },
-      })
+    ? await getRecommendationProfile(studentProfileId)
     : {
         gradeYear: quick?.grade ?? null,
         opportunityTypes: quick?.topic ? [quick.topic] : [],
