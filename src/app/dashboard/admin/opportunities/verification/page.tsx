@@ -434,7 +434,7 @@ export default async function VerificationQueuePage({
         pages={pages}
         description="Decide whether a source is suitable for catalog review. The student’s original record stays private."
       >
-        {externalRequests.map((request) => (
+        {externalRequests.map((request, index) => (
           <article key={request.id}>
             <h3 className="font-semibold">{request.opportunity.title}</h3>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
@@ -451,7 +451,7 @@ export default async function VerificationQueuePage({
             </div>
             <form
               action={resolveExternalOpportunityVerification}
-              aria-label={`Review source for ${request.opportunity.title}`}
+              aria-label={`Review source ${index + 1} for ${sourceSubject(request.opportunity)}`}
               className="workspace-filters mt-4"
             >
               <input name="requestId" type="hidden" value={request.id} />
@@ -504,7 +504,7 @@ export default async function VerificationQueuePage({
       </QueueSection>
 
       <QueueSection section="reports" pages={pages}>
-        {reports.map((report) => (
+        {reports.map((report, index) => (
           <article key={report.id}>
             <h3 className="font-semibold">{report.opportunity.title}</h3>
             <p className="mt-1 text-sm font-semibold text-muted-foreground">
@@ -523,7 +523,7 @@ export default async function VerificationQueuePage({
             </Link>
             <form
               action={resolveCorrectionReport}
-              aria-label={`Review correction for ${report.opportunity.title}`}
+              aria-label={`Review correction ${index + 1} for ${report.opportunity.title}`}
               className="workspace-filters mt-4"
             >
               <input name="reportId" type="hidden" value={report.id} />
