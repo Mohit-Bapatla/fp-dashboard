@@ -22,6 +22,10 @@ import {
   dashboardUrgentTasks,
   applicationDerivedFields,
 } from "@/lib/student/task-summary";
+import {
+  readStudentApplicationPage,
+  type StudentApplicationParams,
+} from "@/lib/student/application-pages";
 import { readStudentTaskPage } from "@/lib/student/task-page";
 import { readWorkspaceOptions } from "@/lib/student/workspace-options";
 import { requireMatchLab } from "./match-lab";
@@ -39,6 +43,7 @@ const report = {
   options: 0,
   summaries: 0,
   commentPages: 0,
+  applicationPages: 0,
 };
 
 async function populate(tx: Tx) {
@@ -394,6 +399,174 @@ async function checkComments(tx: Tx) {
   }
 }
 
+async function checkApplications(tx: Tx) {
+  const second = prefix + "app-02",
+    interview = prefix + "interview-05";
+  const numbered = (label: string, n: number) =>
+    prefix + label + "-" + String(n).padStart(2, "0");
+  const ids = (label: string, n: number) =>
+    Array.from({ length: n }, (_, i) => numbered(label, i + 1));
+  await tx.application.update({
+    where: { id: first },
+    data: { status: "ACCEPTED", resumeId: prefix + "resume-45" },
+  });
+  await tx.application.update({
+    where: { id: second },
+    data: { status: "WITHDRAWN", resumeId: prefix + "resume-65" },
+  });
+  await tx.feedback.create({
+    data: {
+      id: prefix + "feedback",
+      entityId: first,
+      authorId: studentProfileId,
+      entityType: "APPLICATION",
+      feedbackType: "STUDENT_APPLICATION_EXPERIENCE",
+      rating: 4,
+      notes: "Owned experience",
+    },
+  });
+  await tx.feedback.create({
+    data: {
+      id: prefix + "foreign-feedback",
+      entityId: first,
+      authorId: other,
+      entityType: "APPLICATION",
+      feedbackType: "STUDENT_APPLICATION_EXPERIENCE",
+      rating: 2,
+      notes: "Invisible",
+    },
+  });
+  await tx.applicationOnboardingItem.createMany({
+    data: ids("intro", 19).map((id) => ({
+      id,
+      applicationId: first,
+      title: id,
+      createdAt: now,
+    })),
+  });
+  const hour = {
+    applicationId: first,
+    opportunityId: prefix + "1",
+    hours: 1,
+    partnerOrganizationId: "host-1",
+    updatedAt: now,
+  };
+  await tx.serviceHourRecord.createMany({
+    data: [
+      ...ids("hours", 17).map((id) => ({ ...hour, id, studentProfileId })),
+      {
+        ...hour,
+        id: prefix + "foreign-hours",
+        studentProfileId: other,
+        description: "Invisible",
+      },
+    ],
+  });
+  await tx.interviewRequest.createMany({
+    data: ids("interview", 8).map((id) => ({
+      id,
+      applicationId: first,
+      createdAt: now,
+    })),
+  });
+  await tx.proposedInterviewSlot.createMany({
+    data: ids("slot", 20).map((id) => ({
+      id,
+      interviewRequestId: interview,
+      startsAt: now,
+      endsAt: new Date(+now + 3600000),
+    })),
+  });
+  const read = async (
+    params: StudentApplicationParams = {},
+    statusScope?: ("ACCEPTED" | "WITHDRAWN" | "REJECTED")[],
+  ) => {
+    report.applicationPages++;
+    const page = await readStudentApplicationPage(
+      { studentProfileId, userId: studentProfileId, params, statusScope, now },
+      tx,
+    );
+    assert(!JSON.stringify(page).includes("Invisible"));
+    assert(page.applications.length <= 20);
+    return page;
+  };
+  const pages: string[] = [];
+  for (let i = 1; i <= 4; i++) {
+    const page = await read({ page: String(i) });
+    pages.push(...page.applications.map((app) => app.id));
+    assert.equal(page.list.totalCount, 64);
+    assert.equal(page.list.totalPages, 4);
+    assert.equal(page.list.page, i);
+    if (i === 1) {
+      assert.equal(page.applications[0].resume?.fileName, "literal %_.pdf");
+      assert.equal(page.applications[0].feedback?.notes, "Owned experience");
+      assert.equal(page.applications[0].panels.hours.totalCount, 17);
+      assert.equal(page.applications[1].resume, null);
+    }
+  }
+  assert.deepEqual(pages, ids("app", 64));
+  assert.equal(
+    (await read({ page: "999" }, ["WITHDRAWN"])).applications[0].id,
+    second,
+  );
+  assert.equal((await read({}, ["REJECTED"])).applications.length, 0);
+  const collect = async (
+    section: "hours" | "onboarding" | "interviews",
+    label: string,
+    n: number,
+  ) => {
+    const seen: string[] = [];
+    for (let page = 1; page <= 3; page++) {
+      const result = await read(
+        {
+          application: first,
+          section,
+          sectionPage: page === 3 ? "999" : String(page),
+        },
+        ["ACCEPTED"],
+      );
+      const app = result.applications[0];
+      const rows =
+        section === "onboarding"
+          ? app.onboardingItems
+          : section === "hours"
+            ? app.serviceHourRecords
+            : app.interviewRequests;
+      assert.equal(app.panels[section].page, page);
+      assert.equal(app.panels.totalHours, 17);
+      seen.push(...rows.map((item) => item.id));
+    }
+    assert.deepEqual(seen, ids(label, n));
+  };
+  await collect("onboarding", "intro", 19);
+  await collect("hours", "hours", 17);
+  await collect("interviews", "interview", 8);
+  const slots: string[] = [];
+  for (let page = 1; page <= 3; page++) {
+    const result = await read(
+      {
+        application: first,
+        section: "interviews",
+        sectionPage: "2",
+        interview,
+        slotsPage: String(page),
+      },
+      ["ACCEPTED"],
+    );
+    const current = result.applications[0];
+    assert.equal(current.panels.slots.get(interview)?.page, page);
+    slots.push(
+      ...current.interviewRequests[1].proposedSlots.map((slot) => slot.id),
+    );
+  }
+  assert.deepEqual(slots, ids("slot", 20));
+  const unauthorized = await read(
+    { application: other, section: "hours", sectionPage: "2" },
+    ["ACCEPTED"],
+  );
+  assert.equal(unauthorized.applications[0].panels.hours.page, 1);
+}
+
 async function main() {
   const { size } = await requireMatchLab();
   const rollback = new Error("roll back synthetic workspace");
@@ -404,6 +577,7 @@ async function main() {
         await checkOptions(tx);
         await checkTasks(tx);
         await checkComments(tx);
+        await checkApplications(tx);
         throw rollback;
       },
       { timeout: 30000 },

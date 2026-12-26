@@ -351,9 +351,9 @@ export async function respondToInterviewRequest(formData: FormData) {
       },
       id: true,
       proposedSlots: {
-        select: {
-          id: true,
-        },
+        where: { id: slotId },
+        take: 1,
+        select: { id: true, startsAt: true },
       },
     },
   });
@@ -365,6 +365,7 @@ export async function respondToInterviewRequest(formData: FormData) {
   const selectedSlot = interview.proposedSlots.find(
     (slot) => slot.id === slotId,
   );
+  if (slotId && !selectedSlot) redirect(redirectTo);
   const status = response === "decline" ? "DECLINED" : "SCHEDULED";
 
   await prisma.$transaction(async (tx) => {
@@ -393,7 +394,10 @@ export async function respondToInterviewRequest(formData: FormData) {
       },
       data: {
         respondedAt: new Date(),
-        scheduledAt: status === "SCHEDULED" ? new Date() : null,
+        scheduledAt:
+          status === "SCHEDULED"
+            ? (selectedSlot?.startsAt ?? new Date())
+            : null,
         selectedSlotId: selectedSlot?.id ?? null,
         status,
         studentResponseNotes: notes || null,

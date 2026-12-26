@@ -13,6 +13,8 @@ import {
 type InterviewRequestPanelProps = {
   applicationId: string;
   interviewRequests: InterviewRequestView[];
+  totalRequests?: number;
+  slotNavigation?: (requestId: string) => React.ReactNode;
   mode: "partner" | "student" | "readonly";
   redirectTo: string;
 };
@@ -31,6 +33,8 @@ function isOpen(status: InterviewRequestStatus) {
 export function InterviewRequestPanel({
   applicationId,
   interviewRequests,
+  totalRequests = interviewRequests.length,
+  slotNavigation,
   mode,
   redirectTo,
 }: InterviewRequestPanelProps) {
@@ -47,8 +51,8 @@ export function InterviewRequestPanel({
           </p>
         </div>
         <span className="rounded-md border border-border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
-          {interviewRequests.length} request
-          {interviewRequests.length === 1 ? "" : "s"}
+          {totalRequests} request
+          {totalRequests === 1 ? "" : "s"}
         </span>
       </div>
 
@@ -58,6 +62,7 @@ export function InterviewRequestPanel({
             <article
               className="rounded-lg border border-border bg-muted/20 p-3"
               key={request.id}
+              id={"interview-" + request.id}
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm font-semibold text-foreground">
@@ -105,6 +110,7 @@ export function InterviewRequestPanel({
                 </div>
               ) : null}
 
+              {slotNavigation?.(request.id)}
               {mode === "student" && isOpen(request.status) ? (
                 <form
                   action={respondToInterviewRequest}
