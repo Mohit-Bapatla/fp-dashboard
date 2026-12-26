@@ -44,7 +44,7 @@ export function OpportunityList({
     <ListingTable
       role="admin"
       listings={opportunities}
-      actions={({ id, status, title }) => (
+      actions={({ id, status, title, organization }) => (
         <>
           {status === "PUBLISHED" ? (
             <Link href={`/opportunities/${id}`} prefetch={false}>
@@ -60,8 +60,9 @@ export function OpportunityList({
             disabled={status === "PUBLISHED"}
             icon={CheckCircle2}
             label="Publish opportunity"
+            explanation="This sets the listing to Published if it passes the publication checks. The organization’s members receive a status update."
             opportunityId={id}
-            title={title}
+            title={`${title} · ${organization.name}`}
             redirectTo={redirectTo}
           />
           <ListingAction
@@ -69,8 +70,9 @@ export function OpportunityList({
             disabled={status === "ARCHIVED"}
             icon={Archive}
             label="Archive opportunity"
+            explanation="Hide this listing from the directory and archive its verification. Existing applications stay on file. Verify it again before republishing."
             opportunityId={id}
-            title={title}
+            title={`${title} · ${organization.name}`}
             redirectTo={redirectTo}
           />
           <ListingAction
@@ -78,8 +80,9 @@ export function OpportunityList({
             disabled={status === "CLOSED"}
             icon={XCircle}
             label="Close opportunity"
+            explanation="Mark this listing closed and hide it from the directory. Verification and existing applications stay on file. Review availability before reopening."
             opportunityId={id}
-            title={title}
+            title={`${title} · ${organization.name}`}
             redirectTo={redirectTo}
           />
         </>

@@ -96,7 +96,12 @@ export function AdminApplicationList({
   }
 
   return (
-    <div className="workspace-review-list">
+    <div className="workspace-review-list workspace-applications">
+      <div className="workspace-application-head" aria-hidden="true">
+        <span>Student</span>
+        <span>Opportunity & partner</span>
+        <span>Status & date</span>
+      </div>
       {applications.map((application) => {
         const canUpdate = application.status !== "WITHDRAWN";
 
@@ -104,12 +109,16 @@ export function AdminApplicationList({
           <details className="workspace-disclosure" key={application.id}>
             <summary>
               <span className="min-w-0 flex-1 basis-48">
+                <span className="workspace-application-label">Student</span>
                 <strong className="block">{getStudentName(application)}</strong>
                 <span className="mt-1 block text-sm text-muted-foreground">
                   {application.studentProfile.user.email}
                 </span>
               </span>
               <span className="min-w-0 flex-1 basis-52">
+                <span className="workspace-application-label">
+                  Opportunity & partner
+                </span>
                 <strong className="block text-sm">
                   {application.opportunity.title}
                 </strong>
@@ -118,6 +127,9 @@ export function AdminApplicationList({
                 </span>
               </span>
               <span className="min-w-0 flex-1 basis-36">
+                <span className="workspace-application-label">
+                  Status & date
+                </span>
                 <ApplicationStatusBadge status={application.status} />
                 <span className="mt-1 block text-sm text-muted-foreground">
                   {application.submittedAt ? "Submitted " : "Created "}

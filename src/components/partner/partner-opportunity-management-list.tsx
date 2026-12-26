@@ -32,15 +32,16 @@ export function PartnerOpportunityManagementList({
     <ListingTable
       role="partner"
       listings={opportunities}
-      actions={({ id, status, title }) => (
+      actions={({ id, status, title, organization }) => (
         <>
           <ListingAction
             action={submitPartnerOpportunityForApproval}
             disabled={status !== "DRAFT" && status !== "REJECTED"}
             icon={Send}
             label="Submit for approval"
+            explanation="FP will review this draft. You can edit it again if it returns for changes."
             opportunityId={id}
-            title={title}
+            title={`${title} · ${organization.name}`}
             redirectTo={redirectTo}
           />
           <ListingAction
@@ -48,8 +49,9 @@ export function PartnerOpportunityManagementList({
             disabled={status !== "PUBLISHED"}
             icon={Archive}
             label="Archive opportunity"
+            explanation="Move this listing to the archive and remove it from the directory. Existing applications stay on file. Contact FP to restore it."
             opportunityId={id}
-            title={title}
+            title={`${title} · ${organization.name}`}
             redirectTo={redirectTo}
           />
           <ListingAction
@@ -57,8 +59,9 @@ export function PartnerOpportunityManagementList({
             disabled={status !== "PUBLISHED"}
             icon={XCircle}
             label="Close opportunity"
+            explanation="Mark this listing closed to new applicants. It leaves the directory. Existing applications stay on file. Contact FP to reopen it."
             opportunityId={id}
-            title={title}
+            title={`${title} · ${organization.name}`}
             redirectTo={redirectTo}
           />
         </>

@@ -186,7 +186,7 @@ export function StaffPartnerCrmList({
                 type="date"
               />
             </label>
-            <label className="text-sm font-medium text-foreground">
+            <label className="col-span-full text-sm font-medium text-foreground">
               Partner notes
               <textarea
                 className="workspace-field mt-2"
@@ -195,7 +195,12 @@ export function StaffPartnerCrmList({
                 rows={2}
               />
             </label>
-            <SubmitAction pendingLabel="Saving…">Save changes</SubmitAction>
+            <SubmitAction
+              className="workspace-action justify-self-start"
+              pendingLabel="Saving…"
+            >
+              Save changes
+            </SubmitAction>
           </form>
         </details>
       ))}

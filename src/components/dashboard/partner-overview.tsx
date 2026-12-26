@@ -52,22 +52,34 @@ export function PartnerOverview({
   return (
     <div className="space-y-5 sm:space-y-6">
       <DashboardHeading eyebrow={organizationName} title="Partner Dashboard">
-        <Link
-          className={suspended ? "workspace-secondary" : "workspace-action"}
-          href="/dashboard/partner/opportunities/new"
-          prefetch={false}
-        >
-          <Plus aria-hidden size={17} />{" "}
-          {suspended
-            ? "New draft"
-            : empty
+        {!suspended && (
+          <Link
+            className="workspace-action"
+            href="/dashboard/partner/opportunities/new"
+            prefetch={false}
+          >
+            <Plus aria-hidden size={17} />{" "}
+            {empty
               ? "Create your first draft"
               : verificationStatus === "VERIFIED"
                 ? "New opportunity"
                 : "New draft"}
-        </Link>
+          </Link>
+        )}
       </DashboardHeading>
       {notice}
+      {suspended && (
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-sm">You can still prepare a private draft.</p>
+          <Link
+            className="workspace-secondary"
+            href="/dashboard/partner/opportunities/new"
+            prefetch={false}
+          >
+            <Plus aria-hidden size={17} /> New draft
+          </Link>
+        </div>
+      )}
       {firstListing ? (
         <section className="rounded-2xl bg-muted p-5 sm:p-7">
           <div className="grid items-center gap-3 md:grid-cols-[minmax(0,1fr)_32%]">

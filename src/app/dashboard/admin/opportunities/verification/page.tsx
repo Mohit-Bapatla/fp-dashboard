@@ -147,6 +147,20 @@ function QueueSection({
   );
 }
 
+function sourceSubject({
+  title,
+  officialSourceUrl,
+}: {
+  title: string;
+  officialSourceUrl: string | null;
+}) {
+  const host =
+    officialSourceUrl && isSafeExternalUrl(officialSourceUrl)
+      ? new URL(officialSourceUrl).hostname
+      : "No usable source link";
+  return `${title} · ${host}`;
+}
+
 function SourceLink({ url, label }: { url: string | null; label: string }) {
   if (!url || !isSafeExternalUrl(url)) {
     return (
@@ -399,7 +413,7 @@ export default async function VerificationQueuePage({
                       pendingLabel="Updating…"
                       review={{
                         heading: "Update verification?",
-                        subject: item.title,
+                        subject: sourceSubject(item),
                         confirm: label,
                         destructive: status === "ARCHIVED",
                       }}
@@ -458,7 +472,7 @@ export default async function VerificationQueuePage({
                   pendingLabel="Saving…"
                   review={{
                     heading: "Approve this source for catalog intake?",
-                    subject: request.opportunity.title,
+                    subject: sourceSubject(request.opportunity),
                     explanation:
                       "This marks the source for catalog review. The student’s private listing stays private. Publication is a separate decision.",
                     confirm: "Approve for catalog intake",
@@ -474,7 +488,9 @@ export default async function VerificationQueuePage({
                   pendingLabel="Saving…"
                   review={{
                     heading: "Reject this source?",
-                    subject: request.opportunity.title,
+                    subject: sourceSubject(request.opportunity),
+                    explanation:
+                      "This closes the request without sending the source for catalog intake. The student’s private listing stays private.",
                     confirm: "Reject source",
                     destructive: true,
                   }}
@@ -527,6 +543,8 @@ export default async function VerificationQueuePage({
                   review={{
                     heading: "Mark this correction as resolved?",
                     subject: report.opportunity.title,
+                    explanation:
+                      "This closes the report. Any edits to the listing must be saved separately.",
                     confirm: "Resolve",
                     destructive: false,
                   }}
@@ -541,6 +559,8 @@ export default async function VerificationQueuePage({
                   review={{
                     heading: "Reject this correction?",
                     subject: report.opportunity.title,
+                    explanation:
+                      "This closes the report and leaves the listing unchanged.",
                     confirm: "Reject",
                     destructive: true,
                   }}

@@ -264,28 +264,28 @@ export function ModerationQueue({
 
                   <div className="flex flex-wrap gap-2">
                     <ModerationButton
-                      title={opportunity.title}
+                      title={`${opportunity.title} · ${opportunity.organization.name}`}
                       action={publishModeratedOpportunity}
                       label="Publish"
                       opportunityId={opportunity.id}
                       redirectTo={redirectTo}
                     />
                     <ModerationButton
-                      title={opportunity.title}
+                      title={`${opportunity.title} · ${opportunity.organization.name}`}
                       action={rejectModeratedOpportunity}
                       label="Reject"
                       opportunityId={opportunity.id}
                       redirectTo={redirectTo}
                     />
                     <ModerationButton
-                      title={opportunity.title}
+                      title={`${opportunity.title} · ${opportunity.organization.name}`}
                       action={archiveModeratedOpportunity}
                       label="Archive"
                       opportunityId={opportunity.id}
                       redirectTo={redirectTo}
                     />
                     <ModerationButton
-                      title={opportunity.title}
+                      title={`${opportunity.title} · ${opportunity.organization.name}`}
                       action={clearOpportunityFlags}
                       label="Clear flags"
                       opportunityId={opportunity.id}
@@ -329,6 +329,12 @@ function ModerationButton({
         review={{
           heading: label + "?",
           subject: title,
+          explanation:
+            label === "Reject"
+              ? "The listing stays out of the directory. Organization members receive the decision and can revise the listing."
+              : label === "Archive"
+                ? "This removes the listing from the directory. Existing applications stay on file."
+                : undefined,
           confirm: label,
           destructive: label !== "Publish",
         }}

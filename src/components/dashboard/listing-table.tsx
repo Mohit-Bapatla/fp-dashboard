@@ -47,6 +47,7 @@ export function ListingAction({
   label,
   opportunityId,
   title,
+  explanation,
   redirectTo,
 }: {
   action: (formData: FormData) => void | Promise<void>;
@@ -55,6 +56,7 @@ export function ListingAction({
   label: string;
   opportunityId: string;
   title: string;
+  explanation: string;
   redirectTo: string;
 }) {
   return (
@@ -68,6 +70,7 @@ export function ListingAction({
         review={{
           heading: label + "?",
           subject: title,
+          explanation,
           confirm: label,
           destructive:
             label === "Archive opportunity" || label === "Close opportunity",
