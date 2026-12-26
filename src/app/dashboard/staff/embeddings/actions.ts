@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 
-import type { EmbeddingEntityType } from "@/generated/prisma/enums";
 import { createAuditLog } from "@/lib/audit/audit-log";
 import { prisma } from "@/lib/db/prisma";
 import {
@@ -10,36 +9,24 @@ import {
   type EmbeddingRefreshResult,
   type EmbeddingRefreshScope,
 } from "@/lib/matching/embedding-refresh";
+import { readEmbeddingScope } from "@/lib/matching/embedding-scopes";
 import { assertPlacementQueueAccess } from "@/lib/placement-requests/authorization";
 
 export type EmbeddingRefreshActionState = {
   error: string | null;
   result: EmbeddingRefreshResult | null;
+  scope?: EmbeddingRefreshScope;
 };
-
-const scopes: EmbeddingRefreshScope[] = [
-  "all",
-  "OPPORTUNITY",
-  "STUDENT_PROFILE",
-  "RESUME",
-  "PARTNER_ORGANIZATION",
-];
-
-function getScope(formData: FormData): EmbeddingRefreshScope {
-  const scope = formData.get("scope");
-
-  return typeof scope === "string" &&
-    scopes.includes(scope as EmbeddingRefreshScope)
-    ? (scope as EmbeddingEntityType | "all")
-    : "all";
-}
 
 export async function refreshEmbeddingsAction(
   _previousState: EmbeddingRefreshActionState,
   formData: FormData,
 ): Promise<EmbeddingRefreshActionState> {
   const access = await assertPlacementQueueAccess();
-  const scope = getScope(formData);
+  const scope = readEmbeddingScope(formData);
+  if (!scope) {
+    return { error: "Choose one group of records to refresh.", result: null };
+  }
   const actor = await prisma.user.findUnique({
     where: {
       clerkUserId: access.userId,
@@ -68,13 +55,13 @@ export async function refreshEmbeddingsAction(
     return {
       error: null,
       result,
+      scope,
     };
-  } catch (error) {
+  } catch {
     return {
       error:
-        error instanceof Error
-          ? error.message
-          : "Unable to refresh embeddings.",
+        "The refresh could not finish. Check coverage before retrying in case some records were updated.",
+      scope,
       result: null,
     };
   }

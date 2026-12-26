@@ -1,7 +1,9 @@
 "use client";
 
 import { useActionState } from "react";
-import { useFormStatus } from "react-dom";
+import { SubmitAction } from "@/components/dashboard/submit-action";
+import { useRetainedForm } from "@/components/dashboard/use-retained-form";
+import { embeddingScopes } from "@/lib/matching/embedding-scopes";
 
 import {
   refreshEmbeddingsAction,
@@ -13,58 +15,100 @@ const initialState: EmbeddingRefreshActionState = {
   result: null,
 };
 
-function SubmitButton() {
-  const { pending } = useFormStatus();
-
-  return (
-    <button className="workspace-action" disabled={pending} type="submit">
-      {pending ? "Refreshing..." : "Refresh embeddings"}
-    </button>
-  );
-}
-
 export function EmbeddingRefreshPanel() {
-  const [state, action] = useActionState(refreshEmbeddingsAction, initialState);
+  const [state, action, pending] = useActionState(
+    refreshEmbeddingsAction,
+    initialState,
+  );
+  const form = useRetainedForm();
+  const { result } = state;
+  const outstanding = result
+    ? result.missing + result.stale - result.created - result.updated
+    : 0;
 
   return (
     <section className="workspace-panel">
-      <form action={action} className="grid gap-4 md:grid-cols-[1fr_auto]">
+      <h2 className="workspace-title">Refresh missing or stale records</h2>
+      <p
+        id="scope-help"
+        className="mt-2 max-w-prose text-sm leading-6 text-muted-foreground"
+      >
+        Choose the smallest group you need. A refresh can send record text to
+        OpenAI and incur usage charges. Up-to-date records are skipped.
+      </p>
+      <form
+        ref={form}
+        action={action}
+        className="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_auto]"
+      >
         <label className="text-sm font-medium text-foreground">
           Refresh scope
           <select
             className="workspace-field mt-2"
-            defaultValue="all"
+            defaultValue=""
             name="scope"
+            aria-describedby="scope-help"
+            required
+            disabled={pending}
           >
-            <option value="all">All supported records</option>
-            <option value="OPPORTUNITY">Opportunities</option>
-            <option value="STUDENT_PROFILE">Student profiles</option>
-            <option value="RESUME">Resumes</option>
-            <option value="PARTNER_ORGANIZATION">Partner organizations</option>
+            <option disabled value="">
+              Choose a group
+            </option>
+            {Object.entries(embeddingScopes).map(([scope, label]) => (
+              <option key={scope} value={scope}>
+                {label}
+              </option>
+            ))}
           </select>
         </label>
         <div className="flex items-end">
-          <SubmitButton />
+          <SubmitAction
+            pendingLabel="Refreshing…"
+            review={{
+              heading: "Refresh embeddings?",
+              subject: "Semantic matching",
+              selection: "scope",
+              selectionLabel: "Group",
+              explanation:
+                "This can send text from missing or changed records to OpenAI, incur charges and update stored embeddings.",
+              confirm: "Refresh embeddings",
+            }}
+          >
+            Review refresh
+          </SubmitAction>
         </div>
       </form>
 
       {state.error ? (
-        <p className="mt-4 rounded-md border border-error/40 bg-error/10 px-3 py-2 text-sm text-error">
+        <p
+          role="alert"
+          className="mt-4 rounded-md border border-error/40 bg-error/10 px-3 py-2 text-sm text-error"
+        >
           {state.error}
         </p>
       ) : null}
 
-      {state.result ? (
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
-          <ResultPill label="Missing" value={state.result.missing} />
-          <ResultPill label="Stale" value={state.result.stale} />
-          <ResultPill label="Created" value={state.result.created} />
-          <ResultPill label="Updated" value={state.result.updated} />
-          <ResultPill label="Skipped" value={state.result.skipped} />
-          <ResultPill
-            label="OpenAI"
-            value={state.result.unavailable ? "Unavailable" : "Available"}
-          />
+      {state.result && state.scope ? (
+        <div role="status" className="mt-5">
+          <h3 className="text-sm font-semibold">
+            Last refresh · {embeddingScopes[state.scope]}
+          </h3>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+            <ResultPill
+              label="Initially missing"
+              value={state.result.missing}
+            />
+            <ResultPill label="Initially stale" value={state.result.stale} />
+            <ResultPill label="Created" value={state.result.created} />
+            <ResultPill label="Updated" value={state.result.updated} />
+            <ResultPill label="Skipped" value={state.result.skipped} />
+          </div>
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">
+            Skipped includes records that were already current.
+            {outstanding > 0 &&
+              ` ${outstanding} ${outstanding === 1 ? "record still needs" : "records still need"} an update.`}
+            {state.result.unavailable && " OpenAI was unavailable."}
+          </p>
         </div>
       ) : null}
     </section>
