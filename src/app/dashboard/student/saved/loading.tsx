@@ -1,8 +1,8 @@
+import { DashboardLoadingState } from "@/components/dashboard/loading-state";
 export default function SavedOpportunitiesLoading() {
   return (
-    <div aria-busy="true" role="status">
-      <p className="sr-only">Loading saved opportunities.</p>
-      <div aria-hidden="true" className="grid gap-5 xl:grid-cols-2">
+    <DashboardLoadingState label="Loading saved opportunities">
+      <div className="grid gap-5 xl:grid-cols-2">
         <div className="h-12 w-3/5 rounded-xl bg-muted xl:col-span-2 motion-safe:animate-pulse" />
         {[0, 1].map((index) => (
           <div
@@ -20,6 +20,6 @@ export default function SavedOpportunitiesLoading() {
           </div>
         ))}
       </div>
-    </div>
+    </DashboardLoadingState>
   );
 }
