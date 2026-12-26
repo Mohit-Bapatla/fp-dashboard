@@ -32,6 +32,14 @@ When five cards remain, the deck prefetches 16 more. It keeps up to 33 summaries
 
 Save retries preserve the last intent per listing. The deck caps unresolved changes at eight so a disconnected device cannot build an unlimited write queue. Earlier saves survive skipping. Undo reverses a save only when the current turn added it. Delayed filter and detail responses are discarded after a change of account or query. Requests time out after 12 seconds and can be retried. A stale account requires a reload.
 
+## Staff embedding maintenance
+
+Coverage counts all sources in the existing maintenance scope, including public-directory records from non-placeholder hosts, student profiles, resumes and non-placeholder hosts. These counts have no effect on public access. The query returns one aggregate row. It compares source text hashes in PostgreSQL for records with existing vectors. With broad vector coverage this remains an expensive administrative operation. Empty profiles and resumes are counted separately and skipped during refresh.
+
+After both staff checks, an explicit manual refresh can send up to eight nonempty, missing or changed text records to the configured provider. Selecting all scopes allows two records of each type. The provider timeout is at most four seconds per record with a 12-second budget for the batch. The first failure stops further attempts. Staff may continue in the same scope to skip work already stored. A record the provider repeatedly rejects can stall that scope until its content or provider status is corrected. A 60-second database lease prevents overlapping scopes without keeping a connection open during provider calls. The write transaction rechecks the lease, staff role, source visibility and source hash, guards against replacing a changed vector, and records the counts in the staff audit log. No refresh is scheduled.
+
+The isolated maintenance check uses synthetic vectors inside a rolled-back transaction. It verifies hash equivalence against the application’s content builders, duplicate and stale writes, actor restrictions and coverage totals. It makes no provider requests. The optional `--filled` flag populates fake vectors across the opportunity maintenance scope inside that transaction.
+
 ## Isolated checks
 
 Start in a clean checkout with generated Prisma client. Use the socket-only `scripts/scale/lab.sh` setup. Disconnect AI, Clerk, email and hosted database credentials. The lab creates a fresh database for each size and runs the integrated migration history before seeding.
@@ -47,6 +55,8 @@ lab_guard
 node --conditions=react-server --import tsx scripts/scale/swipe-check.ts
 lab_guard
 node --conditions=react-server --import tsx scripts/scale/swipe-browser.ts
+lab_guard
+node --conditions=react-server --import tsx scripts/scale/embedding-check.ts --filled
 git show 39725ea9eb2a8093337b61dfc2e44a7917764f00:src/lib/matching/recommendation-candidates.ts > .scale/bounded-candidates.ts
 git show 39725ea9eb2a8093337b61dfc2e44a7917764f00:src/lib/matching/recommendations.ts | sed 's|@/lib/matching/recommendation-candidates|./bounded-candidates|;s|^async function getProfile(|export async function getProfile(|' > .scale/bounded-prev.ts
 lab_guard
