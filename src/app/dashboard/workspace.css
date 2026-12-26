@@ -29,6 +29,18 @@
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
   }
 
+  .workspace-application-options {
+    display: contents;
+  }
+  @media (width < 40rem) {
+    .workspace-application-options.is-closed {
+      display: none;
+    }
+  }
+  .workspace-filters > .workspace-application-options > label {
+    min-width: 0;
+  }
+  .workspace-filters > .workspace-application-options > label,
   .workspace-filters > label {
     font-weight: 760;
     font-size: 0.855rem;
@@ -410,10 +422,9 @@
     .workspace-applications > details > summary {
       display: grid;
       column-gap: 0.7rem;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(
-          0,
-          0.8fr
-        ) 1.25rem;
+      grid-template-columns:
+        minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 0.8fr)
+        1.25rem;
     }
     .workspace-application-head {
       padding: 0.65rem clamp(0.25rem, 1vw, 1rem);

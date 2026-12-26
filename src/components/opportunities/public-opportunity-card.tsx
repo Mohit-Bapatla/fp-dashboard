@@ -316,6 +316,7 @@ export function PublicOpportunityCard({
   const path = `${directoryPath(scope)}/${opportunity.id}`;
   const query = params ?? new URLSearchParams();
   const detailHref = directoryHref(path, query);
+  const summary = opportunity.shortDescription || opportunity.description;
   const opening = getOpportunityOpening(opportunity, now);
   const applyHref =
     scope === "student"
@@ -356,12 +357,8 @@ export function PublicOpportunityCard({
               {opportunity.title}
             </Link>
           </h3>
-          {opportunity.shortDescription || opportunity.description ? (
-            <p className={styles.description}>
-              {listingExcerpt(
-                opportunity.shortDescription || opportunity.description,
-              )}
-            </p>
+          {summary ? (
+            <p className={styles.description}>{listingExcerpt(summary)}</p>
           ) : null}
         </div>
         <div className={styles.information}>

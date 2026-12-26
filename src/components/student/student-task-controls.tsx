@@ -26,6 +26,7 @@ type StudentTaskControlsProps = {
   required: boolean;
   status: ApplicationTaskStatus;
   taskId: string;
+  opportunityTitle?: string;
   title: string;
 };
 
@@ -37,6 +38,7 @@ export function StudentTaskControls({
   required,
   status,
   taskId,
+  opportunityTitle,
   title,
 }: StudentTaskControlsProps) {
   const [statusState, statusAction, statusPending] = useActionState(
@@ -186,7 +188,9 @@ export function StudentTaskControls({
               pendingLabel="Deleting…"
               review={{
                 heading: "Delete this private task?",
-                subject: `Saved task · ${title}`,
+                subject: ["Saved task", title, opportunityTitle]
+                  .filter(Boolean)
+                  .join(" · "),
                 explanation:
                   "This removes the saved task from your plan. You’ll lose any unsaved edits to it.",
                 confirm: "Delete private task",

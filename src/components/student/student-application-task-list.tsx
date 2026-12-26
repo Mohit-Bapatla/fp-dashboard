@@ -216,6 +216,7 @@ function TaskCard({
         required={task.required}
         status={task.status}
         taskId={task.id}
+        opportunityTitle={task.opportunityTitle}
         title={task.title}
       />
     </article>

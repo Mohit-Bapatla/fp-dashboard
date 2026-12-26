@@ -117,26 +117,22 @@ export function StudentPlanner({
             : undefined
         }
         title={
-          tasks.length ? (
-            <>
-              What needs <em>your attention</em>
-            </>
-          ) : (
-            <>
-              <span className="sr-only">
-                What needs your attention? No tasks on your list.{" "}
-              </span>
-              {deadlines.length ? (
-                <>
-                  Upcoming <em>dates</em>
-                </>
-              ) : (
-                <>
-                  Plan your <em>next application</em>
-                </>
-              )}
-            </>
-          )
+          <>
+            <span className="sr-only">Student dashboard · </span>
+            {tasks.length ? (
+              <>
+                What needs <em>your attention</em>
+              </>
+            ) : deadlines.length ? (
+              <>
+                Upcoming <em>dates</em>
+              </>
+            ) : (
+              <>
+                Plan your <em>next application</em>
+              </>
+            )}
+          </>
         }
       >
         <Link

@@ -280,7 +280,7 @@ export function StudentNotificationPreferencesForm({
                   <option value="UTC" />
                 </datalist>
                 <span className={styles.help} id="timezone-help">
-                  Use an IANA timezone such as America/Chicago.
+                  Choose a city from the suggestions or enter your time zone.
                 </span>
                 {errors.timezone && (
                   <span

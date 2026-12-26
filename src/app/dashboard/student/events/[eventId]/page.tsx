@@ -96,7 +96,7 @@ export default async function StudentEventDetailPage({
             label="Capacity"
             value={
               event.capacity
-                ? `${event._count.registrations}/${event.capacity}`
+                ? `${event._count.registrations} of ${event.capacity} seats taken`
                 : "Unlimited"
             }
           />

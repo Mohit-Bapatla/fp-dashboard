@@ -113,7 +113,7 @@ export function validateStudentNotificationPreferenceForm(formData: FormData) {
   if (!formData.has("chooseDays") && !values.deadlineDays?.length)
     values.deadlineDays = [14, 7, 3, 1];
   if (!isValidIanaTimezone(values.timezone)) {
-    errors.timezone = "Enter a valid IANA timezone, such as America/Chicago.";
+    errors.timezone = "Use an IANA timezone like America/Chicago.";
   }
 
   const hasQuietStart = Boolean(values.quietHoursStart);

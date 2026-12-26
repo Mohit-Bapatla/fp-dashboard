@@ -18,13 +18,12 @@ const programRows = {
   },
   event: {
     art: "stage",
-    advice:
-      "The September 2025 session is available as a recording. Visit Events for future announcements.",
+    advice: "Watch the recap or visit Events to check for new dates.",
   },
   interns: {
     art: "bag",
     advice:
-      "These were supervised FP assignments through workforce programs. For opportunities with other hosts, check the internship directory.",
+      "Ask FP about future programs or browse internships with other hosts.",
   },
 } as const;
 const choices = [

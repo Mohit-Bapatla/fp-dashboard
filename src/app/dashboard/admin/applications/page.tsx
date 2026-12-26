@@ -7,6 +7,7 @@ import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 
 import Link from "next/link";
 
+import { ApplicationFilters } from "@/components/admin/application-filters";
 import { AdminApplicationList } from "@/components/admin/admin-application-list";
 import { PaginationControls } from "@/components/dashboard/pagination-controls";
 import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
@@ -323,9 +324,8 @@ export default async function AdminApplicationsPage({
   return (
     <div className="space-y-5 sm:space-y-6">
       <DashboardHeading
-        eyebrow="Application operations"
         title="Applications"
-        description="Review submitted applications, selected resume filenames, statements, and safe status transitions across the platform."
+        description="Open a submission to review materials or update its status."
       />
 
       {typeof params.error === "string" && params.error && (
@@ -337,7 +337,7 @@ export default async function AdminApplicationsPage({
         </p>
       )}
 
-      <StatGroup label="Admin application stats">
+      <StatGroup label="Admin application stats" compact>
         <StatCard
           helper="Submitted applications for public listings."
           label="Applications"
@@ -370,51 +370,57 @@ export default async function AdminApplicationsPage({
               Search by student, opportunity, or partner.
             </span>
           </label>
-          <label className="text-sm font-medium text-foreground">
-            Status
-            <select
-              className="workspace-field mt-2"
-              defaultValue={status}
-              name="status"
-            >
-              <option value="">Any status</option>
-              {statusOptions.map((option) => (
-                <option key={option} value={option}>
-                  {formatEnumLabel(option)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-sm font-medium text-foreground">
-            Partner
-            <select
-              className="workspace-field mt-2"
-              defaultValue={organizationId}
-              name="organizationId"
-            >
-              <option value="">All partners</option>
-              {organizations.map((organization) => (
-                <option key={organization.id} value={organization.id}>
-                  {organization.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-sm font-medium text-foreground">
-            Opportunity
-            <select
-              className="workspace-field mt-2"
-              defaultValue={opportunityId}
-              name="opportunityId"
-            >
-              <option value="">All opportunities</option>
-              {opportunities.map((opportunity) => (
-                <option key={opportunity.id} value={opportunity.id}>
-                  {opportunity.title} - {opportunity.organization.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <ApplicationFilters
+            active={
+              [status, organizationId, opportunityId].filter(Boolean).length
+            }
+          >
+            <label className="text-sm font-medium text-foreground">
+              Status
+              <select
+                className="workspace-field mt-2"
+                defaultValue={status}
+                name="status"
+              >
+                <option value="">Any status</option>
+                {statusOptions.map((option) => (
+                  <option key={option} value={option}>
+                    {formatEnumLabel(option)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="text-sm font-medium text-foreground">
+              Partner
+              <select
+                className="workspace-field mt-2"
+                defaultValue={organizationId}
+                name="organizationId"
+              >
+                <option value="">All partners</option>
+                {organizations.map((organization) => (
+                  <option key={organization.id} value={organization.id}>
+                    {organization.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="text-sm font-medium text-foreground">
+              Opportunity
+              <select
+                className="workspace-field mt-2"
+                defaultValue={opportunityId}
+                name="opportunityId"
+              >
+                <option value="">All opportunities</option>
+                {opportunities.map((opportunity) => (
+                  <option key={opportunity.id} value={opportunity.id}>
+                    {opportunity.title} - {opportunity.organization.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </ApplicationFilters>
           <div className="flex flex-wrap gap-3">
             <button className="workspace-action" type="submit">
               Apply

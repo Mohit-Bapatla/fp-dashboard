@@ -212,6 +212,16 @@ describe("Student tasks", () => {
 
 describe("Starting out, settings and updates", () => {
   it("offers distinct profile actions to new and returning students", () => {
+    for (const hasProfile of [false, true]) {
+      const title = render(<StudentWelcome hasProfile={hasProfile} />)
+        .match(/<h1[^>]*>(.*?)<\/h1>/)?.[1]
+        ?.replace(/<[^>]*>/g, "");
+      expect(title).toBe(
+        hasProfile
+          ? "Student dashboard · Finish your profile"
+          : "Student dashboard · Find your first opportunity",
+      );
+    }
     expect(render(<StudentWelcome hasProfile={false} />)).toContain(
       "Create my profile",
     );

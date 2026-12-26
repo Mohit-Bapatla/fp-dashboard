@@ -184,7 +184,11 @@ export function AdminApplicationList({
                 value={application.id}
               />
               <input name="redirectTo" type="hidden" value={redirectTo} />
-              <label className="text-sm font-medium text-foreground sm:w-56">
+              <p className="w-full min-w-0 text-sm">
+                <strong>{getStudentName(application)}</strong> ·{" "}
+                {application.opportunity.title}
+              </p>
+              <label className="min-w-0 text-sm font-medium text-foreground sm:w-56">
                 Admin status
                 <select
                   className="workspace-field mt-2"

@@ -11,9 +11,7 @@ export function StudentWelcome({ hasProfile }: { hasProfile: boolean }) {
       <DashboardHeading
         title={
           <>
-            <span className="mb-2 block font-sans text-sm font-bold tracking-normal text-[var(--brand-clay)]">
-              What needs your attention?
-            </span>
+            <span className="sr-only">Student dashboard · </span>
             {hasProfile ? (
               <>
                 Finish <em>your profile</em>

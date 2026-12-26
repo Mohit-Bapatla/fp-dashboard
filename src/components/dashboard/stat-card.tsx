@@ -7,8 +7,10 @@ import styles from "./dashboard.module.css";
 export function StatGroup({
   label,
   children,
+  compact,
 }: {
   label?: string;
+  compact?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -16,6 +18,7 @@ export function StatGroup({
       aria-label={label}
       className={styles.stats}
       data-count={Children.count(children)}
+      data-compact={compact || undefined}
     >
       {children}
     </section>
