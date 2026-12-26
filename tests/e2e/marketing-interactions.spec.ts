@@ -309,6 +309,40 @@ test("sponsorship drafts match the selected contribution and donations lead to H
   expect(mutations).toEqual([]);
 });
 
+test("a failed interior illustration preserves the layout and next action", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const hero = page.locator('main img[src="/model/garden/greenhouse.webp"]');
+  await page.goto("/support");
+  await hero.evaluate((image: HTMLImageElement) => image.decode());
+  const original = await hero.boundingBox();
+  expect(original).not.toBeNull();
+
+  // Exercise an undecodable response. Real requests, status codes and
+  // console errors are still monitored by the ordinary runtime fixture.
+  await page.route("**/model/*/greenhouse*.*", (route) =>
+    route.fulfill({ contentType: "image/webp", body: "partial image" }),
+  );
+  await page.reload();
+  await expect(hero).toHaveAttribute("data-art-unavailable", "");
+  await expect(hero).toHaveCSS("content", /data:image\/svg/);
+  const fallback = await hero.boundingBox();
+  expect(fallback).not.toBeNull();
+  expect(Math.abs(original!.height - fallback!.height)).toBeLessThan(2);
+  await expect(
+    page.getByRole("heading", { name: "Total revenue" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Discuss sponsorship" }).first(),
+  ).toHaveAttribute("href", "/contact#fundraising");
+
+  await page.unroute("**/model/*/greenhouse*.*");
+  await page.setViewportSize({ width: 1024, height: 844 });
+  await expect(hero).not.toHaveAttribute("data-art-unavailable", "");
+  await hero.evaluate((image: HTMLImageElement) => image.decode());
+});
+
 test("homepage content and links are usable without client JavaScript", async ({
   browser,
   baseURL,

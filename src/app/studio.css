@@ -1,5 +1,14 @@
 /* Opt-in interaction language. The home campus, masthead and footer keep
    their original timings, typography and controls. */
+.fp-studio img[data-art-unavailable] {
+  content: var(--fp-sketch);
+  object-fit: contain;
+}
+.fp-studio
+  figure:has(img[alt]:not([alt=""])[data-art-unavailable])
+  figcaption::before {
+  content: "Photo unavailable. ";
+}
 .fp-studio {
   --fp-press: 80ms;
   --fp-hover: 160ms;

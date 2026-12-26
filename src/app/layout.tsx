@@ -1,3 +1,4 @@
+import { ArtworkRecovery } from "@/components/shared/artwork-recovery";
 import { DiscoverInsights } from "@/components/discover-insights";
 import { connection } from "next/server";
 import type { Metadata, Viewport } from "next";
@@ -81,6 +82,7 @@ export default async function RootLayout({
       <body className="flex min-h-full flex-col">
         {children}
         <DiscoverInsights />
+        <ArtworkRecovery />
       </body>
     </html>
   );
