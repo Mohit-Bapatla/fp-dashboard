@@ -1,13 +1,12 @@
 import "server-only";
 
+import { Prisma } from "@/generated/prisma/client";
 import {
-  submittedApplicationScope,
-  submissionsSince,
-} from "@/lib/applications/submission";
-
+  getAdminOpportunityVolume,
+  publicListingSql,
+  submittedSql,
+} from "@/lib/analytics/opportunity-volume";
 import { prisma } from "@/lib/db/prisma";
-import { getStudentProfileCompletion } from "@/lib/student/profile-completion";
-
 export const analyticsRanges = ["7d", "30d", "all"] as const;
 
 export type AnalyticsRange = (typeof analyticsRanges)[number];
@@ -44,16 +43,8 @@ function getCutoff(range: AnalyticsRange) {
   return cutoff;
 }
 
-function inRangeWhere(range: AnalyticsRange, field = "createdAt") {
-  const cutoff = getCutoff(range);
-
-  return cutoff
-    ? {
-        [field]: {
-          gte: cutoff,
-        },
-      }
-    : {};
+function inRangeWhere(cutoff: Date | null, field = "createdAt") {
+  return cutoff ? { [field]: { gte: cutoff } } : {};
 }
 
 function getRate(value: number, total: number) {
@@ -86,196 +77,136 @@ export function getAnalyticsRange(value: string | undefined): AnalyticsRange {
     : "30d";
 }
 
+// Same characters as String.trim() in getStudentProfileCompletion. The
+// isolated reporting lab compares these counts with the profile helper.
+const whitespace =
+  "\t\n\v\f\r \u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff";
+
+async function profileFunnel(cutoff: Date | null) {
+  const [counts] = await prisma.$queryRaw<
+    {
+      completed: number;
+      withResume: number;
+      withSubmission: number;
+    }[]
+  >`
+    SELECT count(*)::int AS completed,
+      count(*) FILTER (WHERE EXISTS (
+        SELECT FROM "Resume" r WHERE r."studentProfileId" = p.id
+      ))::int AS "withResume",
+      count(*) FILTER (WHERE EXISTS (
+        SELECT FROM "Application" a
+        JOIN "Opportunity" o ON o.id = a."opportunityId"
+        JOIN "PartnerOrganization" org ON org.id = o."organizationId"
+        WHERE a."studentProfileId" = p.id AND ${submittedSql()} AND ${publicListingSql}
+      ))::int AS "withSubmission"
+    FROM "StudentProfile" p
+    WHERE btrim(p.school, ${whitespace}) <> '' AND btrim(p."gradeYear", ${whitespace}) <> ''
+      AND btrim(p.city, ${whitespace}) <> '' AND btrim(p.state, ${whitespace}) <> ''
+      AND btrim(p.country, ${whitespace}) <> '' AND btrim(p."careerGoals", ${whitespace}) <> ''
+      AND cardinality(p."interestedSpecialties") > 0
+      AND cardinality(p."opportunityTypes") > 0 AND cardinality(p.availability) > 0
+      ${cutoff ? Prisma.sql`AND p."createdAt" >= ${cutoff.toISOString()}::timestamp` : Prisma.empty}`;
+  return counts;
+}
+
+async function submissionFunnel(cutoff: Date | null) {
+  const [counts] = await prisma.$queryRaw<
+    {
+      submitted: number;
+      reviewed: number;
+      interview: number;
+      accepted: number;
+    }[]
+  >`
+    SELECT count(*)::int AS submitted,
+      count(a."reviewedAt")::int AS reviewed,
+      count(*) FILTER (WHERE a.status IN ('INTERVIEW', 'ACCEPTED'))::int AS interview,
+      count(*) FILTER (WHERE a.status = 'ACCEPTED')::int AS accepted
+    FROM "Application" a
+    JOIN "Opportunity" o ON o.id = a."opportunityId"
+    JOIN "PartnerOrganization" org ON org.id = o."organizationId"
+    WHERE ${submittedSql(cutoff)} AND ${publicListingSql}`;
+  return counts;
+}
+
+// Match the existing month/day chart in the application time zone. Grouping
+// in PostgreSQL returns at most 366 buckets, including for the all-time range.
+async function taskCompletion(cutoff: Date | null) {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return prisma.$queryRaw<{ first: Date; value: number }[]>`
+    SELECT min(t."completedAt") AS first, count(*)::int AS value
+    FROM "OutreachTask" t
+    WHERE t."completedAt" IS NOT NULL
+      ${cutoff ? Prisma.sql`AND t."completedAt" >= ${cutoff.toISOString()}::timestamp` : Prisma.empty}
+    GROUP BY to_char((t."completedAt" AT TIME ZONE 'UTC') AT TIME ZONE ${zone}, 'MM-DD')
+    ORDER BY first`;
+}
+
 export async function getAdvancedAnalytics(
   range: AnalyticsRange,
 ): Promise<AdvancedAnalytics> {
-  const period = submissionsSince(getCutoff(range));
-  const directorySubmissions = {
-    ...period,
-    opportunity: {
-      visibility: "PUBLIC_DIRECTORY" as const,
-      organization: { isSystemPlaceholder: false },
-    },
-  };
+  const cutoff = getCutoff(range);
   const [
     students,
     profiles,
-    submittedApplications,
-    reviewedApplications,
-    interviewApplications,
-    acceptedApplications,
+    applications,
     placementRequests,
     assignedPlacementRequests,
     outreachStartedRequests,
     opportunityApplicantCounts,
     completedTasks,
   ] = await Promise.all([
-    prisma.user.count({
-      where: {
-        role: "STUDENT",
-        ...inRangeWhere(range),
-      },
-    }),
-    prisma.studentProfile.findMany({
-      where: inRangeWhere(range),
-      select: {
-        availability: true,
-        applications: {
-          where: {
-            ...submittedApplicationScope,
-            opportunity: {
-              visibility: "PUBLIC_DIRECTORY",
-              organization: { isSystemPlaceholder: false },
-            },
-          },
-          select: {
-            id: true,
-          },
-          take: 1,
-        },
-        careerGoals: true,
-        city: true,
-        country: true,
-        experienceLevel: true,
-        gradeYear: true,
-        id: true,
-        interestedSpecialties: true,
-        opportunityTypes: true,
-        resumes: {
-          select: {
-            id: true,
-          },
-          take: 1,
-        },
-        school: true,
-        state: true,
-      },
-    }),
-    prisma.application.count({ where: directorySubmissions }),
-    prisma.application.count({
-      where: { ...directorySubmissions, reviewedAt: { not: null } },
-    }),
-    prisma.application.count({
-      where: {
-        ...directorySubmissions,
-        status: { in: ["INTERVIEW", "ACCEPTED"] },
-      },
-    }),
-    prisma.application.count({
-      where: { ...directorySubmissions, status: "ACCEPTED" },
-    }),
-    prisma.placementRequest.count({
-      where: inRangeWhere(range),
-    }),
+    prisma.user.count({ where: { role: "STUDENT", ...inRangeWhere(cutoff) } }),
+    profileFunnel(cutoff),
+    submissionFunnel(cutoff),
+    prisma.placementRequest.count({ where: inRangeWhere(cutoff) }),
     prisma.placementRequest.count({
       where: {
-        assignedStaffId: {
-          not: null,
-        },
-        ...inRangeWhere(range, "updatedAt"),
+        assignedStaffId: { not: null },
+        ...inRangeWhere(cutoff, "updatedAt"),
       },
     }),
     prisma.placementRequest.count({
       where: {
-        outreachTasks: {
-          some: {},
-        },
-        ...inRangeWhere(range, "updatedAt"),
+        outreachTasks: { some: {} },
+        ...inRangeWhere(cutoff, "updatedAt"),
       },
     }),
-    prisma.opportunity.findMany({
-      where: {
-        visibility: "PUBLIC_DIRECTORY",
-        organization: { isSystemPlaceholder: false },
-        applications: { some: period },
-      },
-      select: {
-        id: true,
-        title: true,
-        _count: {
-          select: {
-            applications: { where: period },
-          },
-        },
-      },
-    }),
-    prisma.outreachTask.findMany({
-      where: {
-        completedAt: {
-          not: null,
-        },
-        ...inRangeWhere(range, "completedAt"),
-      },
-      orderBy: {
-        completedAt: "asc",
-      },
-      select: {
-        completedAt: true,
-      },
-    }),
+    getAdminOpportunityVolume({ kind: "period", cutoff }),
+    taskCompletion(cutoff),
   ]);
-  const completedProfiles = profiles.filter(
-    (profile) => getStudentProfileCompletion(profile).isComplete,
-  );
-  const profilesWithResume = completedProfiles.filter(
-    (profile) => profile.resumes.length > 0,
-  );
-  const profilesWithApplication = completedProfiles.filter(
-    (profile) => profile.applications.length > 0,
-  );
-  const tasksByDay = new Map<string, number>();
-
-  completedTasks.forEach((task) => {
-    if (!task.completedAt) {
-      return;
-    }
-
-    const label = formatDay(task.completedAt);
-    tasksByDay.set(label, (tasksByDay.get(label) ?? 0) + 1);
-  });
-
   return {
     applicationFunnel: [
-      metric("Submitted", submittedApplications, submittedApplications),
-      metric("Reviewed", reviewedApplications, submittedApplications),
-      metric("Interview", interviewApplications, submittedApplications),
-      metric("Accepted", acceptedApplications, submittedApplications),
+      metric("Submitted", applications.submitted, applications.submitted),
+      metric("Reviewed", applications.reviewed, applications.submitted),
+      metric("Interview", applications.interview, applications.submitted),
+      metric("Accepted", applications.accepted, applications.submitted),
     ],
-    opportunityApplicantCounts: opportunityApplicantCounts
-      .sort(
-        (a, b) =>
-          b._count.applications - a._count.applications ||
-          a.title.localeCompare(b.title),
-      )
-      .slice(0, 10)
-      .map((opportunity) => ({
+    opportunityApplicantCounts: opportunityApplicantCounts.map(
+      (opportunity) => ({
         label: opportunity.title,
-        value: opportunity._count.applications,
-      })),
+        value: opportunity.applications,
+      }),
+    ),
     placementFunnel: [
       metric("Requests created", placementRequests, placementRequests),
       metric("Assigned", assignedPlacementRequests, placementRequests),
       metric("Outreach started", outreachStartedRequests, placementRequests),
     ],
     range,
-    staffTaskCompletion: Array.from(tasksByDay.entries()).map(
-      ([label, value]) => ({
-        label,
-        value,
-      }),
-    ),
+    staffTaskCompletion: completedTasks.map(({ first, value }) => ({
+      label: formatDay(first),
+      value,
+    })),
     studentFunnel: [
       metric("Student users", students, students),
-      metric("Completed profiles", completedProfiles.length, students),
-      metric(
-        "Completed + resume",
-        profilesWithResume.length,
-        completedProfiles.length,
-      ),
+      metric("Completed profiles", profiles.completed, students),
+      metric("Completed + resume", profiles.withResume, profiles.completed),
       metric(
         "Completed + application",
-        profilesWithApplication.length,
-        completedProfiles.length,
+        profiles.withSubmission,
+        profiles.completed,
       ),
     ],
   };
