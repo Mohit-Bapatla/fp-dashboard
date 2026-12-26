@@ -110,6 +110,41 @@ describe("student reminder rules", () => {
     ).toContain("#task-task-overdue");
   });
 
+  it("suppresses public dates after a program ends while keeping private targets and tasks", () => {
+    const now = new Date("2026-07-13T16:00Z");
+    const program = {
+      ...application().opportunity,
+      endsAt: new Date("2026-07-12T23:59:59.999Z"),
+    };
+    const reminders = buildStudentReminderCandidates({
+      applications: [{ ...application(), opportunity: program }],
+      now,
+      preference: { ...enabledPreference, savedChangesEnabled: true },
+      savedOpportunities: [
+        {
+          followReopening: true,
+          opportunity: { ...program, id: "saved" },
+          watchSnapshot: "v1|ACTIVE|OPEN|0|0|Paid",
+        },
+      ],
+      timezone: "America/Chicago",
+      userId: "user-1",
+    });
+    const types = reminders.map((item) => item.type);
+    expect(types).not.toContain("OPPORTUNITY_OPENING_SOON");
+    expect(types).not.toContain("APPLICATION_DEADLINE");
+    expect(types).toEqual(
+      expect.arrayContaining([
+        "TASK_OVERDUE",
+        "INTERNAL_TARGET_DEADLINE",
+        "SAVED_CHANGE",
+      ]),
+    );
+    expect(watchSnapshot(program, now)).toMatch(/^v1\|CLOSED\|/);
+    expect(
+      watchSnapshot({ ...program, endsAt: new Date("2026-07-13T00:00Z") }, now),
+    ).toMatch(/^v1\|SCHEDULED\|/);
+  });
   it("respects topic preferences", () => {
     const reminders = buildStudentReminderCandidates({
       applications: [application()],

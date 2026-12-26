@@ -51,6 +51,7 @@ async function visibleOpportunityContext(formData: FormData) {
       availabilityStatus: true,
       opensAt: true,
       deadline: true,
+      endsAt: true,
       status: true,
       verificationStatus: true,
     },

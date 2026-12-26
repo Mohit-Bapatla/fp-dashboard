@@ -1,4 +1,5 @@
 import "server-only";
+import { programVisibleSince } from "@/lib/opportunities/program-end";
 import { prisma } from "@/lib/db/prisma";
 import { publicCatalogCache } from "@/lib/public/catalog-cache";
 import {
@@ -69,10 +70,13 @@ const publicRequirementGroups = publicCatalogCache(async (now: Date) => {
 export async function visibleEligibilityCounts(
   student: EligibilityStudent,
 ): Promise<Record<EligibilityCategory, number> | null> {
+  const requestedDay = programVisibleSince(new Date());
   const groups = await publicRequirementGroups();
   if (groups === null) return null;
   const counts = { STRONG_MATCH: 0, POSSIBLE_MATCH: 0, NOT_ELIGIBLE: 0 };
   const now = new Date();
+  // A load spanning UTC midnight may still reflect yesterday's program end dates.
+  if (+requestedDay !== +programVisibleSince(now)) return null;
   for (const group of groups) {
     if (group.nextDeadline && group.nextDeadline < now) return null;
     // All fields collapsed into review have the same effect on category.

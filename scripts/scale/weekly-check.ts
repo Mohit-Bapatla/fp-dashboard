@@ -54,13 +54,21 @@ async function createExamples(tx: Tx) {
   } as const;
   await tx.opportunity.createMany({
     data: [
-      entry("both", { opensAt, deadline }),
+      entry("both", {
+        opensAt,
+        deadline,
+        endsAt: new Date("2027-02-01T00:00:00Z"),
+      }),
       entry("confirm"),
       entry("interview", { deadline }),
       entry("withdrawn", { opensAt, deadline }),
       entry("saved", { opensAt }),
       entry("dismissed", { opensAt }),
-      entry("private", { ...privateSource, studentOwnerProfileId: owner }),
+      entry("private", {
+        ...privateSource,
+        studentOwnerProfileId: owner,
+        endsAt: new Date("2027-01-31T23:59:59.999Z"),
+      }),
       entry("other-private", {
         ...privateSource,
         studentOwnerProfileId: foreign,
@@ -71,6 +79,11 @@ async function createExamples(tx: Tx) {
       entry("unknown", { opensAt, verificationStatus: "NEEDS_REVIEW" }),
       entry("closed", { opensAt, availabilityStatus: "CLOSED" }),
       entry("impossible", { opensAt, deadline: now }),
+      entry("ended", {
+        opensAt,
+        deadline,
+        endsAt: new Date("2027-01-31T23:59:59.999Z"),
+      }),
       entry("day-eight", { opensAt: new Date("2027-02-08T06:00:00Z") }),
       entry("day-seven", { opensAt: new Date("2027-02-08T05:59:59Z") }),
       entry("expired", { deadline: new Date("2027-02-01T00:59:00Z") }),
@@ -101,6 +114,7 @@ async function createExamples(tx: Tx) {
       { id: "f", studentProfileId: owner, opportunityId: "other-private" },
       { id: "g", studentProfileId: foreign, opportunityId: "other-account" },
       { id: "h", studentProfileId: owner, opportunityId: "expired" },
+      { id: "i", studentProfileId: owner, opportunityId: "ended" },
     ],
   });
   await tx.savedOpportunity.createMany({
@@ -113,6 +127,7 @@ async function createExamples(tx: Tx) {
       "unknown",
       "closed",
       "impossible",
+      "ended",
       "day-eight",
       "day-seven",
     ].map((id) => ({

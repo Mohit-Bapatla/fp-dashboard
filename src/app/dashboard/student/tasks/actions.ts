@@ -106,6 +106,7 @@ async function refreshApplicationDerivedState(
           applicationMethod: true,
           availabilityStatus: true,
           deadline: true,
+          endsAt: true,
           opensAt: true,
           sourceType: true,
           status: true,

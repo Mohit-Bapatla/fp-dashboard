@@ -1,3 +1,4 @@
+import { programHasEnded } from "@/lib/opportunities/program-end";
 import "server-only";
 
 import type { OpportunityType } from "@/generated/prisma/enums";
@@ -138,6 +139,7 @@ export async function getRecommendedOpportunities(
         parentPermissionRequired: true,
         workAuthorizationRequired: true,
         deadline: true,
+        endsAt: true,
         description: true,
         eligibilityRequirements: true,
         id: true,
@@ -178,6 +180,7 @@ export async function getRecommendedOpportunities(
   const interests = topicWords([profile.major, profile.careerGoals].join(" "));
   const ranked = opportunities
     .flatMap((opportunity) => {
+      if (programHasEnded(opportunity.endsAt, now)) return [];
       const eligibility = evaluateOpportunityEligibility({
         opportunity,
         student: profile,
