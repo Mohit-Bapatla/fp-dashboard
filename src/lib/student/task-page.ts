@@ -21,12 +21,14 @@ const complete = Prisma.sql`t.status IN ('COMPLETE','SKIPPED')`;
 // Due date alone orders the four open calendar sections. Match the in-memory
 // priority rules and use the database's collation and ID to break final ties.
 // Never re-sort individual pages independently after taking their boundaries.
-export const taskPriorityOrder = Prisma.sql`t."dueAt" ASC NULLS LAST,
+export function taskPriorityOrder(includeCreatedAt = true) {
+  return Prisma.sql`t."dueAt" ASC NULLS LAST,
   t.required DESC, (t.status='BLOCKED') DESC, t."sortOrder" ASC,
-  t."createdAt" ASC, t.label ASC, t.id ASC`;
+  ${includeCreatedAt ? Prisma.sql`t."createdAt" ASC,` : Prisma.empty} t.label ASC, t.id ASC`;
+}
 const ordering = Prisma.sql`(${complete}) ASC,
   CASE WHEN ${complete} THEN coalesce(t."completedAt",t."updatedAt") END DESC,
-  ${taskPriorityOrder}`;
+  ${taskPriorityOrder()}`;
 
 function matches(filters: TaskFilterInput, now: Date, timezone: string) {
   const clauses = [Prisma.sql`true`];

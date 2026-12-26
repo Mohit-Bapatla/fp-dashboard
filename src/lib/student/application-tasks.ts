@@ -1,3 +1,4 @@
+import { taskLink } from "@/lib/student/task-link";
 import type {
   ApplicationMethod,
   ApplicationTaskStatus,
@@ -128,11 +129,12 @@ export type ApplicationTaskGroups<T extends ApplicationTaskLike> = {
 
 type TaskDateBucket = keyof ApplicationTaskGroups<ApplicationTaskLike>;
 
-const submissionTaskTypes = new Set<ApplicationTaskType>([
-  "OPEN_EXTERNAL_PORTAL",
-  "SUBMIT_INTERNAL_APPLICATION",
-  "CONFIRM_EXTERNAL_SUBMISSION",
-]);
+export const submissionTaskTypes: ReadonlySet<ApplicationTaskType> =
+  new Set<ApplicationTaskType>([
+    "OPEN_EXTERNAL_PORTAL",
+    "SUBMIT_INTERNAL_APPLICATION",
+    "CONFIRM_EXTERNAL_SUBMISSION",
+  ]);
 
 const authoritativeCompletionTaskTypes = new Set<ApplicationTaskType>([
   "SUBMIT_INTERNAL_APPLICATION",
@@ -145,16 +147,17 @@ export function requiresAuthoritativeApplicationAction(
   return authoritativeCompletionTaskTypes.has(type);
 }
 
-const documentTaskTypes = new Set<ApplicationTaskType>([
-  "UPLOAD_RESUME",
-  "SELECT_RESUME",
-  "REQUEST_RECOMMENDATION",
-  "CONFIRM_RECOMMENDATION",
-  "PREPARE_ESSAY",
-  "REVIEW_ESSAY",
-  "UPLOAD_TRANSCRIPT",
-  "COMPLETE_PARENT_FORM",
-]);
+export const documentTaskTypes: ReadonlySet<ApplicationTaskType> =
+  new Set<ApplicationTaskType>([
+    "UPLOAD_RESUME",
+    "SELECT_RESUME",
+    "REQUEST_RECOMMENDATION",
+    "CONFIRM_RECOMMENDATION",
+    "PREPARE_ESSAY",
+    "REVIEW_ESSAY",
+    "UPLOAD_TRANSCRIPT",
+    "COMPLETE_PARENT_FORM",
+  ]);
 
 function normalizeTaskTitle(value: string) {
   return value.trim().replace(/\s+/g, " ").slice(0, 240);
@@ -390,30 +393,43 @@ export function getApplicationTaskProgress(
   tasks: readonly Pick<ApplicationTaskLike, "required" | "status">[],
   legacyPercent = 0,
 ): ApplicationTaskProgress {
-  if (tasks.length === 0) {
-    return {
-      completedRequired: 0,
-      percent: Math.max(0, Math.min(100, Math.round(legacyPercent))),
-      requiredTotal: 0,
-      usesLegacyFallback: true,
-    };
-  }
-
   const requiredTasks = tasks.filter(
     (task) => task.required && task.status !== "SKIPPED",
   );
-  const completedRequired = requiredTasks.filter(
-    (task) => task.status === "COMPLETE",
-  ).length;
+  return applicationProgressFromCounts(
+    {
+      total: tasks.length,
+      requiredTotal: requiredTasks.length,
+      completedRequired: requiredTasks.filter(
+        (task) => task.status === "COMPLETE",
+      ).length,
+    },
+    legacyPercent,
+  );
+}
 
+export function applicationProgressFromCounts(
+  {
+    total,
+    requiredTotal,
+    completedRequired,
+  }: {
+    total: number;
+    requiredTotal: number;
+    completedRequired: number;
+  },
+  legacyPercent = 0,
+): ApplicationTaskProgress {
   return {
     completedRequired,
     percent:
-      requiredTasks.length === 0
-        ? 100
-        : Math.round((completedRequired / requiredTasks.length) * 100),
-    requiredTotal: requiredTasks.length,
-    usesLegacyFallback: false,
+      total === 0
+        ? Math.max(0, Math.min(100, Math.round(legacyPercent)))
+        : requiredTotal === 0
+          ? 100
+          : Math.round((completedRequired / requiredTotal) * 100),
+    requiredTotal,
+    usesLegacyFallback: total === 0,
   };
 }
 
@@ -643,7 +659,10 @@ export function getApplicationTaskHref(
   if (submissionTaskTypes.has(task.type)) {
     return `/dashboard/student/opportunities/${opportunityId}/apply`;
   }
-  return `/dashboard/student/applications/${task.applicationId}#task-${task.id}`;
+  return taskLink(
+    `/dashboard/student/applications/${task.applicationId}`,
+    task.id,
+  );
 }
 
 export function getApplicationNextAction<T extends ApplicationTaskLike>(

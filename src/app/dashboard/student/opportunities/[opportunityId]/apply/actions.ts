@@ -36,11 +36,8 @@ import {
   studentAccessibleSubmittableOpportunityWhere,
   studentSubmittableOpportunityWhere,
 } from "@/lib/opportunities/student-visibility";
-import {
-  buildInitialApplicationTasks,
-  calculateApplicationProgress,
-  getApplicationNextAction,
-} from "@/lib/student/application-tasks";
+import { buildInitialApplicationTasks } from "@/lib/student/application-tasks";
+import { applicationDerivedFields } from "@/lib/student/task-summary";
 
 function getString(formData: FormData, key: string) {
   const value = formData.get(key);
@@ -85,6 +82,7 @@ const preparationTaskTypes = [
 async function syncSubmittedApplicationTasks(
   tx: Prisma.TransactionClient,
   applicationId: string,
+  studentProfileId: string,
   opportunity: {
     applicationMethod: "FP_INTERNAL" | "FP_REFERRAL" | "EXTERNAL_PORTAL";
     deadline: Date | null;
@@ -117,35 +115,18 @@ async function syncSubmittedApplicationTasks(
     },
     data: { completedAt: now, status: "COMPLETE" },
   });
-  const tasks = await tx.applicationTask.findMany({
-    where: { applicationId },
-    select: {
-      applicationId: true,
-      completedAt: true,
-      dueAt: true,
-      id: true,
-      required: true,
-      sortOrder: true,
-      status: true,
-      title: true,
-      type: true,
-    },
-  });
-  const nextAction = getApplicationNextAction(
-    tasks,
-    {
-      applicationId,
-      canSubmit: false,
-      opportunityId: opportunity.id,
-    },
-    now,
-  );
   await tx.application.update({
-    where: { id: applicationId },
-    data: {
-      completionPercent: calculateApplicationProgress(tasks),
-      nextAction: nextAction?.task.title ?? null,
-    },
+    where: { id: applicationId, studentProfileId },
+    data: await applicationDerivedFields(
+      tx,
+      studentProfileId,
+      {
+        id: applicationId,
+        canSubmit: false,
+        opportunityId: opportunity.id,
+      },
+      now,
+    ),
   });
 }
 
@@ -330,6 +311,7 @@ export async function submitStudentApplication(
       await syncSubmittedApplicationTasks(
         tx,
         submittedApplication.id,
+        profile.id,
         opportunity,
         submittedAt,
       );
@@ -542,6 +524,7 @@ export async function confirmExternalApplicationSubmission(formData: FormData) {
     await syncSubmittedApplicationTasks(
       tx,
       submittedApplication.id,
+      profile.id,
       opportunity,
       now,
     );

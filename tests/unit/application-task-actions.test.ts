@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   applicationTaskCreate: vi.fn(),
   applicationTaskDelete: vi.fn(),
   applicationTaskFindFirst: vi.fn(),
-  applicationTaskFindMany: vi.fn(),
+  taskSummary: vi.fn(),
   applicationTaskUpdate: vi.fn(),
   applicationUpdate: vi.fn(),
   auditCreate: vi.fn(),
@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 const transactionClient = {
+  $queryRaw: mocks.taskSummary,
   application: {
     findUnique: mocks.applicationFindUnique,
     update: mocks.applicationUpdate,
@@ -23,7 +24,6 @@ const transactionClient = {
   applicationTask: {
     create: mocks.applicationTaskCreate,
     delete: mocks.applicationTaskDelete,
-    findMany: mocks.applicationTaskFindMany,
     update: mocks.applicationTaskUpdate,
   },
   auditLog: { create: mocks.auditCreate },
@@ -86,20 +86,21 @@ function form(values: Record<string, string>) {
   return data;
 }
 
-function taskSnapshot(
-  overrides: Record<string, unknown> = {},
-): Record<string, unknown> {
+function taskSnapshot(next?: Record<string, unknown>): Record<string, unknown> {
   return {
     applicationId: "application-1",
-    completedAt: null,
+    total: 1,
+    requiredTotal: 1,
+    completedRequired: next ? 0 : 1,
+    hasStructuredPlan: true,
+    id: next ? "task-1" : null,
     dueAt: null,
-    id: "task-1",
     required: true,
     sortOrder: 0,
-    status: "COMPLETE",
+    status: "NOT_STARTED",
     title: "Prepare essay",
     type: "PREPARE_ESSAY",
-    ...overrides,
+    ...next,
   };
 }
 
@@ -124,7 +125,7 @@ describe("student application task actions", () => {
         visibility: "PUBLIC_DIRECTORY",
       },
     });
-    mocks.applicationTaskFindMany.mockResolvedValue([taskSnapshot()]);
+    mocks.taskSummary.mockResolvedValue([taskSnapshot()]);
     mocks.applicationTaskUpdate.mockResolvedValue({ id: "task-1" });
     mocks.applicationTaskDelete.mockResolvedValue({ id: "task-1" });
     mocks.applicationUpdate.mockResolvedValue({ id: "application-1" });
@@ -209,7 +210,7 @@ describe("student application task actions", () => {
       status: "COMPLETE",
       type: "SELECT_RESUME",
     });
-    mocks.applicationTaskFindMany.mockResolvedValue([
+    mocks.taskSummary.mockResolvedValue([
       taskSnapshot({ status: "NOT_STARTED" }),
     ]);
 
@@ -374,7 +375,7 @@ describe("student application task actions", () => {
       title: "Old task title",
       type: "CUSTOM",
     });
-    mocks.applicationTaskFindMany.mockResolvedValue([
+    mocks.taskSummary.mockResolvedValue([
       taskSnapshot({
         id: "task-custom",
         status: "NOT_STARTED",
@@ -491,9 +492,7 @@ describe("student application task actions", () => {
       studentControlled: true,
       type: "CUSTOM",
     });
-    mocks.applicationTaskFindMany.mockResolvedValue([
-      taskSnapshot({ id: "task-remaining", title: "Finished requirement" }),
-    ]);
+    mocks.taskSummary.mockResolvedValue([taskSnapshot()]);
 
     const result = await deleteStudentCustomApplicationTask(
       initialState,

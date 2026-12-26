@@ -2,6 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db/prisma";
+import { workspaceOpportunityAccess } from "@/lib/student/owned-records";
 import { getPagination } from "@/lib/pagination";
 
 export type WorkspaceOption = { id: string; label: string; updatedAt?: Date };
@@ -66,13 +67,7 @@ export async function readWorkspaceOptions(
         studentProfileId,
         ...(id ? { id } : {}),
         opportunity: {
-          OR: [
-            { visibility: "PUBLIC_DIRECTORY" },
-            {
-              visibility: "STUDENT_PRIVATE",
-              studentOwnerProfileId: studentProfileId,
-            },
-          ],
+          ...workspaceOpportunityAccess(studentProfileId),
           ...(!id && text
             ? {
                 AND: [
