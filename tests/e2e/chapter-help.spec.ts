@@ -1,3 +1,4 @@
+import { expectContactPage } from "./contact-page";
 import { expect, test } from "./fixtures";
 
 test("chapter guide carries keyboard focus into the first meeting planner", async ({
@@ -101,6 +102,7 @@ test("contact addresses fit small screens, report copy outcomes, and keep native
   });
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/contact#partnerships");
+  await expectContactPage(page);
   await page.evaluate(() => document.fonts.ready);
   const addresses = page.locator('main a[href^="mailto:"]');
   await expect(addresses).toHaveCount(3);

@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { expectContactPage } from "./contact-page";
 import { expect, test } from "./fixtures";
 
 const signedOutStorageState = { cookies: [], origins: [] };
@@ -134,12 +135,7 @@ for (const roleCase of roleCases) {
       await contactSupport.click();
 
       await expect(page).toHaveURL(/\/contact$/);
-      await expect(
-        page.getByRole("heading", {
-          level: 1,
-          name: "Who can help?",
-        }),
-      ).toBeVisible();
+      await expectContactPage(page);
     });
 
     if ("restrictedPath" in roleCase) {
