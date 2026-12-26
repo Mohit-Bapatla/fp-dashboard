@@ -3,6 +3,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import StudentApplicationsPage from "@/app/dashboard/student/applications/page";
+import StudentEventsPage from "@/app/dashboard/student/events/page";
+import StudentEventDetailPage from "@/app/dashboard/student/events/[eventId]/page";
+import StudentPlacementRequestsPage from "@/app/dashboard/student/placement-requests/page";
 import StudentTasksPage from "@/app/dashboard/student/tasks/page";
 
 const db = vi.hoisted(() => ({
@@ -13,6 +16,20 @@ const db = vi.hoisted(() => ({
   tasks: vi.fn(),
   comments: vi.fn(),
   options: vi.fn(),
+  events: vi.fn(),
+  event: vi.fn(),
+  placement: vi.fn(),
+}));
+vi.mock("@/lib/student/activity-pages", () => ({
+  readStudentEvents: db.events,
+  readStudentPlacementRequests: db.placement,
+}));
+vi.mock("@/lib/db/prisma", () => ({
+  prisma: { programEvent: { findFirst: db.event } },
+}));
+vi.mock("@/app/dashboard/events/actions", () => ({
+  cancelProgramEventRegistration: vi.fn(),
+  registerForProgramEvent: vi.fn(),
 }));
 vi.mock("@clerk/nextjs/server", () => ({ auth: db.auth }));
 vi.mock("next/navigation", () => ({
@@ -309,5 +326,86 @@ describe("student server-rendered workspace controls", () => {
     expect(await renderApplications({})).toContain("Go to onboarding");
     expect(db.applications).not.toHaveBeenCalled();
     expect(db.tasks).not.toHaveBeenCalled();
+  });
+  it("retains the event page after registration changes and labels real capacity", async () => {
+    const event = {
+      id: "weekend",
+      title: "Site orientation",
+      description: "Visit the lab",
+      location: "Local clinic",
+      eventType: "OTHER",
+      status: "PUBLISHED",
+      startAt: new Date("2099-03-15T09:00Z"),
+      registrationDeadline: null,
+      capacity: 8,
+      occupied: 5,
+      registrationId: "owned",
+      registrationStatus: "WAITLISTED",
+    };
+    db.events.mockResolvedValue({
+      events: [event],
+      pagination: { ...page, totalCount: 43 },
+      upcomingCount: 25,
+      registeredCount: 4,
+    });
+    const html = renderToStaticMarkup(
+      await StudentEventsPage({ searchParams: Promise.resolve({ page: "2" }) }),
+    );
+    expect(db.events).toHaveBeenCalledWith("owner", "2", expect.any(Date));
+    expect(html).toContain("5/8");
+    expect(html).toContain("Cancel registration");
+    expect(html).toContain('value="/dashboard/student/events?page=2"');
+    expect(html).toContain('aria-label="Event pages"');
+    expect(html).toContain("events?page=3#event-results");
+    db.profile.mockResolvedValueOnce({ studentProfile: null });
+    db.event.mockResolvedValue({
+      ...event,
+      registrations: [],
+      _count: { registrations: 5 },
+      speakerNames: [],
+    });
+    const detail = renderToStaticMarkup(
+      await StudentEventDetailPage({
+        params: Promise.resolve({ eventId: "weekend" }),
+      }),
+    );
+    expect(db.event.mock.calls[0][0].include.registrations.where).toEqual({
+      id: { in: [] },
+    });
+    expect(detail).toContain("Complete profile to register");
+    expect(detail).not.toContain("Cancel registration");
+  });
+  it("keeps placement feedback scoped to the signed-in account and current page", async () => {
+    db.placement.mockResolvedValue({
+      pagination: { ...page, totalCount: 43 },
+      activeCount: 33,
+      closedCount: 10,
+      requests: [
+        {
+          id: "request",
+          title: "Mentor search",
+          availability: ["Weekend"],
+          requestedOpportunityTypes: ["RESEARCH"],
+          requestedSpecialties: ["Health"],
+          status: "PLACED",
+          priority: "NORMAL",
+          createdAt: date,
+          updatedAt: date,
+          feedback: { rating: 5, notes: "Helpful placement" },
+        },
+      ],
+    });
+    const html = renderToStaticMarkup(
+      await StudentPlacementRequestsPage({
+        searchParams: Promise.resolve({ page: "2" }),
+      }),
+    );
+    expect(db.placement).toHaveBeenCalledWith("owner", "user", "2");
+    expect(html).toContain("Helpful placement");
+    expect(html).toContain(
+      'value="/dashboard/student/placement-requests?page=2"',
+    );
+    expect(html).toContain('aria-label="Placement request pages"');
+    expect(html).toContain("placement-requests?page=3#request-results");
   });
 });

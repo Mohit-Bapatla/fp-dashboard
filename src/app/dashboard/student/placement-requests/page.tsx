@@ -5,12 +5,18 @@ import Link from "next/link";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
 import { StudentPlacementRequestList } from "@/components/placement-requests/student-placement-request-list";
-import { prisma } from "@/lib/db/prisma";
+import { readStudentPlacementRequests } from "@/lib/student/activity-pages";
+import { PaginationControls } from "@/components/dashboard/pagination-controls";
+import { buildPageHref } from "@/lib/pagination";
 import { assertStudentAccess } from "@/lib/student/authorization";
 import { getCurrentStudentProfile } from "@/lib/student/profile";
 import { getCompletedStudentProfile } from "@/lib/student/profile-completion";
 
-export default async function StudentPlacementRequestsPage() {
+export default async function StudentPlacementRequestsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string | string[] }>;
+}) {
   const { userId } = await assertStudentAccess();
   const user = await getCurrentStudentProfile(userId);
   const profile = getCompletedStudentProfile(user.studentProfile);
@@ -37,72 +43,18 @@ export default async function StudentPlacementRequestsPage() {
     );
   }
 
-  const [requests, activeCount, closedCount] = await Promise.all([
-    prisma.placementRequest.findMany({
-      where: {
-        studentProfileId: profile.id,
-      },
-      orderBy: [
-        {
-          updatedAt: "desc",
-        },
-      ],
-      select: {
-        id: true,
-        availability: true,
-        createdAt: true,
-        description: true,
-        locationPreference: true,
-        priority: true,
-        remotePreference: true,
-        requestedOpportunityTypes: true,
-        requestedSpecialties: true,
-        status: true,
-        title: true,
-        updatedAt: true,
-        urgency: true,
-      },
-    }),
-    prisma.placementRequest.count({
-      where: {
-        studentProfileId: profile.id,
-        status: {
-          notIn: ["PLACED", "CLOSED"],
-        },
-      },
-    }),
-    prisma.placementRequest.count({
-      where: {
-        studentProfileId: profile.id,
-        status: {
-          in: ["PLACED", "CLOSED"],
-        },
-      },
-    }),
-  ]);
-  const feedbackByRequestId = new Map(
-    (
-      await prisma.feedback.findMany({
-        where: {
-          authorId: user.id,
-          entityId: {
-            in: requests.map((request) => request.id),
-          },
-          entityType: "PLACEMENT_REQUEST",
-          feedbackType: "STUDENT_PLACEMENT_REQUEST",
-        },
-        select: {
-          entityId: true,
-          notes: true,
-          rating: true,
-        },
-      })
-    ).map((feedback) => [feedback.entityId, feedback]),
-  );
-  const requestsWithFeedback = requests.map((request) => ({
-    ...request,
-    feedback: feedbackByRequestId.get(request.id) ?? null,
-  }));
+  const { requests, activeCount, closedCount, pagination } =
+    await readStudentPlacementRequests(
+      profile.id,
+      user.id,
+      (await searchParams).page,
+    );
+  const pathname = "/dashboard/student/placement-requests";
+  const redirectTo = buildPageHref({
+    pathname,
+    page: pagination.page,
+    searchParams: {},
+  });
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -125,7 +77,7 @@ export default async function StudentPlacementRequestsPage() {
         <StatCard
           helper="All placement requests you have submitted."
           label="Total requests"
-          value={requests.length.toString()}
+          value={pagination.totalCount.toString()}
         />
         <StatCard
           helper="Requests still being researched or coordinated."
@@ -139,7 +91,21 @@ export default async function StudentPlacementRequestsPage() {
         />
       </StatGroup>
 
-      <StudentPlacementRequestList requests={requestsWithFeedback} />
+      <section className="space-y-4" id="request-results">
+        <StudentPlacementRequestList
+          requests={requests}
+          redirectTo={redirectTo}
+        />
+        <PaginationControls
+          page={pagination.page}
+          totalCount={pagination.totalCount}
+          totalPages={pagination.totalPages}
+          pathname={pathname}
+          label="Placement request pages"
+          anchor="request-results"
+          searchParams={{}}
+        />
+      </section>
 
       <section className="workspace-panel">
         <FileClock aria-hidden="true" className="h-5 w-5 text-primary" />

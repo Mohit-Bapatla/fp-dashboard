@@ -3,7 +3,9 @@ import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 import Link from "next/link";
 
 import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
-import { prisma } from "@/lib/db/prisma";
+import { readStudentEvents } from "@/lib/student/activity-pages";
+import { PaginationControls } from "@/components/dashboard/pagination-controls";
+import { buildPageHref } from "@/lib/pagination";
 import {
   canRegisterForEvent,
   formatEventDate,
@@ -18,45 +20,27 @@ import {
   registerForProgramEvent,
 } from "../../events/actions";
 
-export default async function StudentEventsPage() {
+export default async function StudentEventsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string | string[] }>;
+}) {
   const { userId } = await assertStudentAccess();
   const user = await getCurrentStudentProfile(userId);
   const studentProfileId = getCompletedStudentProfile(user.studentProfile)?.id;
 
-  const events = await prisma.programEvent.findMany({
-    where: {
-      status: "PUBLISHED",
-    },
-    orderBy: {
-      startAt: "asc",
-    },
-    include: {
-      registrations: {
-        where: {
-          studentProfileId: studentProfileId ?? "__missing__",
-        },
-      },
-      _count: {
-        select: {
-          registrations: {
-            where: {
-              status: {
-                in: ["REGISTERED", "ATTENDED"],
-              },
-            },
-          },
-        },
-      },
-    },
+  const { events, pagination, upcomingCount, registeredCount } =
+    await readStudentEvents(
+      studentProfileId,
+      (await searchParams).page,
+      new Date(),
+    );
+  const pathname = "/dashboard/student/events";
+  const redirectTo = buildPageHref({
+    pathname,
+    page: pagination.page,
+    searchParams: {},
   });
-  const upcomingCount = events.filter(
-    (event) => event.startAt > new Date(),
-  ).length;
-  const registeredCount = events.filter((event) =>
-    event.registrations.some((registration) =>
-      ["REGISTERED", "WAITLISTED", "ATTENDED"].includes(registration.status),
-    ),
-  ).length;
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -70,7 +54,7 @@ export default async function StudentEventsPage() {
         <StatCard
           helper="Published events currently available to view."
           label="Published events"
-          value={events.length.toString()}
+          value={pagination.totalCount.toString()}
         />
         <StatCard
           helper="Published events with a future start time."
@@ -84,14 +68,17 @@ export default async function StudentEventsPage() {
         />
       </StatGroup>
 
-      <section className="grid gap-4 lg:grid-cols-2">
+      <section id="event-results" className="grid gap-4 lg:grid-cols-2">
         {events.length === 0 ? (
           <article className="rounded-lg border border-border bg-background p-6 text-sm text-muted-foreground shadow-sm">
             Published events will appear here when staff opens registration.
           </article>
         ) : (
           events.map((event) => {
-            const registration = event.registrations.at(0);
+            const registration =
+              event.registrationId && event.registrationStatus
+                ? { id: event.registrationId, status: event.registrationStatus }
+                : null;
             const canRegister = canRegisterForEvent(event);
 
             return (
@@ -114,7 +101,7 @@ export default async function StudentEventsPage() {
                     label="Capacity"
                     value={
                       event.capacity
-                        ? `${event._count.registrations}/${event.capacity}`
+                        ? `${event.occupied}/${event.capacity}`
                         : "Unlimited"
                     }
                   />
@@ -138,19 +125,27 @@ export default async function StudentEventsPage() {
                       <input
                         name="redirectTo"
                         type="hidden"
-                        value="/dashboard/student/events"
+                        value={redirectTo}
                       />
                       <button className="workspace-secondary" type="submit">
                         Cancel registration
                       </button>
                     </form>
+                  ) : !studentProfileId && canRegister ? (
+                    <Link
+                      className="workspace-action"
+                      href="/dashboard/student/onboarding"
+                      prefetch={false}
+                    >
+                      Complete profile to register
+                    </Link>
                   ) : (
                     <form action={registerForProgramEvent}>
                       <input name="eventId" type="hidden" value={event.id} />
                       <input
                         name="redirectTo"
                         type="hidden"
-                        value="/dashboard/student/events"
+                        value={redirectTo}
                       />
                       <button
                         className="workspace-action"
@@ -172,6 +167,15 @@ export default async function StudentEventsPage() {
           })
         )}
       </section>
+      <PaginationControls
+        page={pagination.page}
+        totalCount={pagination.totalCount}
+        totalPages={pagination.totalPages}
+        pathname={pathname}
+        label="Event pages"
+        anchor="event-results"
+        searchParams={{}}
+      />
     </div>
   );
 }

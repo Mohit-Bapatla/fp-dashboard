@@ -26,6 +26,10 @@ import {
   readStudentApplicationPage,
   type StudentApplicationParams,
 } from "@/lib/student/application-pages";
+import {
+  readStudentPlacementRequests,
+  readStudentEvents,
+} from "@/lib/student/activity-pages";
 import { readStudentTaskPage } from "@/lib/student/task-page";
 import { readWorkspaceOptions } from "@/lib/student/workspace-options";
 import { requireMatchLab } from "./match-lab";
@@ -44,6 +48,7 @@ const report = {
   summaries: 0,
   commentPages: 0,
   applicationPages: 0,
+  activityPages: 0,
 };
 
 async function populate(tx: Tx) {
@@ -567,6 +572,115 @@ async function checkApplications(tx: Tx) {
   assert.equal(unauthorized.applications[0].panels.hours.page, 1);
 }
 
+async function checkActivity(tx: Tx) {
+  const ids = (label: string, n: number) =>
+    Array.from(
+      { length: n },
+      (_, i) => prefix + label + "-" + String(i + 1).padStart(2, "0"),
+    );
+  const events = ids("event", 46);
+  await tx.programEvent.createMany({
+    data: events.map((id, i) => ({
+      id,
+      title: id,
+      startAt: new Date(+now + (i < 3 ? -1 : 1) * 86400000),
+      capacity: 10,
+      status: i < 42 ? "PUBLISHED" : "DRAFT",
+    })),
+  });
+  await tx.eventRegistration.createMany({
+    data: [
+      ...events.map((eventId) => ({ eventId, studentProfileId: other })),
+      ...events
+        .filter((_, i) => i % 4 === 0)
+        .map((eventId) => ({
+          eventId,
+          studentProfileId,
+          status: "REGISTERED" as const,
+        })),
+      { eventId: events[41], studentProfileId, status: "WAITLISTED" },
+      { eventId: events[39], studentProfileId, status: "CANCELED" },
+    ],
+  });
+  const requests = ids("request", 43);
+  await tx.placementRequest.createMany({
+    data: [
+      ...requests.map((id, i) => ({
+        id,
+        title: id,
+        studentProfileId,
+        status: i % 2 ? ("PLACED" as const) : ("NEW" as const),
+        updatedAt: now,
+        notes: "Private staff note",
+      })),
+      {
+        id: prefix + "foreign-request",
+        title: "Invisible",
+        studentProfileId: other,
+        updatedAt: now,
+      },
+    ],
+  });
+  await tx.feedback.createMany({
+    data: [
+      {
+        authorId: studentProfileId,
+        entityId: requests[41],
+        feedbackType: "STUDENT_PLACEMENT_REQUEST",
+        entityType: "PLACEMENT_REQUEST",
+        notes: "Later page",
+        rating: 5,
+      },
+      {
+        authorId: other,
+        entityId: requests[41],
+        feedbackType: "STUDENT_PLACEMENT_REQUEST",
+        entityType: "PLACEMENT_REQUEST",
+        notes: "Invisible",
+        rating: 1,
+      },
+    ],
+  });
+  const seenEvents: string[] = [],
+    seenRequests: string[] = [];
+  for (const i of ["1", "2", "999"]) {
+    const eventPage = await readStudentEvents(studentProfileId, i, now, tx);
+    const requestPage = await readStudentPlacementRequests(
+      studentProfileId,
+      studentProfileId,
+      i,
+      tx,
+    );
+    assert.equal(requestPage.pagination.totalCount, 43);
+    assert.equal(requestPage.activeCount, 22);
+    assert.equal(requestPage.closedCount, 21);
+    assert.equal(eventPage.pagination.totalCount, 42);
+    assert.equal(eventPage.upcomingCount, 39);
+    assert.equal(eventPage.registeredCount, 12);
+    assert(!JSON.stringify(requestPage).match(/Invisible|Private staff note/));
+    assert(eventPage.events.length <= 20 && requestPage.requests.length <= 20);
+    seenEvents.push(...eventPage.events.map((event) => event.id));
+    seenRequests.push(...requestPage.requests.map((request) => request.id));
+    if (i === "999") {
+      assert.equal(eventPage.events[0].occupied, 2);
+      assert.equal(eventPage.events[1].occupied, 1);
+      assert.equal(eventPage.events[1].registrationStatus, "WAITLISTED");
+      assert.equal(requestPage.requests[1].feedback?.notes, "Later page");
+    }
+    report.activityPages += 2;
+  }
+  assert.deepEqual(seenEvents, events.slice(0, 42));
+  assert.deepEqual(seenRequests, requests);
+  const incomplete = await readStudentEvents(undefined, "1", now, tx);
+  assert.equal(incomplete.registeredCount, 0);
+  assert(
+    incomplete.events.every(
+      (row) => row.registrationId === null && row.registrationStatus === null,
+    ),
+  );
+  report.activityPages++;
+}
+
 async function main() {
   const { size } = await requireMatchLab();
   const rollback = new Error("roll back synthetic workspace");
@@ -578,6 +692,7 @@ async function main() {
         await checkTasks(tx);
         await checkComments(tx);
         await checkApplications(tx);
+        await checkActivity(tx);
         throw rollback;
       },
       { timeout: 30000 },

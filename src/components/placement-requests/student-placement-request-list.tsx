@@ -33,6 +33,7 @@ export type StudentPlacementRequestListItem = {
 
 type StudentPlacementRequestListProps = {
   requests: StudentPlacementRequestListItem[];
+  redirectTo?: string;
 };
 
 function formatDate(value: Date) {
@@ -73,6 +74,7 @@ function TagList({
 
 export function StudentPlacementRequestList({
   requests,
+  redirectTo = "/dashboard/student/placement-requests",
 }: StudentPlacementRequestListProps) {
   if (requests.length === 0) {
     return (
@@ -164,7 +166,7 @@ export function StudentPlacementRequestList({
               entityType="PLACEMENT_REQUEST"
               existingFeedback={request.feedback}
               feedbackType="STUDENT_PLACEMENT_REQUEST"
-              redirectTo="/dashboard/student/placement-requests"
+              redirectTo={redirectTo}
               title="Placement request feedback"
             />
           </div>
