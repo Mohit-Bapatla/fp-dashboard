@@ -1,3 +1,4 @@
+import { metadataDescription } from "@/lib/public/opportunity-description";
 import { JsonLd } from "@/components/marketing/json-ld";
 import { CopyLink } from "@/components/opportunities/share-tools";
 import { ArrowRight, ArrowUpRight, ShieldCheck } from "lucide-react";
@@ -24,7 +25,6 @@ import {
 } from "@/components/opportunities/public-opportunity-card";
 import {
   formatOpportunityDate,
-  formatOpportunityEnum,
   getOpportunityOpening,
 } from "@/components/opportunities/opportunity-presentation";
 import directory from "@/components/opportunities/directory.module.css";
@@ -60,32 +60,6 @@ type PublicOpportunityPageProps = {
 };
 
 const getOpportunity = cache(getPublicOpportunity);
-
-function metadataDescription(opportunity: PublicOpportunity) {
-  const description =
-    opportunity.shortDescription ||
-    opportunity.description ||
-    `Review this verified ${formatOpportunityEnum(opportunity.type).toLowerCase()} opportunity from ${opportunity.organization.name}.`;
-  const location = opportunity.location?.trim();
-  const date = opportunity.deadline?.toISOString().slice(0, 10);
-  const prefix = [
-    location && !description.includes(location) ? location : null,
-    date ? "Deadline " + date : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-  const summary = description.replace(/\s+/g, " ").trim();
-  const text = [prefix, summary].filter(Boolean).join(". ");
-  if (text.length <= 160) return text;
-  const lead = text
-    .slice(0, 159)
-    .replace(/\s+\S*$/, "")
-    .trimEnd();
-  const sentence = lead.lastIndexOf(". ");
-  return sentence >= 100
-    ? lead.slice(0, sentence + 1)
-    : lead.replace(/[,;:]$/, "") + "…";
-}
 
 export async function generateMetadata({
   params,
