@@ -40,21 +40,52 @@ export function ServiceHourPanel({
   redirectTo,
 }: ServiceHourPanelProps) {
   const latestRecord = records.at(0) ?? null;
+  const totalHours = records.reduce((sum, record) => sum + record.hours, 0);
 
   return (
-    <section className="rounded-lg border border-border bg-background p-4">
+    <section
+      className={
+        mode === "student"
+          ? "border-t border-border pt-5"
+          : "rounded-lg border border-border bg-background p-4"
+      }
+    >
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <p className="text-sm font-semibold text-foreground">
-            Service hours and certificate
-          </p>
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">
-            Certificate v1 is tracked as status metadata only.
-          </p>
-        </div>
-        <span className="rounded-md border border-border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
-          {records.reduce((sum, record) => sum + record.hours, 0)} hours
-        </span>
+        {mode === "student" ? (
+          <>
+            <div>
+              <h3 className="text-sm font-semibold">
+                Service hours and certificate
+              </h3>
+              <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                Your host records your hours here. FP shows your certificate
+                status.
+              </p>
+            </div>
+            {records.length > 0 && (
+              <strong className="w-fit shrink-0 text-base tabular-nums">
+                {totalHours.toLocaleString("en-US", {
+                  maximumFractionDigits: 2,
+                })}{" "}
+                {totalHours === 1 ? "hour" : "hours"} recorded
+              </strong>
+            )}
+          </>
+        ) : (
+          <>
+            <div>
+              <p className="text-sm font-semibold text-foreground">
+                Service hours and certificate
+              </p>
+              <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                Certificate v1 is tracked as status metadata only.
+              </p>
+            </div>
+            <span className="rounded-md border border-border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
+              {totalHours} hours
+            </span>
+          </>
+        )}
       </div>
 
       {records.length > 0 ? (
@@ -84,7 +115,11 @@ export function ServiceHourPanel({
                 {record.description || "No description provided."}
               </p>
               <p className="mt-2 text-xs font-medium text-muted-foreground">
-                Verified {formatDate(record.verifiedAt)}
+                {mode !== "student" || record.verifiedAt ? (
+                  <>Verified {formatDate(record.verifiedAt)}</>
+                ) : (
+                  "No verification date recorded."
+                )}
               </p>
               {record.verificationNotes ? (
                 <p className="mt-2 text-sm text-muted-foreground">

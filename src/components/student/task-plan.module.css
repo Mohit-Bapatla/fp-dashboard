@@ -71,3 +71,30 @@
     margin-left: auto;
   }
 }
+
+.controls {
+  display: flex;
+  align-items: start;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.more {
+  flex: 1 1 7rem;
+  min-width: 0;
+}
+.more summary {
+  list-style: none;
+  cursor: pointer;
+}
+.more summary::-webkit-details-marker {
+  display: none;
+}
+.more[open] summary svg {
+  transform: rotate(180deg);
+}
+.more[open] > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+}

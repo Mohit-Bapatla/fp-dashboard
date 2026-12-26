@@ -1,7 +1,9 @@
 "use client";
 
+import { useRetainedForm } from "@/components/dashboard/use-retained-form";
+
 import { ArrowUpRight } from "lucide-react";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
 import { confirmExternalApplicationSubmission } from "@/app/dashboard/student/opportunities/[opportunityId]/apply/actions";
 
@@ -16,6 +18,8 @@ export function ExternalApplicationConfirmationForm({
   opportunityId: string;
   studentProvided?: boolean;
 }) {
+  const formRef = useRetainedForm();
+  const [acknowledged, setAcknowledged] = useState(false);
   const [error, confirm, pending] = useActionState(
     async (_previous: string | null, data: FormData) =>
       confirmExternalApplicationSubmission(data),
@@ -49,6 +53,7 @@ export function ExternalApplicationConfirmationForm({
         </p>
       </div>
       <form
+        ref={formRef}
         action={confirm}
         className="space-y-4 rounded-xl bg-[var(--fp-sage)] p-5 sm:p-7"
       >
@@ -60,6 +65,9 @@ export function ExternalApplicationConfirmationForm({
           <input
             className="mt-0.5 size-5 shrink-0 accent-primary"
             name="confirmedExternalSubmission"
+            aria-describedby="external-confirmation-help"
+            checked={acknowledged}
+            onChange={(event) => setAcknowledged(event.target.checked)}
             required
             type="checkbox"
           />
@@ -74,7 +82,20 @@ export function ExternalApplicationConfirmationForm({
             {error}
           </p>
         ) : null}
-        <button disabled={pending} className="workspace-action" type="submit">
+        <p
+          id="external-confirmation-help"
+          className="text-sm leading-6 text-muted-foreground"
+        >
+          {acknowledged
+            ? "This records your submission in FP. Only the host can confirm receipt."
+            : "Check the box after you submit on the host’s website."}
+        </p>
+        <button
+          disabled={pending}
+          aria-describedby="external-confirmation-help"
+          className={acknowledged ? "workspace-action" : "workspace-secondary"}
+          type="submit"
+        >
           {pending ? "Recording submission…" : "Confirm external submission"}
         </button>
       </form>

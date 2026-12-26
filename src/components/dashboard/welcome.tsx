@@ -9,16 +9,26 @@ export function StudentWelcome({ hasProfile }: { hasProfile: boolean }) {
   return (
     <div className="space-y-5 sm:space-y-6">
       <DashboardHeading
-        eyebrow="Student planner"
-        title="What needs your attention"
+        title={
+          <>
+            <span className="mb-2 block font-sans text-sm font-bold tracking-normal text-[var(--brand-clay)]">
+              What needs your attention?
+            </span>
+            {hasProfile ? (
+              <>
+                Finish <em>your profile</em>
+              </>
+            ) : (
+              <>
+                Find your <em>first opportunity</em>
+              </>
+            )}
+          </>
+        }
       />
       <section className={styles.welcome}>
         <div>
-          <h2>
-            {hasProfile
-              ? "Finish your profile"
-              : "Where would you like to start?"}
-          </h2>
+          <h2>Get suggestions for your goals</h2>
           <p>
             Tell us about your school, interests and goals. We’ll use them to
             suggest opportunities and help you plan each application.
@@ -29,7 +39,7 @@ export function StudentWelcome({ hasProfile }: { hasProfile: boolean }) {
               href="/dashboard/student/onboarding"
               prefetch={false}
             >
-              {hasProfile ? "Continue onboarding" : "Start onboarding"}
+              {hasProfile ? "Continue my profile" : "Create my profile"}
               <ArrowRight size={16} aria-hidden />
             </Link>
             <Link

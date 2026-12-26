@@ -359,6 +359,7 @@ export default async function StudentOpportunityApplyPage({
             Apply through Future Physicians
           </h2>
           <StudentApplicationForm
+            organizationName={organizationName}
             opportunityTitle={opportunity.title}
             detailHref={detailHref}
             directoryQuery={returnParams.toString()}

@@ -3,6 +3,7 @@ import {
   EventFact,
   StudentEvent,
 } from "@/components/student/student-event";
+import { StudentEventTime } from "@/components/student/student-event-time";
 import styles from "@/components/student/student-event.module.css";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 
@@ -11,11 +12,7 @@ import { EmptyState } from "@/components/dashboard/empty-state";
 
 import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
 import { prisma } from "@/lib/db/prisma";
-import {
-  canRegisterForEvent,
-  formatEventDate,
-  formatEventLabel,
-} from "@/lib/events/events";
+import { canRegisterForEvent, formatEventLabel } from "@/lib/events/events";
 import { assertStudentAccess } from "@/lib/student/authorization";
 import { getCurrentStudentProfile } from "@/lib/student/profile";
 import { getCompletedStudentProfile } from "@/lib/student/profile-completion";
@@ -90,7 +87,6 @@ export default async function StudentEventsPage() {
                   title={event.title}
                   eventType={formatEventLabel(event.eventType)}
                   description={event.description}
-                  starts={formatEventDate(event.startAt)}
                   startAt={event.startAt}
                   status={
                     registration ? formatEventLabel(registration.status) : null
@@ -113,7 +109,9 @@ export default async function StudentEventsPage() {
                   />
                   <EventFact
                     label="Registration deadline"
-                    value={formatEventDate(event.registrationDeadline)}
+                    value={
+                      <StudentEventTime value={event.registrationDeadline} />
+                    }
                   />
                   <EventFact
                     label="Capacity"

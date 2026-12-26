@@ -109,11 +109,34 @@ export function StudentPlanner({
   return (
     <div className={styles.planner}>
       <DashboardHeading
-        eyebrow={firstName ? "Welcome back, " + firstName : "Student planner"}
+        eyebrow={
+          tasks.length
+            ? firstName
+              ? "Welcome back, " + firstName
+              : "Student planner"
+            : undefined
+        }
         title={
-          <>
-            What needs <em>your attention</em>
-          </>
+          tasks.length ? (
+            <>
+              What needs <em>your attention</em>
+            </>
+          ) : (
+            <>
+              <span className="mb-2 block font-sans text-sm font-bold tracking-normal text-[var(--brand-clay)]">
+                What needs your attention?
+              </span>
+              {deadlines.length ? (
+                <>
+                  Upcoming <em>dates</em>
+                </>
+              ) : (
+                <>
+                  Plan your <em>next application</em>
+                </>
+              )}
+            </>
+          )
         }
       >
         <Link

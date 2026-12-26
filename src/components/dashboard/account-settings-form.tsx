@@ -8,6 +8,7 @@ import {
   type AccountSettingsActionState,
 } from "@/app/dashboard/settings/actions";
 import styles from "./settings.module.css";
+import { useRetainedForm } from "./use-retained-form";
 
 const initialState: AccountSettingsActionState = {
   error: null,
@@ -29,6 +30,7 @@ export function AccountSettingsForm({
     updateAccountDisplayName,
     initialState,
   );
+  const formRef = useRetainedForm();
   const [edited, setEdited] = useState(false);
   return (
     <form
@@ -42,7 +44,7 @@ export function AccountSettingsForm({
         );
       }}
       onSubmit={() => setEdited(false)}
-      onReset={(event) => event.preventDefault()}
+      ref={formRef}
     >
       <header>
         <h2>Display name</h2>

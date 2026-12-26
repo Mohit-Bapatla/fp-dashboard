@@ -1,9 +1,11 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { useRetainedForm } from "@/components/dashboard/use-retained-form";
+
+import { Check, LockKeyhole } from "lucide-react";
 import Link from "next/link";
 import styles from "@/components/dashboard/settings.module.css";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 
 import {
   type StudentNotificationPreferenceActionState,
@@ -81,17 +83,29 @@ export function StudentNotificationPreferencesForm({
 
   const [localErrors, setLocalErrors] =
     useState<StudentNotificationPreferenceFieldErrors>({});
+  const formRef = useRetainedForm();
   const [edited, setEdited] = useState(false);
+  const [changed, setChanged] = useState(false);
   const errors = edited ? localErrors : state.fieldErrors;
   const showResponse = !edited && !pending;
+  const unsaved = edited ? changed : Boolean(!pending && state.error);
+  useEffect(() => {
+    if (!unsaved) return;
+    function warnBeforeLeaving(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    window.addEventListener("beforeunload", warnBeforeLeaving);
+    return () => window.removeEventListener("beforeunload", warnBeforeLeaving);
+  }, [unsaved]);
   return (
     <form
       className={styles.preferences}
       id="reminders"
       action={action}
-      onReset={(event) => event.preventDefault()}
+      ref={formRef}
       onChange={(event) => {
-        const changed = Array.from(event.currentTarget.elements).some(
+        const valuesChanged = Array.from(event.currentTarget.elements).some(
           (control) => {
             if (
               !(control instanceof HTMLInputElement) ||
@@ -103,7 +117,8 @@ export function StudentNotificationPreferencesForm({
               : control.value !== control.defaultValue;
           },
         );
-        setEdited(changed);
+        setChanged(valuesChanged);
+        setEdited(true);
         if (Object.keys(errors).length) {
           const result = validateStudentNotificationPreferenceForm(
             new FormData(event.currentTarget),
@@ -136,12 +151,14 @@ export function StudentNotificationPreferencesForm({
         <h2>Reminders and weekly plan</h2>
         <p>
           Choose where FP sends planning reminders. Application confirmations
-          and other receipts are managed separately. Save below to apply your
-          changes.
+          and other receipts are managed separately.{" "}
+          {disabled ? null : "Save changes before leaving this page."}
         </p>
       </header>
       {disabled && (
-        <p className={styles.notice}>
+        <p className={styles.notice} id="reminders-unavailable">
+          <LockKeyhole aria-hidden size={17} className="mr-2 inline" />
+          Reminder settings are locked.{" "}
           <Link
             className="underline underline-offset-4"
             href="/dashboard/student/onboarding"
@@ -164,13 +181,7 @@ export function StudentNotificationPreferencesForm({
               label="In-app notifications"
               name="inAppEnabled"
             />
-            <PreferenceCheckbox
-              defaultChecked={values.emailEnabled}
-              description="At most one email summary per day, including your weekly plan."
-              disabled={disabled}
-              label="Email reminders"
-              name="emailEnabled"
-            />
+            <EmailDelivery values={values} disabled={disabled} />
           </div>
         </fieldset>
         <fieldset>
@@ -223,18 +234,6 @@ export function StudentNotificationPreferencesForm({
                 {errors.deadlineDays}
               </p>
             )}
-          </div>
-        </fieldset>
-        <fieldset>
-          <legend>Weekly email</legend>
-          <div>
-            <PreferenceCheckbox
-              name="weeklyDigestEnabled"
-              label="Send my weekly FP action summary"
-              description="Sent only when your weekly plan has an action. Email delivery must also be enabled."
-              defaultChecked={values.weeklyDigestEnabled}
-              disabled={disabled}
-            />
           </div>
         </fieldset>
         <fieldset>
@@ -310,13 +309,28 @@ export function StudentNotificationPreferencesForm({
           </div>
         </fieldset>
       </div>
-      <div className={styles.save}>
+      <div
+        className={styles.save}
+        data-active={
+          unsaved ||
+          pending ||
+          (showResponse && Boolean(state.success)) ||
+          undefined
+        }
+      >
         <button
           className="workspace-action"
+          aria-label={pending ? "Saving reminders…" : "Save reminder settings"}
           disabled={disabled || pending}
           type="submit"
         >
-          {pending ? "Saving reminders…" : "Save reminder settings"}
+          {pending ? (
+            "Saving reminders…"
+          ) : (
+            <>
+              Save<span className={styles.buttonTail}> reminder settings</span>
+            </>
+          )}
         </button>
         {state.error && showResponse && (
           <p role="alert" className="text-error">
@@ -327,7 +341,7 @@ export function StudentNotificationPreferencesForm({
           {pending
             ? "Saving your preferences…"
             : edited
-              ? "Unsaved changes"
+              ? changed && "Unsaved changes"
               : state.success && (
                   <>
                     <Check size={17} aria-hidden />
@@ -340,13 +354,47 @@ export function StudentNotificationPreferencesForm({
   );
 }
 
+function EmailDelivery({
+  values,
+  disabled,
+}: Required<StudentNotificationPreferencesFormProps>) {
+  const [emailEnabled, setEmailEnabled] = useState(values.emailEnabled);
+  return (
+    <>
+      <PreferenceCheckbox
+        defaultChecked={values.emailEnabled}
+        description="At most one email summary per day, including your weekly plan."
+        disabled={disabled}
+        label="Email reminders"
+        name="emailEnabled"
+        onChange={setEmailEnabled}
+      />
+      <PreferenceCheckbox
+        name="weeklyDigestEnabled"
+        label="Send my weekly FP action summary"
+        description={
+          disabled
+            ? "Your weekly plan requires email reminders."
+            : emailEnabled
+              ? "Sent only when your weekly plan has an action."
+              : "Turn on Email reminders above to receive your weekly plan."
+        }
+        defaultChecked={values.weeklyDigestEnabled}
+        disabled={disabled}
+      />
+    </>
+  );
+}
+
 function PreferenceCheckbox({
   defaultChecked,
   description,
   disabled,
   label,
   name,
+  onChange,
 }: {
+  onChange?: (checked: boolean) => void;
   defaultChecked: boolean;
   description: string;
   disabled: boolean;
@@ -364,12 +412,25 @@ function PreferenceCheckbox({
           type="checkbox"
           role="switch"
           aria-label={label}
-          aria-describedby={name + "-help"}
+          aria-describedby={
+            name + "-help" + (disabled ? " reminders-unavailable" : "")
+          }
           defaultChecked={defaultChecked}
+          onChange={
+            onChange ? (event) => onChange(event.target.checked) : undefined
+          }
           disabled={disabled}
           name={name}
         />
-        <span className={styles.track} aria-hidden />
+        {disabled ? (
+          <LockKeyhole
+            aria-hidden
+            size={18}
+            className="text-muted-foreground"
+          />
+        ) : (
+          <span className={styles.track} aria-hidden />
+        )}
       </span>
     </label>
   );

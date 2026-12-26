@@ -86,6 +86,11 @@ export function NotificationList({
                 </div>
                 <h3>{title}</h3>
                 {body && <p>{body}</p>}
+                {!actionUrl && (
+                  <p className="text-sm text-muted-foreground">
+                    No record linked to this update.
+                  </p>
+                )}
               </div>
               <div className={styles.actions}>
                 {actionUrl && (

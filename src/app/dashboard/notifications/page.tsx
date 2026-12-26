@@ -8,6 +8,7 @@ import { NotificationList } from "@/components/notifications/notification-list";
 import { getRoleFromSessionClaims } from "@/lib/auth/roles";
 import { syncCurrentUserFromClerk } from "@/lib/auth/user-sync";
 import { prisma } from "@/lib/db/prisma";
+import { safeNotificationActionUrl } from "@/lib/notifications/notifications";
 
 export default async function NotificationsPage() {
   const { redirectToSignIn, sessionClaims, userId } = await auth();
@@ -74,7 +75,7 @@ export default async function NotificationsPage() {
     <div className="space-y-5 sm:space-y-6">
       <DashboardHeading
         title="Notifications"
-        description="Open an update to see its related record."
+        description="Open a linked record or mark an update as read."
       >
         {role === "STUDENT" && (
           <Link
@@ -87,7 +88,10 @@ export default async function NotificationsPage() {
         )}
       </DashboardHeading>
       <NotificationList
-        notifications={notifications}
+        notifications={notifications.map((item) => ({
+          ...item,
+          actionUrl: safeNotificationActionUrl(item.actionUrl),
+        }))}
         totalCount={totalCount}
         unreadCount={unreadCount}
       />

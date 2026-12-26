@@ -1,5 +1,7 @@
 "use client";
 
+import { useRetainedForm } from "@/components/dashboard/use-retained-form";
+
 import { useActionState, useEffect, useRef, useState } from "react";
 import { SubmitAction } from "@/components/dashboard/submit-action";
 import Link from "next/link";
@@ -16,6 +18,7 @@ type StudentApplicationFormProps = {
   directoryQuery: string;
   opportunityId: string;
   opportunityTitle: string;
+  organizationName: string;
   recommendationSource?: string;
   resumes: Array<{
     id: string;
@@ -29,6 +32,7 @@ export function StudentApplicationForm({
   directoryQuery,
   opportunityId,
   opportunityTitle,
+  organizationName,
   recommendationSource,
   resumes,
 }: StudentApplicationFormProps) {
@@ -39,7 +43,7 @@ export function StudentApplicationForm({
   const [resumeId, setResumeId] = useState(resumes[0]?.id ?? "");
   const [statement, setStatement] = useState("");
   const selectedResume = resumes.find((resume) => resume.id === resumeId);
-  const formRef = useRef<HTMLFormElement>(null);
+  const formRef = useRetainedForm();
   const formErrorRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
@@ -61,7 +65,7 @@ export function StudentApplicationForm({
     if (state.formError) {
       formErrorRef.current?.focus();
     }
-  }, [state.fieldErrors, state.formError]);
+  }, [formRef, state.fieldErrors, state.formError]);
 
   return (
     <form action={action} className="space-y-6" ref={formRef}>
@@ -174,17 +178,33 @@ export function StudentApplicationForm({
         </p>
       ) : null}
 
-      <p className="text-sm leading-6 text-muted-foreground">
-        Submitting sends your application with your selected resume and any
-        statement you added. Check both before continuing.
-      </p>
+      <div
+        className="border-t border-border pt-5 text-sm leading-6"
+        aria-live="polite"
+      >
+        <p>
+          Applying to <strong>{opportunityTitle}</strong> at{" "}
+          <strong>{organizationName}</strong>
+        </p>
+        <p className="text-muted-foreground">
+          {selectedResume ? (
+            <>
+              You’ll send {selectedResume.fileName}
+              {statement.trim() ? " and your statement" : ""} with your
+              application.
+            </>
+          ) : (
+            "Select your resume before submitting."
+          )}
+        </p>
+      </div>
       <div className="flex flex-wrap gap-3">
         <SubmitAction
           pendingLabel="Submitting…"
           disabled={!selectedResume}
           review={{
             heading: "Submit this application?",
-            subject: opportunityTitle,
+            subject: opportunityTitle + " · " + organizationName,
             confirm: "Submit application",
             explanation: `You’re sending ${selectedResume?.fileName}${statement.trim() ? " and your statement" : ""} with this application.`,
           }}

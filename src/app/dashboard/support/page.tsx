@@ -75,7 +75,7 @@ export default async function SupportPage() {
         />
         <SupportCard
           actionLabel={DASHBOARD_SUPPORT_ACTION.label}
-          description="Reach the Future Physicians team if you’re stuck."
+          description="Before contacting the team, hide private details in screenshots. Leave out passwords and medical information."
           href={DASHBOARD_SUPPORT_ACTION.href}
           icon={Mail}
           title="Contact support"

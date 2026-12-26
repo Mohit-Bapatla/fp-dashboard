@@ -261,7 +261,43 @@
   .preferences fieldset > div {
     margin-left: 34%;
   }
-  .preferences .save {
+  .preferences .save:not([data-active]) {
     margin-left: 34%;
+  }
+}
+
+.preferences .save button {
+  gap: 0;
+}
+.buttonTail {
+  white-space: pre-wrap;
+}
+.preferences .save[data-active] {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  padding: 0.65rem clamp(0.65rem, 1.8vw, 1.2rem)
+    max(0.65rem, env(safe-area-inset-bottom));
+  background: var(--fp-sage);
+  border-block: 1px solid #829784;
+  justify-content: space-between;
+}
+.preferences .save[data-active] p {
+  font-weight: 720;
+}
+.preferences :is(input, label) {
+  scroll-margin-block-end: 6rem;
+}
+@container settings (width < 26rem) {
+  .preferences .save[data-active] .buttonTail {
+    display: none;
+  }
+  .preferences .save[data-active] p {
+    font-size: 0.82rem;
+  }
+}
+@media (max-height: 30rem) {
+  .preferences .save[data-active] {
+    position: static;
   }
 }

@@ -45,16 +45,29 @@ export function GuideChecklist({
   children,
   title,
 }: {
-  children: string[];
+  children: Array<string | { text: string; href: string }>;
   title: string;
 }) {
   return (
     <section>
       <h2>{title}</h2>
       <ol>
-        {children.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
+        {children.map((item) =>
+          typeof item === "string" ? (
+            <li key={item}>{item}</li>
+          ) : (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                prefetch={false}
+                className={styles.stepLink}
+              >
+                {item.text}
+                <ArrowRight size={16} aria-hidden />
+              </Link>
+            </li>
+          ),
+        )}
       </ol>
     </section>
   );

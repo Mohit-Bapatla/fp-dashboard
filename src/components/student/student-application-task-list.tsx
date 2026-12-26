@@ -133,6 +133,7 @@ function TaskCard({
 }) {
   const TaskHeading = inWorkspace ? "h4" : "h3";
   const href = getApplicationTaskHref(task, task.opportunityId);
+  const requiresSubmission = requiresAuthoritativeApplicationAction(task.type);
   const dueAtValue = task.dueAt?.toISOString().slice(0, 10) ?? null;
 
   return (
@@ -171,15 +172,23 @@ function TaskCard({
         </p>
       )}
       {(!inWorkspace || !href.endsWith(`#task-${task.id}`)) && (
-        <Link className="workspace-link" prefetch={false} href={href}>
+        <Link
+          className={
+            requiresSubmission &&
+            task.status !== "COMPLETE" &&
+            task.status !== "SKIPPED"
+              ? "workspace-action mt-3"
+              : "workspace-link"
+          }
+          prefetch={false}
+          href={href}
+        >
           Open action <span className="sr-only">for {task.title}</span>
           <ArrowRight aria-hidden size={16} />
         </Link>
       )}
       <StudentTaskControls
-        completionRequiresApplicationAction={requiresAuthoritativeApplicationAction(
-          task.type,
-        )}
+        completionRequiresApplicationAction={requiresSubmission}
         customTaskEditable={
           task.source === "STUDENT" &&
           task.type === "CUSTOM" &&

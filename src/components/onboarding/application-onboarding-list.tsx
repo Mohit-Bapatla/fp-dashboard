@@ -3,6 +3,7 @@ import {
   reviewOnboardingItem,
   submitOnboardingItemConfirmation,
 } from "@/app/dashboard/onboarding/actions";
+import { SubmitAction } from "@/components/dashboard/submit-action";
 import type { ApplicationOnboardingItemStatus } from "@/generated/prisma/enums";
 
 export type ApplicationOnboardingItemView = {
@@ -60,20 +61,31 @@ export function ApplicationOnboardingList({
   }
 
   return (
-    <section className="mt-5 rounded-lg border border-border bg-background p-4">
+    <section
+      className={
+        mode === "student"
+          ? "border-t border-border pt-5"
+          : "mt-5 rounded-lg border border-border bg-background p-4"
+      }
+    >
       <h3 className="text-sm font-semibold text-foreground">
         Onboarding checklist
       </h3>
       <p className="mt-1 text-sm leading-6 text-muted-foreground">
-        Track confirmations and partner-specific requirements as status metadata
-        only. Do not upload sensitive documents here.
+        {mode === "student"
+          ? "Confirm each step with your host. Keep personal and medical details out of your notes."
+          : "Track confirmations and partner-specific requirements as status metadata only. Do not upload sensitive documents here."}
       </p>
 
       {items.length > 0 ? (
         <div className="mt-4 grid gap-3">
           {items.map((item) => (
             <article
-              className="rounded-md border border-border bg-muted/20 p-3"
+              className={
+                mode === "student"
+                  ? "border-t border-border pt-4"
+                  : "rounded-md border border-border bg-muted/20 p-3"
+              }
               key={item.id}
             >
               <div className="flex flex-wrap items-center gap-2">
@@ -101,7 +113,8 @@ export function ApplicationOnboardingList({
               ) : null}
               {item.studentNotes ? (
                 <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  Student: {item.studentNotes}
+                  {mode === "student" ? "Your notes · " : "Student: "}
+                  {item.studentNotes}
                 </p>
               ) : null}
               {item.reviewerNotes ? (
@@ -113,28 +126,48 @@ export function ApplicationOnboardingList({
               {mode === "student" &&
               item.status !== "APPROVED" &&
               item.status !== "WAIVED" ? (
-                <form
-                  action={submitOnboardingItemConfirmation}
-                  className="mt-3 grid gap-3"
+                <details
+                  className="workspace-disclosure mt-2"
+                  open={item.status !== "SUBMITTED"}
                 >
-                  <input name="itemId" type="hidden" value={item.id} />
-                  <input name="redirectTo" type="hidden" value={redirectTo} />
-                  <label className="text-sm font-medium text-foreground">
-                    Confirmation notes
-                    <textarea
-                      className="mt-2 min-h-20 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
-                      defaultValue={item.studentNotes ?? ""}
-                      maxLength={1000}
-                      name="studentNotes"
-                    />
-                  </label>
-                  <button
-                    className="inline-flex min-h-10 w-fit items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90"
-                    type="submit"
+                  <summary>
+                    {item.status === "SUBMITTED"
+                      ? "Update confirmation"
+                      : item.status === "NEEDS_CHANGES"
+                        ? "Revise confirmation"
+                        : "Confirm this step"}
+                    <span className="sr-only"> for {item.title}</span>
+                  </summary>
+                  <form
+                    action={submitOnboardingItemConfirmation}
+                    className="grid gap-3"
                   >
-                    Submit confirmation
-                  </button>
-                </form>
+                    <input name="itemId" type="hidden" value={item.id} />
+                    <input name="redirectTo" type="hidden" value={redirectTo} />
+                    <label className="text-sm font-medium">
+                      Confirmation notes (optional)
+                      <textarea
+                        className="workspace-field mt-2 min-h-20"
+                        defaultValue={item.studentNotes ?? ""}
+                        maxLength={1000}
+                        name="studentNotes"
+                      />
+                    </label>
+                    {item.status === "SUBMITTED" && (
+                      <p className="text-sm text-muted-foreground">
+                        This replaces the notes you sent for this step.
+                      </p>
+                    )}
+                    <SubmitAction
+                      className="workspace-action w-fit"
+                      pendingLabel="Sending…"
+                    >
+                      {item.status === "NOT_STARTED"
+                        ? "Submit confirmation"
+                        : "Send updated confirmation"}
+                    </SubmitAction>
+                  </form>
+                </details>
               ) : null}
 
               {mode === "reviewer" ? (

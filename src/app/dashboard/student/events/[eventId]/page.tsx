@@ -2,16 +2,13 @@ import {
   StudentEventRegistration,
   EventFact,
 } from "@/components/student/student-event";
+import { StudentEventTime } from "@/components/student/student-event-time";
 import styles from "@/components/student/student-event.module.css";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { prisma } from "@/lib/db/prisma";
-import {
-  canRegisterForEvent,
-  formatEventDate,
-  formatEventLabel,
-} from "@/lib/events/events";
+import { canRegisterForEvent, formatEventLabel } from "@/lib/events/events";
 import { assertStudentAccess } from "@/lib/student/authorization";
 import { getCurrentStudentProfile } from "@/lib/student/profile";
 import { getCompletedStudentProfile } from "@/lib/student/profile-completion";
@@ -78,8 +75,14 @@ export default async function StudentEventDetailPage({
         </p>
 
         <dl>
-          <EventFact label="Starts" value={formatEventDate(event.startAt)} />
-          <EventFact label="Ends" value={formatEventDate(event.endAt)} />
+          <EventFact
+            label="Starts"
+            value={<StudentEventTime value={event.startAt} />}
+          />
+          <EventFact
+            label="Ends"
+            value={<StudentEventTime value={event.endAt} />}
+          />
           <EventFact label="Location" value={event.location || "Not set"} />
           <EventFact
             label="Virtual link"
@@ -87,7 +90,7 @@ export default async function StudentEventDetailPage({
           />
           <EventFact
             label="Registration deadline"
-            value={formatEventDate(event.registrationDeadline)}
+            value={<StudentEventTime value={event.registrationDeadline} />}
           />
           <EventFact
             label="Capacity"

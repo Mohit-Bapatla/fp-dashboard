@@ -5,13 +5,34 @@ import { BellRing, ClipboardCheck, FileClock, LifeBuoy } from "lucide-react";
 import { assertStudentAccess } from "@/lib/student/authorization";
 
 const studentChecklist = [
-  "Complete your student profile so opportunities can be matched to your goals.",
-  "Upload a resume and check how the dashboard read it before applying.",
-  "Search and filter published opportunities.",
-  "Apply to opportunities that match your interests and availability.",
-  "Submit a placement request when the board does not have the right fit.",
-  "Check notifications for application, interview, onboarding, and event updates.",
-  "Share feedback from application and placement request pages.",
+  {
+    text: "Complete your student profile.",
+    href: "/dashboard/student/profile",
+  },
+  {
+    text: "Upload a resume and check how FP read it.",
+    href: "/dashboard/student/profile#resume",
+  },
+  {
+    text: "Search and filter published opportunities.",
+    href: "/dashboard/student/opportunities",
+  },
+  {
+    text: "Review saved opportunities before applying.",
+    href: "/dashboard/student/saved",
+  },
+  {
+    text: "Request help finding a placement.",
+    href: "/dashboard/student/placement-requests/new",
+  },
+  {
+    text: "Check notifications for updates.",
+    href: "/dashboard/notifications",
+  },
+  {
+    text: "Track your applications and share feedback.",
+    href: "/dashboard/student/applications",
+  },
 ];
 
 export default async function StudentBetaPage() {
@@ -26,7 +47,7 @@ export default async function StudentBetaPage() {
 
       <Guide
         checklist={
-          <GuideChecklist title="Student onboarding checklist">
+          <GuideChecklist title="Get started">
             {studentChecklist}
           </GuideChecklist>
         }

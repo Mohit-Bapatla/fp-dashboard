@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { StudentEventTime } from "./student-event-time";
 import type { ReactNode } from "react";
 import { SubmitAction } from "@/components/dashboard/submit-action";
 import {
@@ -86,7 +87,6 @@ export function StudentEvent({
   title,
   eventType,
   startAt,
-  starts,
   description,
   status,
   children,
@@ -96,7 +96,6 @@ export function StudentEvent({
   title: string;
   eventType: string;
   startAt: Date;
-  starts: string;
   description: string | null;
   status: string | null;
   children: ReactNode;
@@ -106,7 +105,7 @@ export function StudentEvent({
   return (
     <article className={styles.event}>
       <div>
-        <time dateTime={startAt.toISOString()}>{starts}</time>
+        <StudentEventTime value={startAt} />
         <p>{eventType}</p>
         {status && (
           <span className="workspace-badge workspace-info">{status}</span>
@@ -131,7 +130,13 @@ export function StudentEvent({
   );
 }
 
-export function EventFact({ label, value }: { label: string; value: string }) {
+export function EventFact({
+  label,
+  value,
+}: {
+  label: string;
+  value: ReactNode;
+}) {
   return (
     <div>
       <dt>{label}</dt>

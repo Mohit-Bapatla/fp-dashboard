@@ -295,6 +295,7 @@ function SpecialtyTagInput({
     uniqueSpecialties(splitSpecialties(values.interestedSpecialties)),
   );
   const [customValue, setCustomValue] = useState("");
+  const [showAll, setShowAll] = useState(false);
   const error = errors.interestedSpecialties;
   const errorId = "student-interested-specialties-error";
 
@@ -307,6 +308,22 @@ function SpecialtyTagInput({
         (suggestion) => suggestion.toLowerCase() === value.toLowerCase(),
       ),
   );
+
+  const preview = [
+    "Cardiology",
+    "Neuroscience",
+    "Pediatrics",
+    "Surgery",
+    "Public health",
+    "Research",
+  ];
+  const visible = specialtySuggestions.filter(
+    (suggestion) =>
+      preview.includes(suggestion) ||
+      selectedKeys.has(suggestion.toLowerCase()),
+  );
+  const hiddenCount = specialtySuggestions.length - visible.length;
+  const specialties = uniqueSpecialties([...selected, ...customEntries]);
 
   function addCustomEntries() {
     if (!customEntries.length) return;
@@ -343,21 +360,24 @@ function SpecialtyTagInput({
       <input
         name="interestedSpecialties"
         type="hidden"
-        value={uniqueSpecialties([...selected, ...customEntries]).join(", ")}
+        value={specialties.join(", ")}
       />
       <p
         className="text-sm leading-6 text-muted-foreground"
         id="specialty-help"
       >
-        Choose at least one specialty or add your own.
+        Choose one or more, or add your own.{" "}
+        <strong role="status" className="text-primary">
+          {specialties.length} selected
+        </strong>
       </p>
       {error ? (
         <p className="mt-1 text-xs text-error" id={errorId}>
           {error}
         </p>
       ) : null}
-      <div className={styles.specialties}>
-        {specialtySuggestions.map((suggestion) => {
+      <div className={styles.specialties} id="specialty-options">
+        {(showAll ? specialtySuggestions : visible).map((suggestion) => {
           const active = selectedKeys.has(suggestion.toLowerCase());
           return (
             <button
@@ -372,14 +392,29 @@ function SpecialtyTagInput({
               onClick={() => toggleSpecialty(suggestion)}
               type="button"
             >
-              <Check aria-hidden size={15} className="shrink-0" />
+              <span className={styles.indicator}>
+                <Check aria-hidden size={13} strokeWidth={3} />
+              </span>
               {suggestion}
             </button>
           );
         })}
       </div>
+      {(showAll || hiddenCount > 0) && (
+        <button
+          aria-controls="specialty-options"
+          aria-expanded={showAll}
+          className="workspace-link mt-1"
+          onClick={() => setShowAll(!showAll)}
+          type="button"
+        >
+          {showAll
+            ? "Show fewer specialties"
+            : "Show " + hiddenCount + " more specialties"}
+        </button>
+      )}
       <label
-        className="mt-4 block text-sm font-medium text-foreground"
+        className="mt-2 block text-sm font-medium text-foreground"
         htmlFor="student-custom-specialty"
       >
         Add a custom specialty
@@ -480,6 +515,17 @@ export function StudentOnboardingForm({
   );
   const handledSaveSequence = useRef(initialState.saveSequence);
   const errorSummaryRef = useRef<HTMLDivElement>(null);
+  const optionalInterests = useRef<HTMLDetailsElement>(null);
+  const optionalError =
+    fieldErrors.languages ||
+    fieldErrors.certifications ||
+    fieldErrors.preferredSeasons ||
+    fieldErrors.feePreference ||
+    fieldErrors.paidOnlyPreference;
+  useEffect(() => {
+    if (optionalError && optionalInterests.current)
+      optionalInterests.current.open = true;
+  }, [optionalError, validationAttempt]);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const lastStep = useRef(initialStep);
   useEffect(() => {
@@ -894,7 +940,7 @@ export function StudentOnboardingForm({
             }
             aria-invalid={Boolean(fieldErrors.opportunityTypes)}
           >
-            <legend className="text-sm font-medium text-foreground">
+            <legend className="text-base font-semibold text-foreground">
               Opportunity types
               <span aria-hidden="true" className="text-primary">
                 {" "}
@@ -905,11 +951,11 @@ export function StudentOnboardingForm({
             <div className={styles.options}>
               {opportunityTypeOptions.map((type) => (
                 <label
-                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-border bg-background px-3 text-sm text-foreground transition-colors has-[:checked]:border-primary has-[:checked]:bg-primary/[0.04]"
+                  className="flex min-h-11 cursor-pointer items-center rounded-lg border border-border bg-background text-sm text-foreground transition-colors has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground"
                   key={type}
                 >
                   <input
-                    className="size-4 shrink-0 accent-primary"
+                    className="size-4 shrink-0 accent-white"
                     defaultChecked={state.values.opportunityTypes.includes(
                       type,
                     )}
@@ -941,54 +987,63 @@ export function StudentOnboardingForm({
             name="availability"
             placeholder="Weekday evenings, Saturday mornings"
             required
-            rows={3}
+            rows={2}
             values={state.values}
           />
-          <div className="grid gap-5 sm:grid-cols-2">
-            <TextField
-              errors={fieldErrors}
-              label="Languages"
-              name="languages"
-              placeholder="English, Spanish"
-              rows={3}
-              values={state.values}
-            />
-            <TextField
-              errors={fieldErrors}
-              label="Certifications"
-              name="certifications"
-              placeholder="CPR, BLS"
-              rows={3}
-              values={state.values}
-            />
-            <TextField
-              errors={fieldErrors}
-              label="Preferred seasons"
-              name="preferredSeasons"
-              placeholder="Summer, Fall"
-              values={state.values}
-            />
-            <SelectField
-              errors={fieldErrors}
-              label="Program fees in recommendations"
-              name="feePreference"
-              values={state.values}
-            >
-              <option value="">Any fee or unknown cost</option>
-              <option value="AVOID_FEES">Hide known fees</option>
-              <option value="FREE_ONLY">Only programs marked free</option>
-            </SelectField>
-            <SelectField
-              errors={fieldErrors}
-              label="Paid opportunities only"
-              name="paidOnlyPreference"
-              values={state.values}
-            >
-              <option value="">No preference</option>
-              <option value="true">Yes</option>
-              <option value="false">No</option>
-            </SelectField>
-          </div>
+          <details
+            ref={optionalInterests}
+            className="workspace-disclosure border-t border-border"
+          >
+            <summary>Optional preferences and skills</summary>
+            <p className="mb-4 text-sm text-muted-foreground">
+              Languages, certifications, seasons, fees and pay
+            </p>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <TextField
+                errors={fieldErrors}
+                label="Languages"
+                name="languages"
+                placeholder="English, Spanish"
+                rows={3}
+                values={state.values}
+              />
+              <TextField
+                errors={fieldErrors}
+                label="Certifications"
+                name="certifications"
+                placeholder="CPR, BLS"
+                rows={3}
+                values={state.values}
+              />
+              <TextField
+                errors={fieldErrors}
+                label="Preferred seasons"
+                name="preferredSeasons"
+                placeholder="Summer, Fall"
+                values={state.values}
+              />
+              <SelectField
+                errors={fieldErrors}
+                label="Program fees in recommendations"
+                name="feePreference"
+                values={state.values}
+              >
+                <option value="">Any fee or unknown cost</option>
+                <option value="AVOID_FEES">Hide known fees</option>
+                <option value="FREE_ONLY">Only programs marked free</option>
+              </SelectField>
+              <SelectField
+                errors={fieldErrors}
+                label="Paid opportunities only"
+                name="paidOnlyPreference"
+                values={state.values}
+              >
+                <option value="">No preference</option>
+                <option value="true">Yes</option>
+                <option value="false">No</option>
+              </SelectField>
+            </div>
+          </details>
         </section>
 
         <section
