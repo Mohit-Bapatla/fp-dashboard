@@ -73,6 +73,7 @@ export default async function StudentOpportunityApplyPage({
       id: true,
       title: true,
       deadline: true,
+      endsAt: true,
       opensAt: true,
       isRolling: true,
       location: true,

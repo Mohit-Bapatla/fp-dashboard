@@ -1,3 +1,4 @@
+import { programVisibleSince } from "@/lib/opportunities/program-end";
 import {
   dashboardUrgentTasks,
   readTaskSummaries,
@@ -233,6 +234,7 @@ export default async function StudentDashboardPage({
             applicationMethod: true,
             availabilityStatus: true,
             deadline: true,
+            endsAt: true,
             id: true,
             opensAt: true,
             organization: { select: { name: true } },
@@ -260,6 +262,7 @@ export default async function StudentDashboardPage({
       select: {
         availabilityStatus: true,
         deadline: true,
+        endsAt: true,
         id: true,
         opensAt: true,
         organization: { select: { name: true } },
@@ -311,6 +314,15 @@ export default async function StudentDashboardPage({
         status: { in: [...workspaceStatuses] },
         opportunity: {
           ...workspaceOpportunityAccess(profile.id),
+          AND: [
+            {
+              OR: [
+                { visibility: "STUDENT_PRIVATE" },
+                { endsAt: null },
+                { endsAt: { gte: programVisibleSince(now) } },
+              ],
+            },
+          ],
           deadline: { gte: now },
         },
       },

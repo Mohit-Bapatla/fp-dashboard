@@ -38,6 +38,17 @@ describe("public requirement groups and private profile isolation", () => {
       },
     );
   });
+  it("falls back to exact SQL if a catalog load spans the UTC end-date boundary", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2027-01-31T23:59:59.999Z"));
+      const pending = visibleEligibilityCounts(student);
+      vi.setSystemTime(new Date("2027-02-01T00:00:00Z"));
+      expect(await pending).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it("shares public grouping work without sharing the result of a match", async () => {
     rows = [
       base,

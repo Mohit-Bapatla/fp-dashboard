@@ -1,3 +1,4 @@
+import { programVisibleSince } from "@/lib/opportunities/program-end";
 import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import {
@@ -91,10 +92,13 @@ export function weeklyCursorSql(
   // Probe interviews by application. Comparing status as text avoids an
   // index bitmap of all scheduled interviews for every application when
   // planner estimates lag a large change in history.
+  // A student can keep a personal target, tasks and scheduled interviews
+  // after a public program ends. Only its official dates stop appearing.
+  const activeProgram = Prisma.sql`(o.visibility='STUDENT_PRIVATE' OR o."endsAt" IS NULL OR o."endsAt">=${programVisibleSince(now).toISOString()}::timestamp)`;
   const scheduled = Prisma.sql`coalesce(i."scheduledAt",s."startsAt")`;
   return Prisma.sql`DECLARE weekly_plan NO SCROLL CURSOR FOR
    WITH applications AS MATERIALIZED (
-     SELECT a.id,a.status,a."targetDeadline",o.id AS opportunity,o.title,o.deadline,o."opensAt",
+     SELECT a.id,a.status,a."targetDeadline",o.id AS opportunity,o.title,CASE WHEN ${activeProgram} THEN o.deadline END AS deadline,o."opensAt",
        coalesce(nullif(o."studentOrganizationName",''),org.name) AS organization
      FROM "Application" a JOIN "Opportunity" o ON o.id=a."opportunityId"
        JOIN "PartnerOrganization" org ON org.id=o."organizationId"
@@ -152,6 +156,7 @@ export function weeklyCursorSql(
        JOIN "PartnerOrganization" org ON org.id=o."organizationId"
      WHERE o."availabilityStatus"=ANY(${[...preparableAvailabilityStatuses]}::"OpportunityAvailabilityStatus"[])
        AND o."opensAt">${now.toISOString()}::timestamp AND o."opensAt"<${upper}::timestamp
+       AND ${activeProgram}
        AND (o.deadline IS NULL OR o."opensAt"<=o.deadline)
    ORDER BY priority ASC, date ASC NULLS LAST, kind ASC, source ASC`;
 }

@@ -1,3 +1,4 @@
+import { programHasEnded } from "@/lib/opportunities/program-end";
 import { taskLink } from "@/lib/student/task-link";
 import type { StudentNotificationType } from "@/generated/prisma/enums";
 import { getOpeningTiming } from "@/lib/opportunities/opening";
@@ -32,6 +33,7 @@ export type StudentReminderApplication = {
   opportunity: {
     availabilityStatus: string;
     deadline: Date | null;
+    endsAt?: Date | null;
     id: string;
     opensAt: Date | null;
     title: string;
@@ -57,6 +59,7 @@ export type StudentReminderSavedOpportunity = {
     verificationStatus?: string;
     availabilityStatus: string;
     deadline: Date | null;
+    endsAt?: Date | null;
     id: string;
     opensAt: Date | null;
     title: string;
@@ -80,6 +83,7 @@ function watchStatus(o: Watched, now: Date) {
   if (
     (o.status && o.status !== "PUBLISHED") ||
     (o.verificationStatus && o.verificationStatus !== "VERIFIED") ||
+    programHasEnded(o.endsAt, now) ||
     (o.deadline && o.deadline < now)
   )
     return "CLOSED";
@@ -246,6 +250,7 @@ export function buildStudentReminderCandidates({
     if (
       preference.deadlineAlertsEnabled &&
       preSubmissionStatuses.has(application.status) &&
+      !programHasEnded(opportunity.endsAt, now) &&
       opportunity.deadline
     ) {
       const days = deadlineOffset(opportunity.deadline, now, timezone);
@@ -566,7 +571,8 @@ export function buildStudentReminderCandidates({
 
     for (const source of openingSources) {
       const opportunity = source.opportunity;
-      if (!opportunity.opensAt) continue;
+      if (!opportunity.opensAt || programHasEnded(opportunity.endsAt, now))
+        continue;
       const timing = getOpeningTiming(opportunity, now);
 
       const days = differenceInStudentCalendarDays(

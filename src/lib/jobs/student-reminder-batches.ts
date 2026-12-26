@@ -93,6 +93,7 @@ export function reminderCursorSql(
      WHERE t.status NOT IN ('COMPLETE','SKIPPED') AND t."dueAt" IS NOT NULL
    )
    SELECT e.*,o.id,o.title,o."availabilityStatus"::text AS "availabilityStatus",
+    CASE WHEN o.visibility='PUBLIC_DIRECTORY' THEN o."endsAt" END AS "endsAt",
     o.deadline,o."opensAt",o."paidStatus",o.status::text AS status,
     o."verificationStatus"::text AS "verificationStatus"
    FROM events e JOIN "Opportunity" o ON o.id=e.opportunity
@@ -141,6 +142,7 @@ function forRules(
       title: row.title,
       availabilityStatus: row.availabilityStatus,
       deadline: row.kind === 0 ? row.deadline : null,
+      endsAt: row.endsAt,
       opensAt: row.kind === 0 ? row.opensAt : null,
       paidStatus: row.paidStatus,
       status: row.status,

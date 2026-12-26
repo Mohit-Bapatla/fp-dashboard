@@ -70,6 +70,10 @@ async function create(tx: Tx) {
       (CASE WHEN i=1 THEN 'INTERVIEW' WHEN i=129 THEN 'WITHDRAWN' ELSE 'DRAFT' END)::"ApplicationStatus",
       timestamp '2027-02-04 00:00:00',now()
     FROM generate_series(1,130) i`;
+  await tx.opportunity.updateMany({
+    where: { id: { in: [fixture + "2", fixture + "145"] } },
+    data: { endsAt: new Date("2027-01-31T23:59:59.999Z") },
+  });
   await tx.interviewRequest.create({
     data: {
       id: "reminder-interview",
@@ -145,6 +149,7 @@ async function reference(tx: Tx) {
               id: true,
               title: true,
               deadline: true,
+              endsAt: true,
               opensAt: true,
               availabilityStatus: true,
             },
@@ -187,6 +192,7 @@ async function reference(tx: Tx) {
               id: true,
               title: true,
               deadline: true,
+              endsAt: true,
               opensAt: true,
               availabilityStatus: true,
               status: true,

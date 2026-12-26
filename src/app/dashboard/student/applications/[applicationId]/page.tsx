@@ -102,6 +102,7 @@ export default async function ApplicationWorkspacePage({
           applicationMethod: true,
           availabilityStatus: true,
           deadline: true,
+          endsAt: true,
           officialApplicationUrl: true,
           officialSourceUrl: true,
           opensAt: true,
