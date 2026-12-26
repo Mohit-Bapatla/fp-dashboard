@@ -138,7 +138,16 @@ async function main() {
     let connected = pool.totalCount,
       active = 0,
       waiting = 0;
+    // Integrate the observed pending query count for a queue-time estimate.
+    // This is a 10 ms sample, not instrumentation of individual SQL calls.
+    let prior = performance.now(),
+      priorCount = 0,
+      queueAreaMs = 0;
     const observe = () => {
+      const now = performance.now();
+      queueAreaMs += ((priorCount + pool.waitingCount) * (now - prior)) / 2;
+      priorCount = pool.waitingCount;
+      prior = now;
       connected = Math.max(connected, pool.totalCount);
       active = Math.max(active, pool.totalCount - pool.idleCount);
       waiting = Math.max(waiting, pool.waitingCount);
@@ -215,6 +224,7 @@ async function main() {
         appCpuMs: (consumed.user + consumed.system) / 1000,
         cores: availableParallelism(),
         maxRssKiB: process.resourceUsage().maxRSS,
+        meanSqlQueueMs: sql.queries > 0 ? queueAreaMs / sql.queries : null,
         connected,
         active,
         waiting,
