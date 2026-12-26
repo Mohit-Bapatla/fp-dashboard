@@ -46,7 +46,7 @@ export async function getAdminOpportunityVolume(
       JOIN "PartnerOrganization" org ON org.id = o."organizationId"
       WHERE ${publicListingSql}
         AND NOT EXISTS (SELECT FROM "Application" a WHERE a."opportunityId" = o.id AND ${condition})
-      ORDER BY o.title, o.id
+      ORDER BY left(o.title,96), o.title, o.id
       LIMIT (10 - (SELECT count(*) FROM ranked))
     )`
       : Prisma.empty;

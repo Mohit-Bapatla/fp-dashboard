@@ -1,3 +1,6 @@
+import { CatalogPicker } from "@/components/dashboard/catalog-picker";
+import { searchPartnerOpportunities } from "@/app/dashboard/choice-actions";
+import { getOpportunityChoices } from "@/lib/dashboard/catalog-choices";
 import {
   submittedApplicationScope,
   submittedStatuses,
@@ -81,38 +84,11 @@ export default async function PartnerApplicantsPage({
     );
   }
 
-  const opportunities = await prisma.opportunity.findMany({
-    where: {
-      visibility: "PUBLIC_DIRECTORY",
-      organizationId: {
-        in: organizationIds,
-      },
-      organization: {
-        isSystemPlaceholder: false,
-      },
-    },
-    orderBy: [
-      {
-        title: "asc",
-      },
-    ],
-    select: {
-      id: true,
-      title: true,
-      organization: {
-        select: {
-          name: true,
-        },
-      },
-    },
-  });
-  const ownedOpportunityIds = new Set(
-    opportunities.map((opportunity) => opportunity.id),
+  const opportunities = await getOpportunityChoices(
+    { role: "partner", clerkUserId: context.user.clerkUserId },
+    { selectedId: params.opportunityId },
   );
-  const opportunityId =
-    params.opportunityId && ownedOpportunityIds.has(params.opportunityId)
-      ? params.opportunityId
-      : "";
+  const opportunityId = opportunities.selected?.id ?? "";
   const scope = {
     ...submittedApplicationScope,
     opportunity: {
@@ -598,21 +574,13 @@ export default async function PartnerApplicantsPage({
 
       <section className="workspace-panel">
         <form key={redirectTo} className="workspace-filters">
-          <label className="text-sm font-medium text-foreground">
-            Opportunity
-            <select
-              className="workspace-field mt-2"
-              defaultValue={opportunityId}
-              name="opportunityId"
-            >
-              <option value="">All opportunities</option>
-              {opportunities.map((opportunity) => (
-                <option key={opportunity.id} value={opportunity.id}>
-                  {opportunity.title} - {opportunity.organization.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <CatalogPicker
+            label="Opportunity"
+            emptyLabel="All opportunities"
+            name="opportunityId"
+            initial={opportunities}
+            searchAction={searchPartnerOpportunities}
+          />
           <label className="text-sm font-medium text-foreground">
             Status
             <select
