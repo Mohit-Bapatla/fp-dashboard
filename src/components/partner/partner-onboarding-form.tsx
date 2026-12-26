@@ -227,7 +227,7 @@ export function PartnerOnboardingForm({
         className="space-y-4 rounded-2xl border border-border bg-background p-5 sm:p-6"
       >
         <h2 className="font-display text-[1.8rem] leading-tight">
-          Account activation is pending
+          Contact support to finish activation
         </h2>
         <p className="text-sm leading-6">{state.formError}</p>
         <a className="fp-button" href={siteConfig.mailto.support}>

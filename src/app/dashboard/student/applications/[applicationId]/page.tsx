@@ -1,3 +1,4 @@
+import { WorkspacePlanForm } from "@/components/student/workspace-plan-form";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 import { SubmitAction } from "@/components/dashboard/submit-action";
 import { ApplicationWorkspaceOverview } from "@/components/student/application-workspace-overview";
@@ -41,7 +42,7 @@ import { getCompletedStudentProfile } from "@/lib/student/profile-completion";
 
 import {
   startApplicationWorkspace,
-  updateApplicationWorkspace,
+  saveApplicationPlan,
 } from "../workspace-actions";
 
 function formatStatus(value: string) {
@@ -99,8 +100,8 @@ export default async function ApplicationWorkspacePage({
   ]);
   const resumes = resumeResult.value;
   const notificationPreference = notificationPreferenceResult.value;
-  const optionalDataAvailable =
-    resumeResult.available && notificationPreferenceResult.available;
+  const resumesAvailable = resumeResult.available;
+  const preferencesAvailable = notificationPreferenceResult.available;
   const workspaceParams = await searchParams;
   const workspaceStatus = workspaceParams.workspace;
   const reference = workspaceParams.reference;
@@ -223,6 +224,7 @@ export default async function ApplicationWorkspacePage({
         />
       </div>
       <ApplicationWorkspaceOverview
+        studentEntered={isPrivateStudentOpportunity}
         availability={applicationDateLabel(
           application.opportunity.opensAt,
           opening,
@@ -233,17 +235,6 @@ export default async function ApplicationWorkspacePage({
         progress={progress}
         nextAction={nextAction}
       />
-
-      {!optionalDataAvailable ? (
-        <section
-          className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
-          role="status"
-        >
-          Your application is available, but some optional preferences or resume
-          choices could not be loaded. You can keep working and try this page
-          again later.
-        </section>
-      ) : null}
 
       {!hasStructuredPlan ? (
         <section className={styles.submission}>
@@ -265,10 +256,12 @@ export default async function ApplicationWorkspacePage({
         </section>
       ) : null}
 
-      <form
-        action={updateApplicationWorkspace}
-        className={styles.editor}
-        id="workspace-plan"
+      <WorkspacePlanForm
+        key={application.id + application.updatedAt.toISOString()}
+        saveAction={saveApplicationPlan}
+        editable={isPreSubmissionApplication}
+        initialStatus={workspaceStatus}
+        reference={safeReference}
       >
         <input name="applicationId" type="hidden" value={application.id} />
         <input
@@ -276,68 +269,75 @@ export default async function ApplicationWorkspacePage({
           type="hidden"
           value={application.updatedAt.toISOString()}
         />
-        <div>
-          <div>
-            <h2>Your plan</h2>
-            <p>
-              Your target date and notes stay private. Completing required tasks
-              updates your progress and next action.
-            </p>
-            {workspaceStatus && (
-              <WorkspaceSaveStatus
-                reference={safeReference}
-                status={workspaceStatus}
-              />
-            )}
-          </div>
-          <div>
-            <div className="grid gap-4 md:grid-cols-2">
-              <label className="block text-sm font-medium">
-                Personal target date
-                <input
-                  className="workspace-field mt-2"
-                  defaultValue={
-                    application.targetDeadline?.toISOString().slice(0, 10) ?? ""
-                  }
-                  name="targetDeadline"
-                  type="date"
-                />
-              </label>
-              <label className="block text-sm font-medium">
-                Resume for this application
-                <select
-                  className="workspace-field mt-2"
-                  defaultValue={application.resumeId ?? ""}
-                  name="resumeId"
-                >
-                  <option value="">No resume selected</option>
-                  {resumes.map((resume) => (
-                    <option key={resume.id} value={resume.id}>
-                      {resume.fileName}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <label className="mt-4 block text-sm font-medium">
-              Private notes
-              <textarea
+        <div className="grid gap-4 md:grid-cols-2">
+          <label className="block text-sm font-medium">
+            Personal target date
+            <input
+              className="workspace-field mt-2"
+              defaultValue={
+                application.targetDeadline?.toISOString().slice(0, 10) ?? ""
+              }
+              name="targetDeadline"
+              type="date"
+            />
+          </label>
+          <label className="block text-sm font-medium">
+            Resume for this application
+            {resumesAvailable ? (
+              <select
                 className="workspace-field mt-2"
-                defaultValue={application.privateNotes ?? ""}
-                maxLength={10000}
-                name="privateNotes"
-                rows={4}
-              />
-            </label>
-            <SubmitAction
-              pendingLabel="Saving workspace…"
-              className="workspace-action mt-4"
-            >
-              Save workspace
-            </SubmitAction>
-          </div>
+                defaultValue={application.resumeId ?? ""}
+                name="resumeId"
+              >
+                <option value="">No resume selected</option>
+                {application.resumeId &&
+                  !resumes.some(
+                    (resume) => resume.id === application.resumeId,
+                  ) && (
+                    <option value={application.resumeId}>
+                      Keep attached resume
+                    </option>
+                  )}
+                {resumes.map((resume) => (
+                  <option key={resume.id} value={resume.id}>
+                    {resume.fileName}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <>
+                <input
+                  type="hidden"
+                  name="resumeId"
+                  value={application.resumeId ?? ""}
+                />
+                <span className="mt-2 block text-sm font-normal" role="status">
+                  Resume choices could not be loaded.{" "}
+                  {application.resumeId
+                    ? "Saving will keep your attached resume."
+                    : "No resume is attached."}
+                </span>
+              </>
+            )}
+          </label>
         </div>
-      </form>
+        <label className="mt-4 block text-sm font-medium">
+          Private notes
+          <textarea
+            className="workspace-field mt-2"
+            defaultValue={application.privateNotes ?? ""}
+            maxLength={10000}
+            name="privateNotes"
+            rows={4}
+          />
+        </label>
+      </WorkspacePlanForm>
+      {!preferencesAvailable && (
+        <p className="text-sm text-muted-foreground" role="status">
+          Reminder preferences are temporarily unavailable. You can still work
+          on your application.
+        </p>
+      )}
 
       <section className="pt-3">
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -447,41 +447,5 @@ export default async function ApplicationWorkspacePage({
         )}
       </section>
     </div>
-  );
-}
-
-function WorkspaceSaveStatus({
-  reference,
-  status,
-}: {
-  reference: string | null;
-  status: string;
-}) {
-  const messages: Record<string, string> = {
-    conflict:
-      "This workspace changed in another tab. Reload the page, review the latest values, and try again.",
-    error: `We could not save your workspace. Your earlier data is still available. Try again.${reference ? ` If the problem continues, contact support with reference ${reference}.` : ""}`,
-    invalid_date: "Choose a valid target date and try again.",
-    rate_limited:
-      "Too many updates were attempted. Wait a moment and try again.",
-    saved: "Workspace saved.",
-  };
-  const message = Object.hasOwn(messages, status) ? messages[status] : null;
-
-  if (!message) {
-    return null;
-  }
-
-  const isSuccess = status === "saved";
-
-  return (
-    <p
-      className={`mt-4 rounded-lg border p-3 text-sm ${
-        isSuccess ? "workspace-positive" : "workspace-flag"
-      }`}
-      role={isSuccess ? "status" : "alert"}
-    >
-      {message}
-    </p>
   );
 }

@@ -3,6 +3,12 @@ import type { ApplicationMethod } from "@/generated/prisma/enums";
 import type { OpportunityRelationshipType } from "@/generated/prisma/enums";
 import { isSafeExternalUrl } from "@/lib/security/safe-url";
 
+export type PlanSaveFailure = {
+  status:
+    "error" | "conflict" | "invalid_date" | "rate_limited" | "unavailable";
+  reference?: string;
+};
+
 export const preparatoryApplicationStatuses = [
   "DRAFT",
   "SAVED",

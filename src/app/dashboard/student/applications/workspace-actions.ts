@@ -14,6 +14,7 @@ import {
   canSubmitExistingApplication,
   getEffectiveApplicationMethod,
   parseApplicationTargetDate,
+  type PlanSaveFailure,
 } from "@/lib/student/application-workspace";
 import {
   createWorkflowSupportReference,
@@ -192,7 +193,30 @@ export async function startApplicationWorkspace(formData: FormData) {
   redirect(`/dashboard/student/applications/${application.id}`);
 }
 
+// Preserve the redirect contract of the original form. Both entry points
+// enforce the same ownership, version, rate and application-status checks.
 export async function updateApplicationWorkspace(formData: FormData) {
+  const failure = await persistApplicationPlan(formData);
+  if (failure?.status && failure.status !== "unavailable") {
+    workspaceRedirect(
+      value(formData, "applicationId"),
+      failure.status,
+      failure.reference,
+    );
+  }
+}
+
+export async function saveApplicationPlan(
+  _previous: PlanSaveFailure | null,
+  formData: FormData,
+): Promise<PlanSaveFailure | null> {
+  const failure = await persistApplicationPlan(formData);
+  return failure ?? { status: "unavailable" };
+}
+
+async function persistApplicationPlan(
+  formData: FormData,
+): Promise<PlanSaveFailure | void> {
   const { userId } = await assertStudentAccess();
   const user = await getCurrentStudentProfile(userId);
   const profile = getCompletedStudentProfile(user.studentProfile);
@@ -206,7 +230,7 @@ export async function updateApplicationWorkspace(formData: FormData) {
   const applicationId = value(formData, "applicationId");
   if (!applicationId) return;
   if (!rate.allowed) {
-    workspaceRedirect(applicationId, "rate_limited");
+    return { status: "rate_limited" };
   }
   const privateNotes = value(formData, "privateNotes").slice(0, 10_000);
   const resumeId = value(formData, "resumeId");
@@ -214,7 +238,7 @@ export async function updateApplicationWorkspace(formData: FormData) {
     value(formData, "targetDeadline"),
   );
   if (!targetDeadline.valid) {
-    workspaceRedirect(applicationId, "invalid_date");
+    return { status: "invalid_date" };
   }
   const expectedUpdatedAtValue = value(formData, "expectedUpdatedAt");
   const expectedUpdatedAt = new Date(expectedUpdatedAtValue);
@@ -223,7 +247,7 @@ export async function updateApplicationWorkspace(formData: FormData) {
     !Number.isFinite(expectedUpdatedAt.getTime()) ||
     expectedUpdatedAt.toISOString() !== expectedUpdatedAtValue
   ) {
-    workspaceRedirect(applicationId, "conflict");
+    return { status: "conflict" };
   }
   const application = await prisma.application.findFirst({
     where: {
@@ -347,10 +371,10 @@ export async function updateApplicationWorkspace(formData: FormData) {
   }
 
   if (failureReference) {
-    workspaceRedirect(application.id, "error", failureReference);
+    return { status: "error", reference: failureReference };
   }
   if (!saved) {
-    workspaceRedirect(application.id, "conflict");
+    return { status: "conflict" };
   }
 
   try {

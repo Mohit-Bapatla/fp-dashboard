@@ -22,12 +22,14 @@ function DateValue({ value }: { value: Date | null }) {
 
 export function ApplicationWorkspaceOverview({
   availability,
+  studentEntered = false,
   officialDeadline,
   targetDeadline,
   progress,
   nextAction,
 }: {
   availability: string;
+  studentEntered?: boolean;
   officialDeadline: Date | null;
   targetDeadline: Date | null;
   progress: ApplicationTaskProgress;
@@ -38,11 +40,12 @@ export function ApplicationWorkspaceOverview({
       <dl className={styles.ledger}>
         <div>
           <dt>Applications</dt>
-          <dd>{availability}</dd>
+          <dd>{studentEntered ? "Confirm with host" : availability}</dd>
         </div>
         <div>
           <dt>
-            <CalendarDays aria-hidden size={16} /> Official deadline
+            <CalendarDays aria-hidden size={16} />{" "}
+            {studentEntered ? "Deadline you entered" : "Official deadline"}
           </dt>
           <dd>
             <DateValue value={officialDeadline} />

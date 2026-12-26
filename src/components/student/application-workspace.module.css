@@ -124,8 +124,22 @@
 }
 .editor {
   background: var(--fp-sage);
+  scroll-margin-top: 1rem;
 }
-.editor > div {
+.editor > fieldset {
+  min-inline-size: 0;
+}
+.editor > p:is([role="alert"], [role="status"]) {
+  padding: 0.8rem 1rem;
+  margin: 0 0 1.25rem;
+  border: 1px solid currentColor;
+  border-radius: 0.8rem;
+  line-height: 1.55;
+}
+.editor > fieldset:disabled :is(input, textarea, select) {
+  opacity: 1;
+}
+.editor > fieldset > div {
   display: grid;
   gap: 1.25rem;
 }
@@ -163,7 +177,7 @@
   }
 }
 @container application (width >= 48rem) {
-  .editor > div {
+  .editor > fieldset > div {
     grid-template-columns: 1fr 2fr;
     gap: 2rem;
   }

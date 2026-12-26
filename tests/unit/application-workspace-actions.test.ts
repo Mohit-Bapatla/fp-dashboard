@@ -72,6 +72,7 @@ vi.mock("@/lib/student/profile", () => ({
 }));
 
 import {
+  saveApplicationPlan,
   startApplicationWorkspace,
   updateApplicationWorkspace,
 } from "@/app/dashboard/student/applications/workspace-actions";
@@ -279,6 +280,11 @@ describe("application workspace actions", () => {
       "REDIRECT:/dashboard/student/applications/app-1?workspace=conflict#workspace-plan",
     );
 
+    // An enhanced form keeps the draft in the tab. The action reply only
+    // contains a status code, even if the stale form contained private text.
+    await expect(saveApplicationPlan(null, form)).resolves.toEqual({
+      status: "conflict",
+    });
     expect(mocks.applicationUpdateMany).toHaveBeenCalledWith({
       where: { id: "app-1", updatedAt },
       data: expect.objectContaining({
