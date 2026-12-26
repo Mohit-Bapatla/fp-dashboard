@@ -16,23 +16,27 @@ The application rechecks visibility, prior actions and eligibility, then scores 
 
 A city or state is insufficient to determine a travel radius. With a maximum travel preference we favor remote or same-city options and ask students to confirm distances. We never present an unverified distance as an established match. No protected or sensitive demographics, name, email, school prestige or original resume file are used for ranking. Partner-facing applicant summaries remain review aids with the existing human decision disclaimer.
 
+## Directory and saved listings
+
+The student directory counts all filtered records and requests 12 cards with their own save flags. Best fit orders by eligibility, the deterministic score and any text relevance before it applies a limit. Relevance uses the directory’s lexical ranking. A stored profile or latest resume vector can refine a fixed window of four consecutive pages for either sort. Fixed boundaries and IDs break ties consistently when the catalog is unchanged. Queries never trigger a paid embedding request. Explicit best-fit sorting can still evaluate many rows inside PostgreSQL. The application receives up to 48 IDs and scores, then loads only the selected 12 listings. Card explanations always use the TypeScript evaluator.
+
+Related opportunities use compatible stored vectors from up to 24 recent records in the same specialty, 24 in the same type and 12 across all types. A stable sort returns up to three positive similarities. This shortlist can miss older related records. Saved listings use a separate count of active saves and reopening alerts, followed by 20 cards at a time. Both reads require the same student and saved-listing visibility.
+
 ## Isolated checks
 
-Start in a clean checkout with generated Prisma client. Use the socket-only `scripts/scale/lab.sh` setup. Disconnect AI, Clerk, email and hosted database credentials. Run the latest directory SQL migrations on the lab after creating its synthetic fixture from the integrated Prisma schema. Check the target with `lab_guard` immediately before each migration.
+Start in a clean checkout with generated Prisma client. Use the socket-only `scripts/scale/lab.sh` setup. Disconnect AI, Clerk, email and hosted database credentials. The lab creates a fresh database for each size and runs the integrated migration history before seeding.
 
 ```bash
 source scripts/scale/lab.sh
 lab_start 100000
 lab_guard
-psql -X -1 -v ON_ERROR_STOP=1 -f prisma/migrations/20261226051000_directory_search/migration.sql
-lab_guard
-psql -X -1 -v ON_ERROR_STOP=1 -f prisma/migrations/20261226052000_directory_specialty/migration.sql
-lab_guard
 node --conditions=react-server --import tsx scripts/scale/eligibility-check.ts
+lab_guard
+node --conditions=react-server --import tsx scripts/scale/directory-check.ts
 git show 6df0a8e23a20d24c4121c5e06cd8e1a702d06f11:src/lib/matching/recommendations.ts > .scale/discovery-original.ts
 lab_guard
 node --conditions=react-server --import tsx --expose-gc scripts/scale/recommendation-check.ts
 lab_stop
 ```
 
-Run once on a new lab. Omit the migrations on an already prepared database. The comparison verifies the reference module hash before loading it. The reference reader intentionally loads the synthetic catalog, so run it serially, with sufficient memory. Only the lab scripts use this reader. To undo the specialty index, first revert the readers and then apply `scripts/scale/revert-specialty.sql` in a guarded transaction. The index is additive and contains no user data.
+Use a fresh local lab after any migration changes. The comparison verifies the reference module hash before loading it. The reference reader intentionally loads the synthetic catalog, so run it serially, with sufficient memory. Only the lab scripts use this reader. To undo the specialty index, first revert the readers and then apply `scripts/scale/revert-specialty.sql` in a guarded transaction. The index is additive and contains no user data.

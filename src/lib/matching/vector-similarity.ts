@@ -7,7 +7,11 @@ export function parseEmbedding(value: unknown) {
     return [];
   }
 
-  return value.filter((item): item is number => typeof item === "number");
+  return value.every(
+    (item) => typeof item === "number" && Number.isFinite(item),
+  )
+    ? (value as number[])
+    : [];
 }
 
 export function cosineSimilarity(first: number[], second: number[]) {
@@ -61,4 +65,56 @@ export async function getEmbeddingVectorForEntity({
   });
 
   return record ? parseEmbedding(record.embedding) : [];
+}
+
+export async function storedSimilarities(
+  studentProfileId: string | null,
+  resumeId: string | undefined,
+  ids: string[],
+) {
+  const result = new Map<string, number>();
+  if (!studentProfileId || !ids.length) return result;
+  const vectors = await prisma.embeddingRecord.findMany({
+    where: {
+      OR: [
+        { entityType: "STUDENT_PROFILE", entityId: studentProfileId },
+        ...(resumeId
+          ? [{ entityType: "RESUME" as const, entityId: resumeId }]
+          : []),
+      ],
+    },
+    take: 2,
+    select: {
+      entityType: true,
+      embedding: true,
+      model: true,
+      dimensions: true,
+    },
+  });
+  const valid = vectors.filter(
+    (row) =>
+      row.dimensions > 0 &&
+      row.dimensions === parseEmbedding(row.embedding).length,
+  );
+  const source =
+    valid.find((row) => row.entityType === "RESUME") ??
+    valid.find((row) => row.entityType === "STUDENT_PROFILE");
+  const vector = parseEmbedding(source?.embedding);
+  if (!vector.length || !source) return result;
+  const opportunities = await prisma.embeddingRecord.findMany({
+    where: {
+      entityType: "OPPORTUNITY",
+      entityId: { in: ids },
+      model: source.model,
+      dimensions: vector.length,
+    },
+    take: ids.length,
+    select: { entityId: true, embedding: true },
+  });
+  for (const row of opportunities)
+    result.set(
+      row.entityId,
+      cosineSimilarity(vector, parseEmbedding(row.embedding)),
+    );
+  return result;
 }
