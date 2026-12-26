@@ -1,6 +1,6 @@
 // Emit only numeric aggregates. All source logs come from the local lab.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 
 function lines(path) {
   return readFileSync(".scale/" + path + ".jsonl", "utf8")
@@ -81,15 +81,20 @@ if (route === "serial") {
     }
   }
 } else if (route === "load") {
-  for (const phase of ["initial", "optimized"]) {
+  for (const phase of ["initial", "optimized", "recheck", "stats"]) {
     for (const [size, max] of [
       [10000, 1],
       [100000, 1],
       [100000, 4],
     ]) {
-      const series = lines(
-        "load-" + size + "-" + max + (phase === "initial" ? "" : "-optimized"),
-      );
+      const name =
+        "load-" + size + "-" + max + (phase === "initial" ? "" : "-" + phase);
+      if (
+        ["recheck", "stats"].includes(phase) &&
+        !existsSync(".scale/" + name + ".jsonl")
+      )
+        continue;
+      const series = lines(name);
       assert.deepEqual(
         series.map((v) => v.c),
         [1, 10, 25, 50, 100],
@@ -131,4 +136,85 @@ if (route === "serial") {
       }
     }
   }
-} else throw new Error("Specify serial or load.");
+} else if (route === "statistics") {
+  for (const [size, trial] of [
+    [10000, ""],
+    [100000, ""],
+    [100000, "-repeat"],
+    [100000, "-reverse"],
+  ]) {
+    const rows = lines("statistics-" + size + trial);
+    const without = rows.filter((v) => !v.statistics && v.name);
+    const withStats = new Map(
+      rows.filter((v) => v.statistics && v.name).map((v) => [v.name, v]),
+    );
+    assert.equal(without.length, 49);
+    for (const first of without) {
+      const last = withStats.get(first.name);
+      assert.equal(first.rows, last.rows);
+      write({
+        size,
+        trial: trial ? trial.slice(1) : "first",
+        name: first.name,
+        rows: first.rows,
+        withoutMs: first.executionMs,
+        withMs: last.executionMs,
+        withoutHits: first.hits,
+        withoutReads: first.reads,
+        withHits: last.hits,
+        withReads: last.reads,
+        withoutTempWrites: first.tempWrites,
+        withTempWrites: last.tempWrites,
+        withoutAccess: first.walks.join(" | "),
+        withAccess: last.walks.join(" | "),
+      });
+    }
+  }
+} else if (route === "plans") {
+  const flatten = (plan) => [plan, ...(plan.Plans ?? []).flatMap(flatten)];
+  for (const phase of ["", "-stats"]) {
+    for (const { name, size, planMs, executionMs, plan } of lines(
+      "match-plans" + phase,
+    )) {
+      const nodes = flatten(plan);
+      const opp = nodes.filter(
+        (node) => node["Relation Name"] === "Opportunity",
+      );
+      const examined = opp.reduce(
+        (n, node) =>
+          n +
+          node["Actual Loops"] *
+            (node["Actual Rows"] +
+              (node["Rows Removed by Filter"] ?? 0) +
+              (node["Rows Removed by Index Recheck"] ?? 0)),
+        0,
+      );
+      const distinct = (key) =>
+        [...new Set(nodes.map((n) => n[key]).filter(Boolean))].join(" | ");
+      write({
+        size,
+        name,
+        statistics: phase ? "yes" : "no",
+        planMs,
+        executionMs,
+        rows: plan["Actual Rows"],
+        approxOpportunityExamined: examined,
+        opportunitySequential: opp.filter((n) => n["Node Type"] === "Seq Scan")
+          .length,
+        hits: plan["Shared Hit Blocks"],
+        reads: plan["Shared Read Blocks"],
+        tempRead: plan["Temp Read Blocks"],
+        tempWrites: plan["Temp Written Blocks"],
+        sort: distinct("Sort Method"),
+        joins: [
+          ...new Set(
+            nodes
+              .map((n) => n["Node Type"])
+              .filter((t) => t.includes("Join") || t === "Nested Loop"),
+          ),
+        ].join(" | "),
+        indexes: distinct("Index Name"),
+      });
+    }
+  }
+} else throw new Error("Specify serial, load, statistics or plans.");
