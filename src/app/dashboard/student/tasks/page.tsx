@@ -1,3 +1,8 @@
+import { WorkspaceSelect } from "@/components/student/workspace-select";
+import {
+  readWorkspaceOptions,
+  workspaceViewer,
+} from "@/lib/student/workspace-options";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 import { ListChecks, UserRound } from "lucide-react";
 import Link from "next/link";
@@ -83,20 +88,13 @@ export default async function StudentTasksPage({
 
   const params = await searchParams;
   const [applications, tasks, notificationPreference] = await Promise.all([
-    prisma.application.findMany({
-      where: { studentProfileId: profile.id },
-      orderBy: { lastActivityAt: "desc" },
-      select: {
-        id: true,
-        opportunity: {
-          select: {
-            studentOrganizationName: true,
-            title: true,
-            organization: { select: { name: true } },
-          },
-        },
-      },
-    }),
+    readWorkspaceOptions(
+      profile.id,
+      { kind: "application", page: 1, search: "" },
+      typeof params.applicationId === "string"
+        ? params.applicationId
+        : undefined,
+    ),
     prisma.applicationTask.findMany({
       where: {
         application: {
@@ -136,13 +134,8 @@ export default async function StudentTasksPage({
     }),
     getStudentNotificationPreference(profile.id),
   ]);
-  const applicationIds = new Set(
-    applications.map((application) => application.id),
-  );
-  const applicationId =
-    params.applicationId && applicationIds.has(params.applicationId)
-      ? params.applicationId
-      : undefined;
+  const viewer = workspaceViewer(userId, profile.id);
+  const applicationId = applications.selected?.id;
   const type = selectedTaskType(params.type);
   const due = selectedDueFilter(params.due);
   const completion = selectedCompletionFilter(params.completion);
@@ -180,13 +173,6 @@ export default async function StudentTasksPage({
     now,
     notificationPreference.timezone,
   );
-  const applicationOptions = applications.map((application) => ({
-    id: application.id,
-    label: `${application.opportunity.title} - ${
-      application.opportunity.studentOrganizationName ??
-      application.opportunity.organization.name
-    }`,
-  }));
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -208,20 +194,18 @@ export default async function StudentTasksPage({
         </div>
       </DashboardHeading>
 
-      {applications.length > 0 ? (
+      {applications.items.length > 0 ? (
         <section className="workspace-panel">
           <h2 className="workspace-title">Filter tasks</h2>
           <form className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <FilterLabel label="Application">
-              <select defaultValue={applicationId ?? ""} name="applicationId">
-                <option value="">All applications</option>
-                {applicationOptions.map((application) => (
-                  <option key={application.id} value={application.id}>
-                    {application.label}
-                  </option>
-                ))}
-              </select>
-            </FilterLabel>
+            <WorkspaceSelect
+              key={viewer + (applicationId ?? "")}
+              initial={applications}
+              viewer={viewer}
+              name="applicationId"
+              label="Application"
+              placeholder="All applications"
+            />
             <FilterLabel label="Task type">
               <select defaultValue={type ?? ""} name="type">
                 <option value="">All task types</option>
@@ -265,18 +249,22 @@ export default async function StudentTasksPage({
         </section>
       ) : null}
 
-      {applications.length > 0 ? (
+      {applications.items.length > 0 ? (
         <section className="workspace-panel">
           <h2 className="workspace-title">Add a private task</h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
             Custom task titles and descriptions remain inside your application
             workspace and are not included in audit logs.
           </p>
-          <StudentCustomTaskForm applications={applicationOptions} />
+          <StudentCustomTaskForm
+            key={viewer}
+            applications={{ ...applications, selected: null }}
+            viewer={viewer}
+          />
         </section>
       ) : null}
 
-      {applications.length === 0 ? (
+      {applications.items.length === 0 ? (
         <EmptyState
           action={{
             href: "/dashboard/student/opportunities",

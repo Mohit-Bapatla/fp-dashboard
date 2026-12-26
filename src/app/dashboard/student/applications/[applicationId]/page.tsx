@@ -1,3 +1,9 @@
+import { WorkspaceSelect } from "@/components/student/workspace-select";
+import {
+  emptyWorkspaceOptions,
+  readWorkspaceOptions,
+  workspaceViewer,
+} from "@/lib/student/workspace-options";
 import { formatOfficialDeadline } from "@/lib/opportunities/official-deadline";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 import { ExternalLink } from "lucide-react";
@@ -86,13 +92,13 @@ export default async function ApplicationWorkspacePage({
   const [resumeResult, notificationPreferenceResult] = await Promise.all([
     loadOptionalWorkflowData({
       action: "load_application_resumes",
-      fallback: [],
+      fallback: emptyWorkspaceOptions,
       load: () =>
-        prisma.resume.findMany({
-          where: { studentProfileId: profile.id },
-          orderBy: { updatedAt: "desc" },
-          select: { fileName: true, id: true },
-        }),
+        readWorkspaceOptions(
+          profile.id,
+          { kind: "resume", page: 1, search: "" },
+          application.resumeId,
+        ),
       route: "/dashboard/student/applications/[applicationId]",
       userId: user.id,
     }),
@@ -348,21 +354,26 @@ export default async function ApplicationWorkspacePage({
               type="date"
             />
           </label>
-          <label className="block text-sm font-medium">
-            Resume for this application
-            <select
-              className="workspace-field mt-2"
-              defaultValue={application.resumeId ?? ""}
+          {resumeResult.available ? (
+            <WorkspaceSelect
+              key={
+                workspaceViewer(userId, profile.id) +
+                application.id +
+                (application.resumeId ?? "")
+              }
+              initial={resumes}
+              viewer={workspaceViewer(userId, profile.id)}
               name="resumeId"
-            >
-              <option value="">No resume selected</option>
-              {resumes.map((resume) => (
-                <option key={resume.id} value={resume.id}>
-                  {resume.fileName}
-                </option>
-              ))}
-            </select>
-          </label>
+              label="Resume for this application"
+              placeholder="No resume selected"
+            />
+          ) : (
+            <input
+              type="hidden"
+              name="resumeId"
+              value={application.resumeId ?? ""}
+            />
+          )}
         </div>
         <label className="mt-4 block text-sm font-medium">
           Private notes

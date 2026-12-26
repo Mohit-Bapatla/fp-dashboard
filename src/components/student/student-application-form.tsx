@@ -9,6 +9,8 @@ import {
   applicationStatementMaxLength,
   emptyStudentApplicationActionState,
 } from "@/lib/student/application-validation";
+import { WorkspaceSelect } from "@/components/student/workspace-select";
+import type { WorkspaceOptions } from "@/lib/student/workspace-options";
 import { formatResumeDate } from "@/lib/student/resume-date";
 
 type StudentApplicationFormProps = {
@@ -16,11 +18,8 @@ type StudentApplicationFormProps = {
   directoryQuery: string;
   opportunityId: string;
   recommendationSource?: string;
-  resumes: Array<{
-    id: string;
-    fileName: string;
-    updatedAt: Date;
-  }>;
+  resumes: WorkspaceOptions;
+  resumeViewer: string;
 };
 
 function SubmitButton() {
@@ -39,6 +38,7 @@ export function StudentApplicationForm({
   opportunityId,
   recommendationSource,
   resumes,
+  resumeViewer,
 }: StudentApplicationFormProps) {
   const [state, action] = useActionState(
     submitStudentApplication,
@@ -99,48 +99,63 @@ export function StudentApplicationForm({
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
           Choose a resume to attach to your application.
         </p>
-        <div
-          aria-describedby={
-            state.fieldErrors.resumeId ? "resumeId-error" : undefined
-          }
-          aria-invalid={Boolean(state.fieldErrors.resumeId)}
-          aria-labelledby="resume-selection-label"
-          aria-required="true"
-          className="mt-4 space-y-3"
-          role="radiogroup"
-        >
-          {resumes.map((resume, index) => (
-            <label
-              className="flex cursor-pointer gap-3 rounded-xl border border-border p-4 transition hover:bg-muted has-checked:border-primary has-checked:bg-muted"
-              key={resume.id}
-            >
-              <input
-                aria-describedby={
-                  state.fieldErrors.resumeId ? "resumeId-error" : undefined
-                }
-                className="mt-0.5 size-5 shrink-0 accent-primary"
-                defaultChecked={
-                  state.values.resumeId
-                    ? state.values.resumeId === resume.id
-                    : index === 0
-                }
-                id={`resume-${resume.id}`}
-                name="resumeId"
-                required
-                type="radio"
-                value={resume.id}
-              />
-              <span>
-                <span className="block text-sm font-semibold text-foreground">
-                  {resume.fileName}
+        {resumes.hasNext ? (
+          <WorkspaceSelect
+            initial={resumes}
+            viewer={resumeViewer}
+            label="Resume file"
+            placeholder="Choose a resume"
+            name="resumeId"
+            defaultFirst
+            invalid={Boolean(state.fieldErrors.resumeId)}
+            required
+          />
+        ) : (
+          <div
+            aria-describedby={
+              state.fieldErrors.resumeId ? "resumeId-error" : undefined
+            }
+            aria-invalid={Boolean(state.fieldErrors.resumeId)}
+            aria-labelledby="resume-selection-label"
+            aria-required="true"
+            className="mt-4 space-y-3"
+            role="radiogroup"
+          >
+            {resumes.items.map((resume, index) => (
+              <label
+                className="flex cursor-pointer gap-3 rounded-xl border border-border p-4 transition hover:bg-muted has-checked:border-primary has-checked:bg-muted"
+                key={resume.id}
+              >
+                <input
+                  aria-describedby={
+                    state.fieldErrors.resumeId ? "resumeId-error" : undefined
+                  }
+                  className="mt-0.5 size-5 shrink-0 accent-primary"
+                  defaultChecked={
+                    state.values.resumeId
+                      ? state.values.resumeId === resume.id
+                      : index === 0
+                  }
+                  id={`resume-${resume.id}`}
+                  name="resumeId"
+                  required
+                  type="radio"
+                  value={resume.id}
+                />
+                <span>
+                  <span className="block text-sm font-semibold text-foreground">
+                    {resume.label}
+                  </span>
+                  <span className="mt-1 block text-sm text-muted-foreground">
+                    {resume.updatedAt
+                      ? "Updated " + formatResumeDate(resume.updatedAt)
+                      : ""}
+                  </span>
                 </span>
-                <span className="mt-1 block text-sm text-muted-foreground">
-                  Updated {formatResumeDate(resume.updatedAt)}
-                </span>
-              </span>
-            </label>
-          ))}
-        </div>
+              </label>
+            ))}
+          </div>
+        )}
         {state.fieldErrors.resumeId ? (
           <p className="mt-2 text-sm text-error" id="resumeId-error">
             {state.fieldErrors.resumeId}
