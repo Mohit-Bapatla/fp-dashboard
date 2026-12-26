@@ -302,7 +302,10 @@ export function PublicOpportunityCard({
               <span className="text-warning">{opening.label}</span>
             ) : null}
             {eligibility ? (
-              <EligibilityBadge category={eligibility.category} />
+              <EligibilityBadge
+                category={eligibility.category}
+                insufficientInformation={eligibility.insufficientInformation}
+              />
             ) : null}
             {opportunity.specialty ? (
               <span>{opportunity.specialty}</span>

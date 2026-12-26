@@ -261,7 +261,7 @@ export default async function StudentDashboardPage({
           some: { studentProfileId: profile.id, dismissedAt: null },
         },
       },
-      orderBy: [{ opensAt: "asc" }, { deadline: "asc" }],
+      orderBy: [{ opensAt: "asc" }, { deadline: "asc" }, { id: "asc" }],
       take: 4,
       select: {
         availabilityStatus: true,
@@ -507,9 +507,10 @@ export default async function StudentDashboardPage({
         <p className="mb-4 text-sm text-muted-foreground">
           {
             {
-              near: "In-person or hybrid options in your state.",
+              near: "In-person or hybrid options in your state. Confirm travel distance with the host.",
               free: "Programs explicitly marked free. Travel and supplies may cost extra.",
-              saved: "More in the same category or specialty as your saves.",
+              saved:
+                "More in the same category or specialty as your recent saves.",
               new: "Published in the last seven days.",
               closing: "Deadlines in the next two weeks.",
               paid: "Opportunities offering wages or a stipend.",
@@ -540,7 +541,12 @@ export default async function StudentDashboardPage({
                   key={opportunity.id}
                 >
                   <div className="flex flex-wrap items-center gap-2">
-                    <EligibilityBadge category={eligibility.category} />
+                    <EligibilityBadge
+                      category={eligibility.category}
+                      insufficientInformation={
+                        eligibility.insufficientInformation
+                      }
+                    />
                     <OpportunityRelationshipBadge
                       relationshipType={opportunity.relationshipType}
                     />

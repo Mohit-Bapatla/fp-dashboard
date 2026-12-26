@@ -8,8 +8,10 @@ const labels: Record<EligibilityCategory, string> = {
 
 export function EligibilityBadge({
   category,
+  insufficientInformation = false,
 }: {
   category: EligibilityCategory;
+  insufficientInformation?: boolean;
 }) {
   const color =
     category === "STRONG_MATCH"
@@ -21,7 +23,9 @@ export function EligibilityBadge({
     <span
       className={`inline-flex items-center rounded-md px-2.5 py-1 text-xs font-bold ${color}`}
     >
-      {labels[category]}
+      {category === "POSSIBLE_MATCH" && insufficientInformation
+        ? "Insufficient information"
+        : labels[category]}
     </span>
   );
 }

@@ -209,7 +209,10 @@ export function StudentOpportunityDetail({
             <h2>Eligibility check</h2>
             {hasProfile ? (
               <>
-                <EligibilityBadge category={eligibility.category} />
+                <EligibilityBadge
+                  category={eligibility.category}
+                  insufficientInformation={eligibility.insufficientInformation}
+                />
                 {eligibility.confirmedMatches.length ? (
                   <ul className="mt-3">
                     {eligibility.confirmedMatches.map((reason) => (
