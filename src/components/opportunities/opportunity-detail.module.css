@@ -522,3 +522,19 @@
     display: none;
   }
 }
+
+@container (width < 20rem) {
+  .category img {
+    display: none;
+  }
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .facts > div:last-child {
+    grid-column: auto;
+  }
+  .related h2 {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
