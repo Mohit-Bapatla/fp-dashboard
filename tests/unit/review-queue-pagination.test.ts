@@ -33,6 +33,7 @@ vi.mock("@/lib/comments/record-comments", () => ({
 }));
 vi.mock("@/components/placement-requests/placement-request-queue", () => ({
   PlacementRequestQueue: () => null,
+  PlacementStaffOptions: () => null,
 }));
 vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
