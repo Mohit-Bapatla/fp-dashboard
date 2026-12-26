@@ -14,6 +14,10 @@ import {
   getPublicOpportunity,
   type PublicOpportunityQuery,
 } from "@/lib/public/opportunities";
+import {
+  directoryFromSql,
+  directoryWhereSql,
+} from "@/lib/public/directory-sql";
 import { publicFacetSuggestions } from "@/lib/public/directory-facets";
 
 const fixture = vi.hoisted(() => ({
@@ -232,6 +236,13 @@ test("directory boundaries, requirements, private exclusions, search, invalidati
           },
           {
             id: "lab-volunteer",
+            city: " North Oaks ",
+            state: " MN",
+            country: "USA",
+            location: "  ",
+            paidStatus: "  Volunteer ",
+            remoteType: " Other  ",
+            specialty: " Clinical observation  ",
             title: "Hospital volunteering",
             type: "VOLUNTEERING",
             minimumAge: 15,
@@ -246,6 +257,22 @@ test("directory boundaries, requirements, private exclusions, search, invalidati
           })),
         });
         const visibleWithControls = baseline.length + controls.length;
+        const structured = {
+          location: "North Oaks, MN, USA",
+          paidStatus: "Volunteer",
+          remoteType: "Other",
+          specialty: "Clinical observation",
+        };
+        expect((await getPublicOpportunityFilterOptions()).locations).toContain(
+          structured.location,
+        );
+        expect(await publicFacetSuggestions("location", "North Oaks")).toEqual([
+          structured.location,
+        ]);
+        expect((await getPublicOpportunityPage(structured)).totalCount).toBe(1);
+        const exact =
+          await tx.$queryRaw`SELECT o.id ${directoryFromSql} WHERE ${directoryWhereSql({ ...structured, exactLocation: true }, new Date())}`;
+        expect(exact).toEqual([{ id: "lab-volunteer" }]);
         const paid = await getPublicOpportunityPage({
           q: "Paid summer medical internships in Texas",
         });

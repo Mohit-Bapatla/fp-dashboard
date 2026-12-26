@@ -4,7 +4,11 @@ import { cache } from "react";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { publicCatalogCache } from "@/lib/public/catalog-cache";
-import { directoryFromSql, visibleSql } from "./directory-sql";
+import {
+  directoryFromSql,
+  directoryLocationSql,
+  visibleSql,
+} from "./directory-sql";
 
 const fields = {
   location: Prisma.sql`o.location`,
@@ -50,7 +54,7 @@ const directorySnapshot = cache(
   publicCatalogCache(async (now: Date) => {
     const [snapshot] = await prisma.$queryRaw<Snapshot[]>`
     WITH groups AS MATERIALIZED (
-      SELECT o.location, o.specialty, o."paidStatus", o."remoteType",
+      SELECT ${directoryLocationSql} AS location, o.specialty, o."paidStatus", o."remoteType",
         count(*) AS n, min(o.deadline) AS deadline
       ${directoryFromSql} WHERE ${visibleSql(now)}
       GROUP BY 1, 2, 3, 4
@@ -103,7 +107,7 @@ export async function publicFacetSuggestions(
     needle.includes("\0")
   )
     return [];
-  const column = fields[field];
+  const column = field === "location" ? directoryLocationSql : fields[field];
   const rows = await prisma.$queryRaw<{ value: string }[]>`
     SELECT btrim(${column}) AS value ${directoryFromSql}
     WHERE ${visibleSql(new Date())}

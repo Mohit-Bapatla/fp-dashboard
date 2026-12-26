@@ -74,6 +74,6 @@ WHERE visibility = 'PUBLIC_DIRECTORY' AND status = 'PUBLISHED'
 -- These are unbounded text fields in older imports. Index only bounded
 -- prefixes and always recheck the full value in the query.
 CREATE INDEX "Opportunity_directory_type_idx" ON "Opportunity"
-(type, left("paidStatus", 64), left("remoteType", 64)) INCLUDE ("organizationId", deadline)
+(type, left(btrim("paidStatus"), 64), left(btrim("remoteType"), 64)) INCLUDE ("organizationId", deadline)
 WHERE visibility = 'PUBLIC_DIRECTORY' AND status = 'PUBLISHED'
   AND "verificationStatus" = 'VERIFIED' AND "availabilityStatus" IN ('OPEN','OPENING_SOON','ROLLING');
