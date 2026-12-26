@@ -1,21 +1,24 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  opportunityCount: vi.fn(),
+  count: vi.fn(),
+  raw: vi.fn(),
   opportunityFindFirst: vi.fn(),
-  opportunityFindMany: vi.fn(),
 }));
 
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
-    opportunity: {
-      count: mocks.opportunityCount,
-      findFirst: mocks.opportunityFindFirst,
-      findMany: mocks.opportunityFindMany,
-    },
+    $queryRaw: mocks.raw,
+    opportunity: { findFirst: mocks.opportunityFindFirst },
   },
 }));
 
+vi.mock("@/lib/public/directory-facets", () => ({
+  getPublicDirectoryCount: mocks.count,
+  getPublicOpportunityFilterOptions: vi.fn(),
+}));
+
+import { Prisma } from "@/generated/prisma/client";
 import {
   getPublicOpportunities,
   getPublicOpportunity,
@@ -25,78 +28,103 @@ import {
 describe("public opportunity data access", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.opportunityCount.mockResolvedValue(0);
-    mocks.opportunityFindMany.mockResolvedValue([]);
+    mocks.count.mockResolvedValue(0);
+    mocks.raw.mockResolvedValue([]);
   });
 
-  it("paginates with a deterministic tie-breaker and clamps an empty result", async () => {
-    await getPublicOpportunityPage({ page: 4, pageSize: 12, sort: "deadline" });
+  function query() {
+    const [template, ...params] = mocks.raw.mock.calls.at(-1)!;
+    return Prisma.sql(template, ...params);
+  }
 
-    expect(mocks.opportunityCount).toHaveBeenCalledWith({
-      where: expect.objectContaining({ AND: expect.any(Array) }),
-    });
-    expect(mocks.opportunityFindMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        orderBy: [
-          { deadline: { sort: "asc", nulls: "last" } },
-          { publishedAt: "desc" },
-          { id: "asc" },
-        ],
-        skip: 0,
-        take: 12,
+  it("clamps an empty result and skips the card read", async () => {
+    expect(
+      await getPublicOpportunityPage({
+        page: 4,
+        pageSize: 12,
+        sort: "deadline",
       }),
-    );
+    ).toEqual({
+      totalCount: 0,
+      page: 1,
+      totalPages: 1,
+      opportunities: [],
+      pageSize: 12,
+    });
+    expect(mocks.count).toHaveBeenCalledOnce();
+    expect(mocks.raw).not.toHaveBeenCalled();
   });
 
-  it("uses count-derived page bounds without duplicating adjacent records", async () => {
-    mocks.opportunityCount.mockResolvedValue(25);
+  it("uses matching index order and a deterministic tie-breaker for numbered pages", async () => {
+    mocks.count.mockResolvedValue(125);
+    await getPublicOpportunityPage({ page: 4, pageSize: 12, sort: "deadline" });
+    const sql = query();
+    expect(sql.text).toContain(
+      'o.deadline ASC NULLS LAST, o."publishedAt" DESC, o.id ASC',
+    );
+    expect(sql.values.slice(-2)).toEqual([12, 36]);
+  });
 
+  it("clamps to the last fractional page and reads it from the opposite edge", async () => {
+    mocks.count.mockResolvedValue(25);
     const result = await getPublicOpportunityPage({ page: 9, pageSize: 12 });
-
     expect(result).toMatchObject({
       page: 3,
       pageSize: 12,
       totalCount: 25,
       totalPages: 3,
     });
-    expect(mocks.opportunityFindMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        orderBy: [
-          { publishedAt: "desc" },
-          { createdAt: "desc" },
-          { id: "asc" },
-        ],
-        skip: 24,
-        take: 12,
-      }),
+    const sql = query();
+    expect(sql.text).toContain(
+      'o."publishedAt" ASC, o."createdAt" ASC, o.id DESC',
     );
+    expect(sql.text).toContain(
+      'o."publishedAt" DESC, o."createdAt" DESC, o.id ASC',
+    );
+    expect(sql.values.slice(-2)).toEqual([1, 0]);
   });
 
-  it("always combines public visibility with the effective external flow filter", async () => {
-    await getPublicOpportunities({ applicationMethod: "EXTERNAL_PORTAL" });
-
-    expect(mocks.opportunityFindMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          AND: [
-            expect.objectContaining({
-              availabilityStatus: {
-                in: ["OPEN", "OPENING_SOON", "ROLLING"],
-              },
-              OR: [{ deadline: null }, { deadline: { gte: expect.any(Date) } }],
-              status: "PUBLISHED",
-              verificationStatus: "VERIFIED",
-            }),
-            {
-              OR: [
-                { relationshipType: "EXTERNAL_PUBLIC" },
-                { applicationMethod: "EXTERNAL_PORTAL" },
-              ],
-            },
-          ],
-        },
-      }),
+  it("combines every publication constraint with the effective external flow filter", async () => {
+    await getPublicOpportunities({
+      applicationMethod: "EXTERNAL_PORTAL",
+      limit: 100000,
+    });
+    const sql = query();
+    expect(sql.text).toContain(`o.visibility = 'PUBLIC_DIRECTORY'`);
+    expect(sql.text).toContain(
+      `o."availabilityStatus" IN ('OPEN', 'OPENING_SOON', 'ROLLING')`,
     );
+    expect(sql.text).toContain("o.deadline IS NULL OR o.deadline >=");
+    expect(sql.text).toContain(`o.status = 'PUBLISHED'`);
+    expect(sql.text).toContain(`o."verificationStatus" = 'VERIFIED'`);
+    expect(sql.text).toContain(`org."verificationStatus" = 'VERIFIED'`);
+    expect(sql.text).toContain(`NOT org."isSystemPlaceholder"`);
+    expect(sql.text).toContain(
+      `(o."relationshipType" = 'EXTERNAL_PUBLIC' OR o."applicationMethod" = 'EXTERNAL_PORTAL')`,
+    );
+    expect(sql.values.at(-1)).toBe(100);
+  });
+
+  it("never shares student filters with public catalog totals", async () => {
+    await getPublicOpportunityPage(
+      {},
+      {
+        student: { ageYears: 17, gradeYear: "HS_11" },
+        category: "NOT_ELIGIBLE",
+      },
+    );
+    expect(mocks.count).not.toHaveBeenCalled();
+    expect(query().text).toContain("WITH hits AS MATERIALIZED");
+    expect(query().values).toContain("HS_11");
+    expect(query().values).toContain(17);
+  });
+
+  it("sanitizes external links on summaries", async () => {
+    mocks.raw.mockResolvedValueOnce([
+      { id: "a", officialApplicationUrl: "javascript:void(0)" },
+    ]);
+    const items = await getPublicOpportunities();
+    expect(items[0].officialApplicationUrl).toBeNull();
   });
 
   it("uses one visibility-filtered lookup for detail routes", async () => {

@@ -1,7 +1,25 @@
 import "server-only";
 import { guideWhere, type Guide } from "./guides";
 
-import type { Prisma } from "@/generated/prisma/client";
+import { Prisma } from "@/generated/prisma/client";
+import { eligibilitySql } from "@/lib/matching/eligibility-sql";
+import type {
+  EligibilityCategory,
+  EligibilityStudent,
+} from "@/lib/matching/opportunity-eligibility";
+import {
+  directoryFromSql,
+  directoryOrderSql,
+  directoryRankSql,
+  preparedDirectoryWhereSql,
+  visibleSql,
+} from "./directory-sql";
+import { getPublicDirectoryCount } from "./directory-facets";
+export {
+  getPublicDirectoryCount,
+  getPublicOpportunityFilterOptions,
+  type PublicOpportunityFilterOptions,
+} from "./directory-facets";
 import type {
   ApplicationMethod,
   GradeLevelCode,
@@ -45,7 +63,7 @@ export type PublicOpportunityQuery = {
 export const publicOpportunityPageSize = 12;
 
 export type PublicOpportunityPage = {
-  opportunities: PublicOpportunityRecord[];
+  opportunities: PublicOpportunitySummary[];
   page: number;
   pageSize: number;
   totalCount: number;
@@ -126,7 +144,7 @@ function normalizeLimit(value: number | undefined, fallback = 100) {
 
 function normalizePage(value: number | undefined) {
   if (!Number.isFinite(value)) return 1;
-  return Math.max(Math.trunc(value ?? 1), 1);
+  return Math.min(2_147_483_647, Math.max(Math.trunc(value ?? 1), 1));
 }
 
 function sanitizePublicOpportunity(
@@ -274,65 +292,185 @@ function getPublicOpportunityOrderBy(
   return [{ publishedAt: "desc" }, { createdAt: "desc" }, { id: "asc" }];
 }
 
+export type PublicOpportunitySummary = Pick<
+  PublicOpportunityRecord,
+  | "id"
+  | "title"
+  | "type"
+  | "specialty"
+  | "description"
+  | "shortDescription"
+  | "applicationMethod"
+  | "relationshipType"
+  | "availabilityStatus"
+  | "deadline"
+  | "isRolling"
+  | "opensAt"
+  | "location"
+  | "city"
+  | "state"
+  | "country"
+  | "remoteType"
+  | "paidStatus"
+  | "minimumAge"
+  | "maximumAge"
+  | "acceptedGradeLevels"
+  | "geographicScope"
+  | "requiredCertifications"
+  | "scheduleRequirements"
+  | "minimumGpa"
+  | "residencyRequirement"
+  | "citizenshipRequirement"
+  | "requiredExperience"
+  | "parentPermissionRequired"
+  | "workAuthorizationRequired"
+  | "eligibilityUnknowns"
+  | "officialApplicationUrl"
+> & { organization: { name: string } };
+
+// Return just the card and eligibility inputs. The detail reader below
+// remains responsible for application materials, schedules and full text.
+const summaryColumns = Prisma.sql`
+  o.id, o.title, o.type, o.specialty, o."applicationMethod", o."relationshipType",
+  o."availabilityStatus", o.deadline, o."isRolling", o."opensAt",
+  o.location, o.city, o.state, o.country, o."remoteType", o."paidStatus",
+  o."minimumAge", o."maximumAge", o."acceptedGradeLevels"::text[] AS "acceptedGradeLevels",
+  o."geographicScope", o."requiredCertifications", o."scheduleRequirements",
+  o."minimumGpa", o."residencyRequirement", o."citizenshipRequirement",
+  o."requiredExperience", o."parentPermissionRequired", o."workAuthorizationRequired",
+  o."eligibilityUnknowns", o."officialApplicationUrl",
+  left(o."shortDescription", 420) AS "shortDescription",
+  CASE WHEN nullif(o."shortDescription",'') IS NULL THEN left(o.description, 420) END AS description,
+  json_build_object('name', org.name) AS organization`;
+
+function sanitizedSummary(item: PublicOpportunitySummary) {
+  return {
+    ...item,
+    officialApplicationUrl: isSafeExternalUrl(item.officialApplicationUrl)
+      ? item.officialApplicationUrl
+      : null,
+  };
+}
+
 export async function getPublicOpportunities(
   input: PublicOpportunityQuery = {},
 ) {
-  const now = new Date();
-  const opportunities = await prisma.opportunity.findMany({
-    orderBy: getPublicOpportunityOrderBy(input.sort),
-    select: publicOpportunitySelect,
-    take: normalizeLimit(input.limit),
-    where: buildPublicOpportunityWhere(input, now),
-  });
-
-  return opportunities.map(sanitizePublicOpportunity);
+  const where = await preparedDirectoryWhereSql(input, new Date());
+  const rank =
+    input.sort === "relevance" && input.q
+      ? Prisma.sql`${directoryRankSql(input.q)} DESC,`
+      : Prisma.empty;
+  const rows = await prisma.$queryRaw<PublicOpportunitySummary[]>`
+    SELECT ${summaryColumns} ${directoryFromSql}
+    WHERE ${where}
+    ORDER BY ${rank} ${directoryOrderSql(input.sort)}
+    LIMIT ${normalizeLimit(input.limit)}`;
+  return rows.map(sanitizedSummary);
 }
 
-export async function getPublicOpportunityPage({
-  page: requestedPage,
-  pageSize: requestedPageSize = publicOpportunityPageSize,
-  ...input
-}: PublicOpportunityQuery & { page?: number; pageSize?: number } = {}) {
-  const now = new Date();
-  const pageSize = normalizeLimit(requestedPageSize, publicOpportunityPageSize);
-  const where = buildPublicOpportunityWhere(input, now);
-  const totalCount = await prisma.opportunity.count({ where });
-  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
-  const page = Math.min(normalizePage(requestedPage), totalPages);
-  const opportunities = await prisma.opportunity.findMany({
-    orderBy: getPublicOpportunityOrderBy(input.sort),
-    select: publicOpportunitySelect,
-    skip: (page - 1) * pageSize,
-    take: pageSize,
-    where,
-  });
+type EligibilityFilter = {
+  student: EligibilityStudent;
+  category: EligibilityCategory;
+};
+type RequestedPage = PublicOpportunityQuery & {
+  page?: number;
+  pageSize?: number;
+};
 
+export async function getPublicOpportunityPage(
+  {
+    page: requestedPage,
+    pageSize: requestedSize,
+    ...input
+  }: RequestedPage = {},
+  eligibility?: EligibilityFilter,
+): Promise<PublicOpportunityPage> {
+  const pageSize = normalizeLimit(requestedSize, publicOpportunityPageSize);
+  const requested = normalizePage(requestedPage);
+  const order = directoryOrderSql(input.sort);
+  const filtered =
+    eligibility ||
+    Object.entries(input).some(
+      ([key, value]) => key !== "sort" && key !== "limit" && Boolean(value),
+    );
+
+  if (!filtered) {
+    // Reuse the exact count from the deadline-aware public facet snapshot.
+    // For a numbered page near the end, start at the opposite index edge.
+    const totalCount = await getPublicDirectoryCount();
+    const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+    const page = Math.min(requested, totalPages);
+    const offset = (page - 1) * pageSize;
+    const take = Math.min(pageSize, totalCount - offset);
+    const fromEnd = totalCount - offset - take;
+    const reverse = fromEnd < offset;
+    const rows =
+      take > 0
+        ? await prisma.$queryRaw<PublicOpportunitySummary[]>`
+      WITH picked AS MATERIALIZED (
+        SELECT o.id ${directoryFromSql} WHERE ${visibleSql(new Date())}
+        ORDER BY ${directoryOrderSql(input.sort, reverse)}
+        LIMIT ${take} OFFSET ${reverse ? fromEnd : offset}
+      )
+      SELECT ${summaryColumns} ${directoryFromSql}
+      JOIN picked ON picked.id = o.id
+      ORDER BY ${order}`
+        : [];
+    return {
+      opportunities: rows.map(sanitizedSummary),
+      page,
+      pageSize,
+      totalCount,
+      totalPages,
+    };
+  }
+
+  // A private predicate is used only by this invocation. Materialize the
+  // matching IDs and sort keys once, so exact counting and out-of-range page
+  // clamping do not repeat text search or personalized eligibility evaluation.
+  const where = await preparedDirectoryWhereSql(input, new Date());
+  const category = eligibility
+    ? Prisma.sql`AND (${eligibilitySql(eligibility.student, eligibility.category)})`
+    : Prisma.empty;
+  const rank =
+    input.sort === "relevance" && input.q ? directoryRankSql(input.q) : null;
+  const sortColumns =
+    input.sort === "deadline"
+      ? Prisma.sql`o.deadline`
+      : input.sort === "recently-verified"
+        ? Prisma.sql`o."lastVerifiedAt"`
+        : Prisma.sql`o."createdAt"`;
+  const rows = await prisma.$queryRaw<
+    (PublicOpportunitySummary & { totalCount: number })[]
+  >`
+    WITH hits AS MATERIALIZED (
+      SELECT o.id, o."publishedAt", ${sortColumns}
+        ${rank ? Prisma.sql`, ${rank} AS score` : Prisma.empty}
+      ${directoryFromSql} WHERE ${where} ${category}
+    ), totals AS (SELECT count(*)::int AS n FROM hits),
+    picked AS MATERIALIZED (
+      SELECT o.id ${rank ? Prisma.sql`, o.score` : Prisma.empty}
+      FROM hits o ORDER BY ${rank ? Prisma.sql`o.score DESC,` : Prisma.empty} ${order}
+      LIMIT ${pageSize}
+      OFFSET (SELECT least(${(requested - 1) * pageSize}::bigint,
+        ((greatest(n,1) - 1) / ${pageSize}::int) * ${pageSize}::int) FROM totals)
+    )
+    SELECT ${summaryColumns}, totals.n AS "totalCount" ${directoryFromSql}
+    JOIN picked ON picked.id = o.id CROSS JOIN totals
+    ORDER BY ${rank ? Prisma.sql`picked.score DESC,` : Prisma.empty} ${order}`;
+  const totalCount = rows[0]?.totalCount ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   return {
-    opportunities: opportunities.map(sanitizePublicOpportunity),
-    page,
+    opportunities: rows.map(({ totalCount: count, ...item }) => {
+      // The CTE repeats the same count across this bounded page only.
+      void count;
+      return sanitizedSummary(item);
+    }),
+    page: Math.min(requested, totalPages),
     pageSize,
     totalCount,
     totalPages,
-  } satisfies PublicOpportunityPage;
-}
-
-/**
- * Eligibility categories are derived from both a private student profile and
- * listing requirements, so they cannot be represented by a public SQL filter.
- * This uncapped query is reserved for that signed-in filtering path; normal
- * directory traffic must use getPublicOpportunityPage.
- */
-export async function getPublicOpportunitiesForEligibility(
-  input: PublicOpportunityQuery = {},
-) {
-  const now = new Date();
-  const opportunities = await prisma.opportunity.findMany({
-    orderBy: getPublicOpportunityOrderBy(input.sort),
-    select: publicOpportunitySelect,
-    where: buildPublicOpportunityWhere(input, now),
-  });
-
-  return opportunities.map(sanitizePublicOpportunity);
+  };
 }
 
 export async function getFeaturedPublicOpportunities(limit = 6) {
@@ -365,38 +503,7 @@ function isOutOfSyncSchemaError(error: unknown) {
   return error.code === "P2021" || error.code === "P2022";
 }
 
-export async function getPublicOpportunityFilterOptions() {
-  const opportunities = await prisma.opportunity.findMany({
-    select: {
-      location: true,
-      paidStatus: true,
-      remoteType: true,
-      specialty: true,
-    },
-    where: studentDirectoryOpportunityWhere(),
-  });
-
-  const unique = (values: Array<string | null>) =>
-    Array.from(
-      new Set(
-        values
-          .map((value) => value?.trim())
-          .filter((value): value is string => Boolean(value)),
-      ),
-    ).sort((first, second) => first.localeCompare(second));
-
-  return {
-    locations: unique(opportunities.map(({ location }) => location)),
-    paidStatuses: unique(opportunities.map(({ paidStatus }) => paidStatus)),
-    remoteTypes: unique(opportunities.map(({ remoteType }) => remoteType)),
-    specialties: unique(opportunities.map(({ specialty }) => specialty)),
-  };
-}
-
 export type PublicOpportunity = PublicOpportunityRecord;
-export type PublicOpportunityFilterOptions = Awaited<
-  ReturnType<typeof getPublicOpportunityFilterOptions>
->;
 
 export async function getPublicCollection(ids: string[]) {
   if (!ids.length) return [];

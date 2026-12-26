@@ -40,7 +40,7 @@ function normalize(value: string) {
 }
 
 function tokenize(query: string) {
-  return normalize(query)
+  return normalize(query.slice(0, 120))
     .split(/\s+/)
     .map((token) => token.trim())
     .filter((token) => token.length > 1);
@@ -55,7 +55,8 @@ export function getExpandedSearchTokens(query: string) {
   const expanded = new Set(tokens);
 
   tokens.forEach((token) => {
-    querySynonyms[token]?.forEach((synonym) => expanded.add(synonym));
+    if (Object.hasOwn(querySynonyms, token))
+      querySynonyms[token].forEach((synonym) => expanded.add(synonym));
   });
 
   studentOpportunityTypeOptions.forEach((type) => {

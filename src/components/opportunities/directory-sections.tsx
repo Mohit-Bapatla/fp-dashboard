@@ -121,8 +121,10 @@ export function DirectoryPagination({
 }) {
   if (totalPages <= 1) return null;
   const href = (position: number) =>
-    directoryHref(directoryPath(scope), directoryParams(filters, position)) +
-    "#directory-results";
+    directoryHref(
+      directoryPath(scope),
+      directoryParams(filters, position, scope),
+    ) + "#directory-results";
   const start = Math.max(1, Math.min(page - 2, totalPages - 4));
   const positions = Array.from(
     { length: Math.min(5, totalPages) },
