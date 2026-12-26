@@ -161,7 +161,25 @@ export function ListingSave({
 
 type ListingFacts = Omit<OpportunitySummary, "organization">;
 
-export function ListingFacts({ opportunity }: { opportunity: ListingFacts }) {
+export function ListingFacts({
+  opportunity,
+}: {
+  opportunity: Pick<
+    ListingFacts,
+    | "minimumAge"
+    | "maximumAge"
+    | "acceptedGradeLevels"
+    | "location"
+    | "city"
+    | "state"
+    | "country"
+    | "remoteType"
+    | "deadline"
+    | "isRolling"
+    | "availabilityStatus"
+    | "paidStatus"
+  >;
+}) {
   const age = ageLabel(opportunity.minimumAge, opportunity.maximumAge);
   const location = opportunityLocation(opportunity);
   return (

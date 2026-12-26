@@ -5,8 +5,7 @@ import { prisma } from "@/lib/db/prisma";
 import { getOpportunityMatchScore } from "@/lib/matching/match-score";
 import { evaluateOpportunityEligibility } from "@/lib/matching/opportunity-eligibility";
 import {
-  cosineSimilarity,
-  parseEmbedding,
+  storedSimilarities,
   similarityToBoost,
 } from "@/lib/matching/vector-similarity";
 import {
@@ -156,47 +155,6 @@ async function getProfile(
   return profile;
 }
 
-async function getSimilarities(
-  studentProfileId: string | null,
-  resumeId: string | undefined,
-  ids: string[],
-) {
-  const result = new Map<string, number>();
-  if (!studentProfileId || !ids.length) return result;
-  const vectors = await prisma.embeddingRecord.findMany({
-    where: {
-      OR: [
-        { entityType: "STUDENT_PROFILE", entityId: studentProfileId },
-        ...(resumeId
-          ? [{ entityType: "RESUME" as const, entityId: resumeId }]
-          : []),
-      ],
-    },
-    take: 2,
-    select: { entityType: true, embedding: true },
-  });
-  const resume = parseEmbedding(
-    vectors.find((row) => row.entityType === "RESUME")?.embedding,
-  );
-  const vector = resume.length
-    ? resume
-    : parseEmbedding(
-        vectors.find((row) => row.entityType === "STUDENT_PROFILE")?.embedding,
-      );
-  if (!vector.length) return result;
-  const opportunities = await prisma.embeddingRecord.findMany({
-    where: { entityType: "OPPORTUNITY", entityId: { in: ids } },
-    take: recommendationCandidateLimit,
-    select: { entityId: true, embedding: true },
-  });
-  for (const row of opportunities)
-    result.set(
-      row.entityId,
-      cosineSimilarity(vector, parseEmbedding(row.embedding)),
-    );
-  return result;
-}
-
 export async function getRecommendedOpportunities(
   studentProfileId: string | null,
   { quick, now = new Date(), section = "all", since }: Options = {},
@@ -268,7 +226,7 @@ export async function getRecommendedOpportunities(
         },
       },
     }),
-    getSimilarities(studentProfileId, profile.resumes[0]?.id, ids),
+    storedSimilarities(studentProfileId, profile.resumes[0]?.id, ids),
   ]);
 
   const events = profile.user?.recommendationEvents ?? [];

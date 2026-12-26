@@ -194,15 +194,25 @@ describe("student discovery", () => {
   it("uses existing vectors only for bounded, selected candidates", async () => {
     db.embeddings
       .mockResolvedValueOnce([
-        { entityType: "STUDENT_PROFILE", embedding: [1, 0] },
+        {
+          entityType: "STUDENT_PROFILE",
+          embedding: [1, 0],
+          model: "lab",
+          dimensions: 2,
+        },
       ])
       .mockResolvedValueOnce([{ entityId: "a", embedding: [1, 0] }]);
     const result = await getRecommendedOpportunities("me", { now });
     expect(result[0].vectorSimilarity).toBe(1);
     expect(db.embeddings).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        take: 160,
-        where: { entityType: "OPPORTUNITY", entityId: { in: ["a"] } },
+        take: 1,
+        where: {
+          entityType: "OPPORTUNITY",
+          entityId: { in: ["a"] },
+          model: "lab",
+          dimensions: 2,
+        },
       }),
     );
     expect(result[0].opportunity).not.toHaveProperty("description");

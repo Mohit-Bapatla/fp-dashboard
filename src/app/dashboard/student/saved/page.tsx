@@ -17,43 +17,37 @@ import {
 import { SaveOpportunity } from "@/components/opportunities/save-opportunity";
 import { FollowOpportunity } from "@/components/student/student-opportunity-actions";
 import { getStudentOpportunityOnboardingHref } from "@/components/student/student-opportunity-detail";
-import { prisma } from "@/lib/db/prisma";
+import { getPageParam } from "@/lib/pagination";
+import { PaginationControls } from "@/components/dashboard/pagination-controls";
 import { evaluateOpportunityEligibility } from "@/lib/matching/opportunity-eligibility";
 import { assertStudentAccess } from "@/lib/student/authorization";
-import { directorySelect } from "@/lib/student/opportunity-directory";
+import { getStudentSavedPage } from "@/lib/student/saved-page";
 import { getCurrentStudentProfile } from "@/lib/student/profile";
 import { getCompletedStudentProfile } from "@/lib/student/profile-completion";
 import {
   isOpportunityPreparable,
   isOpportunitySubmittable,
-  savedDirectoryOpportunityWhere,
 } from "@/lib/opportunities/student-visibility";
 
-export default async function StudentSavedPage() {
+export default async function StudentSavedPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string | string[] }>;
+}) {
   const { userId } = await assertStudentAccess();
   const user = await getCurrentStudentProfile(userId);
   const profile = getCompletedStudentProfile(user.studentProfile);
-  const saved = profile
-    ? await prisma.savedOpportunity.findMany({
-        where: {
-          studentProfileId: profile.id,
-          dismissedAt: null,
-          opportunity: savedDirectoryOpportunityWhere(),
-        },
-        orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
-        select: {
-          followReopening: true,
-          opportunity: {
-            select: {
-              ...directorySelect,
-              status: true,
-              verificationStatus: true,
-              lastVerifiedAt: true,
-            },
-          },
-        },
-      })
-    : [];
+  const {
+    items: saved,
+    page,
+    totalPages,
+    totalCount,
+    alerts,
+  } = await getStudentSavedPage(
+    profile?.id ?? null,
+    getPageParam((await searchParams).page),
+  );
+  const source = page === 1 ? "from=saved" : `from=saved&page=${page}`;
   const now = new Date();
   const browse = "/dashboard/student/opportunities";
   return (
@@ -66,9 +60,7 @@ export default async function StudentSavedPage() {
           </h1>
           {saved.length ? (
             <p className="mt-2 text-sm text-muted-foreground">
-              {saved.length} saved ·{" "}
-              {saved.filter((item) => item.followReopening).length} with alerts
-              on
+              {totalCount} saved · {alerts} with alerts on
             </p>
           ) : null}
         </div>
@@ -146,7 +138,7 @@ export default async function StudentSavedPage() {
                   <h2 className="workspace-title mt-2">
                     <Link
                       className="underline-offset-4 hover:underline"
-                      href={`${browse}/${opportunity.id}?from=saved`}
+                      href={`${browse}/${opportunity.id}?${source}`}
                       prefetch={false}
                     >
                       {opportunity.title}
@@ -157,7 +149,12 @@ export default async function StudentSavedPage() {
                   <OpportunityRelationshipBadge
                     relationshipType={opportunity.relationshipType}
                   />
-                  <EligibilityBadge category={eligibility.category} />
+                  <EligibilityBadge
+                    category={eligibility.category}
+                    insufficientInformation={
+                      eligibility.insufficientInformation
+                    }
+                  />
                   <span className="text-xs font-bold text-primary">
                     {opening?.label ??
                       (submittable
@@ -211,6 +208,13 @@ export default async function StudentSavedPage() {
           })}
         </div>
       )}
+      <PaginationControls
+        page={page}
+        totalPages={totalPages}
+        totalCount={totalCount}
+        pathname="/dashboard/student/saved"
+        searchParams={{}}
+      />
     </div>
   );
 }
