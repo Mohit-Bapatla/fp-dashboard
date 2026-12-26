@@ -64,7 +64,7 @@ export default async function AdminAuditLogsPage({
       <DashboardHeading
         eyebrow="Platform audit"
         title="Audit Logs"
-        description="Search actions recorded for applications, listings, placements, outreach and student profiles."
+        description="Review actions recorded for applications, listings, placements, outreach and student profiles."
       />
 
       <StatGroup label="Audit log stats">

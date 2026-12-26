@@ -7,6 +7,7 @@ import {
 } from "@/components/dashboard/overview";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 import {
+  ArrowRight,
   BarChart3,
   BriefcaseBusiness,
   ClipboardCheck,
@@ -241,10 +242,12 @@ export default async function AdminAnalyticsPage() {
       />
 
       <Link
-        className="block font-semibold underline"
+        className="inline-flex min-h-11 items-center gap-2 font-semibold text-primary underline underline-offset-4"
         href="/dashboard/admin/analytics/discover"
+        prefetch={false}
       >
-        FP Discover engagement and catalog health →
+        FP Discover activity and catalog health
+        <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
       </Link>
       <StatGroup>
         <StatCard

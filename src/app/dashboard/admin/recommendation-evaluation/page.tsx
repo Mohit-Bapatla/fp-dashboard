@@ -7,7 +7,7 @@ import { getEmbeddingCoverage } from "@/lib/matching/embedding-refresh";
 
 function getRate(numerator: number, denominator: number) {
   if (denominator === 0) {
-    return "0%";
+    return "unavailable without impressions";
   }
 
   return `${Math.round((numerator / denominator) * 100)}%`;
@@ -102,9 +102,10 @@ export default async function AdminRecommendationEvaluationPage() {
       take: 8,
     }),
   ]);
-  const averageScore = scoreAverage._avg.matchScore
-    ? `${Math.round(scoreAverage._avg.matchScore)}%`
-    : "0%";
+  const averageScore =
+    scoreAverage._avg.matchScore === null
+      ? "No scores"
+      : `${Math.round(scoreAverage._avg.matchScore)}%`;
   const scoreBuckets = [
     {
       label: "80-100",
@@ -136,7 +137,7 @@ export default async function AdminRecommendationEvaluationPage() {
       <DashboardHeading
         eyebrow="Recommendation evaluation"
         title="Match and Recommendation Quality"
-        description="Track recommendation impressions, clicks, applications, match scores, and search-result events without experimentation or model training."
+        description="Review recommendation views, clicks and applications alongside match scores and search activity."
       />
 
       <StatGroup>
@@ -146,12 +147,12 @@ export default async function AdminRecommendationEvaluationPage() {
           value={impressions.toString()}
         />
         <StatCard
-          helper={`CTR ${getRate(clicks, impressions)}.`}
+          helper={`Click-through rate ${getRate(clicks, impressions)}.`}
           label="Clicks"
           value={clicks.toString()}
         />
         <StatCard
-          helper={`Application-through rate ${getRate(applications, impressions)}.`}
+          helper={`Applications per impression ${getRate(applications, impressions)}.`}
           label="Applications"
           value={applications.toString()}
         />
@@ -161,14 +162,25 @@ export default async function AdminRecommendationEvaluationPage() {
           value={averageScore}
         />
         <StatCard
-          helper={`${embeddingCoverage.missing} missing and ${embeddingCoverage.stale} stale embedding records.`}
+          helper={
+            embeddingCoverage.total
+              ? `${embeddingCoverage.missing} missing and ${embeddingCoverage.stale} stale embedding records.`
+              : "No eligible records to check."
+          }
           label="Embedding coverage"
-          value={`${embeddingCoverage.upToDate}/${embeddingCoverage.total}`}
+          value={
+            embeddingCoverage.total
+              ? `${embeddingCoverage.upToDate}/${embeddingCoverage.total}`
+              : "No data"
+          }
         />
       </StatGroup>
 
       <section className="grid gap-4 xl:grid-cols-3">
-        <BreakdownCard items={scoreBuckets} title="Score distribution" />
+        <BreakdownCard
+          items={scoreEvents.length ? scoreBuckets : []}
+          title="Score distribution"
+        />
         <BreakdownCard
           items={Array.from(applicationStatusCounts.entries()).map(
             ([label, value]) => ({
@@ -180,7 +192,7 @@ export default async function AdminRecommendationEvaluationPage() {
         />
         <BreakdownCard
           items={eventsBySource.map((event) => ({
-            label: event.source,
+            label: formatEnumLabel(event.source),
             value: event._count._all,
           }))}
           title="Events by source"
@@ -207,8 +219,8 @@ function BreakdownCard({
       <h2 className="workspace-title">{title}</h2>
       {items.length > 0 ? (
         <div className="mt-5 space-y-4">
-          {items.map((item) => (
-            <div key={item.label}>
+          {items.map((item, index) => (
+            <div key={`${item.label}-${index}`}>
               <div className="flex items-center justify-between gap-4">
                 <p className="text-sm font-medium text-foreground">
                   {item.label}

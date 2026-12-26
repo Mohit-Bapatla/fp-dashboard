@@ -197,12 +197,12 @@ export default async function AdminStudentsPage({
 
       <StatGroup label="Admin student stats">
         <StatCard
-          helper="User records with the STUDENT role."
+          helper="Accounts with the student role."
           label="Students"
           value={totalCount.toString()}
         />
         <StatCard
-          helper="Students who have completed at least one profile record."
+          helper="Student profiles, including incomplete ones."
           label="Profiles"
           value={profileCount.toString()}
         />

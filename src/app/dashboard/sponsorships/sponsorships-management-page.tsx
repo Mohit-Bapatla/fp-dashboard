@@ -1,5 +1,6 @@
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
-import { Plus } from "lucide-react";
+import { SponsorshipAmountField } from "@/app/dashboard/sponsorships/amount-field";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
@@ -81,7 +82,7 @@ export async function SponsorshipsManagementPage({
       <DashboardHeading
         eyebrow="Funding operations"
         title={title}
-        description="Track sponsorship campaigns, commitments, and deliverables as operational records. This module does not process payments."
+        description="Track campaigns, commitments and deliverables in US dollars. Recording a commitment does not collect payment."
       />
 
       <StatGroup>
@@ -91,7 +92,7 @@ export async function SponsorshipsManagementPage({
           value={campaigns.length.toString()}
         />
         <StatCard
-          helper="Committed and received amounts tracked as metadata."
+          helper="Total committed and received in USD."
           label="Committed funding"
           value={formatCents(totalCommittedCents)}
         />
@@ -102,41 +103,48 @@ export async function SponsorshipsManagementPage({
         />
       </StatGroup>
 
-      <section className="grid gap-4 xl:grid-cols-2">
-        <article className="workspace-panel">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-md border border-border bg-muted text-primary">
-              <Plus aria-hidden="true" className="h-4 w-4" />
-            </div>
-            <div>
-              <h2 className="workspace-title">Add campaign</h2>
-              <p className="text-sm text-muted-foreground">
-                Use campaigns for annual funds, event sponsorships, or targeted
-                asks.
-              </p>
-            </div>
-          </div>
+      <section className="grid items-start gap-4 xl:grid-cols-2">
+        <details
+          className="workspace-panel workspace-disclosure"
+          open={campaigns.length === 0}
+        >
+          <summary>
+            <span className="workspace-title">Add campaign</span>
+          </summary>
+          <p className="text-sm text-muted-foreground">
+            Group commitments toward an event, annual fund or other goal.
+          </p>
           <CampaignForm redirectTo={activeHref} />
-        </article>
+        </details>
 
-        <article className="workspace-panel">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-md border border-border bg-muted text-primary">
-              <Plus aria-hidden="true" className="h-4 w-4" />
-            </div>
-            <div>
-              <h2 className="workspace-title">Add commitment</h2>
+        <details className="workspace-panel workspace-disclosure">
+          <summary>
+            <span className="workspace-title">Add commitment</span>
+          </summary>
+          {sponsors.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              <Link
+                href="/dashboard/staff/sponsors"
+                className="font-semibold text-primary underline underline-offset-4"
+                prefetch={false}
+              >
+                Add a sponsor
+              </Link>{" "}
+              before recording a commitment.
+            </p>
+          ) : (
+            <>
               <p className="text-sm text-muted-foreground">
-                Amounts are tracked as cents; no payment is collected.
+                Enter the amount in US dollars, for example 1250.50.
               </p>
-            </div>
-          </div>
-          <CommitmentForm
-            campaigns={campaigns}
-            redirectTo={activeHref}
-            sponsors={sponsors}
-          />
-        </article>
+              <CommitmentForm
+                campaigns={campaigns}
+                redirectTo={activeHref}
+                sponsors={sponsors}
+              />
+            </>
+          )}
+        </details>
       </section>
 
       <section className="workspace-panel">
@@ -159,9 +167,10 @@ export async function SponsorshipsManagementPage({
                       {formatCents(campaign.goalAmountCents)}
                     </p>
                   </div>
-                  <details>
-                    <summary className="cursor-pointer text-sm font-medium text-primary">
+                  <details className="workspace-disclosure min-w-0">
+                    <summary>
                       Edit campaign
+                      <span className="sr-only"> {campaign.name}</span>
                     </summary>
                     <CampaignForm
                       campaign={{
@@ -209,9 +218,13 @@ export async function SponsorshipsManagementPage({
                 </div>
               </div>
 
-              <details className="mt-6 rounded-lg border border-border p-4">
-                <summary className="cursor-pointer text-sm font-semibold text-foreground">
+              <details className="workspace-disclosure mt-5 border-y border-border py-1">
+                <summary>
                   Edit commitment
+                  <span className="sr-only">
+                    {" "}
+                    for {commitment.sponsorOrganization.name}
+                  </span>
                 </summary>
                 <CommitmentForm
                   campaigns={campaigns}
@@ -230,14 +243,23 @@ export async function SponsorshipsManagementPage({
                 />
               </details>
 
-              <section className="mt-6 rounded-lg border border-border p-4">
+              <section className="mt-5">
                 <h3 className="text-sm font-semibold text-foreground">
-                  Deliverables
+                  Deliverables ({commitment.deliverables.length})
                 </h3>
-                <DeliverableForm
-                  commitmentId={commitment.id}
-                  redirectTo={activeHref}
-                />
+                <details className="workspace-disclosure mt-2 border-y border-border py-1">
+                  <summary>
+                    Add deliverable
+                    <span className="sr-only">
+                      {" "}
+                      for {commitment.sponsorOrganization.name}
+                    </span>
+                  </summary>
+                  <DeliverableForm
+                    commitmentId={commitment.id}
+                    redirectTo={activeHref}
+                  />
+                </details>
                 <div className="mt-4 divide-y divide-border">
                   {commitment.deliverables.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
@@ -256,9 +278,14 @@ export async function SponsorshipsManagementPage({
                               {formatDate(deliverable.dueAt)}
                             </p>
                           </div>
-                          <details>
-                            <summary className="cursor-pointer text-sm font-medium text-primary">
-                              Edit
+                          <details className="workspace-disclosure min-w-0">
+                            <summary>
+                              Edit deliverable
+                              <span className="sr-only">
+                                {" "}
+                                {formatSponsorLabel(deliverable.type)} for{" "}
+                                {commitment.sponsorOrganization.name}
+                              </span>
                             </summary>
                             <DeliverableForm
                               commitmentId={commitment.id}
@@ -329,16 +356,10 @@ function CampaignForm({
           ))}
         </select>
       </Field>
-      <Field label="Goal amount">
-        <input
-          className="workspace-field"
-          defaultValue={centsToInput(campaign?.goalAmountCents)}
-          min="0"
-          name="goalAmount"
-          step="0.01"
-          type="number"
-        />
-      </Field>
+      <SponsorshipAmountField
+        name="goalAmount"
+        cents={campaign?.goalAmountCents}
+      />
       <Field label="Start">
         <input
           className="workspace-field"
@@ -442,16 +463,7 @@ function CommitmentForm({
           ))}
         </select>
       </Field>
-      <Field label="Amount">
-        <input
-          className="workspace-field"
-          defaultValue={centsToInput(commitment?.amountCents)}
-          min="0"
-          name="amount"
-          step="0.01"
-          type="number"
-        />
-      </Field>
+      <SponsorshipAmountField name="amount" cents={commitment?.amountCents} />
       <Field label="Committed at">
         <input
           className="workspace-field"
@@ -568,10 +580,6 @@ function Field({ children, label }: { children: ReactNode; label: string }) {
       <span className="mt-2 block">{children}</span>
     </label>
   );
-}
-
-function centsToInput(value?: number | null) {
-  return value === null || value === undefined ? "" : (value / 100).toFixed(2);
 }
 
 function formatDate(value: Date | null) {

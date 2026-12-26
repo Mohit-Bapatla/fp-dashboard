@@ -175,8 +175,7 @@ export default async function DiscoverReport() {
     "Inbox items read": read,
     "Live listings without a recent check": stale,
   };
-  const card =
-    "rounded-2xl border border-current/10 bg-white p-5 space-y-4 min-w-0";
+  const card = "workspace-panel space-y-4 text-sm leading-6";
   const latest = runs.find((r) => r.id.startsWith("directory-"));
   return (
     <div className="space-y-6 min-w-0">
@@ -186,7 +185,7 @@ export default async function DiscoverReport() {
         description="Track student engagement and check which listings need attention."
       />
       <section className={card}>
-        <h2 className="text-xl font-bold">Directory health</h2>
+        <h2 className="workspace-title">Directory health</h2>
         <p role="status">
           {!latest ||
           latest.started.getTime() < new Date().getTime() - 36 * 3600000
@@ -198,11 +197,11 @@ export default async function DiscoverReport() {
           {latest?.started.toISOString().slice(0, 16).replace("T", " ") ??
             "No report yet"}
         </p>
-        <dl className="grid grid-cols-2 gap-5 lg:grid-cols-4">
+        <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-x-4 gap-y-5 lg:grid-cols-4">
           {Object.entries(metrics).map(([k, v]) => (
             <div key={k}>
-              <dt className="text-sm">{k}</dt>
-              <dd className="text-2xl font-semibold tabular-nums">
+              <dt className="font-medium text-muted-foreground">{k}</dt>
+              <dd className="mt-1 text-2xl font-semibold tabular-nums">
                 {v.toLocaleString("en")}
               </dd>
             </div>
@@ -217,14 +216,14 @@ export default async function DiscoverReport() {
             : "No outstanding verifications in this view."}
         </p>
         <Link
-          className="underline"
+          className="workspace-secondary"
           href="/dashboard/admin/opportunities/verification"
         >
           Review opportunities
         </Link>
       </section>
       <section className={card}>
-        <h2 className="text-xl font-bold">Opted-in browsers</h2>
+        <h2 className="workspace-title">Opted-in browsers</h2>
         <p>
           Unique browsers by first measured channel. Detail views cover public
           listings. A host link click does not confirm a visit or submission.
@@ -281,25 +280,27 @@ export default async function DiscoverReport() {
           attributed. Browser resets and delayed sign-in can affect counts.
         </p>
       </section>
+      {queue.length > 0 && (
+        <section className={card}>
+          <h2 className="workspace-title">Verification queue</h2>
+          {queue.map((x) => (
+            <Link
+              key={x.id}
+              className="block underline"
+              href={
+                "/dashboard/admin/opportunities/" +
+                encodeURIComponent(x.id) +
+                "/edit"
+              }
+            >
+              {x.title} ·{" "}
+              {x.verificationStatus === "VERIFIED" ? "Recheck" : "On hold"}
+            </Link>
+          ))}
+        </section>
+      )}
       <section className={card}>
-        <h2 className="text-xl font-bold">Verification queue</h2>
-        {queue.map((x) => (
-          <Link
-            key={x.id}
-            className="block underline"
-            href={
-              "/dashboard/admin/opportunities/" +
-              encodeURIComponent(x.id) +
-              "/edit"
-            }
-          >
-            {x.title} ·{" "}
-            {x.verificationStatus === "VERIFIED" ? "Recheck" : "On hold"}
-          </Link>
-        ))}
-      </section>
-      <section className={card}>
-        <h2 className="text-xl font-bold">Source checks</h2>
+        <h2 className="workspace-title">Source checks</h2>
         {!sources.length && (
           <p>
             No automated source checks recorded. Source approval is required
@@ -314,19 +315,21 @@ export default async function DiscoverReport() {
         ))}
       </section>
       <section className={card}>
-        <h2 className="text-xl font-bold">Run history</h2>
+        <h2 className="workspace-title">Run history</h2>
+        {!runs.length && <p>No runs recorded yet.</p>}
         {runs.map((r) => (
-          <details key={r.id}>
-            <summary className="cursor-pointer break-all">
+          <details key={r.id} className="workspace-disclosure">
+            <summary className="[overflow-wrap:anywhere]">
               {r.id} · {r.status}
             </summary>
-            <pre className="whitespace-pre-wrap break-words text-sm">
+            <pre className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">
               {JSON.stringify(r.summary, null, 2)}
             </pre>
           </details>
         ))}
-        <details>
+        <details className="workspace-disclosure">
           <summary>Recent listing changes</summary>
+          {!revisions.length && <p>No changes recorded yet.</p>}
           {revisions.map((r) => (
             <p
               className="break-all"

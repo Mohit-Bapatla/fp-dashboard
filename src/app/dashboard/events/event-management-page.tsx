@@ -1,5 +1,5 @@
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
-import { Plus } from "lucide-react";
+import { EventRegistrants } from "@/app/dashboard/events/event-registrants";
 import type { ReactNode } from "react";
 
 import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
@@ -69,7 +69,7 @@ export async function EventManagementPage({
       <DashboardHeading
         eyebrow="Program events"
         title={title}
-        description="Create seminars and program events, monitor registrations, and record attendance without external ticketing or calendar tools."
+        description={`Manage registrations and record attendance. Event times use ${Intl.DateTimeFormat().resolvedOptions().timeZone}.`}
       />
 
       <StatGroup>
@@ -90,20 +90,19 @@ export async function EventManagementPage({
         />
       </StatGroup>
 
-      <section className="workspace-panel">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-md border border-border bg-muted text-primary">
-            <Plus aria-hidden="true" className="h-4 w-4" />
-          </div>
-          <div>
-            <h2 className="workspace-title">Create event</h2>
-            <p className="text-sm text-muted-foreground">
-              New events default to draft unless you choose published.
-            </p>
-          </div>
-        </div>
+      <details
+        className="workspace-panel workspace-disclosure"
+        open={events.length === 0}
+      >
+        <summary>
+          <span className="workspace-title">Create event</span>
+        </summary>
+        <p className="text-sm text-muted-foreground">
+          New events start as drafts. Choose Published to make an event visible
+          to students.
+        </p>
         <EventForm redirectTo={activeHref} />
-      </section>
+      </details>
 
       <section className="space-y-4">
         {events.length === 0 ? (
@@ -149,9 +148,10 @@ export async function EventManagementPage({
                 </div>
               </div>
 
-              <details className="mt-6 rounded-lg border border-border p-4">
-                <summary className="cursor-pointer text-sm font-semibold text-foreground">
+              <details className="workspace-disclosure mt-5 border-y border-border py-1">
+                <summary>
                   Edit event
+                  <span className="sr-only"> {event.title}</span>
                 </summary>
                 <EventForm
                   event={{
@@ -172,86 +172,12 @@ export async function EventManagementPage({
                 />
               </details>
 
-              <div className="mt-6">
-                <h3
-                  className="text-sm font-semibold text-foreground"
-                  id={`registrants-${event.id}-heading`}
-                >
-                  Registrants
-                </h3>
-                {event.registrations.length === 0 ? (
-                  <p className="mt-3 text-sm text-muted-foreground">
-                    No registrations yet.
-                  </p>
-                ) : (
-                  <div
-                    aria-labelledby={`registrants-${event.id}-heading`}
-                    className="mt-3 overflow-x-auto rounded-lg border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                    role="region"
-                    tabIndex={0}
-                  >
-                    <table className="workspace-table min-w-[44rem]">
-                      <thead className="bg-muted text-muted-foreground">
-                        <tr>
-                          <th className="px-4 py-3 font-medium">Student</th>
-                          <th className="px-4 py-3 font-medium">Status</th>
-                          <th className="px-4 py-3 font-medium">Attendance</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-border">
-                        {event.registrations.map((registration) => (
-                          <tr key={registration.id}>
-                            <td className="px-4 py-3">
-                              <p className="font-medium text-foreground">
-                                {getStudentName(registration.studentProfile)}
-                              </p>
-                              <p className="text-muted-foreground">
-                                {registration.studentProfile.user.email}
-                              </p>
-                            </td>
-                            <td className="px-4 py-3 text-muted-foreground">
-                              {formatEventLabel(registration.status)}
-                            </td>
-                            <td className="px-4 py-3">
-                              <form
-                                action={updateEventAttendance}
-                                className="flex flex-wrap gap-2"
-                              >
-                                <input
-                                  name="registrationId"
-                                  type="hidden"
-                                  value={registration.id}
-                                />
-                                <input
-                                  name="redirectTo"
-                                  type="hidden"
-                                  value={activeHref}
-                                />
-                                <button
-                                  className="workspace-secondary"
-                                  name="status"
-                                  type="submit"
-                                  value="ATTENDED"
-                                >
-                                  Attended
-                                </button>
-                                <button
-                                  className="workspace-secondary"
-                                  name="status"
-                                  type="submit"
-                                  value="NO_SHOW"
-                                >
-                                  No show
-                                </button>
-                              </form>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
+              <EventRegistrants
+                eventTitle={event.title}
+                registrations={event.registrations}
+                redirectTo={activeHref}
+                updateAttendance={updateEventAttendance}
+              />
             </article>
           ))
         )}
@@ -318,7 +244,9 @@ function EventForm({
           ))}
         </select>
       </Field>
-      <Field label="Start">
+      <Field
+        label={`Start (${Intl.DateTimeFormat().resolvedOptions().timeZone})`}
+      >
         <input
           className="workspace-field"
           defaultValue={formatInputDate(event?.startAt)}
@@ -408,20 +336,6 @@ function Fact({ label, value }: { label: string; value: string }) {
       <dd>{value}</dd>
     </div>
   );
-}
-
-function getStudentName(profile: {
-  user: {
-    email: string;
-    firstName: string | null;
-    lastName: string | null;
-  };
-}) {
-  const name = [profile.user.firstName, profile.user.lastName]
-    .filter(Boolean)
-    .join(" ");
-
-  return name || profile.user.email;
 }
 
 function formatInputDate(value?: Date | null) {

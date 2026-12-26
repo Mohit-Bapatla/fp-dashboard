@@ -1,3 +1,4 @@
+import { OrganizationRecordForm } from "@/components/admin/organization-record-form";
 import { SubmitAction } from "@/components/dashboard/submit-action";
 import { isOpportunityDiscoverable } from "@/lib/opportunities/student-visibility";
 import { submittedApplicationScope } from "@/lib/applications/submission";
@@ -367,25 +368,23 @@ export default async function AdminPartnersPage({
             <span className="workspace-title">Add partner organization</span>
           </summary>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Create or update an organization record before linking partner
-            users.
+            An exact name match updates the existing organization’s status and
+            any details you enter. Leave optional fields blank to keep their
+            current values.
           </p>
-          <form
+          <OrganizationRecordForm
             action={createAdminPartnerOrganization}
-            className="mt-5 grid gap-4 md:grid-cols-2"
+            redirectTo={redirectTo}
           >
-            <input name="redirectTo" type="hidden" value={redirectTo} />
-            <label className="text-sm font-medium text-foreground">
-              Name
-              <input className="workspace-field mt-2" name="name" required />
-            </label>
             <label className="text-sm font-medium text-foreground">
               Status
               <select
                 className="workspace-field mt-2"
-                defaultValue="PARTNERED"
+                defaultValue=""
                 name="status"
+                required
               >
+                <option value="">Choose a status</option>
                 {partnerStatusOptions.map((option) => (
                   <option key={option} value={option}>
                     {formatEnumLabel(option)}
@@ -434,14 +433,11 @@ export default async function AdminPartnersPage({
                 />
               </label>
             </div>
-            <button className="workspace-action md:w-fit" type="submit">
-              Save organization
-            </button>
-          </form>
+          </OrganizationRecordForm>
         </details>
 
         <details className="workspace-panel workspace-disclosure">
-          <summary>
+          <summary id="link-partners">
             <span className="workspace-title">
               Approve and link partner users
             </span>
@@ -450,8 +446,8 @@ export default async function AdminPartnersPage({
             </span>
           </summary>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Choose an organization for each partner account waiting to be
-            linked.
+            Link an account only after confirming the person’s authority at a
+            verified organization.
           </p>
           {pendingPartnerUsers.length > 0 && organizationOptions.length > 0 ? (
             <div className="mt-5 space-y-4">
@@ -508,6 +504,7 @@ export default async function AdminPartnersPage({
                       authorized organization records.
                     </label>
                     <SubmitAction
+                      label={`Link ${user.email}`}
                       pendingLabel="Linking…"
                       className="workspace-action justify-self-start"
                       review={{
@@ -528,9 +525,22 @@ export default async function AdminPartnersPage({
             </div>
           ) : (
             <div className="mt-5 rounded-lg border border-dashed border-border bg-muted/30 p-4 text-sm leading-6 text-muted-foreground">
-              {organizationOptions.length === 0
-                ? "Create a partner organization first."
-                : "No pending partner users need linking."}
+              {pendingPartnerUsers.length === 0 ? (
+                "No partner accounts are waiting for a link."
+              ) : (
+                <>
+                  {totalCount === 0
+                    ? "Add an organization above, then verify it before linking an account."
+                    : "No verified organizations are available to link."}{" "}
+                  <Link
+                    className="font-semibold text-primary underline underline-offset-4"
+                    href="/dashboard/admin/moderation#partners"
+                    prefetch={false}
+                  >
+                    Review organization verification
+                  </Link>
+                </>
+              )}
             </div>
           )}
         </details>

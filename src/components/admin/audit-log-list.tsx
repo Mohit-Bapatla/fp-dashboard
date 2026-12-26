@@ -90,8 +90,14 @@ export function AuditLogList({ auditLogs }: AuditLogListProps) {
                 </p>
               ) : null}
               <details className="workspace-disclosure">
-                <summary>Event metadata</summary>
-                <pre className="whitespace-pre-wrap rounded-md bg-muted p-3 text-xs leading-5 text-muted-foreground">
+                <summary>
+                  Event metadata
+                  <span className="sr-only">
+                    for {formatAction(auditLog.action)} on{" "}
+                    {formatDate(auditLog.createdAt)}
+                  </span>
+                </summary>
+                <pre className="whitespace-pre-wrap rounded-md bg-muted p-3 text-xs leading-5 text-muted-foreground [overflow-wrap:anywhere]">
                   {formatMetadata(auditLog.metadata)}
                 </pre>
               </details>

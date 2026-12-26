@@ -168,7 +168,7 @@ export default async function AdminUsersPage({
       <DashboardHeading
         eyebrow="Account directory"
         title="Users"
-        description="Find an account and check its role, student profile and organization links."
+        description="Look up accounts, roles and organization links. Filtering leaves account permissions unchanged."
       />
 
       <StatGroup>
@@ -184,6 +184,11 @@ export default async function AdminUsersPage({
         />
         <StatCard
           helper="Awaiting an organization link"
+          href={
+            partnerUsersWithoutOrg > 0
+              ? "/dashboard/admin/partners#link-partners"
+              : undefined
+          }
           label="Pending partners"
           value={partnerUsersWithoutOrg.toString()}
         />
@@ -213,21 +218,21 @@ export default async function AdminUsersPage({
               <option value="">All roles</option>
               {roleOptions.map((option) => (
                 <option key={option} value={option}>
-                  {option}
+                  {statusLabel(option)}
                 </option>
               ))}
             </select>
           </label>
           <label className="text-sm font-medium text-foreground">
-            Status
+            Profile or organization
             <select
               className="workspace-field mt-2"
               defaultValue={status}
               name="status"
             >
-              <option value="">Any status</option>
-              <option value="linked">Linked/profiled</option>
-              <option value="unlinked">Unlinked</option>
+              <option value="">Any</option>
+              <option value="linked">Has either</option>
+              <option value="unlinked">Has neither</option>
             </select>
           </label>
           <div className="flex flex-wrap gap-3">
@@ -277,10 +282,16 @@ export default async function AdminUsersPage({
             },
             {
               label: "Organizations",
-              render: (user) =>
-                user.partnerMemberships
-                  .map(({ organization }) => organization.name)
-                  .join(", ") || "Not linked",
+              render: (user) => (
+                <>
+                  {user.partnerMemberships
+                    .map(({ organization }) => organization.name)
+                    .join(", ") || "Not linked"}
+                  {user.partnerMemberships.length === 3 && (
+                    <p>Up to three shown</p>
+                  )}
+                </>
+              ),
             },
             {
               label: "Created",

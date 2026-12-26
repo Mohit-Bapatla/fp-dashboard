@@ -108,18 +108,22 @@ export function AdminPartnerList({ partners }: AdminPartnerListProps) {
               <strong>{partner.name}</strong>
               <p>{partner.contactEmail ?? "No contact email"}</p>
               {isSafeExternalUrl(partner.website) && partner.website && (
-                <a
-                  className="underline"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  href={partner.website}
-                >
-                  Host website
-                </a>
+                <p>
+                  <a
+                    className="underline"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    href={partner.website}
+                  >
+                    Host website
+                    <span className="sr-only"> for {partner.name}</span>
+                  </a>
+                </p>
               )}
-              <details className="mt-2">
-                <summary className="cursor-pointer py-2 text-primary">
+              <details className="workspace-disclosure mt-2 font-sans tracking-normal">
+                <summary className="text-primary">
                   Programs and outreach
+                  <span className="sr-only"> for {partner.name}</span>
                 </summary>
                 <p>Added {formatDate(partner.createdAt)}</p>
                 <p>{partner.focus || "No departments recorded"}</p>

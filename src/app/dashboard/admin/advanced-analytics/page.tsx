@@ -91,17 +91,20 @@ export default async function AdminAdvancedAnalyticsPage({
         <FunnelCard
           icon={GraduationCap}
           items={analytics.studentFunnel}
-          title="Student readiness funnel"
+          title="Student readiness"
+          basis="Accounts and profiles use their own creation dates. A new profile can belong to an older account."
         />
         <FunnelCard
           icon={ClipboardCheck}
           items={analytics.applicationFunnel}
-          title="Review of applications submitted in this period"
+          title="Application review"
+          basis="Each rate uses applications submitted in this period."
         />
         <FunnelCard
           icon={Users}
           items={analytics.placementFunnel}
-          title="Placement operations funnel"
+          title="Placement operations"
+          basis="Assignments and outreach use the last request update. They can include older requests and exceed new requests."
         />
         <CountCard
           empty="Applicant counts will appear after students apply."
@@ -120,10 +123,12 @@ export default async function AdminAdvancedAnalyticsPage({
 }
 
 function FunnelCard({
+  basis,
   icon: Icon,
   items,
   title,
 }: {
+  basis: string;
   icon: typeof BarChart3;
   items: FunnelMetric[];
   title: string;
@@ -134,29 +139,52 @@ function FunnelCard({
         <h2 className="workspace-title">{title}</h2>
         <Icon aria-hidden="true" className="h-5 w-5 text-primary" />
       </div>
-      <div className="mt-5 space-y-4">
-        {items.map((item) => (
-          <div key={item.label}>
-            <div className="flex items-center justify-between gap-4">
-              <p className="text-sm font-medium text-foreground">
-                {item.label}
-              </p>
-              <p className="text-sm font-semibold text-foreground">
-                {item.value} / {item.total}
-              </p>
+      <p className="mt-2 text-sm text-muted-foreground">{basis}</p>
+      {items.some((item) => item.value > 0 || item.total > 0) ? (
+        <div className="mt-5 space-y-4">
+          {items.map((item) => (
+            <div key={item.label}>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <p className="text-sm font-medium text-foreground">
+                  {item.label}
+                </p>
+                <p className="text-sm font-semibold tabular-nums text-foreground">
+                  {item.total ? (
+                    <>
+                      {item.value} / {item.total}{" "}
+                      <span className="text-muted-foreground">
+                        ({item.rate}%)
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      {item.value}{" "}
+                      <span className="text-muted-foreground">
+                        (no baseline)
+                      </span>
+                    </>
+                  )}
+                </p>
+              </div>
+              {item.total > 0 && item.rate <= 100 && (
+                <div
+                  className="mt-2 h-2 overflow-hidden rounded-full bg-muted"
+                  aria-hidden="true"
+                >
+                  <div
+                    className="h-full rounded-full bg-primary"
+                    style={{ width: `${item.rate}%` }}
+                  />
+                </div>
+              )}
             </div>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
-              <div
-                className="h-full rounded-full bg-primary"
-                style={{ width: `${item.rate}%` }}
-              />
-            </div>
-            <p className="mt-1 text-xs font-medium text-muted-foreground">
-              {item.rate}%
-            </p>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      ) : (
+        <p className="mt-5 text-sm text-muted-foreground">
+          No activity recorded for this period.
+        </p>
+      )}
     </article>
   );
 }
@@ -177,9 +205,9 @@ function CountCard({
       <h2 className="workspace-title">{title}</h2>
       {items.length > 0 ? (
         <div className="mt-5 space-y-4">
-          {items.map((item) => (
-            <div key={item.label}>
-              <div className="flex items-center justify-between gap-4">
+          {items.map((item, index) => (
+            <div key={`${item.label}-${index}`}>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <p className="text-sm font-medium text-foreground">
                   {item.label}
                 </p>

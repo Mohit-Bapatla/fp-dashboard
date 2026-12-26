@@ -14,6 +14,7 @@ import Link from "next/link";
 import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
 import {
   PlacementRequestQueue,
+  PlacementStaffOptions,
   type PlacementRequestQueueItem,
 } from "@/components/placement-requests/placement-request-queue";
 import { Prisma } from "@/generated/prisma/client";
@@ -394,13 +395,7 @@ export async function PlacementRequestQueuePage({
               name="assignedStaffId"
             >
               <option value="">Any assignee</option>
-              {staffUsers.map((staffUser) => (
-                <option key={staffUser.id} value={staffUser.id}>
-                  {[staffUser.firstName, staffUser.lastName]
-                    .filter(Boolean)
-                    .join(" ") || staffUser.email}
-                </option>
-              ))}
+              <PlacementStaffOptions staffUsers={staffUsers} />
             </select>
           </label>
           <div className="flex flex-wrap gap-3">

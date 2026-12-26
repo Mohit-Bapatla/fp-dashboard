@@ -7,6 +7,7 @@ import {
   updatePlacementRequestStatus,
 } from "@/app/dashboard/placement-requests/actions";
 import { RecordCommentThread } from "@/components/comments/record-comment-thread";
+import { SubmitAction } from "@/components/dashboard/submit-action";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import {
   FeedbackForm,
@@ -106,6 +107,36 @@ function getLocation(request: PlacementRequestQueueItem) {
   return request.locationPreference || profileLocation || "Not provided";
 }
 
+export function PlacementStaffOptions({
+  staffUsers,
+}: {
+  staffUsers: PlacementRequestStaffOption[];
+}) {
+  const names = new Set<string>();
+  const repeated = new Set<string>();
+  for (const user of staffUsers) {
+    const name = getUserName(user);
+    if (names.has(name)) repeated.add(name);
+    names.add(name);
+  }
+
+  return staffUsers.map((user) => {
+    const name = getUserName(user);
+    return (
+      <option key={user.id} value={user.id}>
+        {repeated.has(name) ? `${name} (${user.email})` : name}
+      </option>
+    );
+  });
+}
+
+function requestSubject(request: PlacementRequestQueueItem) {
+  const { user } = request.studentProfile;
+  const name = getUserName(user);
+  const student = name === user.email ? name : `${name} (${user.email})`;
+  return `${student} · ${request.title}`;
+}
+
 function TagList({
   empty,
   label,
@@ -179,6 +210,10 @@ export function PlacementRequestQueue({
               {formatEnumLabel(request.priority)}
             </span>
           </summary>
+          <h2 className="sr-only">
+            Request details for {getUserName(request.studentProfile.user)} ·{" "}
+            {request.title}
+          </h2>
           <div>
             <p className="mb-3 text-sm text-muted-foreground">
               Created {formatDate(request.createdAt)}
@@ -251,7 +286,7 @@ export function PlacementRequestQueue({
             </div>
           </div>
 
-          <div className="mt-5 grid gap-4 xl:grid-cols-4">
+          <div className="mt-5 grid gap-4 md:grid-cols-2">
             <form
               action={updatePlacementRequestStatus}
               className="rounded-lg border border-border bg-background p-4"
@@ -272,9 +307,21 @@ export function PlacementRequestQueue({
                   ))}
                 </select>
               </label>
-              <button className="workspace-action mt-3" type="submit">
+              <SubmitAction
+                className="workspace-action mt-3"
+                label={`Update status for ${request.title}`}
+                pendingLabel="Updating…"
+                review={{
+                  heading: "Update placement status?",
+                  subject: requestSubject(request),
+                  selection: "status",
+                  explanation:
+                    "This notifies the student and any assigned staff member. The system also attempts to email the student.",
+                  confirm: "Update status",
+                }}
+              >
                 Update status
-              </button>
+              </SubmitAction>
             </form>
 
             <form
@@ -291,16 +338,27 @@ export function PlacementRequestQueue({
                   name="assignedStaffId"
                 >
                   <option value="">Unassigned</option>
-                  {staffUsers.map((staffUser) => (
-                    <option key={staffUser.id} value={staffUser.id}>
-                      {getUserName(staffUser)}
-                    </option>
-                  ))}
+                  <PlacementStaffOptions staffUsers={staffUsers} />
                 </select>
               </label>
-              <button className="workspace-action mt-3" type="submit">
+              <SubmitAction
+                className="workspace-action mt-3"
+                label={`Assign ${request.title}`}
+                pendingLabel="Assigning…"
+                review={{
+                  heading: "Update assignment?",
+                  subject: requestSubject(request),
+                  selection: "assignedStaffId",
+                  selectionLabel: "Assignee",
+                  explanation:
+                    request.status === "NEW"
+                      ? "Choosing a staff member sets this request to Assigned. The student and any new assignee receive a notification."
+                      : "The student and any new assignee receive a notification.",
+                  confirm: "Save assignment",
+                }}
+              >
                 Assign
-              </button>
+              </SubmitAction>
             </form>
 
             <form

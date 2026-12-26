@@ -6,6 +6,7 @@ import {
   acknowledgeDataQualityIssue,
   archiveExpiredOpportunity,
 } from "@/app/dashboard/admin/data-quality/actions";
+import { SubmitAction } from "@/components/dashboard/submit-action";
 import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
 import { assertAdminAccess } from "@/lib/admin/authorization";
 import { getDataQualityBuckets } from "@/lib/data-quality/data-quality";
@@ -19,13 +20,21 @@ export default async function AdminDataQualityPage() {
     0,
   );
   const activeBuckets = buckets.filter((bucket) => bucket.items.length > 0);
+  const archivableCount = activeBuckets.reduce(
+    (total, bucket) =>
+      total +
+      bucket.items.filter(
+        (item) => item.action === "ARCHIVE_EXPIRED_OPPORTUNITY",
+      ).length,
+    0,
+  );
 
   return (
     <div className="space-y-5 sm:space-y-6">
       <DashboardHeading
         eyebrow="Data quality"
         title="Data Quality Dashboard"
-        description="Find incomplete, stale, duplicated, or overdue operational records without running destructive cleanup."
+        description="Review incomplete, outdated or duplicate records. Archive expired listings or acknowledge a known issue."
       />
 
       <StatGroup>
@@ -35,14 +44,14 @@ export default async function AdminDataQualityPage() {
           value={totalIssues.toString()}
         />
         <StatCard
-          helper="Issue categories currently needing attention."
-          label="Active buckets"
+          helper="Categories with open issues."
+          label="Issue categories"
           value={activeBuckets.length.toString()}
         />
         <StatCard
-          helper="Archive expired opportunities or acknowledge known records."
-          label="Safe actions"
-          value="2"
+          helper="Published listings available to archive."
+          label="Expired listings"
+          value={archivableCount.toString()}
         />
       </StatGroup>
 
@@ -57,7 +66,7 @@ export default async function AdminDataQualityPage() {
                     {bucket.description}
                   </p>
                 </div>
-                <span className="rounded-md border border-border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
+                <span className="workspace-badge workspace-neutral shrink-0 self-start">
                   {bucket.items.length} open
                 </span>
               </div>
@@ -80,6 +89,7 @@ export default async function AdminDataQualityPage() {
                         href={item.href}
                       >
                         Open related page
+                        <span className="sr-only"> for {item.title}</span>
                       </Link>
                     </div>
                     <div className="flex flex-wrap items-start gap-2">
@@ -90,10 +100,22 @@ export default async function AdminDataQualityPage() {
                             type="hidden"
                             value={item.entityId}
                           />
-                          <button className="workspace-secondary" type="submit">
+                          <SubmitAction
+                            className="workspace-secondary"
+                            label={`Archive ${item.title}`}
+                            pendingLabel="Archiving…"
+                            review={{
+                              heading: "Archive this listing?",
+                              subject: item.title,
+                              explanation:
+                                "This changes the listing from published to archived.",
+                              confirm: "Archive listing",
+                              destructive: true,
+                            }}
+                          >
                             <Archive aria-hidden="true" className="h-4 w-4" />
                             Archive
-                          </button>
+                          </SubmitAction>
                         </form>
                       ) : null}
                       <form action={acknowledgeDataQualityIssue}>
@@ -112,13 +134,22 @@ export default async function AdminDataQualityPage() {
                           type="hidden"
                           value={item.issueKey}
                         />
-                        <button className="workspace-action" type="submit">
+                        <SubmitAction
+                          label={`Acknowledge ${bucket.title} for ${item.title}`}
+                          pendingLabel="Acknowledging…"
+                          review={{
+                            heading: "Acknowledge this issue?",
+                            subject: item.title,
+                            explanation: `${item.description} This issue will stay hidden from future checks for this record. The record itself stays unchanged.`,
+                            confirm: "Acknowledge issue",
+                          }}
+                        >
                           <CheckCircle2
                             aria-hidden="true"
                             className="h-4 w-4"
                           />
                           Acknowledge
-                        </button>
+                        </SubmitAction>
                       </form>
                     </div>
                   </article>
