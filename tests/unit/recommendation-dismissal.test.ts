@@ -5,9 +5,11 @@ const mocks = vi.hoisted(() => ({
   embeddingFindUnique: vi.fn(),
   opportunityFindMany: vi.fn(),
   profileFindUnique: vi.fn(),
+  candidateIds: vi.fn(),
 }));
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
+    $queryRaw: mocks.candidateIds,
     embeddingRecord: {
       findMany: mocks.embeddingFindMany,
       findUnique: mocks.embeddingFindUnique,
@@ -44,6 +46,7 @@ describe("persistent recommendation dismissal", () => {
         { opportunityId: "dismissed-1" },
       ],
     });
+    mocks.candidateIds.mockResolvedValue([{ id: "candidate" }]);
     mocks.opportunityFindMany.mockResolvedValue([]);
     mocks.embeddingFindMany.mockResolvedValue([]);
     mocks.embeddingFindUnique.mockResolvedValue(null);
@@ -52,19 +55,33 @@ describe("persistent recommendation dismissal", () => {
     await expect(getRecommendedOpportunities("profile-1")).resolves.toEqual([]);
     expect(mocks.profileFindUnique).toHaveBeenCalledWith(
       expect.objectContaining({
+        where: { id: "profile-1" },
         select: expect.objectContaining({
-          savedOpportunities: {
-            select: { opportunityId: true },
-          },
+          savedOpportunities: expect.objectContaining({
+            take: 48,
+            where: { dismissedAt: null },
+          }),
+          applications: expect.objectContaining({ take: 48 }),
         }),
       }),
     );
+    const sql = mocks.candidateIds.mock.calls[0][0];
+    expect(sql.text).toContain("NOT EXISTS");
+    expect(sql.text).toContain('FROM "SavedOpportunity"');
+    expect(sql.text).toContain('FROM "Application"');
+    expect(sql.text).not.toContain("dismissedAt");
+    expect(sql.text).not.toContain("profile-1");
+    expect(sql.values).toContain("profile-1");
     expect(mocks.opportunityFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
+        take: 160,
         where: expect.objectContaining({
-          id: { notIn: ["bookmarked-1", "dismissed-1"] },
+          id: { in: ["candidate"] },
+          savedByStudents: { none: { studentProfileId: "profile-1" } },
+          applications: { none: { studentProfileId: "profile-1" } },
         }),
       }),
     );
+    expect(mocks.embeddingFindMany).toHaveBeenCalledTimes(1);
   });
 });

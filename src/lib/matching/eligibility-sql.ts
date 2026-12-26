@@ -79,7 +79,7 @@ export function noEligibilityConflictSql(student: EligibilityStudent) {
 
 // On conflict-free rows, known age and grade provide the two mandatory
 // confirmations. Specialty and type preferences never override an unknown.
-function allRequirementsKnownSql(student: EligibilityStudent) {
+export function allRequirementsKnownSql(student: EligibilityStudent) {
   if (student?.ageYears == null || !parseGradeLevelCode(student.gradeYear))
     return Prisma.sql`FALSE`;
   return Prisma.sql`(
