@@ -181,6 +181,36 @@ describe("Role-specific overviews", () => {
     expect(empty).toContain(">0</strong>");
     expect(empty).not.toContain("Continue draft");
   });
+  it("gives an empty queue an explicit first draft action and keeps review for applicants", () => {
+    const markup = render(
+      <PartnerOverview
+        organizationName="Example"
+        opportunities={[]}
+        statuses={[]}
+        applicationCount={0}
+        verificationStatus="VERIFIED"
+      />,
+    );
+    expect(markup).toContain("Create your first draft");
+    expect(markup).toContain("View applicants");
+    expect(markup).not.toContain("Review applicants");
+  });
+  it("lowers the priority of draft actions during a verification suspension", () => {
+    const markup = render(
+      <PartnerOverview
+        organizationName="Example"
+        opportunities={[{ ...listing, status: "DRAFT", id: "draft" }]}
+        statuses={null}
+        applicationCount={null}
+        verificationStatus="SUSPENDED"
+      />,
+    );
+    expect(markup).not.toContain("New opportunity");
+    expect(markup).not.toContain("Continue draft");
+    expect(markup).toContain("New draft");
+    expect(markup).toContain("/dashboard/partner/opportunities/draft/edit");
+    expect(markup).toContain("View applicants");
+  });
   it("offers a shortcut only for a recent editable listing", () => {
     const renderPartner = (opportunities: PartnerOpportunityListItem[]) =>
       render(

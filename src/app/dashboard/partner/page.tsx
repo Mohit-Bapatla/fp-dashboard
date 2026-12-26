@@ -70,6 +70,7 @@ export default async function PartnerDashboardPage() {
   return (
     <PartnerOverview
       organizationName={primaryOrganization.name}
+      verificationStatus={primaryOrganization.verificationStatus}
       opportunities={opportunities}
       statuses={listings.available ? listings.value : null}
       applicationCount={applications.available ? applications.value : null}

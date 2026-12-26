@@ -29,7 +29,8 @@ export function AutomationRunPanel() {
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
             Manually checks expired opportunities, stale placement requests, due
             follow-ups, delayed application reviews, and overdue outreach tasks.
-            This does not send email or create workflow automation rules.
+            Running these checks can update records and create in-app
+            notifications. No email is sent.
           </p>
         </div>
         <form action={formAction}>
@@ -41,10 +42,10 @@ export function AutomationRunPanel() {
               subject: "Manual check",
               explanation:
                 "This can update records and create in-app notifications. No email is sent.",
-              confirm: "Run now",
+              confirm: "Run workflow checks",
             }}
           >
-            Run now
+            Run workflow checks
           </SubmitAction>
         </form>
       </div>

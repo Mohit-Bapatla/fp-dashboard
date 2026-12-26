@@ -212,9 +212,13 @@ export function StaffContactCrmList({
               </span>
             </span>
             <span className="min-w-0 flex-1 basis-40 text-sm">
-              Next {formatDate(contact.nextFollowUpAt)}
+              {contact.nextFollowUpAt
+                ? "Next follow-up " + formatDate(contact.nextFollowUpAt)
+                : "No follow-up scheduled"}
               <span className="mt-1 block text-sm text-muted-foreground">
-                Last contacted {formatDate(contact.lastContactedAt)}
+                {contact.lastContactedAt
+                  ? "Last contacted " + formatDate(contact.lastContactedAt)
+                  : "No contact date recorded"}
               </span>
             </span>
           </summary>

@@ -13,8 +13,12 @@ vi.mock("next/link", () => ({
     ...props
   }: AnchorHTMLAttributes<HTMLAnchorElement> & {
     children: ReactNode;
+    prefetch?: boolean;
     href: string;
-  }) => createElement("a", { href, ...props }, children),
+  }) => {
+    delete props.prefetch;
+    return createElement("a", { href, ...props }, children);
+  },
 }));
 vi.mock("@/app/dashboard/student/saved/actions", () => ({
   saveOpportunity: vi.fn(),

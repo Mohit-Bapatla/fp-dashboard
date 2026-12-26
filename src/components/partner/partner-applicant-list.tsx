@@ -233,6 +233,12 @@ export function PartnerApplicantList({
                   {formatDate(application.submittedAt ?? application.createdAt)}
                 </span>
               </span>
+              <span
+                aria-hidden
+                className="text-sm font-bold text-primary underline underline-offset-4"
+              >
+                Review details
+              </span>
             </summary>
             <div className="flex flex-wrap items-center justify-between gap-x-4">
               <h2 className="workspace-title">Application materials</h2>

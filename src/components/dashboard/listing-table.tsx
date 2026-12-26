@@ -31,7 +31,7 @@ const dateFormatter = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
   timeZone: "UTC",
 });
-const statusTone: Record<OpportunityStatus, string> = {
+export const listingStatusTone: Record<OpportunityStatus, string> = {
   PUBLISHED: "workspace-positive",
   ARCHIVED: "workspace-neutral",
   CLOSED: "workspace-neutral",
@@ -125,7 +125,7 @@ export function ListingTable<Row extends DashboardListing>({
       label: "Status",
       width: "8rem",
       render: (row) => (
-        <span className={`workspace-badge ${statusTone[row.status]}`}>
+        <span className={`workspace-badge ${listingStatusTone[row.status]}`}>
           {statusLabel(row.status)}
         </span>
       ),
@@ -157,7 +157,7 @@ export function ListingTable<Row extends DashboardListing>({
       ),
     });
   if (actions)
-    columns.push({
+    columns.splice(1, 0, {
       label: "Actions",
       width: "8.2rem",
       render: (row) => (

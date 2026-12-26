@@ -51,6 +51,7 @@ export function DataImportPanel() {
   );
   // A newly edited CSV or fresh preview must never inherit an earlier
   // import's result, error message, or payload.
+  const [importType, setImportType] = useState("students");
   const [stage, setStage] = useState<"input" | "preview" | "import">("preview");
   const preview =
     stage === "input" || previewPending ? null : previewState.preview;
@@ -81,10 +82,21 @@ export function DataImportPanel() {
           onChange={() => setStage("input")}
           className="mt-5 grid gap-4"
         >
-          <div className="grid gap-4 lg:grid-cols-[220px_220px_minmax(0,1fr)]">
+          <div
+            className={
+              importType === "opportunities"
+                ? "grid gap-4 lg:grid-cols-[220px_220px_minmax(0,1fr)]"
+                : "grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)]"
+            }
+          >
             <label className="text-sm font-medium text-foreground">
               Import type
-              <select className="workspace-field mt-2" name="importType">
+              <select
+                className="workspace-field mt-2"
+                name="importType"
+                value={importType}
+                onChange={(event) => setImportType(event.target.value)}
+              >
                 {importTypeOptions.map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
@@ -92,16 +104,18 @@ export function DataImportPanel() {
                 ))}
               </select>
             </label>
-            <label className="text-sm font-medium text-foreground">
-              Opportunity status
-              <select
-                className="workspace-field mt-2"
-                name="defaultOpportunityStatus"
-              >
-                <option value="DRAFT">Draft</option>
-                <option value="PENDING_APPROVAL">Pending approval</option>
-              </select>
-            </label>
+            {importType === "opportunities" && (
+              <label className="text-sm font-medium text-foreground">
+                Opportunity status
+                <select
+                  className="workspace-field mt-2"
+                  name="defaultOpportunityStatus"
+                >
+                  <option value="DRAFT">Draft</option>
+                  <option value="PENDING_APPROVAL">Pending approval</option>
+                </select>
+              </label>
+            )}
             <label className="text-sm font-medium text-foreground">
               Upload CSV
               <input

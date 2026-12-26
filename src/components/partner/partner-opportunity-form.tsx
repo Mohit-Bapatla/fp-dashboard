@@ -234,7 +234,7 @@ function PartnerOpportunityEditor({
               defaultValue={values.title}
               id="partner-opportunity-title"
               name="title"
-              placeholder="Clinical shadowing"
+              placeholder="e.g. Clinical shadowing"
               required
             />
             <FieldError
@@ -310,7 +310,7 @@ function PartnerOpportunityEditor({
               className={inputClassName()}
               defaultValue={values.specialty}
               name="specialty"
-              placeholder="Pediatrics"
+              placeholder="e.g. Pediatrics"
             />
           </label>
           <label className="text-sm font-medium text-foreground">
@@ -319,7 +319,7 @@ function PartnerOpportunityEditor({
               className={inputClassName()}
               defaultValue={values.location}
               name="location"
-              placeholder="Chicago, IL"
+              placeholder="e.g. Chicago, IL"
             />
           </label>
           <label className="text-sm font-medium text-foreground md:col-span-2">
@@ -343,7 +343,7 @@ function PartnerOpportunityEditor({
               className={inputClassName()}
               defaultValue={values.remoteType}
               name="remoteType"
-              placeholder="In person, hybrid, remote"
+              placeholder="e.g. Hybrid"
             />
           </label>
           <label className="text-sm font-medium text-foreground">
@@ -352,7 +352,7 @@ function PartnerOpportunityEditor({
               className={inputClassName()}
               defaultValue={values.paidStatus}
               name="paidStatus"
-              placeholder="Paid, unpaid or stipend"
+              placeholder="e.g. Stipend"
             />
           </label>
           <label className="text-sm font-medium text-foreground">
@@ -418,7 +418,7 @@ function PartnerOpportunityEditor({
               className={inputClassName()}
               defaultValue={values.requiredDocuments}
               name="requiredDocuments"
-              placeholder="Resume, transcript, parent consent"
+              placeholder="e.g. Resume, transcript, parent consent"
               rows={3}
             />
           </label>

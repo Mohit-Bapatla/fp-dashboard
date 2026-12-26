@@ -75,12 +75,19 @@ export function PartnerDashboardSummary({
             <strong>{organization.name}</strong>
             {!isVerified &&
               (suspended
-                ? " · Contact support about the suspension."
+                ? " · Contact support before resuming publication. Existing records remain available for review."
                 : " · You can prepare drafts. Students can see a listing only after Future Physicians verifies the organization and approves the listing.")}
           </p>
+          {organizationCount > 1 && (
+            <p className="mt-1 max-w-2xl text-sm leading-6">
+              This verification applies to {organization.name} only. Totals and
+              recent listings cover all {organizationCount} linked
+              organizations.
+            </p>
+          )}
         </div>
         <Link
-          className="workspace-link"
+          className={suspended ? "workspace-action" : "workspace-link"}
           prefetch={false}
           href={
             suspended ? "/dashboard/support" : "/dashboard/partner/organization"

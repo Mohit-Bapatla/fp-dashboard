@@ -173,7 +173,7 @@ export function OpportunityForm({
                 defaultValue={values.title}
                 id="admin-opportunity-title"
                 name="title"
-                placeholder="Clinical shadowing with community health team"
+                placeholder="e.g. Clinical shadowing"
                 required
               />
               <FieldError
@@ -181,37 +181,42 @@ export function OpportunityForm({
                 message={opportunityState.fieldErrors.title}
               />
             </label>
-            <label className="text-sm font-medium text-foreground">
-              Host organization <span aria-hidden="true">*</span>
-              <select
-                aria-describedby={
-                  opportunityState.fieldErrors.organizationId
-                    ? "admin-opportunity-organization-error"
-                    : undefined
-                }
-                aria-invalid={Boolean(
-                  opportunityState.fieldErrors.organizationId,
-                )}
-                className={inputClassName(
-                  Boolean(opportunityState.fieldErrors.organizationId),
-                )}
-                defaultValue={values.organizationId}
-                id="admin-opportunity-organization"
-                name="organizationId"
-                required
-              >
-                <option value="">Select organization</option>
-                {organizations.map((organization) => (
-                  <option key={organization.id} value={organization.id}>
-                    {organization.name}
-                  </option>
-                ))}
-              </select>
-              <FieldError
-                id="admin-opportunity-organization-error"
-                message={opportunityState.fieldErrors.organizationId}
-              />
-            </label>
+            <div>
+              <label className="text-sm font-medium text-foreground">
+                Host organization <span aria-hidden="true">*</span>
+                <select
+                  aria-describedby={
+                    opportunityState.fieldErrors.organizationId
+                      ? "admin-opportunity-organization-error"
+                      : undefined
+                  }
+                  aria-invalid={Boolean(
+                    opportunityState.fieldErrors.organizationId,
+                  )}
+                  className={inputClassName(
+                    Boolean(opportunityState.fieldErrors.organizationId),
+                  )}
+                  defaultValue={values.organizationId}
+                  id="admin-opportunity-organization"
+                  name="organizationId"
+                  required
+                >
+                  <option value="">Select organization</option>
+                  {organizations.map((organization) => (
+                    <option key={organization.id} value={organization.id}>
+                      {organization.name}
+                    </option>
+                  ))}
+                </select>
+                <FieldError
+                  id="admin-opportunity-organization-error"
+                  message={opportunityState.fieldErrors.organizationId}
+                />
+              </label>
+              <a className="workspace-link mt-2 text-sm" href="#host-record">
+                Add a new host organization
+              </a>
+            </div>
             <label className="text-sm font-medium text-foreground">
               Relationship <span aria-hidden="true">*</span>
               <select
@@ -275,7 +280,7 @@ export function OpportunityForm({
                 className={inputClassName()}
                 defaultValue={values.specialty}
                 name="specialty"
-                placeholder="Pediatrics, public health, research"
+                placeholder="e.g. Pediatrics"
               />
             </label>
             <label className="text-sm font-medium text-foreground md:col-span-2">
@@ -299,7 +304,7 @@ export function OpportunityForm({
                 className={inputClassName()}
                 defaultValue={values.location}
                 name="location"
-                placeholder="Chicago, IL"
+                placeholder="e.g. Chicago, IL"
               />
             </label>
             <label className="text-sm font-medium text-foreground">
@@ -308,7 +313,7 @@ export function OpportunityForm({
                 className={inputClassName()}
                 defaultValue={values.remoteType}
                 name="remoteType"
-                placeholder="In person, hybrid, remote"
+                placeholder="e.g. Hybrid"
               />
             </label>
             <label className="text-sm font-medium text-foreground">
@@ -341,7 +346,7 @@ export function OpportunityForm({
                 className={inputClassName()}
                 defaultValue={values.paidStatus}
                 name="paidStatus"
-                placeholder="Paid, unpaid, stipend available"
+                placeholder="e.g. Stipend"
               />
             </label>
           </div>
@@ -453,7 +458,7 @@ export function OpportunityForm({
                 id="admin-opportunity-capacity"
                 min="1"
                 name="capacity"
-                placeholder="12"
+                placeholder="e.g. 12"
                 type="number"
               />
               <FieldError
@@ -570,7 +575,7 @@ export function OpportunityForm({
                 defaultValue={values.acceptedGradeLevels}
                 id="admin-opportunity-grade-levels"
                 name="acceptedGradeLevels"
-                placeholder="High school junior, High school senior"
+                placeholder="e.g. High school senior"
               />
               <FieldError
                 id="admin-opportunity-grade-levels-error"
@@ -592,7 +597,7 @@ export function OpportunityForm({
                 className={inputClassName()}
                 defaultValue={values.eligibilityRequirements}
                 name="eligibilityRequirements"
-                placeholder="Grade level, interests, prerequisites, or scheduling requirements."
+                placeholder="Include any prerequisites."
                 rows={4}
               />
             </label>
@@ -833,13 +838,15 @@ export function OpportunityForm({
       <aside
         aria-label="Host organization record"
         id="host-record"
-        className="space-y-6"
+        tabIndex={-1}
+        className="space-y-6 scroll-mt-24"
       >
         <section className="workspace-panel bg-[var(--fp-sage)]">
           <h2 className="workspace-title">Host organization record</h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Add a host record here. This does not make the organization an FP
-            partner.
+            Saving a new host reloads the listing form. Add the host first to
+            avoid losing unsaved entries. This does not make the organization an
+            FP partner.
           </p>
           <form
             action={partnerAction}
@@ -872,7 +879,7 @@ export function OpportunityForm({
                 defaultValue={partnerState.values.name}
                 id="admin-partner-name"
                 name="name"
-                placeholder="Northside Health Collective"
+                placeholder="e.g. Community clinic"
                 required
               />
               <FieldError
@@ -969,7 +976,7 @@ export function OpportunityForm({
                 className={inputClassName()}
                 defaultValue={partnerState.values.location}
                 name="location"
-                placeholder="Chicago metro"
+                placeholder="e.g. Chicago metro"
               />
             </label>
             <div className="grid gap-4 sm:grid-cols-3 xl:grid-cols-1">
@@ -1017,7 +1024,15 @@ export function OpportunityForm({
                 rows={4}
               />
             </label>
-            <SubmitButton label="Add partner" />
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+              <SubmitButton label="Save host record" />
+              <a
+                className="workspace-link"
+                href="#admin-opportunity-organization"
+              >
+                Return to host selection
+              </a>
+            </div>
           </form>
         </section>
       </aside>

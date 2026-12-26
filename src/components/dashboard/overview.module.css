@@ -366,6 +366,20 @@
   font-weight: 760;
   color: var(--brand-leaf);
 }
+.applicants[data-quiet] {
+  background: var(--muted);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+}
+.applicants[data-quiet]:is(:hover, :focus-visible) {
+  background: var(--fp-sage);
+}
+.applicants[data-quiet] :is(strong, span) {
+  color: var(--primary);
+}
+.applicants[data-quiet] strong {
+  font-size: clamp(1.5rem, 3vw, 2.4rem);
+}
 .applicants svg {
   flex: none;
   transition: transform var(--fp-enter) var(--fp-ease);

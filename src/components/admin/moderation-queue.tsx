@@ -1,3 +1,4 @@
+import { listingStatusTone } from "@/components/dashboard/listing-table";
 import { SubmitAction } from "@/components/dashboard/submit-action";
 import {
   archiveModeratedOpportunity,
@@ -39,6 +40,13 @@ type ModerationQueueProps = {
   opportunities: ModerationOpportunityItem[];
   partners: ModerationPartnerItem[];
   redirectTo: string;
+};
+
+const verificationTone: Record<PartnerVerificationStatus, string> = {
+  UNVERIFIED: "workspace-neutral",
+  IN_REVIEW: "workspace-flag",
+  SUSPENDED: "workspace-caution",
+  VERIFIED: "workspace-positive",
 };
 
 const verificationStatuses: PartnerVerificationStatus[] = [
@@ -89,7 +97,9 @@ export function ModerationQueue({
                       {partner.contactEmail ?? "No contact email"}
                     </span>
                   </span>
-                  <span className="workspace-badge workspace-info">
+                  <span
+                    className={`workspace-badge ${verificationTone[partner.verificationStatus]}`}
+                  >
                     {formatEnumLabel(partner.verificationStatus)}
                   </span>
                 </summary>
@@ -172,7 +182,9 @@ export function ModerationQueue({
                       {formatDate(opportunity.deadline)}
                     </span>
                   </span>
-                  <span className="workspace-badge workspace-info">
+                  <span
+                    className={`workspace-badge ${listingStatusTone[opportunity.status]}`}
+                  >
                     {formatEnumLabel(opportunity.status)}
                   </span>
                   {opportunity.moderationFlags.length +

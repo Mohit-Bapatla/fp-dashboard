@@ -163,10 +163,8 @@ function SourceLink({ url, label }: { url: string | null; label: string }) {
       target="_blank"
     >
       {label}
-      <span className="sr-only">
-        {" "}
-        on {new URL(url).hostname} (opens in a new tab)
-      </span>
+      <span className="min-w-0 break-all"> · {new URL(url).hostname}</span>
+      <span className="sr-only"> (opens in a new tab)</span>
       <ArrowUpRight aria-hidden size={16} />
     </a>
   );
@@ -457,6 +455,8 @@ export default async function VerificationQueuePage({
                   review={{
                     heading: "Approve this source for catalog intake?",
                     subject: request.opportunity.title,
+                    explanation:
+                      "This marks the source for catalog review. The student’s private listing stays private. Publication is a separate decision.",
                     confirm: "Approve for catalog intake",
                     destructive: false,
                   }}
