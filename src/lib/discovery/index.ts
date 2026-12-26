@@ -41,7 +41,11 @@ export const findCollection = cache(async (slug: string) =>
 
 // Repeat the collection criteria in the sample query so a host update cannot
 // leak an out-of-scope example and a popular subject cannot overflow SQL binds.
-export async function highlights({ query }: Collection, take: 3 | 12 = 12) {
+export async function highlights(
+  { query }: Collection,
+  take: 3 | 12 = 12,
+  skip = 0,
+) {
   const { location, grade, type, mode, pay } = query;
   const types = Object.values(OpportunityType).filter((t) => t === type);
   const grades = Object.values(GradeLevelCode).filter(
@@ -69,6 +73,7 @@ export async function highlights({ query }: Collection, take: 3 | 12 = 12) {
       { id: "asc" },
     ],
     take,
+    skip,
     select: {
       id: true,
       title: true,

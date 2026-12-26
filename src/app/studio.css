@@ -31,7 +31,8 @@
   outline-offset: 4px;
 }
 :where(.fp-studio) :where(h2, h3, section, [id]) {
-  scroll-margin-top: calc(var(--campus-header-height) + 1rem);
+  /* The root already offsets the fixed masthead. */
+  scroll-margin-top: 0.25rem;
 }
 :where(.fp-studio) :where(button:enabled, a[href], summary) {
   touch-action: manipulation;

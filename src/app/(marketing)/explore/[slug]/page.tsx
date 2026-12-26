@@ -1,135 +1,201 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import {
-  DiscoveryIntro,
-  CollectionData,
-  ReadingList,
-  linkStyle,
-  headingStyle,
-} from "@/components/marketing/discovery";
-import { MarketingContainer } from "@/components/marketing/page-shell";
+import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen } from "lucide-react";
+import { CollectionData } from "@/components/marketing/discovery";
+import { Pager } from "@/components/field-guide/pagination";
 import { createPublicMetadata } from "@/lib/public-metadata";
 import { findCollection, highlights } from "@/lib/discovery";
 import { collections } from "@/lib/discovery/registry";
 import { findGuide } from "@/lib/discovery/guides";
+import { getPageParam, getTotalPages } from "@/lib/pagination";
+import s from "@/components/field-guide/register.module.css";
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ page?: string | string[] }>;
+};
+const size = 12;
 
-async function getEntry({ params }: Props) {
+async function getEntry({ params, searchParams }: Props) {
   const { slug } = await params;
   if (!collections.some((c) => c.slug === slug)) notFound();
   const entry = await findCollection(slug);
   if (!entry) notFound();
-  return entry;
+  const current = getPageParam((await searchParams).page);
+  const total = getTotalPages(entry.ids.size, size);
+  if (current > total) notFound();
+  const path = `/explore/${entry.page.slug}` as const;
+  const canonical = current === 1 ? path : (`${path}?page=${current}` as const);
+  return { ...entry, current, total, path, canonical };
 }
+
 export async function generateMetadata(props: Props) {
-  const { page } = await getEntry(props);
-  return createPublicMetadata({
-    path: `/explore/${page.slug}`,
-    title: page.title,
-    description: page.context,
+  const { page, current, canonical } = await getEntry(props);
+  return {
+    ...createPublicMetadata({
+      path: canonical,
+      title: current === 1 ? page.title : page.title + " · Page " + current,
+      description: page.context,
+    }),
+    ...(current > 1 ? { robots: { index: false, follow: true } } : {}),
+  };
+}
+
+function Deadline({
+  deadline,
+  availabilityStatus,
+}: {
+  deadline: Date | null;
+  availabilityStatus: string;
+}) {
+  const rolling = availabilityStatus === "ROLLING";
+  if (!deadline)
+    return (
+      <span className={s.undated}>{rolling ? "Rolling" : "Check date"}</span>
+    );
+  const date = deadline.toLocaleDateString("en-US", {
+    dateStyle: "long",
+    timeZone: "UTC",
   });
+  return (
+    <time className={s.deadline} dateTime={deadline.toISOString()}>
+      <span className="sr-only">Deadline {date}</span>
+      <span aria-hidden>
+        {deadline.toLocaleDateString("en-US", {
+          month: "short",
+          timeZone: "UTC",
+        })}
+      </span>
+      <strong aria-hidden>{deadline.getUTCDate()}</strong>
+      <span aria-hidden>{deadline.getUTCFullYear()}</span>
+    </time>
+  );
 }
 
 export default async function ExploreSubject(props: Props) {
-  const { page, ids, hosts, related } = await getEntry(props);
-  const listings = await highlights(page);
-  if (listings.length < page.minListings) notFound();
+  const { page, hosts, ids, related, current, total, path, canonical } =
+    await getEntry(props);
+  const skip = (current - 1) * size;
+  const listings = await highlights(page, size, skip);
+  if (!listings.length || (current === 1 && listings.length < page.minListings))
+    notFound();
+  const guide = findGuide(page.guide);
   const links = listings.map((row) => ({
     href: "/opportunities/" + encodeURIComponent(row.id),
     title: row.title,
-    note: row.organization.name,
-    detail: [
-      row.location ?? row.city,
-      row.remoteType,
-      row.paidStatus,
-      row.availabilityStatus === "OPENING_SOON"
-        ? "Opening soon"
-        : row.availabilityStatus === "ROLLING"
-          ? "Rolling"
-          : null,
-      row.deadline
-        ? "Deadline " +
-          row.deadline.toLocaleDateString("en-US", {
-            timeZone: "UTC",
-            dateStyle: "medium",
-          })
-        : null,
-    ]
-      .filter(Boolean)
-      .join(" · "),
   }));
-  const guide = findGuide(page.guide);
-  const art = page.query.location
-    ? "atlas-sm"
-    : page.query.type?.toLowerCase() === "event"
-      ? "event"
-      : (page.query.type?.toLowerCase() ?? "cardfile-sm");
   return (
     <>
-      <CollectionData
-        title={page.title}
-        path={"/explore/" + page.slug}
-        links={links}
-      />
-      <DiscoveryIntro
-        eyebrow="FP Discover"
-        heading={page.title}
-        description={page.context}
-        art={art}
-      >
-        <Link className={linkStyle + " mt-3"} href="/explore">
-          All opportunity collections
-        </Link>
-      </DiscoveryIntro>
-      <MarketingContainer className="space-y-10 py-10 md:py-14">
-        <section>
-          <h2 className={headingStyle}>
-            {ids.size} listings from {hosts} hosts
-          </h2>
-          <p className="mt-3 max-w-3xl leading-7">
-            {page.query.location
-              ? "Only in-person and hybrid listings with a local site are included. "
-              : ""}
-            {page.query.grade
-              ? "At least one listed grade matches this level. Age and school requirements can narrow eligibility. "
-              : ""}
-            {listings.length < ids.size
-              ? "These " +
-                listings.length +
-                " examples are ordered by the nearest stated deadline. "
-              : ""}
-            Confirm dates, eligibility and any costs with the host.
-          </p>
-          <ReadingList links={links} />
-          <Link className={linkStyle + " mt-4"} href="/opportunities">
-            Search the full directory
-          </Link>
-        </section>
-        <aside className="rounded-3xl bg-[#e7efdf] p-6 sm:p-9">
-          <h2 className="fp-overline">A question for the host</h2>
-          <p className={headingStyle + " mt-3 max-w-3xl"}>“{page.ask}”</p>
-          {guide && (
-            <Link
-              className={linkStyle + " mt-4"}
-              href={"/resources/" + guide.slug}
-            >
-              {guide.title}
+      <CollectionData title={page.title} path={canonical} links={links} />
+      <div className={"fp-studio " + s.register}>
+        <header className={s.seal}>
+          <div className={s.frame}>
+            <Link className={s.back} href="/explore">
+              <ArrowLeft size={18} aria-hidden />
+              All opportunity collections
             </Link>
-          )}
-        </aside>
-        <section>
-          <h2 className={headingStyle}>Continue exploring</h2>
-          <ReadingList
-            links={[
-              ...collections
-                .filter((c) => related.includes(c.slug))
-                .map((c) => ({ title: c.title, href: "/explore/" + c.slug })),
-              { title: "All student field guides", href: "/resources" },
-            ]}
-          />
+            <div className={s.intro}>
+              <h1>{page.title}</h1>
+              <p>{page.context}</p>
+            </div>
+          </div>
+        </header>
+        <div className={s.frame + " " + s.spread}>
+          <section className={s.entries} id="listings">
+            <h2>
+              {ids.size} listings from {hosts} hosts
+            </h2>
+            <p>
+              {page.query.location
+                ? "Only in-person and hybrid listings with a local site are included. "
+                : ""}
+              {page.query.grade
+                ? "At least one listed grade matches this level. Age and school requirements can narrow eligibility. "
+                : ""}
+              Confirm dates, eligibility and any costs with the host.
+            </p>
+            <div className={s.legend}>
+              <span>By nearest deadline</span>
+              <span>
+                {skip + 1}–{skip + listings.length} of {ids.size}
+              </span>
+            </div>
+            <ol start={skip + 1}>
+              {listings.map((row, i) => (
+                <li key={row.id}>
+                  <Link prefetch={false} href={links[i].href}>
+                    <Deadline
+                      deadline={row.deadline}
+                      availabilityStatus={row.availabilityStatus}
+                    />
+                    <div>
+                      <p className={s.org}>{row.organization.name}</p>
+                      <h3>{row.title}</h3>
+                      <p className={s.details}>
+                        {[
+                          row.location ?? row.city,
+                          row.remoteType,
+                          row.paidStatus,
+                          row.availabilityStatus === "OPENING_SOON"
+                            ? "Opening soon"
+                            : row.availabilityStatus === "ROLLING" &&
+                                row.deadline
+                              ? "Rolling"
+                              : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                    </div>
+                    <ArrowUpRight size={20} aria-hidden />
+                  </Link>
+                </li>
+              ))}
+            </ol>
+            <Pager
+              label="Collection pages"
+              current={current}
+              total={total}
+              path={path}
+              anchor="#listings"
+            />
+          </section>
+          <aside className={s.margin}>
+            <section>
+              <h2>A question for the host</h2>
+              <p>“{page.ask}”</p>
+              {guide && (
+                <Link href={"/resources/" + guide.slug}>
+                  <BookOpen size={19} aria-hidden /> {guide.title}
+                </Link>
+              )}
+            </section>
+            <Link className="fp-button" href="/opportunities">
+              Search the full directory <ArrowRight size={17} aria-hidden />
+            </Link>
+          </aside>
+        </div>
+        <section className={s.related}>
+          <div className={s.frame}>
+            <h2>Continue exploring</h2>
+            <ul>
+              {[
+                ...collections
+                  .filter((c) => related.includes(c.slug))
+                  .map((c) => ({ title: c.title, href: "/explore/" + c.slug })),
+                { title: "All student field guides", href: "/resources" },
+              ].map((item) => (
+                <li key={item.href}>
+                  <Link href={item.href} prefetch={false}>
+                    {item.title}
+                    <ArrowRight size={19} aria-hidden />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
         </section>
-      </MarketingContainer>
+      </div>
     </>
   );
 }

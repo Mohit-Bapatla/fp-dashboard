@@ -1,15 +1,6 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  DiscoveryIntro,
-  CollectionData,
-  ReadingList,
-  headingStyle,
-} from "@/components/marketing/discovery";
-import {
-  MarketingContainer,
-  primaryButtonClass,
-} from "@/components/marketing/page-shell";
+import { Atlas } from "@/components/field-guide/atlas";
+import { CollectionData } from "@/components/marketing/discovery";
 import { createPublicMetadata } from "@/lib/public-metadata";
 import { inventory } from "@/lib/discovery";
 
@@ -26,62 +17,37 @@ export default async function Explore() {
   const entries = await inventory();
   if (!entries.length) notFound();
   const groups = [
-    "Experience",
-    "Education level",
-    "Funding and remote options",
-    "States and Washington, DC",
+    ["Experience", "Experience"],
+    ["Education level", "Education level"],
+    ["Funding and remote options", "Pay & remote"],
+    ["States and Washington, DC", "Location"],
   ]
-    .map((heading, i) => ({
+    .map(([heading, label], i) => ({
       heading,
+      label,
       links: entries
         .filter(
           ({ page: { query: q } }) =>
             (q.location ? 3 : q.grade ? 1 : q.pay || q.mode ? 2 : 0) === i,
         )
         .map(({ page, ids, hosts }) => ({
-          href: "/explore/" + page.slug,
           title: page.query.location?.name ?? page.title,
-          detail: ids.size + " listings · " + hosts + " hosts",
+          code: page.query.location?.code,
+          href: "/explore/" + page.slug,
+          count: ids.size,
+          hosts,
         }))
-        .sort((a, b) => a.title.localeCompare(b.title)),
+        .sort((a, b) => a.title.localeCompare(b.title, "en-US")),
     }))
     .filter((group) => group.links.length);
   return (
     <>
       <CollectionData
-        title={title}
         path="/explore"
+        title={title}
         links={groups.flatMap((g) => g.links)}
       />
-      <DiscoveryIntro
-        heading="Explore by interest and location"
-        description={description}
-        eyebrow="FP Discover"
-        art="atlas-sm"
-      >
-        <Link className={primaryButtonClass + " mt-6"} href="/opportunities">
-          Search all opportunities
-        </Link>
-      </DiscoveryIntro>
-      <MarketingContainer className="space-y-12 py-12">
-        {groups.map((group) => (
-          <section key={group.heading}>
-            <h2 className={headingStyle}>{group.heading}</h2>
-            <ReadingList links={group.links} />
-          </section>
-        ))}
-        <section>
-          <h2 className={headingStyle}>Plan your next step</h2>
-          <ReadingList
-            links={[
-              { href: "/resources", title: "Student field guides" },
-              { href: "/programs", title: "Explore programs" },
-              { href: "/chapters", title: "Join or start a chapter" },
-              { href: "/events", title: "Events and recordings" },
-            ]}
-          />
-        </section>
-      </MarketingContainer>
+      <Atlas groups={groups} description={description} />
     </>
   );
 }
