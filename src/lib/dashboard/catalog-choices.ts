@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { Prisma } from "@/generated/prisma/client";
+import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import {
   getPartnerMembershipPage,
@@ -10,7 +10,9 @@ import { getPagination } from "@/lib/pagination";
 import { dashboardSearch, literalContains } from "@/lib/dashboard/search";
 
 export type CatalogChoice = { id: string; label: string };
+export type ChoiceCursor = { id: string; direction: "next" | "previous" };
 export type ChoicePage = {
+  byTitle?: boolean;
   items: CatalogChoice[];
   selected: CatalogChoice | null;
   hasNext: boolean;
@@ -84,9 +86,58 @@ export async function getOrganizationChoices(
   };
 }
 
+const adminListings = Prisma.sql`
+  FROM "Opportunity" o
+  JOIN "PartnerOrganization" org ON org.id = o."organizationId"
+  WHERE o.visibility = 'PUBLIC_DIRECTORY' AND NOT org."isSystemPlaceholder"`;
+
+// For sequential browsing seek from the edge of the previous result. The ID
+// is an untrusted position, never a permission. Resolve the full title and ID
+// from the same scoped snapshot as the result. The bounded prefix makes the
+// index usable for long and tied titles without discarding either tie-breaker.
+async function adminTitlePage(
+  skip: number,
+  take: number,
+  position?: ChoiceCursor,
+): Promise<Pick<ChoicePage, "items" | "hasNext">> {
+  const cursor =
+    skip > 0 &&
+    typeof position?.id === "string" &&
+    position.id &&
+    position.id.length <= 512 &&
+    !position.id.includes("\0") &&
+    (position.direction === "next" || position.direction === "previous")
+      ? position
+      : undefined;
+  const reverse = cursor?.direction === "previous";
+  const order = reverse
+    ? Prisma.sql`left(o.title,96) DESC, o.title DESC, o.id DESC`
+    : Prisma.sql`left(o.title,96), o.title, o.id`;
+  const seek = cursor
+    ? Prisma.sql`AND (left(o.title,96),o.title,o.id) ${reverse ? Prisma.sql`<` : Prisma.sql`>`}
+        (SELECT left(o.title,96),o.title,o.id ${adminListings} AND o.id = ${cursor.id})`
+    : Prisma.empty;
+  const rows = await prisma.$queryRaw<
+    { id: string; title: string; name: string }[]
+  >`
+    SELECT o.id, o.title, org.name ${adminListings} ${seek}
+    ORDER BY ${order} LIMIT ${reverse ? take : take + 1} OFFSET ${cursor ? 0 : skip}`;
+  // A deleted or newly private anchor yields no rows. Re-read the numbered
+  // page, and do the same for an incomplete previous page after edits.
+  if (cursor && (!rows.length || (reverse && rows.length < take)))
+    return adminTitlePage(skip, take);
+  if (reverse) rows.reverse();
+  return {
+    items: rows
+      .slice(0, take)
+      .map((row) => ({ id: row.id, label: row.title + " - " + row.name })),
+    hasNext: reverse || rows.length > take,
+  };
+}
+
 export async function getOpportunityChoices(
   viewer: Viewer,
-  input: Request = {},
+  input: Request & { cursor?: ChoiceCursor } = {},
 ): Promise<ChoicePage> {
   const { query, skip, take, page, selectedId } = options(input);
   const scope: Prisma.OpportunityWhereInput =
@@ -109,27 +160,30 @@ export async function getOpportunityChoices(
     };
     where.OR = [{ title: match }, { organization: { name: match } }];
   }
-  // A plain alphabetical page can start at a bounded prefix index. Use
-  // the membership-scoped Prisma query for every partner and every search.
-  const [rows, chosen] = await Promise.all([
-    viewer.role === "admin" && !query
-      ? prisma.$queryRaw<
-          Array<{ id: string; title: string; organization: { name: string } }>
-        >`
-          SELECT chosen.id, chosen.title, json_build_object('name', chosen.name) AS organization
-          FROM (SELECT o.id, o.title, org.name
-          FROM "Opportunity" o
-          JOIN "PartnerOrganization" org ON org.id = o."organizationId"
-          WHERE o.visibility = 'PUBLIC_DIRECTORY' AND NOT org."isSystemPlaceholder"
-          ORDER BY left(o.title,96), o.title, o.id LIMIT ${take + 1} OFFSET ${skip}) chosen
-          ORDER BY left(chosen.title,96), chosen.title, chosen.id`
-      : prisma.opportunity.findMany({
-          where,
-          select,
-          skip,
-          take: take + 1,
-          orderBy: [{ title: "asc" }, { id: "asc" }],
-        }),
+  const choice = (row: {
+    id: string;
+    title: string;
+    organization: { name: string };
+  }) => ({
+    id: row.id,
+    label: row.title + " - " + row.organization.name,
+  });
+  const byTitle = viewer.role === "admin" && !query;
+  const [list, chosen] = await Promise.all([
+    byTitle
+      ? adminTitlePage(skip, take, input.cursor)
+      : prisma.opportunity
+          .findMany({
+            where,
+            select,
+            skip,
+            take: take + 1,
+            orderBy: [{ title: "asc" }, { id: "asc" }],
+          })
+          .then((rows) => ({
+            items: rows.slice(0, take).map(choice),
+            hasNext: rows.length > take,
+          })),
     selectedId
       ? prisma.opportunity.findFirst({
           where: { ...scope, id: selectedId },
@@ -137,16 +191,12 @@ export async function getOpportunityChoices(
         })
       : null,
   ]);
-  const choice = (row: (typeof rows)[number]) => ({
-    id: row.id,
-    label: row.title + " - " + row.organization.name,
-  });
   return {
     query,
     page,
-    items: rows.slice(0, take).map(choice),
+    ...list,
+    ...(byTitle ? { byTitle: true } : {}),
     selected: chosen ? choice(chosen) : null,
-    hasNext: rows.length > take,
   };
 }
 
