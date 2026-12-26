@@ -1,90 +1,139 @@
 import "server-only";
 
+import type { OpportunityType } from "@/generated/prisma/enums";
 import { prisma } from "@/lib/db/prisma";
-import { createStructuredJsonResponse } from "@/lib/ai/openai";
 import { getOpportunityMatchScore } from "@/lib/matching/match-score";
 import { evaluateOpportunityEligibility } from "@/lib/matching/opportunity-eligibility";
-import { rankRecommendationCandidates } from "@/lib/matching/recommendation-ranking";
 import { studentDirectoryOpportunityWhere } from "@/lib/opportunities/student-visibility";
-import {
-  cosineSimilarity,
-  parseEmbedding,
-  similarityToBoost,
-} from "@/lib/matching/vector-similarity";
 
-type PolishedReasons = {
-  reasons: string[];
+export const recommendationSections = {
+  all: "Recommended for you",
+  closing: "Closing soon",
+  new: "Newly added",
+  paid: "Paid opportunities",
+  free: "Free programs",
+  near: "Near you",
+  remote: "Remote opportunities",
+  saved: "Based on your saves",
+  opening: "Opening soon",
+} as const;
+export type Section = keyof typeof recommendationSections;
+type Options = {
+  quick?: { grade: string | null; topic: OpportunityType | null };
+  now?: Date;
+  section?: Section;
+  since?: Date;
 };
+const day = 86_400_000;
+const signals = { select: { type: true, specialty: true } } as const;
+const simple = (value?: string | null) => value?.trim().toLowerCase() ?? "";
+const topicWords = (value?: string | null) =>
+  simple(value)
+    .split(/[^a-z]+/)
+    .filter(
+      (w) =>
+        w.length > 4 &&
+        ![
+          "would",
+          "about",
+          "career",
+          "learn",
+          "health",
+          "interested",
+          "experience",
+          "opportunity",
+          "student",
+          "healthcare",
+        ].includes(w),
+    );
 
-const reasonSchema = {
-  additionalProperties: false,
-  properties: {
-    reasons: {
-      items: { type: "string" },
-      type: "array",
-    },
-  },
-  required: ["reasons"],
-  type: "object",
-};
-
-async function polishReasons(reasons: string[]) {
-  if (reasons.length === 0) {
-    return reasons;
-  }
-
-  const result = await createStructuredJsonResponse<PolishedReasons>({
-    input: [
-      "Polish these recommendation reasons for a student dashboard.",
-      "Do not change ranking, add claims, or mention protected attributes.",
-      `Reasons:\n${reasons.join("\n")}`,
-    ].join("\n\n"),
-    schema: reasonSchema,
-    schemaName: "recommendation_reasons",
-  });
-
-  return result?.reasons.length
-    ? result.reasons.slice(0, reasons.length)
-    : reasons;
-}
-
-export async function getRecommendedOpportunities(studentProfileId: string) {
-  const profile = await prisma.studentProfile.findUnique({
-    where: {
-      id: studentProfileId,
-    },
-    select: {
-      applications: {
-        select: {
-          opportunityId: true,
-        },
-      },
-      savedOpportunities: {
-        select: { opportunityId: true },
-      },
-      availability: true,
-      city: true,
-      country: true,
-      interestedSpecialties: true,
-      locationPreference: true,
-      opportunityTypes: true,
-      remotePreference: true,
-      state: true,
-      ageYears: true,
-      gradeYear: true,
-      certifications: true,
-      resumes: {
-        orderBy: {
-          updatedAt: "desc",
+export async function getRecommendedOpportunities(
+  studentProfileId: string | null,
+  { quick, now = new Date(), section = "all", since }: Options = {},
+) {
+  const profile = studentProfileId
+    ? await prisma.studentProfile.findUnique({
+        where: {
+          id: studentProfileId,
         },
         select: {
-          extractedSkills: true,
-          id: true,
+          applications: {
+            select: {
+              opportunityId: true,
+              opportunity: signals,
+            },
+          },
+          savedOpportunities: {
+            select: {
+              opportunityId: true,
+              dismissedAt: true,
+              opportunity: signals,
+            },
+          },
+          paidOnlyPreference: true,
+          feePreference: true,
+          preferredSeasons: true,
+          graduationYear: true,
+          major: true,
+          careerGoals: true,
+          experienceLevel: true,
+          user: {
+            select: {
+              recommendationEvents: {
+                where: { eventType: { in: ["CLICK", "IMPRESSION"] } },
+                orderBy: { createdAt: "desc" },
+                take: 75,
+                select: { opportunityId: true, eventType: true },
+              },
+            },
+          },
+          availability: true,
+          city: true,
+          country: true,
+          interestedSpecialties: true,
+          locationPreference: true,
+          opportunityTypes: true,
+          remotePreference: true,
+          state: true,
+          ageYears: true,
+          gradeYear: true,
+          certifications: true,
+          resumes: {
+            orderBy: {
+              updatedAt: "desc",
+            },
+            select: {
+              extractedSkills: true,
+              id: true,
+            },
+            take: 1,
+          },
         },
-        take: 1,
-      },
-    },
-  });
+      })
+    : {
+        gradeYear: quick?.grade ?? null,
+        opportunityTypes: quick?.topic ? [quick.topic] : [],
+        paidOnlyPreference: null,
+        feePreference: null,
+        preferredSeasons: [],
+        graduationYear: null,
+        major: null,
+        careerGoals: null,
+        experienceLevel: null,
+        user: null,
+        applications: [],
+        savedOpportunities: [],
+        availability: [],
+        city: null,
+        country: null,
+        interestedSpecialties: [],
+        locationPreference: null,
+        remotePreference: null,
+        state: null,
+        ageYears: null,
+        certifications: [],
+        resumes: [],
+      };
 
   if (!profile) {
     return [];
@@ -98,12 +147,24 @@ export async function getRecommendedOpportunities(studentProfileId: string) {
   );
   const opportunities = await prisma.opportunity.findMany({
     where: {
-      ...studentDirectoryOpportunityWhere(),
+      ...studentDirectoryOpportunityWhere(now),
+      ...(section === "new"
+        ? { publishedAt: { gte: since ?? new Date(+now - 7 * day), lte: now } }
+        : {}),
       id: {
         notIn: [...Array.from(appliedOpportunityIds), ...savedOpportunityIds],
       },
     },
     select: {
+      paidStatus: true,
+      lastVerifiedAt: true,
+      minimumGpa: true,
+      requiredExperience: true,
+      residencyRequirement: true,
+      citizenshipRequirement: true,
+      eligibilityUnknowns: true,
+      parentPermissionRequired: true,
+      workAuthorizationRequired: true,
       deadline: true,
       description: true,
       eligibilityRequirements: true,
@@ -133,90 +194,169 @@ export async function getRecommendedOpportunities(studentProfileId: string) {
       },
     },
   });
-  const eligibleOpportunities = opportunities
-    .map((opportunity) => ({
-      eligibility: evaluateOpportunityEligibility({
+
+  const events = profile.user?.recommendationEvents ?? [];
+  const clicked = new Set(
+    events.filter((e) => e.eventType === "CLICK").map((e) => e.opportunityId),
+  );
+  const seen = new Set(events.map((e) => e.opportunityId));
+  const saved = profile.savedOpportunities.filter((s) => !s.dismissedAt);
+  const interests = topicWords([profile.major, profile.careerGoals].join(" "));
+  const ranked = opportunities
+    .flatMap((opportunity) => {
+      const eligibility = evaluateOpportunityEligibility({
         opportunity,
         student: profile,
-      }),
-      opportunity,
-    }))
-    .filter((item) => item.eligibility.category !== "NOT_ELIGIBLE");
-  const resume = profile.resumes.at(0) ?? null;
-  const [profileEmbedding, resumeEmbedding, opportunityEmbeddings] =
-    await Promise.all([
-      prisma.embeddingRecord.findUnique({
-        where: {
-          entityType_entityId: {
-            entityId: studentProfileId,
-            entityType: "STUDENT_PROFILE",
-          },
-        },
-        select: {
-          embedding: true,
-        },
-      }),
-      resume
-        ? prisma.embeddingRecord.findUnique({
-            where: {
-              entityType_entityId: {
-                entityId: resume.id,
-                entityType: "RESUME",
-              },
-            },
-            select: {
-              embedding: true,
-            },
-          })
-        : Promise.resolve(null),
-      prisma.embeddingRecord.findMany({
-        where: {
-          entityId: {
-            in: eligibleOpportunities.map(({ opportunity }) => opportunity.id),
-          },
-          entityType: "OPPORTUNITY",
-        },
-        select: {
-          embedding: true,
-          entityId: true,
-        },
-      }),
-    ]);
-  const studentVector =
-    parseEmbedding(resumeEmbedding?.embedding).length > 0
-      ? parseEmbedding(resumeEmbedding?.embedding)
-      : parseEmbedding(profileEmbedding?.embedding);
-  const opportunityEmbeddingById = new Map(
-    opportunityEmbeddings.map((record) => [
-      record.entityId,
-      parseEmbedding(record.embedding),
-    ]),
-  );
-  const ranked = rankRecommendationCandidates(
-    eligibleOpportunities.map(({ eligibility, opportunity }) => ({
-      eligibility,
-      match: getOpportunityMatchScore({
-        opportunity,
+        now,
+      });
+      if (eligibility.category === "NOT_ELIGIBLE") return [];
+      const cost = simple(opportunity.paidStatus);
+      const paid = [
+        "paid",
+        "stipend",
+        "stipend available",
+        "salaried",
+      ].includes(cost);
+      const free = cost === "free";
+      if (
+        (profile.paidOnlyPreference && !paid) ||
+        (profile.feePreference === "FREE_ONLY" && !free) ||
+        (profile.feePreference === "AVOID_FEES" &&
+          /^(fee|fee required|paid by student|tuition)/.test(cost))
+      )
+        return [];
+      const remote = ["remote", "virtual", "online"].includes(
+        simple(opportunity.remoteType),
+      );
+      const near =
+        ["in person", "in-person", "hybrid", "onsite", "on-site"].includes(
+          simple(opportunity.remoteType),
+        ) &&
+        Boolean(
+          profile.state && simple(opportunity.state) === simple(profile.state),
+        );
+      const related = (item: {
+        opportunity: { type: string; specialty: string | null };
+      }) =>
+        item.opportunity &&
+        (item.opportunity.type === opportunity.type ||
+          Boolean(
+            opportunity.specialty &&
+            simple(item.opportunity.specialty) ===
+              simple(opportunity.specialty),
+          ));
+      const similar = saved.some(related);
+      const closing = Boolean(
+        opportunity.deadline && +opportunity.deadline <= +now + 14 * day,
+      );
+      const opening =
+        opportunity.availabilityStatus === "OPENING_SOON" &&
+        (!opportunity.opensAt || opportunity.opensAt > now);
+      if (
+        !{
+          all: true,
+          paid,
+          free,
+          near,
+          saved: similar,
+          closing,
+          opening,
+          new: true,
+          remote,
+        }[section]
+      )
+        return [];
+      const text = [
+        opportunity.title,
+        opportunity.description,
+        opportunity.scheduleRequirements,
+        opportunity.eligibilityRequirements,
+        opportunity.specialty,
+      ]
+        .join(" ")
+        .toLowerCase();
+      const match = getOpportunityMatchScore({
+        opportunity: { ...opportunity, description: text },
         profile,
-        resume,
-      }),
-      opportunity,
-      vectorSimilarity: cosineSimilarity(
-        studentVector,
-        opportunityEmbeddingById.get(opportunity.id) ?? [],
-      ),
-    })),
-    (similarity) => similarityToBoost(similarity, 8),
-  ).slice(0, 6);
-
-  return Promise.all(
-    ranked.map(async (item) => ({
-      ...item,
-      match: {
-        ...item.match,
-        reasons: await polishReasons(item.match.reasons),
-      },
-      vectorSimilarity: item.vectorSimilarity,
-    })),
-  );
+        resume: profile.resumes.at(0) ?? null,
+      });
+      const reasons: string[] = [];
+      let score = match.score;
+      const boost = (points: number, reason: string) => {
+        score += points;
+        reasons.push(reason);
+      };
+      if (similar)
+        boost(10, "Shares a category or specialty with a saved opportunity.");
+      if (near) boost(12, "Located in your state.");
+      if (interests.some((w) => text.includes(w)))
+        boost(9, "Mentions a topic from your major or career goals.");
+      if (
+        profile.graduationYear &&
+        text.includes("class of " + profile.graduationYear)
+      )
+        boost(6, "Mentions your graduation year.");
+      if (
+        profile.experienceLevel &&
+        text.includes(simple(profile.experienceLevel))
+      )
+        boost(4, "Mentions your experience level.");
+      if (profile.preferredSeasons?.some((s) => s && text.includes(simple(s))))
+        boost(6, "Mentions a season you prefer.");
+      if (profile.applications.some(related))
+        boost(5, "Similar to an opportunity in your applications.");
+      if (clicked.has(opportunity.id))
+        boost(3, "You viewed this opportunity recently.");
+      else if (seen.has(opportunity.id)) score -= 5;
+      if (paid || free)
+        boost(5, paid ? "Offers pay or a stipend." : "Listed as free.");
+      if (closing) boost(3, "Applications close within two weeks.");
+      if (
+        opportunity.lastVerifiedAt &&
+        +opportunity.lastVerifiedAt >= +now - 30 * day
+      )
+        boost(3, "Verified in the last 30 days.");
+      if (eligibility.category === "STRONG_MATCH") score += 15;
+      return [
+        {
+          eligibility,
+          opportunity,
+          rank: score,
+          match: {
+            ...match,
+            score: Math.max(0, Math.min(100, score)),
+            reasons: Array.from(
+              new Set([
+                ...match.reasons,
+                ...reasons,
+                ...eligibility.confirmedMatches,
+              ]),
+            ),
+          },
+        },
+      ];
+    })
+    .sort(
+      (a, b) =>
+        b.rank - a.rank ||
+        (a.opportunity.deadline?.getTime() ?? Infinity) -
+          (b.opportunity.deadline?.getTime() ?? Infinity) ||
+        (b.opportunity.publishedAt?.getTime() ?? 0) -
+          (a.opportunity.publishedAt?.getTime() ?? 0) ||
+        a.opportunity.id.localeCompare(b.opportunity.id),
+    );
+  const hosts = new Set<string>();
+  const first = ranked.filter(({ opportunity }) => {
+    const key = simple(opportunity.organization.name);
+    if (hosts.has(key)) return false;
+    hosts.add(key);
+    return true;
+  });
+  if (first.length >= 6) return first.slice(0, 6);
+  return [
+    ...first,
+    ...ranked
+      .filter((item) => !first.includes(item))
+      .slice(0, 6 - first.length),
+  ];
 }

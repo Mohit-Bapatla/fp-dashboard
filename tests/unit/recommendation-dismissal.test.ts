@@ -54,7 +54,10 @@ describe("persistent recommendation dismissal", () => {
       expect.objectContaining({
         select: expect.objectContaining({
           savedOpportunities: {
-            select: { opportunityId: true },
+            select: expect.objectContaining({
+              opportunityId: true,
+              dismissedAt: true,
+            }),
           },
         }),
       }),

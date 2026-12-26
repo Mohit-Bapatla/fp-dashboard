@@ -26,7 +26,17 @@ import {
 import { StudentResumeManager } from "@/components/student/student-resume-manager";
 import { prisma } from "@/lib/db/prisma";
 import { getRecommendationExplanation } from "@/lib/matching/explanations";
-import { getRecommendedOpportunities } from "@/lib/matching/recommendations";
+import {
+  formatGradeLevelCode,
+  gradeLevelCodes,
+  parseGradeLevelCode,
+} from "@/lib/matching/grade-levels";
+import { studentOpportunityTypeOptions } from "@/lib/student/opportunity-filters";
+import {
+  getRecommendedOpportunities,
+  recommendationSections,
+  type Section,
+} from "@/lib/matching/recommendations";
 import {
   isStudentOpportunitySubmittable,
   studentDirectoryOpportunityWhere,
@@ -73,14 +83,108 @@ function formatStatus(value: string) {
     .join(" ");
 }
 
-export default async function StudentDashboardPage() {
+export default async function StudentDashboardPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ picks?: string; grade?: string; topic?: string }>;
+} = {}) {
   const { userId } = await assertStudentAccess();
   const user = await getCurrentStudentProfile(userId);
   const profileCompletion = getStudentProfileCompletion(user.studentProfile);
   const profile = profileCompletion.isComplete ? user.studentProfile : null;
-  if (!profile)
-    return <StudentWelcome hasProfile={Boolean(user.studentProfile)} />;
   const now = new Date();
+  const query = await searchParams;
+  const section =
+    (Object.keys(recommendationSections) as Section[]).find(
+      (key) => key === query?.picks,
+    ) ?? "all";
+  if (!profile) {
+    const grade = parseGradeLevelCode(
+      typeof query?.grade === "string" ? query.grade : null,
+    );
+    const topic =
+      studentOpportunityTypeOptions.find((t) => t === query?.topic) ?? null;
+    const ideas = await getRecommendedOpportunities(null, {
+      now,
+      quick: { grade, topic },
+    });
+    return (
+      <div className="space-y-5">
+        <StudentWelcome hasProfile={Boolean(user.studentProfile)} />
+        <section className="workspace-panel scroll-mt-24" id="ideas">
+          <h2 className="workspace-title">Try a few ideas</h2>
+          <p className="my-3 text-sm text-muted-foreground">
+            Choose a grade and interest for this visit. Check each host’s
+            requirements before applying.
+          </p>
+          <form
+            className="flex flex-wrap gap-3 items-end"
+            action="/dashboard/student#ideas"
+            method="get"
+          >
+            <label className="text-sm">
+              Education level
+              <select
+                className="workspace-field mt-1"
+                name="grade"
+                defaultValue={grade ?? ""}
+              >
+                <option value="">Any level</option>
+                {gradeLevelCodes.map((c) => (
+                  <option value={c} key={c}>
+                    {formatGradeLevelCode(c)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="text-sm">
+              Category
+              <select
+                className="workspace-field mt-1"
+                name="topic"
+                defaultValue={topic ?? ""}
+              >
+                <option value="">Open to anything</option>
+                {studentOpportunityTypeOptions.map((t) => (
+                  <option value={t} key={t}>
+                    {formatStatus(t)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button className="workspace-action">Show ideas</button>
+          </form>
+          <div className="mt-5 grid gap-3 md:grid-cols-3">
+            {ideas.slice(0, 3).map(({ opportunity: o }) => (
+              <Link
+                key={o.id}
+                prefetch={false}
+                className="rounded-xl border border-border p-4 hover:bg-muted/40"
+                href={"/dashboard/student/opportunities/" + o.id}
+              >
+                <span className="text-xs text-muted-foreground">
+                  {o.organization.name}
+                </span>
+                <span className="block mt-1 font-semibold">{o.title}</span>
+                <span className="block mt-2 text-sm">
+                  {[
+                    o.remoteType,
+                    o.paidStatus,
+                    o.deadline && "Due " + formatDate(o.deadline),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </Link>
+            ))}
+          </div>
+          {!ideas.length && (
+            <SectionEmpty message="No ideas match those choices yet. Try a broader level or category." />
+          )}
+        </section>
+      </div>
+    );
+  }
 
   const [
     resume,
@@ -96,7 +200,7 @@ export default async function StudentDashboardPage() {
       where: { studentProfileId: profile.id },
       orderBy: { updatedAt: "desc" },
     }),
-    getRecommendedOpportunities(profile.id),
+    getRecommendedOpportunities(profile.id, { now, section }),
     prisma.application.findMany({
       where: {
         studentProfileId: profile.id,
@@ -153,19 +257,9 @@ export default async function StudentDashboardPage() {
       where: {
         AND: [studentDirectoryOpportunityWhere(now)],
         availabilityStatus: "OPENING_SOON",
-        OR: [
-          {
-            savedByStudents: {
-              some: { studentProfileId: profile.id, dismissedAt: null },
-            },
-          },
-          ...(profile.interestedSpecialties.length > 0
-            ? [{ specialty: { in: profile.interestedSpecialties } }]
-            : []),
-          ...(profile.opportunityTypes.length > 0
-            ? [{ type: { in: profile.opportunityTypes } }]
-            : []),
-        ],
+        savedByStudents: {
+          some: { studentProfileId: profile.id, dismissedAt: null },
+        },
       },
       orderBy: [{ opensAt: "asc" }, { deadline: "asc" }],
       take: 4,
@@ -387,10 +481,47 @@ export default async function StudentDashboardPage() {
       <DashboardSection
         actionHref="/dashboard/student/opportunities"
         actionLabel="Browse all"
-        description="Suggestions based on your profile and any resume you’ve added."
+        description="We use your profile, skills, saves and recent activity. Hosts decide eligibility."
         icon={Sparkles}
         title="Recommended opportunities"
       >
+        <nav
+          id="picks"
+          aria-label="Recommendation categories"
+          className="mb-3 scroll-mt-24 flex flex-wrap gap-2"
+        >
+          {Object.entries(recommendationSections).map(([key, label]) => (
+            <Link
+              key={key}
+              aria-current={section === key ? "page" : undefined}
+              prefetch={false}
+              href={"/dashboard/student?picks=" + key + "#picks"}
+              className={
+                section === key ? "workspace-action" : "workspace-secondary"
+              }
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+        <p className="mb-4 text-sm text-muted-foreground">
+          {
+            {
+              near: "In-person or hybrid options in your state.",
+              free: "Programs explicitly marked free. Travel and supplies may cost extra.",
+              saved: "More in the same category or specialty as your saves.",
+              new: "Published in the last seven days.",
+              closing: "Deadlines in the next two weeks.",
+              paid: "Opportunities offering wages or a stipend.",
+              opening: "Programs marked as opening soon.",
+              remote: "Opportunities available online.",
+              all: "We rotate hosts and leave out applications, saved listings and dismissed suggestions.",
+            }[section]
+          }{" "}
+          <Link className="underline" href="/dashboard/student/profile">
+            Edit preferences
+          </Link>
+        </p>
         {recommendations.length > 0 ? (
           <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
             <RecommendationEventTracker
@@ -418,10 +549,21 @@ export default async function StudentDashboardPage() {
                     {opportunity.organization.name}
                   </p>
                   <h3 className="mt-1 font-semibold">{opportunity.title}</h3>
+                  <p className="mt-1 text-xs">
+                    {[
+                      opportunity.remoteType,
+                      opportunity.location,
+                      opportunity.paidStatus,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
                   <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
                     {(explanation.whyRecommended.length > 0
                       ? explanation.whyRecommended.slice(0, 2)
-                      : ["Matches details in your application profile."]
+                      : [
+                          "An option to explore while you refine your preferences.",
+                        ]
                     ).map((reason) => (
                       <li key={reason}>{reason}</li>
                     ))}
@@ -479,14 +621,14 @@ export default async function StudentDashboardPage() {
             })}
           </div>
         ) : (
-          <SectionEmpty message="Recommendations will appear as verified opportunities match your profile." />
+          <SectionEmpty message="No new suggestions here yet. Try another category or update your preferences." />
         )}
       </DashboardSection>
 
       <DashboardSection
         actionHref="/dashboard/student/saved"
         actionLabel="View saved"
-        description="Followed or relevant opportunities that are not accepting submissions yet."
+        description="Saved opportunities that are not accepting submissions yet."
         icon={CalendarClock}
         title="Not yet open"
       >

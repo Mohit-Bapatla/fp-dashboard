@@ -153,6 +153,13 @@ export async function linkPartnerUserToOrganization(formData: FormData) {
   const organizationId = getString(formData, "organizationId");
   const title = getString(formData, "title");
 
+  if (getString(formData, "authority") !== "confirmed")
+    redirect(
+      listingErrorPath(
+        redirectTo,
+        "Confirm that the institution has authorized this person.",
+      ),
+    );
   if (!partnerUserId || !organizationId) {
     redirect(listingResultPath(redirectTo, "linkError", "missing-fields"));
   }
@@ -171,6 +178,7 @@ export async function linkPartnerUserToOrganization(formData: FormData) {
       where: {
         id: organizationId,
         isSystemPlaceholder: false,
+        verificationStatus: "VERIFIED",
       },
       select: {
         id: true,
@@ -208,14 +216,6 @@ export async function linkPartnerUserToOrganization(formData: FormData) {
         title: title || null,
       },
     }),
-    prisma.partnerOrganization.update({
-      where: {
-        id: organization.id,
-      },
-      data: {
-        status: organization.status === "PARTNERED" ? undefined : "PARTNERED",
-      },
-    }),
   ]);
 
   await Promise.all([
@@ -231,6 +231,7 @@ export async function linkPartnerUserToOrganization(formData: FormData) {
       metadata: {
         organizationName: organization.name,
         partnerUserId: partnerUser.id,
+        authorityConfirmed: true,
       },
     }),
   ]);

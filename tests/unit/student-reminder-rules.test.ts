@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { buildStudentReminderCandidates } from "@/lib/notifications/student-reminder-rules";
+import {
+  buildStudentReminderCandidates,
+  watchSnapshot,
+} from "@/lib/notifications/student-reminder-rules";
 
 const enabledPreference = {
   deadlineAlertsEnabled: true,
@@ -264,5 +267,70 @@ describe("student reminder rules", () => {
     expect(disabled.some((item) => item.type === "OUTCOME_REPORTING")).toBe(
       false,
     );
+  });
+});
+
+describe("saved opportunity reminders", () => {
+  const now = new Date("2026-07-13T16:00Z");
+  const opportunity = {
+    ...application().opportunity,
+    opensAt: null,
+    deadline: new Date(+now + 30 * 86400000),
+  };
+  const saved = { opportunity, followReopening: true };
+  const input = {
+    now,
+    timezone: "UTC",
+    userId: "student",
+    applications: [],
+    preference: {
+      ...enabledPreference,
+      deadlineDays: [30],
+      savedChangesEnabled: true,
+    },
+    savedOpportunities: [saved],
+  };
+  it("honors the 30-day opt-in and replaces a save with its application", () => {
+    const reminders = buildStudentReminderCandidates(input);
+    expect(reminders.map((r) => r.type)).toEqual(["APPLICATION_DEADLINE"]);
+    expect(
+      buildStudentReminderCandidates({
+        ...input,
+        applications: [{ ...application(), opportunity, tasks: [] }],
+      }).filter((r) => r.type === "APPLICATION_DEADLINE"),
+    ).toHaveLength(1);
+    expect(
+      buildStudentReminderCandidates({
+        ...input,
+        preference: enabledPreference,
+      }),
+    ).toEqual([]);
+  });
+  it("detects a reopening without requiring a scheduled date", () => {
+    const snapshot = watchSnapshot(
+      { ...opportunity, availabilityStatus: "CLOSED" },
+      now,
+    );
+    const reminders = buildStudentReminderCandidates({
+      ...input,
+      savedOpportunities: [{ ...saved, watchSnapshot: snapshot }],
+    });
+    expect(reminders.map((r) => r.type)).toContain("OPPORTUNITY_OPENED");
+  });
+  it("detects an actual fee change and ignores unchanged or uninitialized watches", () => {
+    const snapshot = watchSnapshot({ ...opportunity, paidStatus: "Free" }, now);
+    const changed = buildStudentReminderCandidates({
+      ...input,
+      savedOpportunities: [{ ...saved, watchSnapshot: snapshot }],
+    });
+    expect(changed.map((r) => r.type)).toContain("SAVED_CHANGE");
+    expect(
+      buildStudentReminderCandidates({
+        ...input,
+        savedOpportunities: [
+          { ...saved, watchSnapshot: watchSnapshot(opportunity, now) },
+        ],
+      }),
+    ).toEqual(buildStudentReminderCandidates(input));
   });
 });

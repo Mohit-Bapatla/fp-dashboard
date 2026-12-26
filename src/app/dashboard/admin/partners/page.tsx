@@ -1,3 +1,4 @@
+import { isOpportunityDiscoverable } from "@/lib/opportunities/student-visibility";
 import { submittedApplicationScope } from "@/lib/applications/submission";
 import { redirect } from "next/navigation";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
@@ -154,15 +155,35 @@ export default async function AdminPartnersPage({
         state: true,
         country: true,
         contactEmail: true,
+        website: true,
+        healthcareFocus: true,
+        specialtyAreas: true,
+        verificationStatus: true,
+        lastContactedAt: true,
+        nextFollowUpAt: true,
+        outreachTasks: {
+          orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+          take: 4,
+          select: { title: true, status: true, dueAt: true, completedAt: true },
+        },
         createdAt: true,
         _count: {
           select: {
             members: true,
-            opportunities: true,
+            opportunities: { where: { visibility: "PUBLIC_DIRECTORY" } },
           },
         },
         opportunities: {
+          where: { visibility: "PUBLIC_DIRECTORY" },
           select: {
+            id: true,
+            title: true,
+            relationshipType: true,
+            verificationStatus: true,
+            status: true,
+            deadline: true,
+            availabilityStatus: true,
+            opensAt: true,
             _count: {
               select: {
                 applications: {
@@ -190,6 +211,7 @@ export default async function AdminPartnersPage({
       where: {
         isSystemPlaceholder: false,
         status: "PARTNERED",
+        verificationStatus: "VERIFIED",
       },
     }),
     prisma.opportunity.count({
@@ -216,7 +238,7 @@ export default async function AdminPartnersPage({
       },
     }),
     prisma.partnerOrganization.findMany({
-      where: { isSystemPlaceholder: false },
+      where: { isSystemPlaceholder: false, verificationStatus: "VERIFIED" },
       orderBy: {
         name: "asc",
       },
@@ -265,6 +287,19 @@ export default async function AdminPartnersPage({
     state: partner.state,
     country: partner.country,
     contactEmail: partner.contactEmail,
+    website: partner.website,
+    focus: [partner.healthcareFocus, ...partner.specialtyAreas]
+      .filter(Boolean)
+      .join(", "),
+    verificationStatus: partner.verificationStatus,
+    lastContactedAt: partner.lastContactedAt,
+    nextFollowUpAt: partner.nextFollowUpAt,
+    tasks: partner.outreachTasks,
+    listings: partner.opportunities.slice(0, 6),
+    livePartnerOffer: partner.opportunities.some(
+      (o) =>
+        o.relationshipType === "FP_PARTNER" && isOpportunityDiscoverable(o),
+    ),
     createdAt: partner.createdAt,
     memberCount: partner._count.members,
     opportunityCount: partner._count.opportunities,
@@ -278,8 +313,8 @@ export default async function AdminPartnersPage({
     <div className="space-y-5 sm:space-y-6">
       <DashboardHeading
         eyebrow="Partner records"
-        title="Partners"
-        description="Review partner organization status, contacts, member links, opportunities, and application volume."
+        title="Organizations"
+        description="Review listed hosts and institutional relationships. A verified source alone does not confirm a partnership."
       />
 
       {typeof params.error === "string" && params.error && (
@@ -309,12 +344,12 @@ export default async function AdminPartnersPage({
 
       <StatGroup label="Admin partner stats">
         <StatCard
-          helper="All partner organization records."
-          label="Partners"
+          helper="All represented and prospective organizations."
+          label="Organizations"
           value={totalCount.toString()}
         />
         <StatCard
-          helper="Organizations currently marked as partnered."
+          helper="Verified organizations with confirmed partnership status."
           label="Partnered"
           value={partneredCount.toString()}
         />
@@ -443,6 +478,7 @@ export default async function AdminPartnersPage({
                         name="organizationId"
                         required
                       >
+                        <option value="">Select verified organization</option>
                         {organizationOptions.map((organization) => (
                           <option key={organization.id} value={organization.id}>
                             {organization.name}
@@ -457,6 +493,17 @@ export default async function AdminPartnersPage({
                         name="title"
                         placeholder="Coordinator"
                       />
+                    </label>
+                    <label className="text-sm">
+                      <input
+                        type="checkbox"
+                        required
+                        name="authority"
+                        value="confirmed"
+                      />{" "}
+                      I verified this person’s authority with the institution
+                      through an independent channel. Linking grants access to
+                      authorized organization records.
                     </label>
                     <button className="workspace-action" type="submit">
                       Link

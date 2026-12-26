@@ -3,6 +3,7 @@ export const publicRoutes = [
   "/",
   "/programs",
   "/opportunities",
+  "/opportunities/guides",
   "/students",
   "/partners",
   "/events",

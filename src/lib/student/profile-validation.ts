@@ -31,6 +31,7 @@ export type StudentProfileFormValues = {
   portfolioUrl: string;
   ageYears: string;
   maximumTravelMiles: string;
+  feePreference?: string;
   paidOnlyPreference: string;
   preferredSeasons: string;
   certifications: string;
@@ -68,6 +69,7 @@ export type StudentProfileValidationResult =
         portfolioUrl: string | null;
         ageYears: number | null;
         maximumTravelMiles: number | null;
+        feePreference: string | null;
         paidOnlyPreference: boolean | null;
         preferredSeasons: string[];
         certifications: string[];
@@ -102,6 +104,7 @@ export const emptyStudentProfileFormValues: StudentProfileFormValues = {
   portfolioUrl: "",
   ageYears: "",
   maximumTravelMiles: "",
+  feePreference: "",
   paidOnlyPreference: "",
   preferredSeasons: "",
   certifications: "",
@@ -151,6 +154,7 @@ const onboardingStepFields = [
     "opportunityTypes",
     "availability",
     "languages",
+    "feePreference",
     "paidOnlyPreference",
     "preferredSeasons",
     "certifications",
@@ -369,6 +373,19 @@ function validateAllowedValues(
   }
 
   if (
+    fields.includes("feePreference") &&
+    values.feePreference &&
+    !["AVOID_FEES", "FREE_ONLY"].includes(values.feePreference)
+  )
+    errors.feePreference = "Choose a listed fee preference.";
+  if (
+    values.feePreference === "FREE_ONLY" &&
+    values.paidOnlyPreference === "true" &&
+    fields.includes("paidOnlyPreference")
+  )
+    errors.feePreference =
+      "Choose either free programs only or paid opportunities only.";
+  if (
     fields.includes("paidOnlyPreference") &&
     values.paidOnlyPreference &&
     !["true", "false"].includes(values.paidOnlyPreference)
@@ -420,6 +437,7 @@ function buildStudentProfileData(values: StudentProfileFormValues) {
     maximumTravelMiles: values.maximumTravelMiles
       ? Number(values.maximumTravelMiles)
       : null,
+    feePreference: values.feePreference || null,
     paidOnlyPreference:
       values.paidOnlyPreference === ""
         ? null
@@ -454,6 +472,7 @@ export function valuesFromFormData(
     portfolioUrl: getString(formData, "portfolioUrl"),
     ageYears: getString(formData, "ageYears"),
     maximumTravelMiles: getString(formData, "maximumTravelMiles"),
+    feePreference: getString(formData, "feePreference"),
     paidOnlyPreference: getString(formData, "paidOnlyPreference"),
     preferredSeasons: getString(formData, "preferredSeasons"),
     certifications: getString(formData, "certifications"),

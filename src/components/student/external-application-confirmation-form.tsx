@@ -33,6 +33,7 @@ export function ExternalApplicationConfirmationForm({
         </p>
         <a
           className="workspace-action"
+          data-discover="application-click"
           href={officialApplicationUrl}
           rel="noreferrer"
           target="_blank"

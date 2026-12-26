@@ -17,7 +17,7 @@ export type PartnerOnboardingFieldErrors = Partial<
 export type PartnerOnboardingActionState = {
   fieldErrors: PartnerOnboardingFieldErrors;
   formError: string | null;
-  status: "idle" | "complete" | "activation_pending";
+  status: "idle" | "complete" | "activation_pending" | "review_requested";
   values: PartnerOnboardingFormValues;
 };
 

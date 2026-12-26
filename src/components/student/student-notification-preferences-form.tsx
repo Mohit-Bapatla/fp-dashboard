@@ -22,12 +22,23 @@ type StudentNotificationPreferencesFormProps = {
 
 const reminderOptions = [
   {
+    description: "See up to one newly published suggestion per day.",
+    key: "discoveryAlertsEnabled",
+    label: "New matches",
+  },
+  {
+    description:
+      "Find out when a saved listing’s dates, availability or cost changes.",
+    key: "savedChangesEnabled",
+    label: "Saved listing updates",
+  },
+  {
     description: "Programs you saved or started preparing for.",
     key: "openingAlertsEnabled",
     label: "Opening alerts",
   },
   {
-    description: "Official and internal target deadlines.",
+    description: "Saved listings, applications and your planning targets.",
     key: "deadlineAlertsEnabled",
     label: "Deadline alerts",
   },
@@ -92,7 +103,7 @@ export function StudentNotificationPreferencesForm({
           />
           <PreferenceCheckbox
             defaultChecked={values.emailEnabled}
-            description="Send at most one reminder summary per scheduled run."
+            description="At most one email summary per day, including your weekly plan."
             disabled={disabled}
             icon={Mail}
             label="Email reminders"
@@ -108,7 +119,7 @@ export function StudentNotificationPreferencesForm({
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           {reminderOptions.map((option) => (
             <PreferenceCheckbox
-              defaultChecked={values[option.key]}
+              defaultChecked={Boolean(values[option.key])}
               description={option.description}
               disabled={disabled}
               key={option.key}
@@ -119,6 +130,37 @@ export function StudentNotificationPreferencesForm({
         </div>
       </fieldset>
 
+      <fieldset className="mt-6">
+        <legend className="text-sm font-semibold">Before each deadline</legend>
+        <input name="chooseDays" type="hidden" value="yes" />
+        <div className="mt-2 flex flex-wrap gap-3">
+          {[30, 14, 7, 3, 1].map((day) => (
+            <label
+              key={day}
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm"
+            >
+              <input
+                type="checkbox"
+                name="deadlineDays"
+                value={day}
+                disabled={disabled}
+                defaultChecked={values.deadlineDays?.includes(day)}
+                className="h-4 w-4 accent-primary"
+              />
+              {day === 1 ? "24 hours" : day + " days"}
+            </label>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">
+          Reminders run daily. For deadlines without a time, the final alert
+          uses the previous calendar day.
+        </p>
+        {state.fieldErrors.deadlineDays && (
+          <p role="alert" className="text-sm text-error">
+            {state.fieldErrors.deadlineDays}
+          </p>
+        )}
+      </fieldset>
       <fieldset className="mt-6 rounded-lg border border-border bg-muted/25 p-4">
         <legend className="px-1 text-sm font-semibold text-foreground">
           Weekly email

@@ -93,8 +93,15 @@ describe("saved closed-program mutations", () => {
     );
     expect(mocks.upsert).toHaveBeenCalledWith(
       expect.objectContaining({
-        create: { studentProfileId: "profile-1", opportunityId: "opp-1" },
-        update: { dismissedAt: null },
+        create: {
+          studentProfileId: "profile-1",
+          opportunityId: "opp-1",
+          watchSnapshot: expect.stringMatching(/^v1/),
+        },
+        update: {
+          dismissedAt: null,
+          watchSnapshot: expect.stringMatching(/^v1/),
+        },
       }),
     );
     expect(mocks.audit).toHaveBeenCalledWith(
