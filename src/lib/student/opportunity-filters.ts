@@ -25,6 +25,7 @@ export const publicOpportunitySortOptions = [
   "newest",
   "deadline",
   "recently-verified",
+  "relevance",
 ] as const;
 export const studentOpportunitySortOptions = [
   "recent",
@@ -87,14 +88,49 @@ export function getDirectoryFilters(
   }
   const q = getParam(params, "q").slice(0, 120);
   const studentSort = choice("sort", studentOpportunitySortOptions);
+  const publicSort = choice("sort", publicOpportunitySortOptions);
+  function facet(
+    key: "paidStatus" | "remoteType" | "location" | "specialty",
+    values: string[],
+  ) {
+    const value = getParam(params, key);
+    if (
+      options.searchable?.includes(key) &&
+      value.length <= 256 &&
+      !value.includes("\0")
+    )
+      return value;
+    // An old saved search may name a real requirement with zero current
+    // listings. Keep it explicit instead of silently widening the result set.
+    if (
+      key === "paidStatus" &&
+      [
+        "Paid",
+        "Unpaid",
+        "Stipend",
+        "Free",
+        "Fee required",
+        "Award",
+        "Scholarship",
+        "Volunteer",
+      ].includes(value)
+    )
+      return value;
+    if (
+      key === "remoteType" &&
+      ["Remote", "In person", "Hybrid"].includes(value)
+    )
+      return value;
+    return choice(key, values);
+  }
   return {
     q,
     type: choice("type", studentOpportunityTypeOptions),
     grade: choice("grade", gradeLevelCodes),
-    specialty: choice("specialty", options.specialties),
-    location: choice("location", options.locations),
-    remoteType: choice("remoteType", options.remoteTypes),
-    paidStatus: choice("paidStatus", options.paidStatuses),
+    specialty: facet("specialty", options.specialties),
+    location: facet("location", options.locations),
+    remoteType: facet("remoteType", options.remoteTypes),
+    paidStatus: facet("paidStatus", options.paidStatuses),
     applicationMethod: choice("applicationMethod", applicationMethods),
     availabilityStatus: choice("availabilityStatus", availabilityStatuses),
     deadline: choice("deadline", publicOpportunityDeadlineOptions),
@@ -106,7 +142,9 @@ export function getDirectoryFilters(
           : studentSort && studentSort !== "relevance"
             ? studentSort
             : "recent"
-        : choice("sort", publicOpportunitySortOptions) || "newest",
+        : publicSort && (q || publicSort !== "relevance")
+          ? publicSort
+          : "newest",
   };
 }
 
@@ -123,9 +161,7 @@ export function getDirectoryQuery(
     q: filters.q || undefined,
     remoteType: filters.remoteType || undefined,
     sort:
-      filters.sort === "recent" ||
-      filters.sort === "best-fit" ||
-      filters.sort === "relevance"
+      filters.sort === "recent" || filters.sort === "best-fit"
         ? undefined
         : filters.sort,
     specialty: filters.specialty || undefined,
@@ -133,7 +169,11 @@ export function getDirectoryQuery(
   };
 }
 
-export function directoryParams(filters: DirectoryFilters, page = 1) {
+export function directoryParams(
+  filters: DirectoryFilters,
+  page = 1,
+  scope: DirectoryScope = "student",
+) {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) {
     if (
@@ -141,7 +181,7 @@ export function directoryParams(filters: DirectoryFilters, page = 1) {
       (key === "sort" &&
         ((value === "recent" && !filters.q) ||
           value === "newest" ||
-          value === "relevance"))
+          (value === "relevance" && scope === "student")))
     )
       continue;
     params.set(key, value.trim());

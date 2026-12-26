@@ -41,6 +41,7 @@ import {
   getPublicOpportunities,
   getPublicOpportunity,
   type PublicOpportunity,
+  type PublicOpportunitySummary,
 } from "@/lib/public/opportunities";
 import { createPublicMetadata } from "@/lib/public-metadata";
 import { siteConfig } from "@/lib/site-config";
@@ -136,7 +137,7 @@ export default async function PublicOpportunityPage({
   });
   const profile = student?.profile;
   const now = new Date();
-  const eligibilityFor = (item: PublicOpportunity) =>
+  const eligibilityFor = (item: PublicOpportunitySummary) =>
     profile
       ? evaluateOpportunityEligibility({
           opportunity: item,

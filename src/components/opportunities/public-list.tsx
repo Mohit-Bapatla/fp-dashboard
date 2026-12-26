@@ -34,7 +34,7 @@ export async function PublicList({
 }) {
   const viewer = await getMarketingViewer();
   const student = await getDirectoryViewer(viewer);
-  const saved = await student?.savedFor(items.map((item) => item.id));
+  const saved = await student?.savedFor(items.map(({ id }) => id));
   const now = new Date();
   return (
     <>
