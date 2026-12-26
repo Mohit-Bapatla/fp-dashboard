@@ -363,7 +363,11 @@ test("homepage content and links are usable without client JavaScript", async ({
         page.locator(section).getByRole("heading", { level: 3 }),
       ).toHaveCount(4);
     }
-    await page.locator('.gate[href="/opportunities"]').click();
+    const directory = page.locator('.gate[href="/opportunities"]');
+    // CSS still runs without client JavaScript. Verify the entrance finishes
+    // before asking the browser to click a link that was moving on load.
+    await expect(directory).toHaveCSS("transform", "none");
+    await directory.click();
     await expect(page).toHaveURL(/\/opportunities$/);
     await page.goto("/chapters");
     await expect(page.locator("#gd-reader").getByRole("heading")).toHaveCount(
