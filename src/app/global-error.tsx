@@ -3,6 +3,7 @@
 import { reportBrowserError } from "@/lib/monitoring/client";
 import { RecoveryPage } from "@/components/shared/recovery-page";
 import "./globals.css";
+import "./studio.css";
 import { useEffect } from "react";
 
 export default function GlobalError({

@@ -6,6 +6,9 @@ import { siteConfig } from "@/lib/site-config";
 
 import "./globals.css";
 import "./studio.css";
+// Next preloads the global error boundary. Keep its small, locally scoped
+// stylesheet in the initial bundle so ordinary pages never leave it unused.
+import "@/components/shared/recovery-page.module.css";
 
 export const metadata: Metadata = {
   verification: {

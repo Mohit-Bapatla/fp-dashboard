@@ -3,7 +3,7 @@ import {
   BadgeDollarSign,
   BarChart3,
   BellRing,
-  Bookmark,
+  Heart,
   BriefcaseBusiness,
   Building2,
   CalendarDays,
@@ -76,7 +76,7 @@ export const roleNavigation: Record<DashboardRole, DashboardNavItem[]> = {
       href: "/dashboard/student/opportunities",
       icon: BriefcaseBusiness,
     },
-    { label: "Saved", href: "/dashboard/student/saved", icon: Bookmark },
+    { label: "Saved", href: "/dashboard/student/saved", icon: Heart },
     { label: "Events", href: "/dashboard/student/events", icon: CalendarDays },
     {
       label: "Applications",

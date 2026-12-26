@@ -23,7 +23,7 @@ const measures = [
   },
   {
     value: impactSources[1].value,
-    label: "Youth-intern wage funding facilitated through partners",
+    label: milestones[1].title,
     note: "This figure covers documented or approved wage funding facilitated through workforce partners. FP supervised about 300 youth interns. FP did not raise these funds or pay interns directly.",
     link: milestones[1],
   },

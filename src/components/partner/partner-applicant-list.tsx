@@ -207,6 +207,12 @@ export function PartnerApplicantList({
           matchReasons: application.aiReview.matchReasons,
           strengths: application.aiReview.strengths,
         });
+        // Never present an unexplained number as a hiring recommendation.
+        const hasReasons = [
+          ...fitExplanation.fitReasons,
+          ...fitExplanation.strengths,
+          ...fitExplanation.possibleGaps,
+        ].some((item) => item.trim());
 
         return (
           <details className="workspace-disclosure" key={application.id}>
@@ -323,30 +329,44 @@ export function PartnerApplicantList({
                     {fitExplanation.disclaimer}
                   </p>
                 </div>
-                <span className="rounded-md border border-primary/30 bg-primary/10 px-2 py-1 text-xs font-medium text-primary">
-                  {application.aiReview.fitScore}% fit
-                </span>
+                {hasReasons && (
+                  <span className="shrink-0 rounded-md border border-border px-2 py-1 text-sm font-semibold text-foreground">
+                    Match score {application.aiReview.fitScore}/100
+                  </span>
+                )}
               </div>
-              <p className="mt-4 text-sm leading-6 text-muted-foreground">
-                {application.aiReview.summary}
-              </p>
-              <div className="mt-4 grid gap-4 lg:grid-cols-3">
-                <ReviewList
-                  items={fitExplanation.strengths}
-                  title="Strengths"
-                />
-                <ReviewList
-                  items={[
-                    ...fitExplanation.fitReasons,
-                    ...fitExplanation.possibleGaps,
-                  ]}
-                  title="Explanation and gaps"
-                />
-                <ReviewList
-                  items={fitExplanation.suggestedQuestions}
-                  title="Suggested questions"
-                />
-              </div>
+              {hasReasons ? (
+                application.aiReview.summary && (
+                  <p className="mt-4 text-sm leading-6 text-muted-foreground">
+                    {application.aiReview.summary}
+                  </p>
+                )
+              ) : (
+                <p className="mt-3 text-sm leading-6">
+                  No match explanation is available. Compare the application and
+                  résumé with the program requirements before updating the
+                  status.
+                </p>
+              )}
+              {(hasReasons || fitExplanation.suggestedQuestions.length > 0) && (
+                <div className="mt-4 grid gap-4 lg:grid-cols-3">
+                  <ReviewList
+                    items={fitExplanation.strengths}
+                    title="Strengths"
+                  />
+                  <ReviewList
+                    items={[
+                      ...fitExplanation.fitReasons,
+                      ...fitExplanation.possibleGaps,
+                    ]}
+                    title="Explanation and gaps"
+                  />
+                  <ReviewList
+                    items={fitExplanation.suggestedQuestions}
+                    title="Suggested questions"
+                  />
+                </div>
+              )}
             </div>
 
             <form
@@ -460,20 +480,15 @@ export function PartnerApplicantList({
 }
 
 function ReviewList({ items, title }: { items: string[]; title: string }) {
+  if (!items.length) return null;
   return (
     <div className="rounded-lg border border-border bg-muted/20 p-3">
       <p className="text-sm font-semibold text-foreground">{title}</p>
-      {items.length > 0 ? (
-        <ul className="mt-2 space-y-2 text-sm leading-6 text-muted-foreground">
-          {items.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
-      ) : (
-        <p className="mt-2 text-sm text-muted-foreground">
-          No details available yet.
-        </p>
-      )}
+      <ul className="mt-2 space-y-2 text-sm leading-6 text-muted-foreground">
+        {items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
     </div>
   );
 }

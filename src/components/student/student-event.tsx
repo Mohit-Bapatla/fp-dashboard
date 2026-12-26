@@ -61,6 +61,10 @@ export function StudentEventRegistration({
               registration.status === "WAITLISTED"
                 ? "You will leave the waitlist."
                 : "This releases your place at the event.",
+            dismiss:
+              registration.status === "WAITLISTED"
+                ? "Stay on waitlist"
+                : "Keep registration",
             confirm: "Cancel registration",
             destructive: true,
           }}

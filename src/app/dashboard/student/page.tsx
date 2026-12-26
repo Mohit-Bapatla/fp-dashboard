@@ -1,7 +1,8 @@
 import { StudentPlanner } from "@/components/dashboard/student-planner";
 import { StudentWelcome } from "@/components/dashboard/welcome";
 import type { ApplicationStatus } from "@/generated/prisma/enums";
-import { ArrowRight, Bookmark } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { SaveHeart } from "@/components/opportunities/save-heart";
 import { SubmitAction } from "@/components/dashboard/submit-action";
 import styles from "./home.module.css";
 import Link from "next/link";
@@ -492,7 +493,7 @@ export default async function StudentDashboardPage({
                       className="workspace-secondary"
                       label={"Save " + opportunity.title}
                     >
-                      <Bookmark aria-hidden size={16} />
+                      <SaveHeart size={18} />
                       Save
                     </SubmitAction>
                   </form>

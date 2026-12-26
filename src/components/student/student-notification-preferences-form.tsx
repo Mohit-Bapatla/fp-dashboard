@@ -136,11 +136,22 @@ export function StudentNotificationPreferencesForm({
           setEdited(true);
           setLocalErrors(result.errors);
           const firstError = Object.keys(result.errors)[0];
-          requestAnimationFrame(() =>
-            form
-              .querySelector<HTMLInputElement>(`input[name="${firstError}"]`)
-              ?.focus(),
-          );
+          requestAnimationFrame(() => {
+            const field = form.querySelector<HTMLInputElement>(
+              `input[name="${firstError}"]`,
+            );
+            if (!field) return;
+            field.focus({ preventScroll: true });
+            // Keep both the value and its explanation above the sticky save bar.
+            const group =
+              firstError === "deadlineDays"
+                ? field.closest("fieldset")
+                : field.closest("label");
+            (group ?? field).scrollIntoView({
+              block: "center",
+              behavior: "instant",
+            });
+          });
           return;
         }
         setLocalErrors({});

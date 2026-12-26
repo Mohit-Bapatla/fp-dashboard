@@ -12,6 +12,7 @@ type Review = {
   selection?: string;
   selectionLabel?: string;
   confirm: string;
+  dismiss?: string;
   destructive?: boolean;
 };
 
@@ -129,7 +130,7 @@ export function SubmitAction({
                 className="workspace-secondary"
                 onClick={() => dialog.current?.close()}
               >
-                Cancel
+                {review.dismiss ?? "Cancel"}
               </button>
               <button
                 type="submit"

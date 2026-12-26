@@ -279,7 +279,12 @@ export function PartnerOnboardingForm({
               { value: "yes", label: "Existing organization" },
             ].map(({ value, label }) => (
               <label
-                className="flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border border-[#96a99a] px-3 py-2 text-sm font-semibold has-checked:border-primary has-checked:bg-muted has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
+                className={cn(
+                  "flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary",
+                  existing === (value === "yes")
+                    ? "border-primary bg-muted"
+                    : "border-[#96a99a] bg-white",
+                )}
                 key={value}
               >
                 <input
@@ -307,7 +312,7 @@ export function PartnerOnboardingForm({
       </div>
       {formError ? (
         <div
-          className="border-b border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-800 sm:px-6"
+          className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-800 sm:px-6"
           ref={errorRef}
           role="alert"
           tabIndex={-1}

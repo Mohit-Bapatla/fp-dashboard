@@ -1,7 +1,7 @@
 import {
   ArrowRight,
   ArrowUpRight,
-  Bookmark,
+  Heart,
   CalendarDays,
   ClipboardCheck,
   Plus,
@@ -218,7 +218,7 @@ export function StudentPlanner({
         items={[
           {
             label: "Saved opportunities",
-            icon: Bookmark,
+            icon: Heart,
             href: "/dashboard/student/saved",
           },
           {
