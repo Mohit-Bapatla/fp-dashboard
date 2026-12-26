@@ -11,6 +11,11 @@ import {
 import { isOpportunityDiscoverable } from "@/lib/opportunities/student-visibility";
 import { isSafeExternalUrl } from "@/lib/security/safe-url";
 
+import {
+  assertReleaseIdentities,
+  type ReviewedChoice,
+} from "./choice-identities";
+
 const today = new Date().toISOString().slice(0, 10);
 const form = (row: Record<string, unknown>) => {
   const result = new FormData();
@@ -65,6 +70,7 @@ type Entry = {
 };
 const input = JSON.parse(readFileSync(0, "utf8")) as {
   rows: Entry[];
+  choiceEvidence?: Record<string, ReviewedChoice>;
   hosts: {
     id: string;
     name: string;
@@ -88,7 +94,7 @@ for (const h of hosts.values()) {
   const valid = validatePartnerOrganizationForm(form(h));
   assert(valid.success, JSON.stringify(valid.success ? {} : valid.errors));
 }
-const seen = new Set<string>();
+assertReleaseIdentities(input.rows, input.choiceEvidence);
 for (const x of input.rows) {
   assert(
     x.status === "PUBLISHED" &&
@@ -115,17 +121,6 @@ for (const x of input.rows) {
   );
   checkLink(x.officialSourceUrl);
   checkLink(x.officialApplicationUrl);
-  for (const k of [
-    x.id,
-    x.officialSourceUrl,
-    x.officialApplicationUrl === x.officialSourceUrl
-      ? "app:" + x.id
-      : x.officialApplicationUrl,
-    x.organizationId + ":" + x.title.trim().toLowerCase(),
-  ]) {
-    assert(!seen.has(k), "Unresolved identity overlap");
-    seen.add(k);
-  }
   const host = hosts.get(x.organizationId);
   assert(host);
   const data = form(x);

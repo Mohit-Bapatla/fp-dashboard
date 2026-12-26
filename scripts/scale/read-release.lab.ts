@@ -37,6 +37,12 @@ test("all audited release fields, projected cards, search and links survive a gu
     const details = await getPublicOpportunity(row.id);
     expect(details?.officialApplicationUrl).toBe(row.officialApplicationUrl);
     expect(details?.officialSourceUrl).toBe(row.officialSourceUrl);
+    expect(details?.applicationInstructions).toBe(row.applicationInstructions);
+    const choice = pack.choiceEvidence?.[row.id];
+    if (choice) {
+      expect(details?.applicationInstructions).toContain(choice.label);
+      expect(details?.officialApplicationUrl).toBe(choice.portal);
+    }
     expect(details?.organization.name).toBe(
       pack.hosts.find((h: { id: string }) => h.id === row.organizationId).name,
     );
