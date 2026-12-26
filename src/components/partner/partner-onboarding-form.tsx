@@ -157,6 +157,21 @@ function PartnerSessionRefresh() {
   );
 }
 
+function validateSetup(form: HTMLFormElement) {
+  const fields = new FormData(form);
+  const result = validatePartnerOnboardingForm(fields);
+  if (fields.get("requestReview") === "yes" && !result.values.title) {
+    return {
+      success: false as const,
+      errors: {
+        ...(!result.success && result.errors),
+        title: "Enter your title to request access.",
+      },
+    };
+  }
+  return result;
+}
+
 export function PartnerOnboardingForm({
   contactEmail,
   initialState,
@@ -166,12 +181,13 @@ export function PartnerOnboardingForm({
     initialState,
   );
 
+  const [existing, setExisting] = useState(false);
   const [validationErrors, setValidationErrors] =
     useState<PartnerOnboardingFieldErrors | null>(null);
   const [validationAttempt, setValidationAttempt] = useState(0);
   const fieldErrors = validationErrors ?? state.fieldErrors;
   const formError = validationErrors
-    ? "Review the highlighted fields before creating your workspace."
+    ? "Review the highlighted fields before continuing."
     : state.formError;
   const errorRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -180,11 +196,17 @@ export function PartnerOnboardingForm({
 
   if (state.status === "review_requested")
     return (
-      <section role="status" className="rounded-xl border bg-background p-6">
+      <section
+        data-setup-outcome
+        role="status"
+        className="rounded-xl border bg-background p-6"
+        tabIndex={-1}
+      >
         <h2 className="font-display text-3xl">Access review requested</h2>
         <p className="my-3">
           FP will check your role with the institution before granting access.
-          Your account permissions haven’t changed.
+          Your account permissions haven’t changed. Wait for the review before
+          requesting access again.
         </p>
         <a className="fp-button" href={siteConfig.mailto.support}>
           Contact support
@@ -196,13 +218,14 @@ export function PartnerOnboardingForm({
   if (state.status === "activation_pending") {
     return (
       <div
+        data-setup-outcome
         ref={errorRef}
         tabIndex={-1}
         role="alert"
         className="space-y-4 rounded-2xl border border-border bg-background p-5 sm:p-6"
       >
         <h2 className="font-display text-[1.8rem] leading-tight">
-          Workspace saved
+          Account activation is pending
         </h2>
         <p className="text-sm leading-6">{state.formError}</p>
         <a className="fp-button" href={siteConfig.mailto.support}>
@@ -220,15 +243,11 @@ export function PartnerOnboardingForm({
       noValidate
       onChange={(event) => {
         if (!validationErrors) return;
-        const validation = validatePartnerOnboardingForm(
-          new FormData(event.currentTarget),
-        );
+        const validation = validateSetup(event.currentTarget);
         setValidationErrors(validation.success ? null : validation.errors);
       }}
       onSubmit={(event) => {
-        const validation = validatePartnerOnboardingForm(
-          new FormData(event.currentTarget),
-        );
+        const validation = validateSetup(event.currentTarget);
         if (!validation.success) {
           event.preventDefault();
           setValidationErrors(validation.errors);
@@ -243,9 +262,40 @@ export function PartnerOnboardingForm({
         <h2 className="font-display text-[clamp(1.9rem,2.75vw,2.55rem)] leading-tight tracking-tight">
           Organization details
         </h2>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          Fields marked * are required. For an existing organization, use its
-          exact name, add your title and choose “Request review” below.
+        <fieldset className="mt-4 min-w-0" disabled={isPending}>
+          <legend className="text-sm font-bold">
+            Is your organization already listed with FP?
+          </legend>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            {[
+              { value: "no", label: "New organization" },
+              { value: "yes", label: "Existing organization" },
+            ].map(({ value, label }) => (
+              <label
+                className="flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border border-[#96a99a] px-3 py-2 text-sm font-semibold has-checked:border-primary has-checked:bg-muted has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
+                key={value}
+              >
+                <input
+                  type="radio"
+                  name="requestReview"
+                  value={value}
+                  checked={existing === (value === "yes")}
+                  onChange={() => setExisting(value === "yes")}
+                  className="size-4 shrink-0 accent-primary"
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <p
+          className="mt-3 text-sm leading-6 text-muted-foreground"
+          aria-live="polite"
+        >
+          {existing
+            ? "Use the exact organization name and your title. FP will review your affiliation before granting access. "
+            : ""}
+          Fields marked * are required.
         </p>
       </div>
       {formError ? (
@@ -271,33 +321,42 @@ export function PartnerOnboardingForm({
             values={state.values}
           />
         </div>
-        <PartnerField
-          autoComplete="off"
-          errors={fieldErrors}
-          label="Organization type (optional)"
-          name="organizationType"
-          placeholder="e.g. Clinic or lab"
-          values={state.values}
-        />
-        <PartnerField
-          autoComplete="organization-title"
-          errors={fieldErrors}
-          label="Your title (required for review)"
-          name="title"
-          placeholder="e.g. Program coordinator"
-          values={state.values}
-        />
-        <div className="sm:col-span-2">
+        <fieldset className="min-w-0" disabled={existing} hidden={existing}>
+          <PartnerField
+            autoComplete="off"
+            errors={fieldErrors}
+            label="Organization type (optional)"
+            name="organizationType"
+            placeholder="e.g. Clinic or lab"
+            values={state.values}
+          />
+        </fieldset>
+        <div className={existing ? "sm:col-span-2" : undefined}>
+          <PartnerField
+            autoComplete="organization-title"
+            errors={fieldErrors}
+            label={existing ? "Your title" : "Your title (optional)"}
+            required={existing}
+            name="title"
+            placeholder="e.g. Program coordinator"
+            values={state.values}
+          />
+        </div>
+        <fieldset
+          className="min-w-0 sm:col-span-2"
+          disabled={existing}
+          hidden={existing}
+        >
           <PartnerField
             autoComplete="url"
             errors={fieldErrors}
             label="Organization website (optional)"
             name="website"
-            placeholder="https://www.example.org"
+            placeholder="e.g. https://www.example.org"
             type="url"
             values={state.values}
           />
-        </div>
+        </fieldset>
 
         <div className="sm:col-span-2 min-w-0 border-l-2 border-primary pl-4">
           <p className="text-sm font-semibold text-foreground">Contact email</p>
@@ -309,16 +368,24 @@ export function PartnerOnboardingForm({
           </p>
         </div>
 
-        <div className="sm:col-span-2 bg-muted p-4 text-sm leading-6 text-foreground">
-          <div className="flex items-center gap-2 font-semibold">
-            <ShieldCheck aria-hidden="true" className="size-4" />
-            Before students can see a listing
-          </div>
-          <p className="mt-1">
-            Your organization starts as unverified. Future Physicians checks
-            your organization and reviews each opportunity before publishing it.
+        {existing ? (
+          <p className="sm:col-span-2 bg-muted p-4 text-sm leading-6">
+            Your account email and title will go to the FP review team.
+            Requesting review does not change your access.
           </p>
-        </div>
+        ) : (
+          <div className="sm:col-span-2 bg-muted p-4 text-sm leading-6 text-foreground">
+            <div className="flex items-center gap-2 font-semibold">
+              <ShieldCheck aria-hidden="true" className="size-4" />
+              Before students can see a listing
+            </div>
+            <p className="mt-1">
+              Your organization starts as unverified. Future Physicians checks
+              your organization and reviews each opportunity before publishing
+              it.
+            </p>
+          </div>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-5">
@@ -333,11 +400,11 @@ export function PartnerOnboardingForm({
                 aria-hidden="true"
                 className="size-4 animate-spin"
               />
-              Creating workspace
+              {existing ? "Requesting review" : "Creating workspace"}
             </>
           ) : (
             <>
-              Create workspace
+              {existing ? "Request review" : "Create workspace"}
               <ArrowRight aria-hidden="true" className="size-4" />
             </>
           )}
@@ -351,21 +418,6 @@ export function PartnerOnboardingForm({
             {siteConfig.emails.partnerships}
           </a>
           .
-        </p>
-      </div>
-      <div className="py-6">
-        <button
-          className="inline-flex items-center py-2 text-left font-bold text-primary underline underline-offset-4 disabled:opacity-60"
-          type="submit"
-          name="requestReview"
-          value="yes"
-          disabled={isPending}
-        >
-          Request review for an existing organization
-        </button>
-        <p className="mt-3 text-sm">
-          Your account email and title will go to the FP review team. A request
-          grants no access.
         </p>
       </div>
     </form>

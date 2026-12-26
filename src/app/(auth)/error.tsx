@@ -29,7 +29,13 @@ export default function AuthError({
           We couldn’t load the secure account form.
         </h1>
         <p className="mt-4 leading-7 text-muted-foreground">
-          Try again. If the problem continues, contact support
+          Try again. If the problem continues,{" "}
+          <Link
+            className="font-bold text-primary underline underline-offset-4"
+            href="/contact#general-support"
+          >
+            contact support
+          </Link>
           {supportReference ? ` and include reference ${supportReference}` : ""}
           .
         </p>

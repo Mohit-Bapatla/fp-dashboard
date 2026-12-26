@@ -14,9 +14,15 @@ export function AccountFormLoading({ signup = false }: { signup?: boolean }) {
           {subtitle}
         </p>
       </div>
-      <span className="sr-only">Loading the secure account form…</span>
+      <div className="flex min-h-11 items-center justify-center gap-2 text-sm font-semibold text-primary">
+        <span
+          aria-hidden
+          className="size-4 rounded-full border-2 border-primary border-t-transparent motion-safe:animate-spin"
+        />
+        Loading the secure account form…
+      </div>
       <div aria-hidden className="space-y-5">
-        <div className="mt-8 h-12 rounded-full border border-border" />
+        <div className="h-12 rounded-full border border-border" />
         <div className="mx-auto h-4 w-10 rounded-md bg-muted" />
         <div className="h-4 w-28 rounded-md bg-muted" />
         <div className="h-12 rounded-xl border border-border" />

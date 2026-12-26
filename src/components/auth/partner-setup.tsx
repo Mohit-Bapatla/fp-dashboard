@@ -31,7 +31,10 @@ export function PartnerSetup({
                 "Open your partner workspace"
               ) : mode === "create" ? (
                 <>
-                  Set up your <em>workspace.</em>
+                  <span className={s.createLabel}>
+                    Set up your <em>workspace.</em>
+                  </span>
+                  <span className={s.outcomeLabel}>Organization access</span>
                 </>
               ) : (
                 "Organization access"
@@ -44,10 +47,9 @@ export function PartnerSetup({
                   Physicians for review.
                 </p>
                 <ol className={s.steps}>
-                  <li>Enter your organization’s details.</li>
+                  <li>Choose a new or existing organization.</li>
                   <li>
-                    Create a workspace, or request access if your organization
-                    is already listed.
+                    Add your details to create a workspace or request access.
                   </li>
                 </ol>
               </>

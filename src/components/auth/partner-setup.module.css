@@ -69,8 +69,20 @@
 .paper form {
   border-block: 1px solid var(--fp-rule);
 }
-.paper form > div:nth-last-child(2) {
-  border-block: 1px solid var(--fp-rule);
+.outcomeLabel,
+.spread:has([data-setup-outcome]) :is(.createLabel, .summary, .steps) {
+  display: none;
+}
+.spread:has([data-setup-outcome]) .outcomeLabel {
+  display: inline;
+}
+.paper form > div:last-child {
+  border-top: 1px solid var(--fp-rule);
+}
+@media (width < 60em) {
+  .spread:has([data-setup-outcome]) .intro h1 {
+    font-size: 1.85rem;
+  }
 }
 .paper input {
   transition:
