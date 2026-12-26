@@ -99,7 +99,7 @@
   align-items: center;
 }
 .paper form[aria-busy="true"] button {
-  cursor: progress;
+  cursor: default;
 }
 @media (min-width: 60em) {
   .page {

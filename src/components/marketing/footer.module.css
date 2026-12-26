@@ -218,6 +218,14 @@
   > .footer {
   container: interior-footer / inline-size;
 }
+@container interior-footer (width > 0px) {
+  .news,
+  .inside {
+    max-width: none;
+    width: var(--fp-frame);
+    padding-inline: 0;
+  }
+}
 /* Contact already presents the same three links in its directory. */
 :global(.fp-portal):has(> main :global(#help-desk)) > .footer .socials {
   display: none;

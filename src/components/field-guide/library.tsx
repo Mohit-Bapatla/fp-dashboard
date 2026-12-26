@@ -1,5 +1,6 @@
 "use client";
 
+import { EmphasizedHeading } from "@/components/shared/emphasized-heading";
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowDown, ArrowRight, ArrowUpRight } from "lucide-react";
@@ -41,9 +42,11 @@ export function Library({
       <header className={s.cover}>
         <div className={s.frame}>
           <div className={s.lead}>
-            <h1>
-              Student <em>field guides</em>
-            </h1>
+            <EmphasizedHeading
+              as="h1"
+              before="Student"
+              emphasis="field guides"
+            />
             <p>{description}</p>
             <IndexSearch
               label="Search field guides"

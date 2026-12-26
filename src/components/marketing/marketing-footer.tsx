@@ -81,7 +81,7 @@ export function MarketingFooter() {
       <MarketingContainer className={styles.inside}>
         <div className={styles.columns}>
           <div>
-            <BrandMark />
+            <BrandMark campus />
             <p className="mt-3 max-w-sm text-sm leading-6 text-muted-foreground">
               Explore healthcare opportunities, save listings and keep track of
               applications.

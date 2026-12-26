@@ -32,7 +32,8 @@
 .items summary span {
   min-inline-size: 0;
   overflow-wrap: anywhere;
-  hyphens: auto;
+  text-wrap: pretty;
+  hyphens: manual;
 }
 .items summary::-webkit-details-marker {
   display: none;

@@ -1,3 +1,4 @@
+import { EmphasizedHeading } from "@/components/shared/emphasized-heading";
 import { Plus } from "lucide-react";
 import { siteConfig } from "@/lib/site-config";
 import { StoryLink } from "./story-link";
@@ -11,9 +12,12 @@ export function StoryQuestions({ partner = false }: { partner?: boolean }) {
   return (
     <section id={id} aria-labelledby={id + "-title"} className={css.questions}>
       <div className={`${story.wrap} ${css.inner}`}>
-        <h2 id={id + "-title"}>
-          Questions from <em>{partner ? "partners" : "students"}</em>
-        </h2>
+        <EmphasizedHeading
+          as="h2"
+          id={id + "-title"}
+          before="Questions from"
+          emphasis={partner ? "partners" : "students"}
+        />
         <div className={css.items}>
           {questions.map(({ question, summary, id }) => (
             <details key={id}>

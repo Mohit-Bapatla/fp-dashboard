@@ -249,11 +249,6 @@
   }
 }
 @media (max-width: 849px) {
-  .mission > div,
-  .paths,
-  .values {
-    max-width: 37rem;
-  }
   .list button svg {
     transform: rotate(90deg);
   }

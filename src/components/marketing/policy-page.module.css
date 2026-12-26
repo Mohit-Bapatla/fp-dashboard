@@ -1,4 +1,5 @@
 .policy {
+  container: guide / inline-size;
   background: var(--fp-paper);
   overflow-wrap: anywhere;
 }
@@ -142,7 +143,13 @@
 .end a {
   margin: 0;
 }
-@media (min-width: 950px) {
+@container guide (width < 20rem) {
+  .title h1,
+  .copy h2 {
+    text-wrap: pretty;
+  }
+}
+@container guide (width >= 59.375rem) {
   .cover {
     grid-template-columns: 1.5fr 1fr;
     align-items: center;

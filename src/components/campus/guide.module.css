@@ -2,7 +2,6 @@
    reserves its own scroll padding on html. Keep the anchor just below it. */
 .guide {
   container: reading / inline-size;
-  --inset: clamp(16px, 4.55vw, 28px);
   --frame: 40.625rem;
   --quiet: #3b5e51;
   color: var(--fp-ink);
@@ -54,7 +53,7 @@
 
 .wrap {
   margin-inline: auto;
-  width: min(var(--frame), 100% - var(--inset) * 2);
+  width: min(var(--frame), var(--fp-frame));
 }
 
 .link,
@@ -142,16 +141,9 @@
   }
 }
 
-@media (min-width: 701px) {
+@media (min-width: 700px) {
   .guide {
-    --frame: 90.625rem;
-    --inset: 3.8vw;
-  }
-}
-
-@media (min-width: 971px) {
-  .guide {
-    --inset: var(--fp-gutter);
+    --frame: 100%;
   }
 }
 

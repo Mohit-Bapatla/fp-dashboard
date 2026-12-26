@@ -260,7 +260,7 @@
   color: var(--quiet);
 }
 
-@media (min-width: 760px) {
+@container reading (width >= 47.5rem) {
   .searchLayout {
     grid-template-columns: minmax(0, 1fr) minmax(0, 0.94fr);
     gap: 6%;
@@ -299,7 +299,7 @@
   }
 }
 
-@media (min-width: 760px) and (min-height: 43rem) {
+@media (min-height: 43rem) {
   .rail {
     position: sticky;
     top: calc(var(--campus-header-height) + 1.5rem);

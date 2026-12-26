@@ -1,13 +1,19 @@
 .start {
+  container: interests / inline-size;
   background: var(--brand-apricot);
 }
 .intro {
   display: grid;
   row-gap: 1.45rem;
-  padding-block: clamp(2.3rem, 5vw, 5.4rem) 0;
+  padding-block: clamp(2rem, 4vw, 4.3rem) clamp(1.5rem, 3vw, 3.25rem);
 }
 .invitation h1 {
-  max-width: 12ch;
+  max-width: 14ch;
+}
+@container interests (width >= 20rem) {
+  .invitation h1 em {
+    display: block;
+  }
 }
 .invitation h1 + p,
 .kitIntro h2 + p {
@@ -17,7 +23,14 @@
   position: relative;
   z-index: 1;
 }
+.researcher picture {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--corner);
+}
 .researcher img {
+  display: block;
   object-fit: cover;
   object-position: 58% 38%;
   width: 100%;
@@ -28,14 +41,12 @@
 }
 .researcher figcaption {
   margin-top: 0.55rem;
-  color: #dbe8d8;
+  color: var(--note);
 }
 .interests {
   scroll-margin-top: 1.5rem;
   container-type: inline-size;
-  margin-top: clamp(-9rem, -18vw, -3.95rem);
-  padding-top: clamp(5rem, 22vw, 11rem);
-  padding-bottom: clamp(1rem, 2.6vw, 2.9rem);
+  padding-block: 0.85rem clamp(1rem, 2.3vw, 2.375rem);
 }
 .interests > div:last-child {
   display: flex;
@@ -57,6 +68,9 @@
   align-items: center;
   padding-block: 1rem;
   border-top: 1px solid var(--line);
+}
+.interests > div:first-child a:nth-child(-n + 2) {
+  border-top: none;
 }
 .interests > div:first-child strong {
   font: 550 clamp(1.35rem, 5.8vw, 2.25rem)/1.12 var(--display);
@@ -96,33 +110,36 @@
     font-size: 0.82rem;
   }
 }
-@media (min-width: 850px) {
+@container interests (width >= 53.125rem) {
   .intro {
-    grid-template-columns: 1fr 1.06fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.02fr);
     column-gap: 5%;
-    padding-block: clamp(2rem, 3.6vw, 4rem) 0;
-    align-items: stretch;
+    align-items: center;
   }
   .invitation {
-    align-self: center;
-    padding-block: 1.5rem clamp(6.8rem, 9.3vw, 10rem);
+    padding-bottom: 1.3rem;
   }
-  .researcher {
-    display: grid;
-    grid-template-rows: 1fr auto;
+  .invitation h1 {
+    max-width: none;
+    font-size: clamp(3rem, 5.72vw, 5.95rem);
+    line-height: 1.025;
+    letter-spacing: -0.048em;
+  }
+  /* The crop has its own box. Neither an image's intrinsic size nor a
+     WebKit grid percentage can reach into the credit or the links. */
+  .researcher picture {
+    aspect-ratio: 1.72;
+    position: relative;
   }
   .researcher img {
+    position: absolute;
+    inset: 0;
     height: 100%;
-    min-height: 0;
-    aspect-ratio: 1.38;
-    object-position: 58% 48%;
-  }
-  .researcher figcaption {
-    text-align: right;
+    aspect-ratio: auto;
+    object-position: 58% 40%;
   }
   .interests {
-    margin-top: clamp(-6.5rem, -6.25vw, -4.5rem);
-    padding-top: clamp(6.4rem, 8.3vw, 9rem);
+    padding-top: clamp(1.25rem, 3vw, 2.875rem);
   }
   .interests > div:first-child {
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -142,7 +159,7 @@
     padding-right: 0;
   }
   .interests > div:first-child strong {
-    font-size: clamp(1.38rem, 2.57vw, 2.85rem);
+    font-size: clamp(1.28rem, 2.38vw, 2.5rem);
   }
   .interests > div:first-child span {
     font-size: clamp(0.88rem, 1.18vw, 1.08rem);
@@ -150,6 +167,12 @@
   .interests > div:first-child svg {
     width: 1.45rem;
     height: 1.45rem;
+  }
+}
+@container interests (width >= 38rem) and (width < 53.125rem) {
+  .invitation h1 {
+    font-size: clamp(3rem, 7.6vw, 4rem);
+    max-width: 16ch;
   }
 }
 /* Keep choices paired when the text is enlarged. */
@@ -166,6 +189,9 @@
   }
 }
 @container (width < 20rem) {
+  .interests > div:first-child a:nth-child(2) {
+    border-top: 1px solid var(--line);
+  }
   .interests > div:first-child {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -393,10 +419,6 @@
   }
 }
 @media (max-width: 849px) {
-  .guide,
-  .kit {
-    max-width: 38rem;
-  }
   .methods button svg {
     transform: rotate(90deg);
   }

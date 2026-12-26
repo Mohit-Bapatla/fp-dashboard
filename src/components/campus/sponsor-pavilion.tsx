@@ -1,5 +1,6 @@
 "use client";
 
+import { EmphasizedHeading } from "@/components/shared/emphasized-heading";
 import { Check } from "lucide-react";
 import { siteConfig } from "@/lib/site-config";
 import { SceneArt } from "./artwork";
@@ -56,9 +57,12 @@ export function SponsorPavilion() {
     <section className={css.pavilion} aria-labelledby="sponsorship-title">
       <div className={`${story.dark} ${css.evening}`}>
         <div className={`${story.wrap} ${css.sponsorTitle}`}>
-          <h1 id="sponsorship-title">
-            Sponsor <em>a program.</em>
-          </h1>
+          <EmphasizedHeading
+            as="h1"
+            id="sponsorship-title"
+            before="Sponsor"
+            emphasis="a program."
+          />
           <p className={story.lead}>
             Explore how your organization could help students take their first
             steps in healthcare.

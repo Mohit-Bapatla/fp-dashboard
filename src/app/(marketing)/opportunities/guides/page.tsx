@@ -1,3 +1,4 @@
+import { EmphasizedHeading } from "@/components/shared/emphasized-heading";
 import Link from "next/link";
 import { ArrowRight, Plus } from "lucide-react";
 import { createPublicMetadata } from "@/lib/public-metadata";
@@ -35,9 +36,11 @@ export default async function Guides() {
       />
       <div className={s.frame}>
         <header className={s.heading}>
-          <h1>
-            Healthcare <em>opportunity guides</em>
-          </h1>
+          <EmphasizedHeading
+            as="h1"
+            before="Healthcare"
+            emphasis="opportunity guides"
+          />
           <div>
             <p>
               Each guide brings together current listings and questions to ask

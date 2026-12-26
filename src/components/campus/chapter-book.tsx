@@ -1,4 +1,5 @@
 "use client";
+import { EmphasizedHeading } from "@/components/shared/emphasized-heading";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { useEffectEvent, useLayoutEffect } from "react";
 import { siteConfig } from "@/lib/site-config";
@@ -91,9 +92,12 @@ export function ChapterBook() {
     >
       <div className={`${guide.wrap} ${styles.cover}`}>
         <div className={styles.intro}>
-          <h1 id="chapter-title">
-            Student <em>chapters</em>
-          </h1>
+          <EmphasizedHeading
+            as="h1"
+            id="chapter-title"
+            before="Student"
+            emphasis="chapters"
+          />
           <p>
             Explore healthcare with classmates. Invite a clinician to speak or
             plan a supply drive at your school.
@@ -115,7 +119,9 @@ export function ChapterBook() {
             >
               Start a chapter <ArrowUpRight size={17} aria-hidden />
             </CampusLink>
-            <span id="chapter-form">Opens Google Forms</span>
+            <span className="sr-only" id="chapter-form">
+              Opens Google Forms
+            </span>
           </div>
         </div>
 

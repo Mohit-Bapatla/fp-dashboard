@@ -18,6 +18,7 @@ import { getEffectiveApplicationMethod } from "@/lib/student/application-workspa
 import {
   directoryHref,
   directoryPath,
+  publicListingHref,
   type DirectoryScope,
 } from "@/lib/student/opportunity-filters";
 import { EligibilityBadge } from "./eligibility-badge";
@@ -327,12 +328,9 @@ export function PublicOpportunityCard({
 }) {
   const path = `${directoryPath(scope)}/${opportunity.id}`;
   const query = params ?? new URLSearchParams();
-  // Only the directory passes its search params. Explicitly mark its
-  // unfiltered first page, so a return can focus this card. Related cards,
-  // canonical URLs, copied links and sign-in destinations stay clean.
   const detailHref =
-    scope === "public" && params && !params.size
-      ? directoryHref(path, new URLSearchParams({ page: "1" }))
+    scope === "public"
+      ? publicListingHref(path, params)
       : directoryHref(path, query);
   const summary = opportunity.shortDescription || opportunity.description;
   const specialty = specialtyLabel(opportunity);

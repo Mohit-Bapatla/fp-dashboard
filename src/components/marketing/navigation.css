@@ -180,7 +180,7 @@
 }
 .fp-portal a:has(.nav-pending) {
   opacity: 0.75;
-  cursor: progress;
+  cursor: pointer;
 }
 .nav-pending {
   position: fixed;
@@ -234,7 +234,46 @@
 .fp-portal:has(> main .fp-studio):not(:has(.fp-home)) > .fp-mast {
   container: interior-mast / inline-size;
 }
-@container interior-mast (width < 80rem) {
+/* The mast spans the screen, but the links have a capped row. An enlarged
+   menu can outgrow that row even on a very wide display. */
+.fp-portal:has(> main .fp-studio):not(:has(.fp-home))
+  > .fp-mast
+  > .fp-mast-row {
+  container: interior-links / inline-size;
+}
+/* Match the center of the primary links to the page even when the account
+   controls are wider than the wordmark. Keep the home mast in its own layout. */
+@container interior-mast (width >= 80rem) {
+  .fp-mast-row {
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) auto minmax(
+        max-content,
+        1fr
+      );
+  }
+  .fp-mast-row::after {
+    left: 3.5vw;
+    right: 3.5vw;
+    width: auto;
+  }
+  .fp-mast-row .fp-wordmark {
+    justify-self: start;
+  }
+  .fp-mast-row .fp-tools {
+    grid-column: 3;
+    justify-self: end;
+  }
+  .fp-mast-row > nav > a[aria-current] {
+    background: transparent;
+    box-shadow: none;
+    text-decoration: underline;
+    text-underline-offset: 0.55em;
+    text-decoration-thickness: 2px;
+    text-decoration-color: var(--primary);
+  }
+}
+/* 80rem less the two 3.5% gutters, rounded down to the nearest pixel. */
+@container interior-links (width < 74.375rem) {
   .fp-mast-row > nav {
     display: none;
   }
@@ -288,7 +327,7 @@
     justify-content: flex-end;
   }
   .fp-mast-row .fp-browse {
-    padding-inline: 0.44rem;
+    padding: 0.32rem 0.44rem;
     overflow-wrap: anywhere;
   }
   .fp-tools > button {

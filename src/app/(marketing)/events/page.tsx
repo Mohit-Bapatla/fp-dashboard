@@ -1,3 +1,4 @@
+import { EmphasizedHeading } from "@/components/shared/emphasized-heading";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -25,9 +26,7 @@ export default function EventsPage() {
     <div className={"fp-studio " + s.theater}>
       <header className={s.bill}>
         <div className={s.frame}>
-          <h1>
-            Events <em>&amp; recordings</em>
-          </h1>
+          <EmphasizedHeading as="h1" before="Events" emphasis="& recordings" />
           <section aria-labelledby="upcoming-events">
             <CalendarDays size={24} aria-hidden />
             <div>

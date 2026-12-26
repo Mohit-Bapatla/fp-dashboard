@@ -1,3 +1,4 @@
+import { EmphasizedHeading } from "@/components/shared/emphasized-heading";
 import { seminar, siteConfig } from "@/lib/site-config";
 import { ExperienceArt } from "./artwork";
 import { destinations } from "./content";
@@ -22,9 +23,12 @@ function SeminarReport() {
             Past event · Global Healthcare Seminar ·{" "}
             <time dateTime={seminar.isoDate}>{seminar.date}</time>
           </p>
-          <h2 id="seminar-heading">
-            What happens when students get the <em>microphone?</em>
-          </h2>
+          <EmphasizedHeading
+            as="h2"
+            id="seminar-heading"
+            before="What happens when students get the"
+            emphasis="microphone?"
+          />
           <p>
             Students heard from healthcare professionals and asked about careers
             in medicine at the Future Physicians Global Healthcare Seminar.
@@ -55,9 +59,12 @@ function SponsorContact() {
       aria-labelledby="inquire-heading"
     >
       <div className={css.contact}>
-        <h2 id="inquire-heading">
-          Bring us <em>your idea.</em>
-        </h2>
+        <EmphasizedHeading
+          as="h2"
+          id="inquire-heading"
+          before="Bring us"
+          emphasis="your idea."
+        />
         <p>
           Tell our fundraising team what your organization would like to
           support, how you can help and when you’d like to begin.

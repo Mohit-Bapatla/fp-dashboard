@@ -1,5 +1,6 @@
 "use client";
 
+import { EmphasizedHeading } from "@/components/shared/emphasized-heading";
 import { siteConfig } from "@/lib/site-config";
 import { ExperienceArt } from "./artwork";
 import { Readout, usePreview } from "./preview";
@@ -70,9 +71,12 @@ export function SupportMail() {
       aria-labelledby="exp-mail-title"
     >
       <div>
-        <h2 id="exp-mail-title">
-          Write to our <em>fundraising team.</em>
-        </h2>
+        <EmphasizedHeading
+          as="h2"
+          id="exp-mail-title"
+          before="Write to our"
+          emphasis="fundraising team."
+        />
         <p className={story.interactive}>Pick a stamp to prepare an email.</p>
         <div
           className={`${css.stamps} ${story.interactive}`}
@@ -139,9 +143,12 @@ export function Grants() {
     >
       <div className={`${story.wrap} ${css.uses}`}>
         <div>
-          <h2 id="grants-title">
-            What could a gift <em>support?</em>
-          </h2>
+          <EmphasizedHeading
+            as="h2"
+            id="grants-title"
+            before="What could a gift"
+            emphasis="support?"
+          />
           <div
             className={`${story.interactive} ${css.categories}`}
             role="group"

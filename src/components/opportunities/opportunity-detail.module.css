@@ -431,13 +431,13 @@
 .similarItem:hover svg {
   transform: translateX(0.15rem);
 }
-@container (max-width: 1050px) {
+@container (max-width: 65.625rem) {
   .facts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@container (max-width: 850px) {
+@container (max-width: 53.125rem) {
   .columns {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -446,7 +446,7 @@
   }
 }
 
-@container (max-width: 750px) {
+@container (max-width: 46.875rem) {
   .category img {
     width: 3.55rem;
   }
@@ -455,7 +455,7 @@
   }
 }
 
-@container (max-width: 500px) {
+@container (max-width: 31.25rem) {
   .list > div {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -514,7 +514,7 @@
   }
 }
 
-@container (max-width: 350px) {
+@container (max-width: 21.875rem) {
   .utilities {
     font-size: 0.78rem;
   }
@@ -536,6 +536,20 @@
   .related h2 {
     min-width: 0;
     overflow-wrap: anywhere;
+  }
+}
+
+@container (width < 18rem) {
+  .apply,
+  .studentApply,
+  .sage {
+    padding-inline: 0.55rem;
+  }
+  .panel :global(.fp-button),
+  .actions :global(.fp-button) {
+    padding-inline: min(0.4rem, 3vw);
+    gap: 0.24rem;
+    border-radius: 0.92rem;
   }
 }
 

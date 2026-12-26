@@ -1,5 +1,6 @@
 "use client";
 
+import { EmphasizedHeading } from "@/components/shared/emphasized-heading";
 import { useContext } from "react";
 import { ArrowRight, Check, LockKeyhole } from "lucide-react";
 import { getDashboardEntryAction } from "@/lib/auth/dashboard-entry";
@@ -42,9 +43,12 @@ export function StudentGuide() {
     >
       <div className={`${story.wrap} ${css.guide}`}>
         <div className={css.heading}>
-          <h2 id="exp-guide-title">
-            Where do I <em>apply?</em>
-          </h2>
+          <EmphasizedHeading
+            as="h2"
+            id="exp-guide-title"
+            before="Where do I"
+            emphasis="apply?"
+          />
           <p>
             Check the application method on the listing. Choose the matching
             option to see your next step.
@@ -135,9 +139,12 @@ export function StudentKit() {
       aria-labelledby="kit-title"
     >
       <div className={css.kitIntro}>
-        <h2 id="kit-title">
-          One profile for <em>your applications.</em>
-        </h2>
+        <EmphasizedHeading
+          as="h2"
+          id="kit-title"
+          before="One profile for"
+          emphasis="your applications."
+        />
         <p className={story.lead}>
           Browse without signing in. A free student profile lets you save
           opportunities, reuse materials and track applications.

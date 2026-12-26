@@ -1,5 +1,6 @@
 "use client";
 
+import { EmphasizedHeading } from "@/components/shared/emphasized-heading";
 import Link from "next/link";
 import { useState, useRef } from "react";
 import { ArrowRight, ArrowUpRight, Check, ChevronDown } from "lucide-react";
@@ -53,9 +54,11 @@ export function Atlas({
       <header className={s.map}>
         <div className={s.frame}>
           <div className={s.greeting}>
-            <h1>
-              Explore by interest <em>and location</em>
-            </h1>
+            <EmphasizedHeading
+              as="h1"
+              before="Explore by interest"
+              emphasis="and location"
+            />
             <p>{description}</p>
             <Link className="fp-button" href="/opportunities">
               Search all opportunities <ArrowRight size={18} aria-hidden />

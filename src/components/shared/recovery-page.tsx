@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, RotateCcw } from "lucide-react";
+import { EmphasizedHeading } from "./emphasized-heading";
 import { BrandMark } from "./brand-mark";
 import s from "./recovery-page.module.css";
 
@@ -43,17 +44,12 @@ export function RecoveryPage({ retry }: { retry?: () => void }) {
             <p className="fp-overline">
               {retry ? "Page error" : "404 · Not found"}
             </p>
-            <h1 id="recovery-title">
-              {retry ? (
-                <>
-                  This page <em>couldn’t load.</em>
-                </>
-              ) : (
-                <>
-                  We can’t find <em>this page.</em>
-                </>
-              )}
-            </h1>
+            <EmphasizedHeading
+              as="h1"
+              id="recovery-title"
+              before={retry ? "This page" : "We can’t find"}
+              emphasis={retry ? "couldn’t load." : "this page."}
+            />
             <p id="recovery-message" className={s.copy}>
               {retry
                 ? "Try again. If the problem continues, contact Future Physicians for help."

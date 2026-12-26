@@ -1,3 +1,4 @@
+import { EmphasizedHeading } from "@/components/shared/emphasized-heading";
 import { ArrowLeft, ArrowRight, ChevronDown } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -35,9 +36,11 @@ export function DirectoryIntro() {
   return (
     <header className={styles.intro}>
       <div className={styles.container}>
-        <h1>
-          Find your next healthcare <em>experience.</em>
-        </h1>
+        <EmphasizedHeading
+          as="h1"
+          before="Find your next healthcare"
+          emphasis="experience."
+        />
         <DirectoryLinks />
         <details>
           <summary>

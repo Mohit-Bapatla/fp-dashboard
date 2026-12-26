@@ -1,3 +1,4 @@
+import { EmphasizedHeading } from "@/components/shared/emphasized-heading";
 import { ArrowRight, ArrowUp } from "lucide-react";
 import { Miniature } from "./artwork";
 import { destinations, programs } from "./content";
@@ -46,9 +47,11 @@ export function Programs() {
         <div className={s.frame + " " + s.desk}>
           <header>
             <p className={s.eyebrow}>Programs</p>
-            <h1>
-              How would you <em>like to learn?</em>
-            </h1>
+            <EmphasizedHeading
+              as="h1"
+              before="How would you"
+              emphasis="like to learn?"
+            />
             <p>
               Explore a role with a healthcare provider, meet students at your
               school or hear directly from professionals.

@@ -1,5 +1,8 @@
+.register {
+  container: register / inline-size;
+}
 .frame {
-  width: min(100% - 2 * var(--fp-gutter), 84rem);
+  width: var(--fp-frame);
   margin-inline: auto;
 }
 .seal {
@@ -91,7 +94,7 @@
 }
 .entries li a:before {
   position: absolute;
-  inset: 0 -0.65rem;
+  inset: 0 max(-0.65rem, -0.75 * var(--fp-gutter));
   content: "";
   background-color: var(--fp-sage);
   opacity: 0;
@@ -226,7 +229,7 @@
   text-decoration: underline;
   text-underline-offset: 0.28em;
 }
-@media (max-width: 560px) {
+@container register (max-width: 35rem) {
   .entries li a {
     grid-template-columns: 3.38rem minmax(0, 1fr);
     align-items: start;
@@ -245,7 +248,29 @@
     font-size: 0.78rem;
   }
 }
-@media (min-width: 900px) {
+@container register (width < 20rem) {
+  .entries li a {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.35rem;
+  }
+  .deadline,
+  .undated {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.35rem;
+    font-size: 0.93rem;
+  }
+  .deadline strong {
+    font: inherit;
+    letter-spacing: inherit;
+    padding: 0;
+  }
+  .margin section {
+    padding: 0.95rem;
+  }
+}
+@container register (min-width: 56.25rem) {
   .intro {
     grid-template-columns: 1.42fr 1fr;
     gap: 6%;
@@ -268,9 +293,11 @@
     padding-top: 0.15rem;
   }
 }
-@media (min-width: 900px) and (min-height: 710px) {
-  .margin {
-    position: sticky;
-    top: calc(var(--campus-header-height) + 2.5rem);
+@media (min-height: 710px) {
+  @container register (min-width:56.25rem) {
+    .margin {
+      position: sticky;
+      top: calc(var(--campus-header-height) + 2.5rem);
+    }
   }
 }

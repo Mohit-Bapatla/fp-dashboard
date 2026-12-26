@@ -1,3 +1,4 @@
+import { EmphasizedHeading } from "@/components/shared/emphasized-heading";
 import { siteConfig } from "@/lib/site-config";
 import type { RevenueProgress } from "@/lib/revenue";
 import { CampusLink } from "./campus-link";
@@ -17,9 +18,12 @@ export function Support({ revenue = null }: { revenue?: RevenueProgress }) {
       >
         <div className={`${story.wrap} ${css.intro}`}>
           <div className={css.invitation}>
-            <h1 id="grow-title">
-              Help students take <em>the first step.</em>
-            </h1>
+            <EmphasizedHeading
+              as="h1"
+              id="grow-title"
+              before="Help students take"
+              emphasis="the first step."
+            />
             <p className={story.lead}>
               Your gift can help a student find a lab, start a school chapter or
               meet a healthcare professional.
@@ -53,9 +57,12 @@ export function Support({ revenue = null }: { revenue?: RevenueProgress }) {
         aria-labelledby="sponsor-title"
       >
         <div>
-          <h2 id="sponsor-title">
-            Give through <em>HCB.</em>
-          </h2>
+          <EmphasizedHeading
+            as="h2"
+            id="sponsor-title"
+            before="Give through"
+            emphasis="HCB."
+          />
           <p>{siteConfig.fiscalSponsor.relationship}</p>
           <StoryLink href={siteConfig.links.donation} primary external>
             Open the donation page

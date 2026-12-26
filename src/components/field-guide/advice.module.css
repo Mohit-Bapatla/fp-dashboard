@@ -3,7 +3,7 @@
 }
 .frame {
   margin-inline: auto;
-  width: min(100% - 2 * var(--fp-gutter), 84rem);
+  width: var(--fp-frame);
 }
 .guides h1,
 .title h2,

@@ -176,7 +176,7 @@
   }
 }
 
-@media (max-width: 539px) {
+@container reading (width < 33.75rem) {
   .welcome {
     grid-template-columns: minmax(0, 1fr) 38%;
     align-items: center;
@@ -208,7 +208,7 @@
   }
 }
 
-@media (max-width: 359px) {
+@container reading (width < 22.5rem) {
   .shortcuts {
     gap: 0 0.65rem;
     font-size: 0.89rem;
@@ -219,7 +219,7 @@
   }
 }
 
-@media (min-width: 540px) and (max-width: 939px) {
+@container reading (33.75rem <= width < 58.75rem) {
   .welcome {
     grid-template-columns: 1.35fr 1fr;
     align-items: center;
@@ -237,23 +237,23 @@
   }
 }
 
-@media (min-width: 940px) {
-  .desk {
-    --frame: 82rem;
-    --edge: max(var(--inset), (100% - var(--frame)) / 2);
-    --counter: calc(var(--edge) + (100% - 2 * var(--edge)) * 0.43);
-    background: linear-gradient(
-      to right,
-      var(--brand-apricot) var(--counter),
-      var(--fp-paper) var(--counter)
-    );
-  }
-
+@container reading (width >= 58.75rem) {
   .layout {
+    --frame: 100%;
+    isolation: isolate;
+    position: relative;
     grid-template-columns: 37% 51%;
     column-gap: 12%;
     grid-template-rows: auto 1fr;
     padding-block: clamp(3.4rem, 5vw, 5.7rem);
+  }
+
+  .layout::before {
+    content: "";
+    position: absolute;
+    inset: 0 57% 0 calc(50% - 50vw);
+    z-index: -1;
+    background: var(--brand-apricot);
   }
 
   .welcome {

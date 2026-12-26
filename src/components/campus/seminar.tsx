@@ -1,3 +1,4 @@
+import { EmphasizedHeading } from "@/components/shared/emphasized-heading";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { siteConfig, seminar } from "@/lib/site-config";
 import { JsonLd } from "@/components/marketing/json-ld";
@@ -47,9 +48,11 @@ export function Seminar() {
               <span>{seminar.status}</span>{" "}
               <time dateTime={seminar.isoDate}>{seminar.date}</time>
             </p>
-            <h1>
-              Global Healthcare <em>Seminar</em>
-            </h1>
+            <EmphasizedHeading
+              as="h1"
+              before="Global Healthcare"
+              emphasis="Seminar"
+            />
             <p>{seminar.description}</p>
             <CampusLink
               className={s.text}

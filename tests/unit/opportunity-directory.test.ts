@@ -15,6 +15,7 @@ import {
   directoryReturnParams,
   getDirectoryFilters,
   getDirectoryQuery,
+  publicListingHref,
 } from "@/lib/student/opportunity-filters";
 
 const options = {
@@ -25,6 +26,27 @@ const options = {
 };
 
 describe("opportunity directory navigation", () => {
+  it("keeps shared listings clean and restores the actual directory page", () => {
+    const path = "/opportunities/example";
+    const empty = new URLSearchParams();
+    expect(publicListingHref(path)).toBe(path);
+    expect(publicListingHref(path, empty)).toBe(path + "?page=1");
+    expect(empty.size).toBe(0);
+    const filters = getDirectoryFilters(
+      { q: "Child & family", sort: "deadline", redirect: "/contact" },
+      options,
+      "public",
+    );
+    const params = directoryParams(filters, 3, "public");
+    const link = publicListingHref(path, params);
+    expect(link).toBe(path + "?q=Child+%26+family&sort=deadline&page=3");
+    const query = new URL(link, "https://example.org").searchParams;
+    expect(
+      directoryBackLink("public", Object.fromEntries(query), "example").href,
+    ).toBe(
+      "/opportunities?q=Child+%26+family&sort=deadline&page=3#listing-example",
+    );
+  });
   it("allows only current choices, trims search and drops default sorting", () => {
     const filters = getDirectoryFilters(
       {

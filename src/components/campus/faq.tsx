@@ -1,5 +1,6 @@
 "use client";
 
+import { EmphasizedHeading } from "@/components/shared/emphasized-heading";
 import { Accordion } from "@base-ui/react/accordion";
 import {
   ArrowRight,
@@ -112,9 +113,11 @@ function QuestionDesk() {
       <div className={styles.find} id="topics" tabIndex={-1}>
         <div className={`${guide.wrap} ${styles.searchLayout}`}>
           <div>
-            <h1>
-              Frequently asked <em>questions</em>
-            </h1>
+            <EmphasizedHeading
+              as="h1"
+              before="Frequently asked"
+              emphasis="questions"
+            />
             <CampusLink
               className={guide.link}
               href={siteConfig.contact.generalSupport.href}

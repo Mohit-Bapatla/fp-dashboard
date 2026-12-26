@@ -3,6 +3,10 @@
   margin-inline: auto;
 }
 
+:global(.fp-portal) .container {
+  width: var(--fp-frame);
+}
+
 .intro {
   container-type: inline-size;
   --fp-focus: var(--brand-leaf);
@@ -491,6 +495,31 @@
   color: var(--primary-foreground);
 }
 
+.returnNote {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.15rem 1rem;
+  margin-bottom: 1rem;
+  padding: 0.65rem 1rem;
+  border-inline-start: 0.2rem solid var(--primary);
+  background: var(--muted);
+  font-size: 0.94rem;
+  line-height: 1.5;
+  scroll-margin-top: var(--toolbar);
+}
+.returnNote a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  color: var(--primary);
+  font-weight: 760;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
 .status {
   position: absolute;
   width: 1px;
@@ -803,7 +832,7 @@
   }
 }
 
-@container (min-width: 560px) {
+@container (min-width: 35rem) {
   .query input::placeholder {
     color: transparent;
   }
@@ -817,7 +846,7 @@
   }
 }
 
-@container (max-width: 988px) {
+@container (max-width: 61.75rem) {
   .sidebar {
     display: none;
   }
@@ -830,7 +859,7 @@
   }
 }
 
-@container (max-width: 700px) {
+@container (max-width: 43.75rem) {
   .views {
     display: none;
   }
@@ -900,7 +929,7 @@
   }
 }
 
-@container (max-width: 480px) {
+@container (max-width: 30rem) {
   .heading .sort select {
     max-width: 9rem;
   }
@@ -927,7 +956,7 @@
   }
 }
 
-@container (max-width: 330px) {
+@container (max-width: 20.625rem) {
   .openSheet {
     padding-inline: 0.6rem;
   }
@@ -986,13 +1015,13 @@
 .loadingRow span:last-child {
   width: 47%;
 }
-@container (max-width: 700px) {
+@container (max-width: 43.75rem) {
   .loadingRow span:nth-child(3) {
     height: 7.5rem;
   }
 }
 
-@container (min-width: 701px) {
+@container (width > 43.75rem) {
   .directory[data-view="grid"] .cards {
     column-gap: 2.2rem;
   }
@@ -1081,7 +1110,7 @@
   .sidebar {
     scroll-margin-top: var(--toolbar);
   }
-  @container (max-width: 988px) {
+  @container (max-width: 61.75rem) {
     .sidebar {
       display: flex;
       position: static;

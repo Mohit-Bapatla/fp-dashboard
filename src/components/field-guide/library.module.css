@@ -1,8 +1,9 @@
 .library {
+  container: library / inline-size;
   color: var(--fp-ink);
 }
 .frame {
-  width: min(100% - 2 * var(--fp-gutter), 87rem);
+  width: var(--fp-frame);
   margin-inline: auto;
 }
 .library h1,
@@ -155,7 +156,7 @@
 .chapter li a:before {
   content: "";
   position: absolute;
-  inset: 0 -0.55rem;
+  inset: 0 max(-0.55rem, -0.75 * var(--fp-gutter));
   z-index: -1;
   opacity: 0;
   background: var(--fp-sage);
@@ -192,7 +193,7 @@
   border-radius: 2rem;
   margin-top: 1.6rem;
 }
-@media (max-width: 480px) {
+@container library (max-width:30rem) {
   .contents a {
     font-size: 0.835rem;
   }
@@ -203,15 +204,46 @@
   .contents nav svg {
     display: none;
   }
+  /* The arrow belongs to the heading. Give the description a full row
+     without guessing the width of the icon or its gap at larger text sizes. */
+  .chapter li a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0;
+  }
+  .chapter li a > div {
+    display: contents;
+  }
   .chapter li p {
+    grid-column: 1 / -1;
     font-size: 0.9375rem;
-    margin-right: -1.8rem;
   }
   .chapter a svg {
-    align-self: flex-start;
+    grid-area: 1 / 2;
+    align-self: start;
+    margin-top: 0.18em;
   }
 }
-@media (min-width: 750px) {
+@container library (width < 21rem) {
+  .chapter header {
+    display: block;
+  }
+  .chapter header img {
+    width: 3.5rem;
+    margin-bottom: 0.65rem;
+  }
+  .chapter h2 {
+    font-size: 1.63rem;
+  }
+  .chapter li a {
+    column-gap: 0.35rem;
+    padding-inline: 0;
+  }
+  .chapter h3 {
+    font-size: 1.3rem;
+  }
+}
+@container library (min-width:46.875rem) {
   .chapter {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.95fr);
     gap: clamp(2.4rem, 6.6vw, 8rem);
@@ -244,7 +276,7 @@
     inset: 0 -1rem;
   }
 }
-@media (min-width: 880px) {
+@container library (min-width:55rem) {
   .contents nav {
     order: initial;
     width: auto;

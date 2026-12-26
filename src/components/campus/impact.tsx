@@ -1,3 +1,4 @@
+import { EmphasizedHeading } from "@/components/shared/emphasized-heading";
 import { seminar } from "@/lib/site-config";
 import { ExperienceArt, GardenArt } from "./artwork";
 import { CampusLink } from "./campus-link";
@@ -42,9 +43,12 @@ function ImpactReport() {
       <div className={css.lead}>
         <div className={story.wrap}>
           <header className={css.mast}>
-            <h1 id="gd-impact-report">
-              Our <em>impact.</em>
-            </h1>
+            <EmphasizedHeading
+              as="h1"
+              id="gd-impact-report"
+              before="Our"
+              emphasis="impact."
+            />
             <p>FP team report · {impactDate}</p>
           </header>
           <div className={css.students}>
@@ -130,9 +134,12 @@ function EventReach() {
             Completed event ·{" "}
             <time dateTime={seminar.isoDate}>{seminar.date}</time>
           </p>
-          <h2 id="gd-seminar-title">
-            Global Healthcare <em>Seminar</em>
-          </h2>
+          <EmphasizedHeading
+            as="h2"
+            id="gd-seminar-title"
+            before="Global Healthcare"
+            emphasis="Seminar"
+          />
           <p>
             Students asked healthcare professionals about careers in medicine.
             FP reported these figures for the seminar.

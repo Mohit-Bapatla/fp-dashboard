@@ -1,8 +1,9 @@
 .frame {
   margin-inline: auto;
-  width: min(100% - 2 * var(--fp-gutter), 82rem);
+  width: var(--fp-frame);
 }
 .shortlist {
+  container: shortlist / inline-size;
   color: var(--fp-ink);
 }
 .bench {
@@ -95,6 +96,9 @@
   border-radius: 4rem;
   padding: 0.35rem 0.38rem 0.35rem 1.3rem;
   margin-top: 0.75rem;
+}
+.find button {
+  flex-shrink: 0;
 }
 .find svg {
   flex: none;
@@ -409,7 +413,7 @@
 .chosen {
   padding-block: clamp(2rem, 4.3vw, 4.5rem);
 }
-@media (max-width: 560px) {
+@container shortlist (max-width: 35rem) {
   .find {
     padding-inline: 0.9rem 0.35rem;
     gap: 0.5rem;
@@ -436,7 +440,7 @@
     font-size: 0.82rem;
   }
 }
-@media (width < 610px) {
+@container shortlist (width < 38.125rem) {
   .recipient .frame {
     position: relative;
     padding-block: 1.5rem;
@@ -455,7 +459,7 @@
     margin-top: 1rem;
   }
 }
-@media (max-width: 370px) {
+@container shortlist (max-width: 23.125rem) {
   .find > svg {
     display: none;
   }
@@ -466,7 +470,7 @@
     padding-inline: 0.82rem;
   }
 }
-@media (min-width: 610px) {
+@container shortlist (min-width: 38.125rem) {
   .counselors {
     grid-template-columns: 1fr 2.8fr;
   }
@@ -474,7 +478,7 @@
     grid-template-columns: 1.95fr 1fr;
   }
 }
-@media (min-width: 930px) {
+@container shortlist (min-width: 58.125rem) {
   .bench {
     grid-template-columns: minmax(0, 1.6fr) minmax(21rem, 1fr);
     gap: 3.4rem clamp(2.8rem, 6.6vw, 7rem);
@@ -488,10 +492,42 @@
     grid-column: 1;
   }
 }
-@media (min-width: 930px) and (min-height: 860px) {
-  .slip {
-    position: sticky;
-    top: calc(var(--campus-header-height) + 1.35rem);
+@media (min-height: 860px) {
+  @container shortlist (min-width: 58.125rem) {
+    .slip {
+      position: sticky;
+      top: calc(var(--campus-header-height) + 1.35rem);
+    }
+  }
+}
+@container shortlist (width < 20rem) {
+  .find {
+    display: grid;
+    padding: 0.6rem;
+    border-radius: 1rem;
+  }
+  .find input {
+    width: 100%;
+    padding-inline: 0.25rem;
+  }
+  .find button {
+    padding-inline: 0.4rem;
+  }
+  .items li,
+  .copy {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+  .items li > a {
+    align-self: flex-start;
+    padding-inline: 0;
+  }
+  .items li > a span {
+    display: inline;
+  }
+  .output {
+    padding-inline: 0;
   }
 }
 @media print {

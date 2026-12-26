@@ -1,5 +1,6 @@
 "use client";
 
+import { EmphasizedHeading } from "@/components/shared/emphasized-heading";
 import { ArrowDown, ArrowRight, ArrowUpRight, Check } from "lucide-react";
 import { useRef } from "react";
 import { siteConfig } from "@/lib/site-config";
@@ -133,9 +134,12 @@ function ChapterSteps() {
       id="chapter-steps"
     >
       <div className={`${guide.wrap} ${styles.build}`}>
-        <h2 id="exp-build-title">
-          How to start <em>a chapter.</em>
-        </h2>
+        <EmphasizedHeading
+          as="h2"
+          id="exp-build-title"
+          before="How to start"
+          emphasis="a chapter."
+        />
         <div className={styles.workshop}>
           <div className={styles.room} aria-hidden>
             {index === 0 && <RoomSketch />}
@@ -311,9 +315,12 @@ function FirstMeeting() {
       aria-labelledby="exp-meet-title"
     >
       <div>
-        <h2 id="exp-meet-title">
-          Plan your <em>first meeting.</em>
-        </h2>
+        <EmphasizedHeading
+          as="h2"
+          id="exp-meet-title"
+          before="Plan your"
+          emphasis="first meeting."
+        />
         <div
           role="group"
           aria-label="Choose a meeting activity"

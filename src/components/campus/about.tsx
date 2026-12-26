@@ -1,3 +1,4 @@
+import { EmphasizedHeading } from "@/components/shared/emphasized-heading";
 import { seminar, siteConfig } from "@/lib/site-config";
 import { destinations } from "./content";
 import { CampusLink } from "./campus-link";
@@ -19,9 +20,13 @@ export function About() {
       >
         <div className={story.wrap}>
           <p className={css.about}>About Future Physicians</p>
-          <h1 id="start-heading">
-            We help students find <em>their way</em> into healthcare.
-          </h1>
+          <EmphasizedHeading
+            as="h1"
+            id="start-heading"
+            before="We help students find"
+            emphasis="their way"
+            after="into healthcare."
+          />
           <div className={css.spread}>
             <figure className={css.lawn}>
               <picture className="contents">

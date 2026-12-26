@@ -246,11 +246,6 @@
   }
 }
 @media (max-width: 849px) {
-  .briefArea,
-  .report,
-  .inquiries {
-    max-width: 36rem;
-  }
   .microphone {
     justify-content: center;
   }

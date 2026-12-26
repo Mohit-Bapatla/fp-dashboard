@@ -85,7 +85,7 @@
   text-underline-offset: 0.25em;
 }
 .textButton:disabled {
-  cursor: wait;
+  cursor: default;
 }
 @container inbox (width < 28rem) {
   .inbox li {

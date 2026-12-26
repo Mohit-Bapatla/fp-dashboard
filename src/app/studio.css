@@ -23,8 +23,29 @@
   --fp-paper: #fffdf6;
   --fp-sage: #eaf2e3;
   --fp-peach: #ffd399;
-  --fp-gutter: clamp(1.125rem, 5.55vw, 7rem);
   --fp-rule: color-mix(in srgb, var(--fp-ink) 23%, transparent);
+}
+.fp-studio,
+:where(.fp-portal:has(> main .fp-studio):not(:has(.fp-home))) {
+  /* Keep room for enlarged text on a narrow phone. */
+  --fp-gutter: max(
+    clamp(16px, 4.55vw, 28px),
+    env(safe-area-inset-left),
+    env(safe-area-inset-right)
+  );
+  --fp-frame: min(100% - 2 * var(--fp-gutter), 1460px - 1vw);
+}
+/* Use the masthead's two edges on editorial and discovery pages. Long
+   articles and policies keep a narrower column for reading. */
+@media (min-width: 700px) {
+  .fp-studio,
+  :where(.fp-portal:has(> main .fp-studio):not(:has(.fp-home))) {
+    --fp-gutter: max(
+      3.5vw,
+      env(safe-area-inset-left),
+      env(safe-area-inset-right)
+    );
+  }
 }
 :where(.fp-studio)
   :where(
@@ -64,8 +85,10 @@
   :is(html, body, .fp-portal):has(.fp-studio):not(:has(.fp-home)),
   .fp-studio,
   .fp-studio *,
-  .fp-portal:has(> main .fp-studio):not(:has(.fp-home)) > .fp-mast,
-  .fp-portal:has(> main .fp-studio):not(:has(.fp-home)) > .fp-mast * {
+  .fp-portal:has(> main .fp-studio):not(:has(.fp-home)) > :is(.fp-mast, footer),
+  .fp-portal:has(> main .fp-studio):not(:has(.fp-home))
+    > :is(.fp-mast, footer)
+    * {
     transition-property: none !important;
   }
 }

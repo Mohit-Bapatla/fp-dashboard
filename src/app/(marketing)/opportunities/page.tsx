@@ -130,6 +130,7 @@ async function PublicOpportunitiesContent({
       filters={filters}
       options={options}
       resultCount={totalCount}
+      page={page}
       showEligibility={Boolean(student)}
       scope="public"
     >

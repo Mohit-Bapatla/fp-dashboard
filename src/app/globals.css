@@ -281,6 +281,10 @@ summary {
     color: var(--wordmark-color, var(--primary));
     transition: transform 0.22s var(--ease-out-model);
   }
+  .fp-wordmark .fp-monogram {
+    overflow: hidden;
+    border-radius: 21%;
+  }
   .fp-wordmark span {
     padding-top: 0.2em;
     letter-spacing: -0.054em;

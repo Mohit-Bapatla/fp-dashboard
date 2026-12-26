@@ -10,6 +10,7 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   lazy,
@@ -37,6 +38,7 @@ import {
   directoryParams,
   directoryPath,
   getDirectoryFilters,
+  publicListingHref,
   studentOpportunityTypeOptions,
 } from "@/lib/student/opportunity-filters";
 
@@ -243,6 +245,7 @@ type DirectoryProps = {
   filters: DirectoryFilters;
   options: PublicOpportunityFilterOptions;
   resultCount: number;
+  page?: number;
   visibleIds: string[];
   scope: DirectoryScope;
   showEligibility: boolean;
@@ -385,11 +388,73 @@ function useDirectoryLayout() {
   return [selection ?? stored, select] as const;
 }
 
+// Hash-only history updates do not always dispatch a browser event. Read
+// again after Next has committed a search or replaced the current page.
+function PublicListingReturn({
+  visibleIds,
+  pending,
+  filters,
+  page,
+}: {
+  filters: DirectoryFilters;
+  page: number;
+  visibleIds: string[];
+  pending: boolean;
+}) {
+  const [hash, setHash] = useState("");
+  useEffect(() => {
+    const sync = () => setHash(window.location.hash.slice(1));
+    const frame = requestAnimationFrame(sync);
+    window.addEventListener("hashchange", sync);
+    window.addEventListener("popstate", sync);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("hashchange", sync);
+      window.removeEventListener("popstate", sync);
+    };
+  }, [visibleIds, pending]);
+
+  // The catalog can move a result while someone is reading. Keep the
+  // filters, retain no title and only check availability on a deliberate visit.
+  if (!hash.startsWith("listing-")) return null;
+  const id = hash.slice("listing-".length);
+  const moved =
+    /^[a-zA-Z0-9_-]{1,128}$/.test(id) &&
+    !["guides", "collection"].includes(id) &&
+    !visibleIds.some((item) => item === id || "title-" + item === id);
+
+  return (
+    <>
+      <RestoreListingPosition
+        key={hash}
+        fallbackFor={moved ? hash : undefined}
+      />
+      {moved && (
+        <div className={styles.returnNote} id="directory-return-notice">
+          <p id="directory-return-text">This listing isn’t on this page.</p>
+          <Link
+            href={publicListingHref(
+              "/opportunities/" + id,
+              directoryParams(filters, page, "public"),
+            )}
+            aria-describedby="directory-return-text"
+            prefetch={false}
+            data-reopen=""
+          >
+            Check listing <ArrowRight size={16} aria-hidden />
+          </Link>
+        </div>
+      )}
+    </>
+  );
+}
+
 export function OpportunityDirectory({
   children,
   filters,
   options,
   resultCount,
+  page = 1,
   visibleIds,
   scope,
   showEligibility,
@@ -476,7 +541,6 @@ export function OpportunityDirectory({
           className={styles.toolbar}
           onSubmit={submit}
         >
-          <RestoreListingPosition />
           <PublicOpportunityFilterHistorySync stateKey={key} />
           <div className={styles.search}>
             <label className="sr-only" htmlFor="directory-query">
@@ -621,6 +685,16 @@ export function OpportunityDirectory({
           className={styles.results}
           id="directory-results"
         >
+          {scope === "public" ? (
+            <PublicListingReturn
+              visibleIds={visibleIds}
+              pending={pending}
+              filters={filters}
+              page={page}
+            />
+          ) : (
+            <RestoreListingPosition />
+          )}
           <div className={styles.heading}>
             <h2
               id="directory-results-heading"

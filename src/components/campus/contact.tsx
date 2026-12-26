@@ -1,3 +1,4 @@
+import { EmphasizedHeading } from "@/components/shared/emphasized-heading";
 import { ArrowDown, ArrowRight, ArrowUp } from "lucide-react";
 import { MailAddress } from "./contact-address";
 import { siteConfig } from "@/lib/site-config";
@@ -53,9 +54,11 @@ export function Contact() {
     <div className={`fp-studio ${guide.guide} ${styles.desk}`} id="help-desk">
       <div className={`${guide.wrap} ${styles.layout}`}>
         <div className={styles.welcome}>
-          <h1>
-            Contact <em>Future Physicians</em>
-          </h1>
+          <EmphasizedHeading
+            as="h1"
+            before="Contact"
+            emphasis="Future Physicians"
+          />
           <div className={styles.shortcuts}>
             <CampusLink className={guide.link} href="#general-support">
               Find general support <ArrowDown size={17} aria-hidden />

@@ -1,4 +1,5 @@
 .article {
+  container: guide / inline-size;
   color: var(--fp-ink);
 }
 .frame {
@@ -147,7 +148,7 @@
   font-size: clamp(1.045rem, 1.25vw, 1.165rem);
   text-wrap: pretty;
 }
-@media (min-width: 43rem) {
+@container guide (min-width:43rem) {
   .worked div {
     grid-template-columns: 6rem minmax(0, 1fr);
   }
@@ -256,6 +257,19 @@
     font-size: 0.84rem;
   }
 }
+/* At high text zoom, balancing a long title can overrun a line even
+   with overflow-wrap. Keep the full reading width for the byline too. */
+@container guide (width < 20rem) {
+  .article :is(h1, h2) {
+    text-wrap: pretty;
+  }
+  .spot {
+    display: none;
+  }
+  .byline {
+    max-width: none;
+  }
+}
 @media (max-width: 359px) {
   .trail a:last-child,
   .trail span {
@@ -268,7 +282,7 @@
     max-width: none;
   }
 }
-@media (min-width: 760px) {
+@container guide (min-width:47.5rem) {
   .cover .frame {
     grid-template-columns: minmax(0, 2.9fr) minmax(0, 1fr);
   }
@@ -287,7 +301,7 @@
     gap: clamp(3rem, 8vw, 7.5rem);
   }
 }
-@media (min-width: 950px) {
+@container guide (min-width:59.375rem) {
   .body {
     max-width: 78rem;
     grid-template-columns: minmax(13rem, 17rem) minmax(0, 46rem);

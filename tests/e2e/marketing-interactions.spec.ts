@@ -425,6 +425,7 @@ test("public navigation keeps its masthead, theme and intrinsically sized logo a
   await expect(logo).toHaveAttribute("width", "34");
   await expect(logo).toHaveAttribute("height", "33");
   await expect(logo).toHaveAttribute("fill", "#0c5940");
+  await expect(logo.locator("image")).toHaveAttribute("href", "/mark.svg");
   for (const route of [
     "/chapters",
     "/students",
@@ -439,6 +440,7 @@ test("public navigation keeps its masthead, theme and intrinsically sized logo a
     const box = await logo.boundingBox();
     expect(box!.width).toBeGreaterThan(20);
     expect(box!.width).toBeLessThan(45);
+    await expect(logo.locator("image")).toHaveAttribute("href", "/mark.svg");
   }
   expect(docs).toEqual([]);
 });

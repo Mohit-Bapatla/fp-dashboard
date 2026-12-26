@@ -203,10 +203,6 @@
   .evening .header :global(.fp-wordmark) {
     color: #fff7e7;
     --fp-focus: #ffda9c;
-    --wordmark-color: #ffda9c;
-  }
-  .evening .header :global(.fp-wordmark svg path:last-child) {
-    fill: #103e34;
   }
 }
 @media (width < 56em) {

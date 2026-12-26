@@ -194,6 +194,16 @@ export function directoryHref(pathname: string, params: URLSearchParams) {
   return params.size ? `${pathname}?${params}` : pathname;
 }
 
+// An empty set of directory filters still identifies page one. An absent set
+// means a standalone detail link with no result to restore.
+export function publicListingHref(path: string, params?: URLSearchParams) {
+  if (!params) return path;
+  return directoryHref(
+    path,
+    params.size ? params : new URLSearchParams({ page: "1" }),
+  );
+}
+
 // Detail links carry only the directory's own filters. Never navigate to an
 // arbitrary return URL supplied in the query string.
 export function directoryReturnParams(

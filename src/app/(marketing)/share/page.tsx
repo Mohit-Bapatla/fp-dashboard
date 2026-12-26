@@ -1,3 +1,4 @@
+import { EmphasizedHeading } from "@/components/shared/emphasized-heading";
 import Link from "next/link";
 import { ArrowDown, ArrowUpRight, Check, Plus, Search, X } from "lucide-react";
 import { ModelImage } from "@/components/campus/model-image";
@@ -62,9 +63,7 @@ export default async function Share({
         <section className={s.picker}>
           <header>
             <p className={s.eyebrow}>Schools &amp; chapters</p>
-            <h1>
-              Build a <em>shortlist</em>
-            </h1>
+            <EmphasizedHeading as="h1" before="Build a" emphasis="shortlist" />
             <p>
               Choose up to {maxItems} programs for a student, class or club.
               Share the link so they can review the listings together.

@@ -212,7 +212,7 @@ export function InsightsChoice() {
             type="button"
             disabled={pending || preference === "unknown"}
             key={String(on)}
-            className="min-h-12 min-w-0 flex-1 basis-48 rounded-full border border-primary bg-background px-4 py-2 text-base font-bold text-primary hover:bg-muted disabled:cursor-wait disabled:opacity-70"
+            className="min-h-12 min-w-0 flex-1 basis-48 rounded-full border border-primary bg-background px-4 py-2 text-base font-bold text-primary hover:bg-muted disabled:cursor-default disabled:opacity-70"
             onClick={() => void choose(on)}
           >
             {on ? "I’m 18+ and agree" : "Turn off"}

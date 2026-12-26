@@ -1,7 +1,6 @@
 /* Reading, controls and page margins for the six public stories. */
 .page {
   --space: clamp(3rem, 6.1vw, 7rem);
-  --edge: clamp(15px, 4.55vw, 28px);
   --corner: clamp(16px, 1.55vw, 28px);
   --accent: var(--primary);
   --link: var(--primary);
@@ -64,26 +63,15 @@
   scroll-margin-top: 0.3rem;
 }
 .wrap {
-  width: min(650px, 100% - var(--edge) * 2);
+  width: var(--fp-frame);
   margin-inline: auto;
 }
 @media (min-width: 701px) {
-  .page {
-    --edge: 3.8vw;
-  }
-  .wrap {
-    width: min(1450px, 100% - var(--edge) * 2);
-  }
   .page :where(h1) {
     font-size: clamp(3.25rem, 6.7vw, 7.75rem);
   }
   .page :where(h2) {
     font-size: clamp(2.8rem, 4.95vw, 5.65rem);
-  }
-}
-@media (min-width: 971px) {
-  .page {
-    --edge: clamp(27px, 5.45vw, 110px);
   }
 }
 

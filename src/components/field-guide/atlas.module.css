@@ -1,9 +1,10 @@
 .atlas {
+  container: atlas / inline-size;
   color: var(--fp-ink);
 }
 .frame {
   margin-inline: auto;
-  width: min(100% - var(--fp-gutter) * 2, 87rem);
+  width: var(--fp-frame);
 }
 .map {
   position: relative;
@@ -66,6 +67,8 @@
 }
 .filters button {
   display: flex;
+  max-width: 100%;
+  overflow-wrap: normal;
   gap: 0.5rem;
   align-items: center;
   color: var(--primary);
@@ -137,7 +140,7 @@
 .lists li a:before {
   content: "";
   position: absolute;
-  inset: 0 -0.66rem;
+  inset: 0 max(-0.66rem, -0.75 * var(--fp-gutter));
   background: var(--fp-sage);
   z-index: -1;
   opacity: 0;
@@ -246,7 +249,12 @@
   min-height: 44px;
   font-weight: 760;
 }
-@media (max-width: 605px) {
+@container atlas (width < 56.25rem) {
+  .filters [role="group"] button {
+    width: max-content;
+  }
+}
+@container atlas (max-width:37.8125rem) {
   .more .frame {
     display: grid;
     gap: 0.36rem;
@@ -261,12 +269,35 @@
     padding-inline: 0.75rem;
   }
 }
-@media (min-width: 630px) {
+@container atlas (width < 21rem) {
+  .regions .code {
+    font-size: 1.25rem;
+    width: auto;
+  }
+  .lists li a {
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .regions li div {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .regions li a {
+    justify-content: space-between;
+  }
+  .lists li a:before {
+    inset-inline: -0.25rem;
+  }
+  .lists li:not(:has(.code)) svg {
+    display: none;
+  }
+}
+@container atlas (min-width:39.375rem) {
   .lists ul {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (min-width: 900px) {
+@container atlas (min-width:56.25rem) {
   .map img {
     position: absolute;
     inset: 0 0 0 auto;
@@ -309,7 +340,7 @@
     margin-left: auto;
   }
 }
-@media (min-width: 900px) and (max-width: 1080px) {
+@container atlas (56.25rem <= width <= 67.5rem) {
   .lists ul {
     grid-template-columns: 1fr;
   }
@@ -351,7 +382,7 @@
   min-height: 44px;
   align-items: center;
 }
-@media (min-width: 900px) {
+@container atlas (min-width:56.25rem) {
   .jump {
     display: none;
   }

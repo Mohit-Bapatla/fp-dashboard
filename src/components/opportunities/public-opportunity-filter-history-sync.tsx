@@ -29,7 +29,11 @@ export function PublicOpportunityFilterHistorySync({
 
 // On a streamed return from the detail page, Next may resolve the hash before
 // the database results have replaced the loading state.
-export function RestoreListingPosition() {
+export function RestoreListingPosition({
+  fallbackFor,
+}: {
+  fallbackFor?: string;
+}) {
   useEffect(() => {
     const id = window.location.hash.slice(1);
     if (!id.startsWith("listing-")) return;
@@ -45,7 +49,11 @@ export function RestoreListingPosition() {
     function restore() {
       listeners.abort();
       if (window.location.href !== origin) return;
-      const card = document.getElementById(id);
+      const card =
+        document.getElementById(id) ??
+        (id === fallbackFor
+          ? document.getElementById("directory-return-notice")
+          : null);
       if (!card) return;
       const focus = document.activeElement;
       // WebKit may put focus on the route landmark during navigation.
@@ -59,7 +67,7 @@ export function RestoreListingPosition() {
         return;
       card.scrollIntoView({ block: "start", behavior: "instant" });
       card
-        .querySelector<HTMLAnchorElement>("h2 a, h3 a")
+        .querySelector<HTMLAnchorElement>("h2 a, h3 a, a[data-reopen]")
         ?.focus({ preventScroll: true });
     }
 
@@ -76,6 +84,6 @@ export function RestoreListingPosition() {
     if (document.readyState === "complete") schedule();
     else window.addEventListener("load", schedule, { once: true, signal });
     return cancel;
-  }, []);
+  }, [fallbackFor]);
   return null;
 }

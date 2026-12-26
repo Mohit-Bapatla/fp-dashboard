@@ -195,6 +195,188 @@ test("opening a directory result preserves the correct page and restores keyboar
   }
 });
 
+test("narrow screens and enlarged text keep key controls and reading aids clear", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/share");
+  const search = page.getByRole("button", { name: "Search", exact: true });
+  await page.evaluate(() => document.fonts.ready);
+  expect(
+    await search.evaluate((node) => {
+      const label = document.createRange();
+      label.selectNodeContents(node);
+      const lines = Array.from(label.getClientRects(), (rect) => rect.top);
+      return new Set(lines).size;
+    }),
+  ).toBe(1);
+
+  for (const [url, name] of [
+    ["/resources/email-a-professor", "In this guide"],
+    ["/privacy", "On this page"],
+  ] as const) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    // Resizing can wake the footer's lazy illustration just before navigating.
+    // Finish and check that request instead of interrupting it in WebKit.
+    const illustration = page.locator('footer img[src$="postbox-sm.webp"]');
+    await illustration.scrollIntoViewIfNeeded();
+    await illustration.evaluate((image: HTMLImageElement) => image.decode());
+    await page.goto(url);
+    const contents = page.getByRole("navigation", { name, exact: true });
+    await expect(contents.locator("summary")).toBeHidden();
+    await expect(contents.locator("a").first()).toBeVisible();
+    // Enlarge the type independently of the CSS viewport.
+    await page.evaluate(async () => {
+      const sheet = document.styleSheets[0];
+      sheet.insertRule(
+        ":root{font-size:32px!important}",
+        sheet.cssRules.length,
+      );
+      await document.fonts.ready;
+    });
+    await expect(contents.locator("summary")).toBeVisible();
+    for (const width of [1024, 360, 359, 320]) {
+      await page.setViewportSize({ width, height: 780 });
+      await expectNoHorizontalOverflow(page);
+    }
+    await page.evaluate(() => window.scrollTo(0, 1260));
+    const track = contents.locator(":scope > div[aria-hidden=true]");
+    await expect
+      .poll(() =>
+        track.evaluate((bar) => {
+          const mast = document.querySelector(".fp-mast")!;
+          return Math.abs(
+            bar.getBoundingClientRect().top -
+              mast.getBoundingClientRect().bottom,
+          );
+        }),
+      )
+      .toBeLessThanOrEqual(1);
+  }
+});
+
+test("enlarged navigation collapses before it crowds the account links", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1920, height: 900 });
+  await page.goto("/students");
+  const mast = page.locator(".fp-mast");
+  const nav = mast.getByRole("navigation", { name: "Primary navigation" });
+  const menu = mast.locator(".fp-tools > button");
+  await expect(nav).toBeVisible();
+  await expect(menu).toBeHidden();
+  await page.evaluate(() => {
+    const sheet = document.styleSheets[0];
+    sheet.insertRule(":root{font-size:24px!important}", sheet.cssRules.length);
+  });
+  await expect(menu).toBeVisible();
+  await expect(nav).toBeHidden();
+  await expectNoHorizontalOverflow(page);
+});
+
+for (const path of ["/resources", "/explore/research"]) {
+  test(`directory links fit a narrow screen with doubled text on ${path}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    const response = await page.goto(path);
+    expect(response?.status()).toBe(200);
+    await expect(page.locator("main li a").first()).toBeVisible();
+    await page.evaluate(async () => {
+      const sheet = document.styleSheets[0];
+      sheet.insertRule(
+        ":root{font-size:32px!important}",
+        sheet.cssRules.length,
+      );
+      await document.fonts.ready;
+    });
+    await expectNoHorizontalOverflow(page);
+  });
+}
+
+test("wrapped headings keep spoken word boundaries around emphasis", async ({
+  page,
+}) => {
+  for (const [path, label] of [
+    ["/students", "One profile for your applications."],
+    ["/partners", "Manage your program."],
+    ["/programs", "How would you like to learn?"],
+    ["/resources", "Student field guides"],
+    ["/support", "Write to our fundraising team."],
+    ["/sponsors", "What happens when students get the microphone?"],
+    ["/about", "We help students find their way into healthcare."],
+  ] as const) {
+    await page.goto(path);
+    const heading = page.getByRole("heading", { name: label, exact: true });
+    await expect(heading).toHaveText(label);
+    await expect(heading).toHaveAttribute("aria-label", label);
+    await expect(heading.locator("em")).toHaveCount(1);
+  }
+});
+
+test("a moved result offers a safe route back without changing the search", async ({
+  page,
+}) => {
+  // Model an intervening publication with two real, non-overlapping result
+  // pages. Neither the catalog nor the rendered response is mutated.
+  await page.goto("/opportunities?page=2&sort=deadline");
+  const second = page.locator('article[id^="listing-"]');
+  test.skip(
+    !(await page
+      .locator('[aria-current="page"]')
+      .filter({ hasText: /^2$/ })
+      .count()),
+    "Two pages of published listings are needed.",
+  );
+  const row = second.first();
+  const anchor = await row.getAttribute("id");
+  const link = row.locator("h3 a");
+  const detail = new URL((await link.getAttribute("href"))!, page.url());
+  const title = (await link.innerText()).trim();
+  const staleUrl = "/opportunities?sort=deadline#" + anchor;
+  await page.goto(staleUrl);
+  const fallback = page.getByRole("link", {
+    name: "Check listing",
+    exact: true,
+  });
+  await expect(fallback).toBeFocused();
+  await expect(fallback).toBeInViewport();
+  const reopened = detail.pathname + "?sort=deadline";
+  await expect(fallback).toHaveAttribute("href", reopened);
+  await expect(fallback).toHaveAccessibleDescription(
+    "This listing isn’t on this page.",
+  );
+  await expectNoHorizontalOverflow(page);
+  await fallback.press("Enter");
+  await expect(page).toHaveURL(new URL(reopened, page.url()).href);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+
+  const back = page.getByRole("link", {
+    name: "Back to opportunities",
+    exact: true,
+  });
+  await expect(back).toHaveAttribute("href", staleUrl);
+  await back.click();
+  await expect(fallback).toBeFocused();
+  await expect(page).toHaveURL(/sort=deadline#listing-/);
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page).toHaveURL(/\/opportunities\?sort=deadline$/);
+  await expect(fallback).toHaveCount(0);
+});
+
+test("a directory fragment cannot turn into an arbitrary link", async ({
+  page,
+}) => {
+  const check = page.getByRole("link", { name: "Check listing", exact: true });
+  await page.goto("/opportunities#listing-moved-for-test");
+  await expect(check).toHaveAttribute(
+    "href",
+    "/opportunities/moved-for-test?page=1",
+  );
+  await page.goto("/opportunities#listing-..%2Fcontact");
+  await expect(check).toHaveCount(0);
+});
+
 test("opportunity filters stay synchronized with browser history", async ({
   page,
 }) => {

@@ -39,9 +39,16 @@ export function Contents({
     const mast = document.querySelector(".fp-mast");
     let frame = 0;
     let current = "";
+    let headerHeight = 0;
     function measure() {
       frame = 0;
-      const offset = (mast?.getBoundingClientRect().height ?? 84) + 32;
+      // An enlarged wordmark can make the sticky mast taller than its CSS minimum.
+      const height = mast?.getBoundingClientRect().height;
+      if (height && height !== headerHeight) {
+        headerHeight = height;
+        contents.current?.style.setProperty("--reading-mast", height + "px");
+      }
+      const offset = (height ?? 84) + 32;
       const corners = sections.map((node) => node.getBoundingClientRect());
       let index = corners.length - 1;
       while (index > 0 && corners[index].top > offset) index--;
@@ -63,6 +70,7 @@ export function Contents({
       if (!frame) frame = requestAnimationFrame(measure);
     };
     const observer = new ResizeObserver(schedule);
+    if (mast) observer.observe(mast);
     sections.forEach((section) => observer.observe(section));
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);

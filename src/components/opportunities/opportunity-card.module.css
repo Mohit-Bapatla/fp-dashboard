@@ -90,7 +90,7 @@
   background-color: var(--muted);
 }
 .save button[aria-disabled="true"] {
-  cursor: progress;
+  cursor: default;
 }
 .save p {
   max-width: 11rem;
@@ -197,7 +197,7 @@
     transform: translateX(0.18rem);
   }
 }
-@container listing (max-width: 385px) {
+@container listing (max-width: 24.0625rem) {
   .foot {
     column-gap: 0.6rem;
     row-gap: 0;
@@ -215,7 +215,7 @@
     gap: 0.5rem;
   }
 }
-@container listing (max-width: 356px) {
+@container listing (max-width: 22.25rem) {
   .prompt {
     width: 2.75rem;
     flex-shrink: 0;
@@ -230,7 +230,7 @@
     font-size: 0.78rem;
   }
 }
-@container listing (max-width: 323px) {
+@container listing (max-width: 20.1875rem) {
   .foot {
     justify-content: flex-start;
     column-gap: 1.15rem;
@@ -244,7 +244,23 @@
     justify-content: flex-start;
   }
 }
-@container listing (min-width: 660px) {
+/* Give the type and title room before introducing a second column. */
+@container listing (width < 18rem) {
+  .kind .art {
+    display: none;
+  }
+  .top {
+    align-items: flex-start;
+  }
+  .kind {
+    flex-basis: min(7em, 100%);
+  }
+  .summary h3 {
+    font-size: 1.28rem;
+  }
+}
+
+@container listing (min-width: 41.25rem) {
   .content {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(15rem, 36%);

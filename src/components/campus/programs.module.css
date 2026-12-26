@@ -1,5 +1,5 @@
 .frame {
-  width: min(100% - 2 * var(--fp-gutter), 84rem);
+  width: var(--fp-frame);
   margin-inline: auto;
 }
 .day {
@@ -11,6 +11,9 @@
   );
   border-bottom: 1px solid var(--fp-rule);
   overflow: clip;
+}
+.desk header {
+  container: program / inline-size;
 }
 .desk {
   display: grid;
@@ -273,6 +276,21 @@
   .paging a {
     gap: 0.24rem;
     font-size: 0.87rem;
+  }
+}
+@container program (width < 17.5rem) {
+  .choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .choices a {
+    gap: 0.4rem;
+  }
+}
+@media (min-width: 570px) and (max-width: 914px) {
+  @container program (17.5rem <= width < 31rem) {
+    .choices {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 }
 @media (prefers-reduced-motion: no-preference) {

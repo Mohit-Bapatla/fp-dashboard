@@ -325,12 +325,6 @@
   }
 }
 @media (max-width: 869px) {
-  .intro,
-  .mail,
-  .uses,
-  .donate {
-    max-width: 36rem;
-  }
   .intro {
     row-gap: 1.1rem;
   }

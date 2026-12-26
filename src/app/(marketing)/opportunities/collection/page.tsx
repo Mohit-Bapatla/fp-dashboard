@@ -1,3 +1,4 @@
+import { EmphasizedHeading } from "@/components/shared/emphasized-heading";
 import Link from "next/link";
 import { ArrowDown, ArrowRight, PencilLine } from "lucide-react";
 import { PublicList } from "@/components/opportunities/public-list";
@@ -39,9 +40,11 @@ export default async function Collection({
         <header className={s.frame}>
           <div>
             <p className={s.eyebrow}>Shared collection</p>
-            <h1>
-              Healthcare <em>shortlist</em>
-            </h1>
+            <EmphasizedHeading
+              as="h1"
+              before="Healthcare"
+              emphasis="shortlist"
+            />
             <p>
               {items.length
                 ? "Check each host’s eligibility and deadlines. This shortlist comes from the person who shared it."

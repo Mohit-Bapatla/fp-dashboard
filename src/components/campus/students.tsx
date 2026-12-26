@@ -1,3 +1,4 @@
+import { EmphasizedHeading } from "@/components/shared/emphasized-heading";
 import { ArrowUpRight } from "lucide-react";
 import { destinations } from "./content";
 import { CampusLink } from "./campus-link";
@@ -21,9 +22,12 @@ function InterestGuide() {
     <section aria-labelledby="interests-title" className={css.start}>
       <div className={`${story.wrap} ${css.intro}`}>
         <div className={css.invitation}>
-          <h1 id="interests-title">
-            What would you <em>like to try?</em>
-          </h1>
+          <EmphasizedHeading
+            as="h1"
+            id="interests-title"
+            before="What would you"
+            emphasis="like to try?"
+          />
           <p className={story.lead}>
             Join a lab, shadow a clinician, volunteer or try an internship. Find
             a program that fits your schedule and grade.
@@ -36,7 +40,7 @@ function InterestGuide() {
           </div>
         </div>
         <figure className={css.researcher}>
-          <picture className="contents">
+          <picture>
             <source
               media="(max-width: 465px)"
               type="image/avif"

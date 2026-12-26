@@ -1,3 +1,4 @@
+import { EmphasizedHeading } from "@/components/shared/emphasized-heading";
 import { siteConfig } from "@/lib/site-config";
 import { CampusLink } from "./campus-link";
 import { ModelImage } from "./model-image";
@@ -18,9 +19,12 @@ function OrganizationAccess() {
       aria-labelledby="claim-title"
     >
       <div>
-        <h2 id="claim-title">
-          Manage your <em>program.</em>
-        </h2>
+        <EmphasizedHeading
+          as="h2"
+          id="claim-title"
+          before="Manage your"
+          emphasis="program."
+        />
         <p>
           Already approved?{" "}
           <CampusLink href={partnerSignIn}>
@@ -65,11 +69,14 @@ function Responsibilities() {
       className={css.responsibilities}
     >
       <div className={`${story.wrap} ${css.process}`}>
-        <h2 id="gd-host-title">
-          From listing <em>to placement.</em>
-        </h2>
+        <EmphasizedHeading
+          as="h2"
+          id="gd-host-title"
+          before="From listing"
+          emphasis="to placement."
+        />
         <figure>
-          <picture className="contents">
+          <picture>
             <source
               media="(max-width: 465px)"
               srcSet="/model/labcoach-strip.webp"
@@ -130,14 +137,17 @@ function Responsibilities() {
 
 export function Partners() {
   return (
-    <div className={`fp-studio ${story.page}`}>
+    <div className={`fp-studio ${story.page} ${css.partners}`}>
       <section id="steps" aria-labelledby="exp-host-head" className={css.intro}>
         <div className={story.wrap}>
           <div className={css.invitation}>
             <div>
-              <h1 id="exp-host-head">
-                Host a <em>student program.</em>
-              </h1>
+              <EmphasizedHeading
+                as="h1"
+                id="exp-host-head"
+                before="Host a"
+                emphasis="student program."
+              />
             </div>
             <div>
               <p className={story.lead}>

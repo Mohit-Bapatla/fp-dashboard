@@ -1,5 +1,6 @@
 "use client";
 
+import { EmphasizedHeading } from "@/components/shared/emphasized-heading";
 import type { CSSProperties } from "react";
 import { ArrowRight } from "lucide-react";
 import { ObjectArt, SceneArt } from "./artwork";
@@ -41,9 +42,12 @@ export function Pathways() {
       aria-labelledby="path-heading"
     >
       <div className={`${story.wrap} ${css.paths}`}>
-        <h2 id="path-heading">
-          Where can <em>I start?</em>
-        </h2>
+        <EmphasizedHeading
+          as="h2"
+          id="path-heading"
+          before="Where can"
+          emphasis="I start?"
+        />
         <div className={css.junction}>
           <picture className="contents">
             <source
@@ -151,9 +155,12 @@ export function Commitments() {
       aria-labelledby="commitments-heading"
     >
       <div className={css.terms}>
-        <h2 id="commitments-heading">
-          What students can <em>expect.</em>
-        </h2>
+        <EmphasizedHeading
+          as="h2"
+          id="commitments-heading"
+          before="What students can"
+          emphasis="expect."
+        />
         <p>
           Students choose what to pursue. Hosts decide whom to accept. We help
           make the options and application steps clear.
