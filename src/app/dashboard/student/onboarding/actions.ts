@@ -69,6 +69,7 @@ function profileDataForStep(
         interestedSpecialties: data.interestedSpecialties,
         languages: data.languages,
         opportunityTypes: data.opportunityTypes,
+        feePreference: data.feePreference,
         paidOnlyPreference: data.paidOnlyPreference,
         preferredSeasons: data.preferredSeasons,
       };

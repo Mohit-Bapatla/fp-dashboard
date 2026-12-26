@@ -1,3 +1,4 @@
+import { InsightsChoice } from "@/components/discover-insights";
 import Link from "next/link";
 
 import { PolicyPage } from "@/components/marketing/policy-page";
@@ -45,6 +46,7 @@ export default function PrivacyPage() {
         </>
       }
       sections={[
+        { title: "Optional visit measurement", content: <InsightsChoice /> },
         {
           title: "Information used by the platform",
           content: (

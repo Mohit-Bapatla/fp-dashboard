@@ -154,6 +154,8 @@ enum StudentNotificationType {
   POST_SUBMISSION_FOLLOW_UP
   OUTCOME_REPORTING
   WEEKLY_DIGEST
+  DISCOVERY_MATCH
+  SAVED_CHANGE
 }
 
 enum OpportunityCorrectionCategory {
@@ -421,6 +423,7 @@ model User {
 }
 
 model StudentProfile {
+  feePreference                           String?
   id                                      String                                   @id @default(cuid())
   userId                                  String                                   @unique
   user                                    User                                     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -667,6 +670,7 @@ model Opportunity {
   @@index([type])
   @@index([status])
   @@index([status, deadline])
+  @@index([visibility, status, verificationStatus, nextVerificationAt])
   @@index([organizationId, status, createdAt])
   @@index([moderatedById])
   @@index([verifiedById])
@@ -723,6 +727,7 @@ model Application {
 }
 
 model SavedOpportunity {
+  watchSnapshot    String?
   id               String         @id @default(cuid())
   studentProfileId String
   opportunityId    String
@@ -1226,6 +1231,9 @@ model Notification {
 }
 
 model StudentNotificationPreference {
+  deadlineDays                  Int[]          @default([14, 7, 3, 1])
+  discoveryAlertsEnabled        Boolean        @default(false)
+  savedChangesEnabled           Boolean        @default(true)
   id                            String         @id @default(cuid())
   studentProfileId              String         @unique
   studentProfile                StudentProfile @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
@@ -1380,4 +1388,49 @@ model ActionRateLimit {
   @@unique([key, action])
   @@index([action, expiresAt])
   @@index([expiresAt])
+}
+
+model DiscoverVisit {
+  day      DateTime @db.Date
+  visitor  String
+  event    String
+  channel  String
+  referral String?
+  variant  String
+
+  @@id([day, visitor, event])
+  @@index([visitor, day])
+}
+
+model DiscoverRun {
+  id      String   @id
+  started DateTime @default(now())
+  status  String
+  summary Json
+
+  @@index([started])
+}
+
+model DiscoverRevision {
+  id            String   @id
+  opportunityId String
+  created       DateTime @default(now())
+  kind          String
+  before        Json
+  after         Json
+
+  @@index([opportunityId, created])
+}
+
+model DiscoverSource {
+  url       String    @id
+  digest    String?
+  checked   DateTime?
+  due       DateTime  @default(now())
+  failures  Int       @default(0)
+  successes Int       @default(0)
+  state     String    @default("Review")
+  details   Json?
+
+  @@index([due])
 }

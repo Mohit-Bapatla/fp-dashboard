@@ -128,3 +128,29 @@ describe("runtime database configuration", () => {
     ).not.toThrow();
   });
 });
+
+describe("preview project pin", () => {
+  it("rejects a consistent configuration for a different project", () => {
+    const other = JSON.parse(
+      JSON.stringify(previewEnvironment).replaceAll(
+        previewProjectRef,
+        "bbbbbbbbbbbbbbbbbbbb",
+      ),
+    );
+    expect(() => validatePreviewDatabaseIsolation(other)).toThrow(
+      "Unexpected staging project",
+    );
+  });
+  it.each(["host", "user", "port", "database", "connectionString"])(
+    "rejects a target override in %s",
+    (field) => {
+      expect(() =>
+        validatePreviewDatabaseIsolation({
+          ...previewEnvironment,
+          DATABASE_URL:
+            previewEnvironment.DATABASE_URL + "&" + field + "=other",
+        }),
+      ).toThrow("overrides");
+    },
+  );
+});

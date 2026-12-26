@@ -1,3 +1,4 @@
+import { liveGuides } from "@/lib/public/guide-counts";
 import { prisma } from "@/lib/db/prisma";
 import { studentDirectoryOpportunityWhere } from "@/lib/opportunities/student-visibility";
 import { siteConfig } from "@/lib/site-config";
@@ -83,6 +84,7 @@ export async function sitemapResponse(part?: string) {
       for (const path of new Set([
         ...publicRoutes,
         ...(await discoveryPaths()),
+        ...(await liveGuides()).map((g) => "/opportunities/guides/" + g.slug),
       ]))
         entries.push(location(path === "/" ? "" : path));
     }

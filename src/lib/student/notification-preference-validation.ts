@@ -1,4 +1,7 @@
 export type StudentNotificationPreferenceValues = {
+  deadlineDays?: number[];
+  discoveryAlertsEnabled?: boolean;
+  savedChangesEnabled?: boolean;
   deadlineAlertsEnabled: boolean;
   emailEnabled: boolean;
   inAppEnabled: boolean;
@@ -19,6 +22,9 @@ export type StudentNotificationPreferenceFieldErrors = Partial<
 
 export const defaultStudentNotificationPreferenceValues: StudentNotificationPreferenceValues =
   {
+    deadlineDays: [14, 7, 3, 1],
+    discoveryAlertsEnabled: false,
+    savedChangesEnabled: true,
     deadlineAlertsEnabled: true,
     emailEnabled: false,
     inAppEnabled: true,
@@ -64,6 +70,11 @@ export function notificationPreferenceValuesFromFormData(
   formData: FormData,
 ): StudentNotificationPreferenceValues {
   return {
+    deadlineDays: [30, 14, 7, 3, 1].filter((day) =>
+      formData.getAll("deadlineDays").includes(String(day)),
+    ),
+    discoveryAlertsEnabled: getBoolean(formData, "discoveryAlertsEnabled"),
+    savedChangesEnabled: getBoolean(formData, "savedChangesEnabled"),
     deadlineAlertsEnabled: getBoolean(formData, "deadlineAlertsEnabled"),
     emailEnabled: getBoolean(formData, "emailEnabled"),
     inAppEnabled: getBoolean(formData, "inAppEnabled"),
@@ -86,6 +97,21 @@ export function validateStudentNotificationPreferenceForm(formData: FormData) {
   const values = notificationPreferenceValuesFromFormData(formData);
   const errors: StudentNotificationPreferenceFieldErrors = {};
 
+  if (
+    values.deadlineAlertsEnabled &&
+    formData.has("chooseDays") &&
+    !values.deadlineDays?.length
+  )
+    errors.deadlineDays =
+      "Choose at least one reminder time or turn off deadline alerts.";
+  if (
+    formData
+      .getAll("deadlineDays")
+      .some((day) => !["30", "14", "7", "3", "1"].includes(String(day)))
+  )
+    errors.deadlineDays = "Choose the listed reminder times.";
+  if (!formData.has("chooseDays") && !values.deadlineDays?.length)
+    values.deadlineDays = [14, 7, 3, 1];
   if (!isValidIanaTimezone(values.timezone)) {
     errors.timezone = "Enter a valid IANA timezone, such as America/Chicago.";
   }

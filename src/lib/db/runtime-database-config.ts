@@ -2,6 +2,7 @@ import type { PoolConfig } from "pg";
 
 const POSTGRES_PROTOCOLS = new Set(["postgres:", "postgresql:"]);
 const SUPABASE_POOLER_SUFFIX = ".pooler.supabase.com";
+const STAGING_PROJECT_REF = "fjagysinaodnpxcdgogp";
 const SUPABASE_PROJECT_REF_PATTERN = /^[a-z0-9]{20}$/;
 
 export const PRODUCTION_SUPABASE_PROJECT_REF = "ksuzzfzufotrwrxdrynl";
@@ -51,6 +52,19 @@ function parsePostgresUrl(
     );
   }
 
+  // pg parses query parameters after the main authority. A conflicting
+  // connection target must never be able to override the validated pooler.
+  for (const key of parsed.searchParams.keys()) {
+    if (
+      /^(host|hostaddr|user|port|service|database|dbname|connectionString)$/i.test(
+        key,
+      )
+    ) {
+      refusePreviewConfiguration(
+        "Connection target overrides are not allowed.",
+      );
+    }
+  }
   return parsed;
 }
 
@@ -136,6 +150,10 @@ export function validatePreviewDatabaseIsolation(
     refusePreviewConfiguration(
       "the approved Preview project must be isolated from Production.",
     );
+  }
+
+  if (expectedProjectRef !== STAGING_PROJECT_REF) {
+    refusePreviewConfiguration("Unexpected staging project.");
   }
 
   const runtimeUrl = parsePostgresUrl(environment.DATABASE_URL, "DATABASE_URL");

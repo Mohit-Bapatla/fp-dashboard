@@ -1,0 +1,66 @@
+import { headers } from "next/headers";
+import { getMarketingViewer } from "@/lib/auth/marketing-viewer";
+import { getDirectoryViewer } from "@/lib/public/directory-viewer";
+import type { PublicOpportunity } from "@/lib/public/opportunities";
+import { siteConfig } from "@/lib/site-config";
+import { PublicOpportunityCard } from "./public-opportunity-card";
+
+export async function StructuredData({
+  data,
+}: {
+  data: Record<string, unknown>;
+}) {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
+  return (
+    <script
+      type="application/ld+json"
+      nonce={nonce}
+      dangerouslySetInnerHTML={{
+        __html: JSON.stringify({
+          "@context": "https://schema.org",
+          ...data,
+        }).replace(/</g, "\\u003c"),
+      }}
+    />
+  );
+}
+
+export async function PublicList({
+  items,
+  indexed = false,
+}: {
+  items: PublicOpportunity[];
+  indexed?: boolean;
+}) {
+  const viewer = await getMarketingViewer();
+  const student = await getDirectoryViewer(viewer);
+  const now = new Date();
+  return (
+    <>
+      {indexed && (
+        <StructuredData
+          data={{
+            "@type": "ItemList",
+            itemListElement: items.map((o, i) => ({
+              "@type": "ListItem",
+              position: i + 1,
+              url: siteConfig.url + "/opportunities/" + o.id,
+              name: o.title,
+            })),
+          }}
+        />
+      )}
+      <div className="my-8 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+        {items.map((item) => (
+          <PublicOpportunityCard
+            key={item.id}
+            now={now}
+            opportunity={item}
+            viewerRole={viewer.role}
+            saved={student?.canSave ? student.saved.has(item.id) : undefined}
+          />
+        ))}
+      </div>
+    </>
+  );
+}

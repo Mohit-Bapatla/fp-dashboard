@@ -7,6 +7,9 @@ import { GET as llms } from "@/app/llms.txt/route";
 import { sitemapResponse, feedResponse, xml } from "@/lib/public/search-xml";
 const db = vi.hoisted(() => ({ findMany: vi.fn(), count: vi.fn() }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: { opportunity: db } }));
+vi.mock("@/lib/public/guide-counts", () => ({
+  liveGuides: async () => [{ slug: "eligible-guide" }],
+}));
 vi.mock("@/lib/discovery", () => ({
   discoveryPaths: async () => ["/resources", "/explore"],
 }));
@@ -38,6 +41,9 @@ describe("public discovery surfaces", () => {
     const body = await (await sitemapResponse()).text();
     expect(body).toContain(
       "https://www.futurephysicians.org/opportunities/public-id",
+    );
+    expect(body).toContain(
+      "https://www.futurephysicians.org/opportunities/guides/eligible-guide",
     );
     expect(body).toContain("<lastmod>2026-06-01");
     expect(body).not.toMatch(

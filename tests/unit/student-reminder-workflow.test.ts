@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   auditCreate: vi.fn(),
@@ -77,7 +77,11 @@ const ordinaryReminder = {
 };
 
 describe("student reminder workflow delivery claims", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
   beforeEach(() => {
+    vi.stubEnv("STUDENT_REMINDER_EMAIL_ENABLED", "true");
     vi.clearAllMocks();
     vi.spyOn(console, "info").mockImplementation(() => undefined);
     mocks.studentFindMany.mockResolvedValue([student]);
@@ -99,7 +103,9 @@ describe("student reminder workflow delivery claims", () => {
 
   it("leaves ordinary reminders pending when a digest uses the run's email slot", async () => {
     mocks.notificationFindFirst
+      .mockResolvedValueOnce(null)
       .mockResolvedValueOnce({ id: "digest-1" })
+      .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(null);
     mocks.notificationFindMany.mockResolvedValue([ordinaryReminder]);
 
@@ -130,5 +136,32 @@ describe("student reminder workflow delivery claims", () => {
       }),
     );
     expect(mocks.sendEmail).toHaveBeenCalledTimes(2);
+  });
+
+  it("requires separate campaign approval even with email opted in", async () => {
+    vi.stubEnv("STUDENT_REMINDER_EMAIL_ENABLED", "");
+    await runStudentReminderWorkflows();
+    expect(mocks.sendEmail).not.toHaveBeenCalled();
+  });
+  it("suppresses a second summary within 24 hours", async () => {
+    mocks.notificationFindFirst.mockResolvedValueOnce({ id: "prior" });
+    await runStudentReminderWorkflows();
+    expect(mocks.sendEmail).not.toHaveBeenCalled();
+  });
+  it("logs failed delivery and releases the notification claim", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mocks.notificationFindFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null);
+    mocks.notificationFindMany.mockResolvedValue([ordinaryReminder]);
+    mocks.sendEmail.mockRejectedValueOnce(new Error("provider failure"));
+    const result = await runStudentReminderWorkflows();
+    expect(result.success).toBe(false);
+    expect(mocks.auditCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({ action: "STUDENT_EMAIL_FAILED" }),
+    });
+    expect(mocks.notificationUpdateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { emailedAt: null } }),
+    );
   });
 });
