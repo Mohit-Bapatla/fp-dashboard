@@ -19,6 +19,8 @@ export type StudentReminderCandidate = {
 };
 
 export type StudentReminderApplication = {
+  // A paginated caller may have processed this application's meetings already.
+  hasScheduledInterviewTomorrow?: boolean;
   id: string;
   interviewRequests?: Array<{
     id: string;
@@ -296,7 +298,10 @@ export function buildStudentReminderCandidates({
       }
     }
 
-    let hasScheduledInterviewTomorrow = false;
+    let hasScheduledInterviewTomorrow = Boolean(
+      preference.interviewReminderEnabled &&
+      application.hasScheduledInterviewTomorrow,
+    );
     if (preference.interviewReminderEnabled) {
       for (const interview of application.interviewRequests ?? []) {
         if (interview.status !== "SCHEDULED") continue;
