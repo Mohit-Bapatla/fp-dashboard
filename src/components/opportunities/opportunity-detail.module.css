@@ -573,3 +573,30 @@
 .eligibilityNote[open] p {
   padding-bottom: 0.5rem;
 }
+
+.apply .actions[data-tracking] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  margin-top: 1rem;
+}
+.apply .actions[data-tracking] > a:first-child,
+.apply .actions[data-tracking] > a:last-child:not(:first-child) {
+  background: transparent;
+  color: var(--brand-paper);
+  border: 0;
+  font-size: 0.93rem;
+  padding: 0.5rem 0;
+  min-height: 44px;
+  width: auto;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.apply .actions[data-tracking] > a:hover {
+  text-decoration-thickness: 2px;
+}
+.apply .actions[data-tracking] > a svg {
+  display: none;
+}

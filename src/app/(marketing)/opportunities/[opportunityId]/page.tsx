@@ -172,6 +172,10 @@ export default async function PublicOpportunityPage({
   const destination = submissionAllowed
     ? directoryHref(studentPath + "/apply", paramsToKeep)
     : detailPath;
+  const externalTracking =
+    method === "EXTERNAL_PORTAL" &&
+    submissionAllowed &&
+    !!opportunity.officialApplicationUrl;
   const applyAction = !submissionAllowed
     ? "Start preparing"
     : method === "EXTERNAL_PORTAL"
@@ -261,7 +265,7 @@ export default async function PublicOpportunityPage({
                       ? `${opening.message} Save this listing and prepare your materials now.`
                       : "Applications are unavailable. Check with the host for updates."
                     : method === "EXTERNAL_PORTAL"
-                      ? "Apply on the host’s website. Sign in to FP to track your application and deadlines."
+                      ? "Apply directly on the host’s website. You can use FP to track your application and deadlines."
                       : method === "FP_REFERRAL"
                         ? "Request an introduction from Future Physicians and follow the next steps in your dashboard."
                         : "Prepare your materials and submit your application through Future Physicians."}
@@ -284,7 +288,12 @@ export default async function PublicOpportunityPage({
                       <ArrowUpRight size={16} aria-hidden />
                     </a>
                   )}
-                <div className={styles.actions}>
+                <div
+                  data-tracking={
+                    (externalTracking && !viewer.userId) || undefined
+                  }
+                  className={styles.actions}
+                >
                   {viewer.role === "STUDENT" ? (
                     <>
                       <Link
@@ -323,7 +332,9 @@ export default async function PublicOpportunityPage({
                         href={`/sign-in?redirect_url=${encodeURIComponent(destination)}`}
                         prefetch={false}
                       >
-                        Sign in to continue
+                        {externalTracking
+                          ? "Sign in to track"
+                          : "Sign in to continue"}
                       </Link>
                     </>
                   )}

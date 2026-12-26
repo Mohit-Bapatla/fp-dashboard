@@ -641,6 +641,28 @@
   letter-spacing: -0.03em;
 }
 
+.more {
+  display: flex;
+  align-items: center;
+  gap: 0.28rem;
+  visibility: hidden;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--primary);
+  font-weight: 710;
+}
+.sheet:has([data-more]) .more {
+  visibility: visible;
+}
+.sheetBody[data-more] + .actions {
+  position: relative;
+  box-shadow: 0 -0.8rem 1rem -0.6rem rgb(36 61 42 / 0.19);
+}
+@media (max-height: 32rem) {
+  .more {
+    display: none;
+  }
+}
 .sheetHeader button {
   background: var(--muted);
 }

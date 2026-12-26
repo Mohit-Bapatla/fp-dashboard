@@ -25,6 +25,7 @@ export default function LocationMap({
   const focusedTile =
     activeTile || (area && area !== "other" ? area : firstTile);
   const choices = area ? (groups.get(area) ?? []) : locations;
+  const location = useRef<HTMLSelectElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const el = dialog.current;
@@ -61,6 +62,57 @@ export default function LocationMap({
           </button>
         </header>
         <div className={styles.body}>
+          <section aria-label="Location choices" className={styles.picker}>
+            <p>
+              Choose a location directly, or narrow the list using a state or
+              the map.
+            </p>
+            <label>
+              State or region
+              <select
+                value={area}
+                onChange={(e) => choose(e.currentTarget.value)}
+              >
+                <option value="">All locations</option>
+                {groups.has("other") && (
+                  <option value="other">
+                    International and other locations
+                  </option>
+                )}
+                {states.map(([code, name]) =>
+                  groups.has(code) ? (
+                    <option key={code} value={code}>
+                      {name}
+                    </option>
+                  ) : null,
+                )}
+              </select>
+            </label>
+            <label>
+              Directory location
+              <select
+                ref={location}
+                value={selected}
+                onChange={(e) => setSelected(e.currentTarget.value)}
+              >
+                <option value="">Choose a location</option>
+                {choices.map((value) => (
+                  <option key={value}>{value}</option>
+                ))}
+              </select>
+            </label>
+            <p className={styles.note} aria-live="polite">
+              {selected ||
+                `${choices.length.toLocaleString("en-US")} location options`}
+            </p>
+            <Link
+              href="/explore#locations"
+              prefetch={false}
+              className={styles.index}
+            >
+              Browse state collections <ArrowRight size={15} aria-hidden />
+            </Link>
+          </section>
           <div>
             <div
               className={styles.tiles}
@@ -119,7 +171,18 @@ export default function LocationMap({
                     style={position}
                     aria-label={`${name} (${code}), ${count} ${count === 1 ? "location" : "locations"}`}
                     aria-pressed={area === code}
-                    onClick={() => choose(code)}
+                    onClick={() => {
+                      choose(code);
+                      // State tiles narrow the same list. Keep the exact location control
+                      // reachable after activating a tile on a short screen.
+                      if ((groups.get(code)?.length ?? 0) > 1) {
+                        location.current?.focus({ preventScroll: true });
+                        location.current?.scrollIntoView({
+                          block: "nearest",
+                          behavior: "instant",
+                        });
+                      }
+                    }}
                   >
                     {code}
                   </button>
@@ -133,53 +196,6 @@ export default function LocationMap({
                 : ""}
             </p>
           </div>
-          <section aria-label="Location choices" className={styles.picker}>
-            <p>Choose a state, then a single location to filter results.</p>
-            <label>
-              State or region
-              <select
-                value={area}
-                onChange={(e) => choose(e.currentTarget.value)}
-              >
-                <option value="">All locations</option>
-                {groups.has("other") && (
-                  <option value="other">
-                    International and other locations
-                  </option>
-                )}
-                {states.map(([code, name]) =>
-                  groups.has(code) ? (
-                    <option key={code} value={code}>
-                      {name}
-                    </option>
-                  ) : null,
-                )}
-              </select>
-            </label>
-            <label>
-              Directory location
-              <select
-                value={selected}
-                onChange={(e) => setSelected(e.currentTarget.value)}
-              >
-                <option value="">Choose a location</option>
-                {choices.map((value) => (
-                  <option key={value}>{value}</option>
-                ))}
-              </select>
-            </label>
-            <p className={styles.note} aria-live="polite">
-              {selected ||
-                `${choices.length.toLocaleString("en-US")} location options`}
-            </p>
-            <Link
-              href="/explore#locations"
-              prefetch={false}
-              className={styles.index}
-            >
-              Browse state collections <ArrowRight size={15} aria-hidden />
-            </Link>
-          </section>
         </div>
         <footer>
           {current ? (

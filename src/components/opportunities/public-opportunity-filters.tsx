@@ -249,11 +249,29 @@ function FilterSheet({
   reset: () => void;
   query: string;
 }) {
+  const scrollBody = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const sheet = dialog.current;
     sheet?.showModal();
-    return () => sheet?.close();
+    const body = scrollBody.current;
+    if (!body) return () => sheet?.close();
+    function markOverflow() {
+      if (body)
+        body.toggleAttribute(
+          "data-more",
+          body.scrollHeight - body.clientHeight - body.scrollTop > 8,
+        );
+    }
+    const observer = new ResizeObserver(markOverflow);
+    observer.observe(body);
+    body.addEventListener("scroll", markOverflow, { passive: true });
+    markOverflow();
+    return () => {
+      observer.disconnect();
+      body.removeEventListener("scroll", markOverflow);
+      sheet?.close();
+    };
   }, []);
   function dismiss() {
     dialog.current?.close();
@@ -278,12 +296,17 @@ function FilterSheet({
         }}
       >
         <div className={styles.sheetHeader}>
-          <h2 id="filter-sheet-title">Search and filters</h2>
+          <div>
+            <h2 id="filter-sheet-title">Search and filters</h2>
+            <span className={styles.more} aria-hidden>
+              Scroll for more filters <ChevronDown size={14} />
+            </span>
+          </div>
           <button type="button" aria-label="Close filters" onClick={dismiss}>
             <X size={20} aria-hidden="true" />
           </button>
         </div>
-        <div className={styles.sheetBody}>
+        <div ref={scrollBody} className={styles.sheetBody}>
           <label className={styles.field}>
             Search opportunities
             <input
@@ -529,7 +552,7 @@ export function OpportunityDirectory({
             <h2>
               <SlidersHorizontal size={18} aria-hidden="true" /> Filters
             </h2>
-            {chips.length > 0 || key ? (
+            {resultCount > 0 && (chips.length > 0 || key) ? (
               <>
                 <button type="button" onClick={reset}>
                   Reset filters
@@ -588,36 +611,47 @@ export function OpportunityDirectory({
                 ? "verified opportunity"
                 : "verified opportunities"}
             </h2>
-            <Sort
-              scope={scope}
-              filters={filters}
-              form={searchFormId}
-              onChange={() => toolbar.current?.requestSubmit()}
-            />
-            <div
-              className={styles.views}
-              role="group"
-              aria-label="Result layout"
-            >
-              <button
-                type="button"
-                title="List view"
-                aria-label="List view"
-                aria-pressed={list}
-                onClick={() => setList(true)}
-              >
-                <List size={19} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                title="Grid view"
-                aria-label="Grid view"
-                aria-pressed={!list}
-                onClick={() => setList(false)}
-              >
-                <Grid2x2 size={17} aria-hidden="true" />
-              </button>
-            </div>
+            {resultCount > 0 ? (
+              <>
+                <Sort
+                  scope={scope}
+                  filters={filters}
+                  form={searchFormId}
+                  onChange={() => toolbar.current?.requestSubmit()}
+                />
+                <div
+                  className={styles.views}
+                  role="group"
+                  aria-label="Result layout"
+                >
+                  <button
+                    type="button"
+                    title="List view"
+                    aria-label="List view"
+                    aria-pressed={list}
+                    onClick={() => setList(true)}
+                  >
+                    <List size={19} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    title="Grid view"
+                    aria-label="Grid view"
+                    aria-pressed={!list}
+                    onClick={() => setList(false)}
+                  >
+                    <Grid2x2 size={17} aria-hidden="true" />
+                  </button>
+                </div>
+              </>
+            ) : (
+              <input
+                type="hidden"
+                name="sort"
+                form={searchFormId}
+                value={filters.sort}
+              />
+            )}
           </div>
           <p className={styles.status} role="status" data-pending={pending}>
             {pending
@@ -643,9 +677,11 @@ export function OpportunityDirectory({
                   </button>
                 );
               })}
-              <button type="button" className={styles.clear} onClick={reset}>
-                Clear all
-              </button>
+              {chips.length > 1 && resultCount > 0 && (
+                <button type="button" className={styles.clear} onClick={reset}>
+                  Clear all
+                </button>
+              )}
             </div>
           ) : null}
           <div aria-busy={pending} className={styles.content}>

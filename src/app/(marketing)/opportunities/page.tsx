@@ -189,10 +189,12 @@ async function PublicOpportunitiesContent({
         </div>
       ) : (
         <DirectoryEmpty filtered={filtered} scope="public">
-          <DashboardEntryButton
-            returnTo="/dashboard/student/opportunities"
-            variant={filtered ? "secondary" : "primary"}
-          />
+          {!filtered && (
+            <DashboardEntryButton
+              returnTo="/dashboard/student/opportunities"
+              variant="primary"
+            />
+          )}
         </DirectoryEmpty>
       )}
       <DirectoryPagination
