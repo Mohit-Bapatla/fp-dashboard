@@ -1,3 +1,4 @@
+import { parseFragment, type DefaultTreeAdapterTypes } from "parse5";
 import { renderToStaticMarkup as render } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
@@ -262,12 +263,30 @@ describe("Student tasks", () => {
   });
 });
 
+function findHeading(node: DefaultTreeAdapterTypes.Node): string | undefined {
+  if ("tagName" in node && node.tagName === "h1") {
+    function textContent(child: DefaultTreeAdapterTypes.Node): string {
+      if ("value" in child) return child.value;
+      if ("childNodes" in child)
+        return child.childNodes.map(textContent).join("");
+      return "";
+    }
+    return textContent(node);
+  }
+  if ("childNodes" in node) {
+    for (const child of node.childNodes) {
+      const heading = findHeading(child);
+      if (heading !== undefined) return heading;
+    }
+  }
+}
+
 describe("Starting out, settings and updates", () => {
   it("offers distinct profile actions to new and returning students", () => {
     for (const hasProfile of [false, true]) {
-      const title = render(<StudentWelcome hasProfile={hasProfile} />)
-        .match(/<h1[^>]*>(.*?)<\/h1>/)?.[1]
-        ?.replace(/<[^>]*>/g, "");
+      const title = findHeading(
+        parseFragment(render(<StudentWelcome hasProfile={hasProfile} />)),
+      );
       expect(title).toBe(
         hasProfile
           ? "Student dashboard · Finish your profile"
