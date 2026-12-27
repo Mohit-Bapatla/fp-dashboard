@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { ArrowDown } from "lucide-react";
-import { Miniature, type MiniatureName } from "./artwork";
+import { ExperienceArt } from "./artwork";
 import s from "./programs.module.css";
 
 function subscribe(change: () => void) {
@@ -17,7 +17,7 @@ const initial = () => null;
 export function ProgramIndex({
   choices,
 }: {
-  choices: { id: string; label: string; short: string; art: MiniatureName }[];
+  choices: { id: string; label: string; icon: string }[];
 }) {
   const hash = useSyncExternalStore(subscribe, read, initial);
   const current =
@@ -30,23 +30,15 @@ export function ProgramIndex({
       id="program-options"
       className={s.choices}
     >
-      {choices.map((choice, i) => (
+      {choices.map((choice) => (
         <a
           key={choice.id}
           href={"#" + choice.id}
           aria-current={current?.id === choice.id ? "location" : undefined}
         >
-          <span className={s.scene}>
-            <Miniature art={choice.art} eager={i === 0} />
-          </span>
-          <span className={s.option}>
-            <span className={s.number} aria-hidden>
-              0{i + 1}
-            </span>
-            <span className={s.wide}>{choice.label}</span>
-            <span className={s.small}>{choice.short}</span>
-            <ArrowDown size={19} aria-hidden />
-          </span>
+          <ExperienceArt name={choice.icon} />
+          <span>{choice.label}</span>
+          <ArrowDown size={16} aria-hidden />
         </a>
       ))}
     </nav>

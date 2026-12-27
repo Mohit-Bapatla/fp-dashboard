@@ -16,22 +16,25 @@ const guideSteps = [
   {
     title: "Apply through FP",
     art: "guide",
-    what: "Prepare a profile",
-    text: "Sign in to FP and open the listing. Check your profile, attach only the requested materials and review your answers before submitting. Track the status in Applications.",
+    scene: "review-table",
+    what: "Use your FP profile",
+    text: "Sign in and open the listing. Review your profile, attach only what’s requested and submit. Track your status in Applications.",
   },
   {
     title: "External application",
     art: "service",
-    what: "Follow the host’s instructions",
-    text: "Check eligibility and the deadline. Use the host’s website or official email instructions to apply. Add the application to your FP tracker yourself.",
+    scene: "notice",
+    what: "Apply with the host",
+    text: "Check eligibility and the deadline. Follow the host’s website or email instructions, then add the application to your FP tracker.",
   },
   {
     title: "FP introduction",
     art: "letter",
+    scene: "postbox",
     what: "Request an introduction",
-    text: "Review the listing, then sign in to share your interest and the requested materials with FP. The host decides whether to move forward.",
+    text: "Sign in to share your interest and the requested materials with FP. The host decides whether to move forward.",
   },
-];
+] as const;
 
 export function StudentGuide() {
   const { index, choice } = usePreview();
@@ -43,16 +46,8 @@ export function StudentGuide() {
     >
       <div className={`${story.wrap} ${css.guide}`}>
         <div className={css.heading}>
-          <EmphasizedHeading
-            as="h2"
-            id="exp-guide-title"
-            before="Where do I"
-            emphasis="apply?"
-          />
-          <p>
-            Check the application method on the listing. Choose the matching
-            option to see your next step.
-          </p>
+          <h2 id="exp-guide-title">Where do I apply?</h2>
+          <p>Choose the application method shown on your listing.</p>
         </div>
         <div
           className={`${story.interactive} ${css.methods}`}
@@ -72,15 +67,16 @@ export function StudentGuide() {
           ))}
         </div>
         <Readout
-          className={`${story.interactive} ${story.dark} ${css.methodNote}`}
+          className={`${story.interactive} ${css.methodNote}`}
           id="method-note"
           index={index}
         >
-          {guideSteps.map(({ title, what, text }, position) => (
+          {guideSteps.map(({ title, scene, what, text }) => (
             <div key={title}>
-              <p className={css.methodType}>
-                {title} <span aria-hidden>0{position + 1} / 03</span>
-              </p>
+              <SceneArt
+                name={scene}
+                sizes="(max-width: 849px) 68vw, (max-width: 1540px) 28vw, 430px"
+              />
               <h3>{what}</h3>
               <p>{text}</p>
             </div>
@@ -97,9 +93,9 @@ export function StudentGuide() {
           </dl>
         </noscript>
         <p className={`${story.note} ${css.verified}`}>
-          <strong>What does verified mean?</strong> FP reviews sources,
-          deadlines, eligibility and application instructions. Hosts make the
-          final decisions. Verification doesn’t guarantee quality or placement.
+          <strong>What does verified mean?</strong> FP checks sources,
+          eligibility, deadlines and instructions. Hosts decide who gets in.
+          Verification doesn’t guarantee quality or placement.
         </p>
       </div>
     </section>

@@ -4,6 +4,9 @@
   container: reading / inline-size;
   --frame: 40.625rem;
   --quiet: #3b5e51;
+  --brand-clay: var(--primary);
+  --fp-focus: var(--primary);
+  --ring: var(--primary);
   color: var(--fp-ink);
   background: var(--fp-cream);
   font: 540 1rem/1.55 var(--reading);
@@ -56,6 +59,44 @@
   width: min(var(--frame), var(--fp-frame));
 }
 
+.helpMast {
+  background: linear-gradient(var(--brand-apricot), var(--fp-cream));
+}
+.helpIntro {
+  display: grid;
+  align-items: center;
+  gap: 0.85rem;
+  padding-block: clamp(1.85rem, 3.65vw, 3.85rem) clamp(1.1rem, 2.55vw, 3rem);
+}
+.helpIntro h1 {
+  font-size: clamp(2.32rem, 10.8vw, 4.7rem);
+  letter-spacing: -0.038em;
+  line-height: 1.04;
+  font-weight: 525;
+}
+.helpIntro h1 em {
+  display: block;
+}
+.helpIntro img {
+  width: min(57vw, 17rem);
+  justify-self: center;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 0.5rem 0.48rem #7147131c);
+}
+@container reading (width >= 47.5rem) {
+  .helpIntro {
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+    gap: 5%;
+  }
+  .helpIntro h1 {
+    font-size: clamp(3rem, 5.65vw, 5.35rem);
+  }
+  .helpIntro img {
+    width: min(37vw, 30rem);
+  }
+}
+
 .link,
 .button {
   display: inline-flex;
@@ -87,13 +128,13 @@
 }
 
 .dark {
-  --fp-focus: var(--fp-peach);
+  --fp-focus: var(--brand-apricot);
   color: var(--fp-paper);
   background: var(--fp-forest);
 }
 
 .guide .dark :focus-visible {
-  outline-color: var(--fp-peach);
+  outline-color: var(--brand-apricot);
   box-shadow: 0 0 0 3px var(--fp-forest);
 }
 

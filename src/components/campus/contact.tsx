@@ -1,17 +1,9 @@
 import { EmphasizedHeading } from "@/components/shared/emphasized-heading";
-import {
-  ArrowDown,
-  ArrowRight,
-  ArrowUp,
-  HandHeart,
-  Handshake,
-  MessagesSquare,
-  School,
-} from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, ShieldCheck } from "lucide-react";
 import { MailAddress } from "./contact-address";
 import { siteConfig } from "@/lib/site-config";
 import { SocialLinks } from "@/components/marketing/social-links";
-import { GardenArt } from "./artwork";
+import { GardenArt, ObjectArt } from "./artwork";
 import { CampusLink } from "./campus-link";
 import guide from "./guide.module.css";
 import styles from "./contact.module.css";
@@ -19,10 +11,10 @@ import styles from "./contact.module.css";
 const contacts = [
   {
     id: siteConfig.contact.generalSupport.id,
-    icon: MessagesSquare,
+    art: "experience/letter",
     title: "Student & general help",
     description:
-      "For help with an account, application or incorrect listing, include the page link and what happened. General questions are welcome too.",
+      "Questions about your account, an application or a listing? Send the page link and tell us what happened.",
     email: siteConfig.emails.support,
     mailto: siteConfig.mailto.support,
     link: "/sign-in",
@@ -30,19 +22,19 @@ const contacts = [
   },
   {
     id: "chapter-questions",
-    icon: School,
+    art: "school",
     title: "School chapters",
     description:
-      "To find a chapter, tell student support your school’s name and city. To start one, review the steps and use the official form.",
+      "To find a chapter, send us your school’s name and city. You can also apply to start one.",
     link: "/chapters",
     action: "Explore school chapters",
   },
   {
     id: siteConfig.contact.partnerships.id,
-    icon: Handshake,
+    art: "hospital",
     title: "Program partnerships",
     description:
-      "Tell us what students would do, where the program takes place and who can apply. Include your organization’s website.",
+      "Share your website, location, who can apply and what students would do.",
     email: siteConfig.emails.partnerships,
     mailto: siteConfig.mailto.partnerships,
     link: "/partners#steps",
@@ -50,10 +42,10 @@ const contacts = [
   },
   {
     id: siteConfig.contact.fundraising.id,
-    icon: HandHeart,
+    art: "experience/kit",
     title: "Giving & sponsorship",
     description:
-      "For a grant, sponsorship, donation or in-kind gift, describe what you’d like to support and any timing or funding restrictions.",
+      "Tell us what you’d like to support and any deadlines or funding restrictions.",
     email: siteConfig.emails.fundraising,
     mailto: siteConfig.mailto.fundraising,
     link: "/support",
@@ -64,39 +56,44 @@ const contacts = [
 export function Contact() {
   return (
     <div className={`fp-studio ${guide.guide} ${styles.desk}`} id="help-desk">
-      <div className={`${guide.wrap} ${styles.layout}`}>
-        <div className={styles.welcome}>
-          <EmphasizedHeading
-            as="h1"
-            before="Contact"
-            emphasis="Future Physicians"
-          />
-          <div className={styles.shortcuts}>
-            <CampusLink className={guide.link} href="#general-support">
-              Find general support <ArrowDown size={17} aria-hidden />
-            </CampusLink>
-            <CampusLink className={guide.link} href="/faq">
-              Read the FAQ <ArrowRight size={17} aria-hidden />
-            </CampusLink>
+      <header className={guide.helpMast}>
+        <div className={`${guide.wrap} ${guide.helpIntro}`}>
+          <div>
+            <EmphasizedHeading
+              as="h1"
+              before="Contact"
+              emphasis="Future Physicians"
+            />
+            <div className={styles.shortcuts}>
+              <CampusLink className={guide.link} href="#general-support">
+                Find general support <ArrowDown size={17} aria-hidden />
+              </CampusLink>
+              <CampusLink className={guide.link} href="/faq">
+                Read the FAQ <ArrowRight size={17} aria-hidden />
+              </CampusLink>
+            </div>
           </div>
           <GardenArt
             name="welcome"
-            sizes="(max-width: 539px) 37vw, (max-width: 939px) 38vw, (max-width: 1440px) 32vw, 430px"
+            sizes="(max-width: 759px) 57vw, (max-width: 1280px) 37vw, 480px"
             eager
           />
-          <div className={styles.privacy}>
-            <p id="mail-guidance">
-              <strong>Email links open a draft in your mail app.</strong> Do not
-              email passwords, full identification documents, private student
-              records or application materials. Use an authorized FP workflow
-              for sensitive information.
-            </p>
-            <CampusLink className={guide.link} href="/privacy">
-              Read our privacy policy <ArrowRight size={16} aria-hidden />
-            </CampusLink>
-          </div>
         </div>
-
+      </header>
+      <div className={styles.privacy}>
+        <div className={guide.wrap}>
+          <ShieldCheck aria-hidden size={21} />
+          <p id="mail-guidance">
+            <strong>Email links open a draft.</strong> Do not email passwords,
+            full identification documents, private student records or
+            application materials.
+          </p>
+          <CampusLink className={guide.link} href="/privacy">
+            Privacy policy <ArrowRight size={16} aria-hidden />
+          </CampusLink>
+        </div>
+      </div>
+      <div className={guide.wrap}>
         <div className={styles.directory}>
           {contacts.map((option) => (
             <article
@@ -105,33 +102,28 @@ export function Contact() {
               aria-labelledby={option.id + "-title"}
               tabIndex={-1}
             >
-              <h2 id={option.id + "-title"}>
-                <option.icon aria-hidden strokeWidth={1.7} />
-                {option.title}
-              </h2>
-              {"email" in option ? (
-                <MailAddress email={option.email} href={option.mailto} />
-              ) : (
-                <CampusLink className={styles.email} href={option.link}>
-                  {option.action} <ArrowRight size={19} aria-hidden />
-                </CampusLink>
-              )}
+              <ObjectArt name={option.art} />
+              <h2 id={option.id + "-title"}>{option.title}</h2>
               <p>{option.description}</p>
-              {option.id === siteConfig.contact.generalSupport.id && (
-                <p className={styles.report}>
-                  Signed-in students can also report a listing issue in the
-                  opportunity workspace when that option is available.
-                </p>
-              )}
-              {"email" in option ? (
-                <CampusLink className={guide.link} href={option.link}>
-                  {option.action} <ArrowRight size={16} aria-hidden />
-                </CampusLink>
-              ) : (
-                <CampusLink className={guide.link} href="#general-support">
-                  Ask about joining <ArrowUp size={16} aria-hidden />
-                </CampusLink>
-              )}
+              <div className={styles.actions}>
+                {"email" in option ? (
+                  <>
+                    <MailAddress email={option.email} href={option.mailto} />
+                    <CampusLink className={guide.link} href={option.link}>
+                      {option.action} <ArrowRight size={16} aria-hidden />
+                    </CampusLink>
+                  </>
+                ) : (
+                  <>
+                    <CampusLink className={styles.email} href={option.link}>
+                      {option.action} <ArrowRight size={19} aria-hidden />
+                    </CampusLink>
+                    <CampusLink className={guide.link} href="#general-support">
+                      Ask about joining <ArrowUp size={16} aria-hidden />
+                    </CampusLink>
+                  </>
+                )}
+              </div>
             </article>
           ))}
         </div>

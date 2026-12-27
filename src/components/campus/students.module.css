@@ -321,14 +321,19 @@
 }
 .apply {
   background: var(--fp-sage);
-  padding-block: var(--space);
+  padding-block: clamp(2.25rem, 4.7vw, 5.2rem);
 }
 .guide {
   display: grid;
   gap: 1.25rem;
 }
+.heading h2 {
+  font: 515 clamp(2.1rem, 9.9vw, 3.8rem)/1.08 var(--display);
+  letter-spacing: -0.032em;
+  text-wrap: pretty;
+}
 .heading p {
-  margin-top: 0.8rem;
+  margin-top: 0.7rem;
   max-width: 46ch;
 }
 .methods button {
@@ -336,13 +341,14 @@
   grid-template-columns: clamp(3rem, 6vw, 5rem) 1fr auto;
   align-items: center;
   gap: clamp(0.62rem, 1.55vw, 1.5rem);
-  border-block-start: 1px solid var(--line);
+  border-top: 1px solid var(--line);
   width: 100%;
   text-align: start;
-  font-weight: 760;
+  font-weight: 730;
   font-size: clamp(1rem, 1.38vw, 1.35rem);
   line-height: 1.35;
-  padding-block: 0.28rem;
+  padding: 0.32rem 0.55rem;
+  transition: background-color var(--fp-hover);
 }
 .methods button:last-child {
   border-bottom: 1px solid var(--line);
@@ -350,47 +356,39 @@
 .methods img {
   height: clamp(2.78rem, 4.8vw, 4rem);
 }
-.methods button[aria-pressed="true"] span {
-  text-decoration: underline;
-  text-underline-offset: 0.28em;
+.methods button[aria-pressed="true"] {
+  color: var(--primary);
+  background-color: #d8e9cb;
 }
 .methods button[aria-pressed="false"] svg {
   visibility: hidden;
 }
-.methods button[aria-pressed="true"] {
-  color: var(--primary);
-}
 .methodNote {
-  align-content: center;
-  padding: clamp(1.3rem, 3.6vw, 4rem);
-  border-radius: var(--corner);
+  text-align: center;
+  align-self: center;
 }
-.methodType {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  color: var(--accent);
-  font-size: 0.95rem;
-  font-weight: 760;
-  gap: 0.6rem;
-}
-.methodType span {
-  flex: none;
-  font-variant-numeric: tabular-nums;
-  font-size: 0.88rem;
-  white-space: nowrap;
+.methodNote img {
+  width: min(68vw, 17rem);
+  height: auto;
+  aspect-ratio: 1.5;
+  object-fit: contain;
+  margin-inline: auto;
 }
 .methodNote h3 {
-  margin-block: clamp(1.5rem, 3.5vw, 3rem) 0.68rem;
-  text-wrap: pretty;
+  margin-block: 1rem 0.5rem;
+  font: 520 clamp(1.85rem, 2.8vw, 2.7rem)/1.12 var(--display);
+  letter-spacing: -0.025em;
 }
-.methodNote p:last-child {
-  max-width: 45ch;
+.methodNote p {
+  margin-inline: auto;
+  max-width: 44ch;
+  text-wrap: balance;
 }
 .verified {
   grid-column: 1/-1;
-  max-width: 90ch;
+  max-width: none;
+  border-top: 1px solid var(--line);
+  padding-top: 1.25rem;
 }
 .community {
   margin-top: calc(-0.35 * var(--space));
@@ -407,15 +405,24 @@
 }
 @media (min-width: 850px) {
   .guide {
-    grid-template-columns: 0.88fr 1fr;
-    column-gap: 9%;
-    row-gap: clamp(1.4rem, 2.5vw, 2.5rem);
+    grid-template-columns: 0.94fr 1fr;
+    column-gap: 7%;
+    row-gap: clamp(1.35rem, 2.25vw, 2.3rem);
+  }
+  .heading {
+    align-self: end;
   }
   .methodNote {
     grid-area: 1/2/3/3;
   }
+  .methodNote img {
+    width: min(28vw, 27rem);
+  }
   .heading h2 {
-    font-size: clamp(2.65rem, 4.4vw, 5rem);
+    font-size: clamp(2.5rem, 4.28vw, 4.65rem);
+  }
+  .methods {
+    align-self: start;
   }
 }
 @media (max-width: 849px) {

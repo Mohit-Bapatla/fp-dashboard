@@ -1,212 +1,140 @@
 .programs {
   container: programs / inline-size;
-  --edge: max(var(--fp-gutter), (100cqi - (1460px - 1vw)) / 2);
+  --fp-focus: var(--primary);
   color: var(--fp-ink);
-  background: var(--brand-apricot);
+  background: var(--fp-cream);
 }
 .frame {
-  width: var(--fp-frame);
+  width: min(77rem, var(--fp-frame));
   margin-inline: auto;
 }
 .day {
-  background: linear-gradient(
-    178deg,
-    var(--brand-apricot) 23%,
-    #fff4da 55%,
-    #e4efcc
-  );
-  overflow: clip;
-}
-.desk {
-  display: grid;
-  align-items: center;
-  gap: 1rem 6%;
-  padding-block: clamp(1.65rem, 3.8vw, 4rem) clamp(1rem, 2.3vw, 2.5rem);
-}
-.programs h1,
-.programs h2 {
-  font-family: var(--display);
-  font-weight: 540;
-  line-height: 1.045;
-  letter-spacing: -0.047em;
-  text-wrap: balance;
-}
-.programs h1 {
-  font-size: clamp(2.75rem, 9vw, 5.75rem);
-  letter-spacing: -0.054em;
-  line-height: 0.995;
-  max-width: 15ch;
-  margin-top: 0.72rem;
-}
-.programs h1 em {
-  font-weight: 490;
-  color: var(--primary);
-}
-.programs p {
-  font-size: clamp(1rem, 1.32vw, 1.2rem);
-  line-height: 1.57;
-  max-width: 52ch;
-  letter-spacing: -0.017em;
-  text-wrap: pretty;
-}
-.programs h2 + p {
-  margin-top: 1rem;
-}
-.programs .eyebrow {
-  font-weight: 760;
-  color: var(--brand-clay);
-  font-size: 0.98rem;
-  letter-spacing: -0.01em;
-}
-
-.choices {
-  width: var(--fp-frame);
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  text-align: center;
   position: relative;
   isolation: isolate;
+  padding-block: clamp(2.2rem, 4.35vw, 5rem) clamp(1.25rem, 2.9vw, 3.15rem);
+  background: linear-gradient(var(--brand-apricot) 20%, #fcf2d2, #e3ebcc);
 }
-.choices::before {
+.day::before {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: -12% calc(50% - 50vw) 0;
-  background: url(/model/guide/meadow-sm.webp) center / cover;
-  mask-image: linear-gradient(transparent, #000 38%, #000 90%, transparent);
-  opacity: 0.72;
+  inset: 0;
+  background: url(/model/guide/meadow-sm.webp) center bottom / 100% 100%;
+  mask-image: linear-gradient(transparent 12%, black 88%);
+  opacity: 0.52;
+}
+.programs h1,
+.programs h2 {
+  font: 530 clamp(2.08rem, 3.92vw, 4.18rem)/1.06 var(--display);
+  letter-spacing: -0.039em;
+  text-wrap: balance;
+}
+.day h1 {
+  font-size: clamp(2.78rem, 5.85vw, 6.15rem);
+  line-height: 1.01;
+  margin: 0.64rem auto 0.72rem;
+}
+.day h1 em {
+  font-weight: 475;
+  color: var(--primary);
+}
+.programs p {
+  font: 540 clamp(1rem, 1.3vw, 1.19rem)/1.52 var(--reading);
+  max-width: 52ch;
+  letter-spacing: -0.012em;
+  text-wrap: pretty;
+}
+.programs .eyebrow {
+  font-size: clamp(0.93rem, 1.1vw, 1.08rem);
+  font-weight: 760;
+  color: var(--primary);
+}
+.day p {
+  margin-inline: auto;
+  text-wrap: balance;
+}
+.choices {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem clamp(1.5rem, 3vw, 3.65rem);
+  margin-top: clamp(1.2rem, 2.2vw, 2.35rem);
 }
 .choices a {
-  display: grid;
-  grid-template-rows: auto 1fr;
-  padding-inline: 0.45rem;
-  min-width: 0;
-}
-.scene {
-  display: grid;
-  place-items: center;
-  position: relative;
-  height: clamp(6.75rem, 27vw, 10.5rem);
-  margin-block: 0.56rem;
-}
-.scene img {
-  width: 100%;
-  height: 100%;
-  position: absolute;
-  object-fit: contain;
-  filter: drop-shadow(0 8px 5px #6b45082b);
-}
-.option {
-  display: flex;
-  gap: 0.55rem;
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  color: var(--fp-paper);
-  background: var(--fp-forest);
-  font: 760 clamp(0.91rem, 1.22vw, 1.14rem)/1.32 var(--reading);
-  letter-spacing: -0.015em;
-  min-height: 46px;
-  padding-block: 0.65rem;
+  gap: 0.55rem;
+  min-height: 44px;
+  font-weight: 760;
+  line-height: 1.32;
+  font-size: clamp(1rem, 1.2vw, 1.15rem);
+  color: var(--fp-ink);
 }
-.number,
-.wide {
-  display: none;
-}
-.option svg {
+.choices img {
+  width: clamp(2.5rem, 3.55vw, 3.8rem);
+  height: auto;
   flex: none;
-  width: 1.1em;
 }
-.choices a:is([aria-current], :hover, :focus-visible) .option {
-  color: var(--brand-leaf);
+.choices svg,
+.link svg {
+  flex: none;
+}
+.choices a:is([aria-current], :hover, :focus-visible) span {
+  color: var(--primary);
   text-decoration: underline;
   text-underline-offset: 0.3em;
   text-decoration-thickness: 2px;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .scene img,
-  .option svg {
-    transition: transform var(--fp-hover) var(--fp-ease);
-  }
-  .choices a:is(:hover, :focus-visible) .scene img {
-    transform: translateY(-3%) scale(1.045);
-  }
-  .choices a:is(:hover, :focus-visible) .option svg {
-    transform: translateY(3px);
-  }
-}
-.spreads {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-}
-.spreads > section {
-  --tint: #e5efdb;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: clamp(2.05rem, 4.3vw, 5.1rem) var(--edge);
-  background: var(--tint);
+
+/* Each illustration belongs to the adjacent program at every width. */
+.row {
+  background: var(--fp-cream);
   border-top: 1px solid var(--fp-rule);
 }
-.spreads > section:nth-child(2) {
-  --tint: #f9ebd1;
+.row:nth-of-type(even) {
+  background: var(--fp-sage);
 }
-.spreads > section:nth-child(3) {
-  --tint: #ffdfbd;
+.row .frame {
+  display: grid;
+  grid-template-columns: minmax(0, 34%) minmax(0, 1fr);
+  gap: 1.15rem 5%;
+  align-items: center;
+  padding-block: clamp(2rem, 3.9vw, 4.35rem);
 }
-.spreads > section:nth-child(4) {
-  --tint: var(--fp-mint);
-}
-.spreads > section:focus-visible {
+.row:focus-visible {
   outline: none;
   box-shadow: none;
 }
-.spreads > section:focus-visible h2 {
+.row:focus-visible h2 {
   text-decoration: underline;
   text-decoration-thickness: 2px;
-  text-decoration-color: var(--ring);
+  text-decoration-color: var(--primary);
   text-underline-offset: 0.15em;
 }
-.description .eyebrow {
-  display: flex;
-  gap: 0.95rem;
-  align-items: center;
-  line-height: 1.3;
-  font-size: clamp(0.925rem, 1.1vw, 1.05rem);
-}
-.eyebrow span {
-  display: inline-grid;
+.scene {
+  display: grid;
   place-items: center;
-  flex: none;
-  width: 2.2em;
-  height: 2.2em;
-  border-radius: 50%;
-  border: 1px solid currentColor;
-  font: italic 490 1.15rem/1 var(--display);
-  transition:
-    background-color var(--fp-hover),
-    color var(--fp-hover);
 }
-.spreads > section:is(:target, :focus-within) .eyebrow span {
-  background-color: var(--fp-forest);
-  color: var(--brand-leaf);
+.scene img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 24rem;
+  object-fit: contain;
+  filter: drop-shadow(0 12px 7px #55492921);
 }
-@media (hover: hover) {
-  .spreads > section:hover .eyebrow span {
-    background-color: var(--fp-forest);
-    color: var(--brand-leaf);
-  }
+.description .eyebrow {
+  margin-bottom: 0.53rem;
 }
-.description h2,
-.outreach h2 {
-  font-size: clamp(2rem, 3.5vw, 3.65rem);
+.copy {
+  grid-column: 1/-1;
 }
-.description h2 {
-  margin-top: 0.9rem;
-}
-.description .detail {
-  color: #415c51;
-  font-size: clamp(0.95rem, 1.12vw, 1.06rem);
-  margin-top: 0.72rem;
+.copy .detail {
+  color: #39594a;
+  font-size: clamp(0.96rem, 1.12vw, 1.07rem);
+  margin-top: 0.56rem;
 }
 .actions {
   display: flex;
@@ -230,136 +158,134 @@
 .link:hover {
   text-decoration-thickness: 2px;
 }
-
 .outreach {
+  background-color: var(--brand-apricot);
+  border-top: 1px solid var(--fp-rule);
+}
+.outreach .frame {
   display: grid;
   align-items: center;
   gap: 1.56rem;
   padding-block: clamp(2.55rem, 4.5vw, 5rem);
 }
+.outreach h2 {
+  font-size: clamp(2rem, 3vw, 3.4rem);
+  margin-bottom: 0.55rem;
+}
 .outreach .actions {
   margin: 0;
 }
-@container programs (width < 43.75rem) {
-  .choices {
-    padding-block: 0.25rem 1.5rem;
+@media (prefers-reduced-motion: no-preference) {
+  .choices img,
+  .scene img,
+  .choices svg {
+    transition: transform var(--fp-hover) var(--fp-ease);
   }
-  .option {
-    border-radius: 2rem;
+  .choices a:is(:hover, :focus-visible) img {
+    transform: translateY(-3px) scale(1.08);
+  }
+  .choices a:is(:hover, :focus-visible) svg {
+    transform: translateY(3px);
+  }
+  .row:is(:hover, :focus-within) img {
+    transform: translateY(-4px) scale(1.025);
   }
 }
-@container programs (width >= 43.75rem) {
-  .desk {
-    grid-template-columns: 1.2fr 1fr;
-  }
-  .desk > p {
-    max-width: 43ch;
-    font-size: clamp(1.08rem, 1.5vw, 1.44rem);
-    padding-top: 1.9rem;
-  }
-  .programs h1 {
-    font-size: clamp(3rem, 5.75vw, 5.8rem);
-  }
-  .choices {
-    --model-height: clamp(8.4rem, 15vw, 16.25rem);
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .choices::before {
-    inset-block: -20% 0;
-    background-size: 100% 100%;
-  }
-  .choices a {
-    padding: 0;
-  }
-  .choices a:focus-visible {
-    outline-offset: -4px;
+@container programs (width >= 46rem) {
+  .row .frame {
+    grid-template-columns: minmax(0, 36fr) minmax(0, 52fr);
+    column-gap: 8%;
+    padding-inline: 3%;
   }
   .scene {
-    margin-inline: 0.6rem;
-    height: var(--model-height);
-    margin-bottom: clamp(0.8rem, 1.3vw, 1.2rem);
-    z-index: 1;
+    grid-row: 1 / 3;
+    grid-column: 1;
   }
-  .option {
-    min-height: 4.8rem;
-    padding: 1.35rem 0.7rem;
+  .row:nth-of-type(even) .frame {
+    grid-template-columns: minmax(0, 52fr) minmax(0, 36fr);
   }
-  .choices::after {
-    pointer-events: none;
-    content: "";
-    position: absolute;
-    inset: var(--model-height) calc(50% - 50vw) 0;
-    background: var(--fp-forest);
-    z-index: -1;
+  .row:nth-of-type(even) .scene {
+    grid-column: 2;
   }
-  .choices a + a .option {
-    border-left: 1px solid #fffdf643;
+  .description {
+    align-self: end;
   }
-  .choices a:is(:hover, :focus-visible) .option {
-    background-color: #184b39;
-  }
-  .option svg,
-  .number {
-    color: var(--brand-leaf);
-  }
-  .spreads {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-  .spreads > section {
-    padding-inline: clamp(2rem, 4vw, 4.2rem) var(--edge);
-  }
-  .spreads > section:nth-child(odd) {
-    padding-inline: var(--edge) clamp(2rem, 4vw, 4.2rem);
-  }
-  .description h2 {
-    font-size: clamp(2rem, 3.4vw, 3.4rem);
+  .copy {
+    grid-column: auto;
+    align-self: start;
   }
 }
 @container programs (width >= 67rem) {
-  .option {
-    gap: 0.75rem;
-    min-height: 5.9rem;
-  }
-  .number {
-    display: inline;
-    font: italic 490 1.15rem/1 var(--display);
-  }
-  .small {
-    display: none;
-  }
-  .wide {
-    display: block;
-  }
-  .outreach {
+  .outreach .frame {
     grid-template-columns: 1fr auto;
-    gap: 6%;
+    column-gap: 5%;
   }
 }
-
-@container programs (width < 19rem) {
-  .programs h1 {
-    font-size: 1.85rem;
+@container programs (width < 46rem) {
+  .day::before {
+    background-size: cover;
+  }
+  .day h1 {
+    max-width: 15ch;
+  }
+  .day p {
+    max-width: 36ch;
+  }
+  .frame {
+    max-width: 33rem;
   }
   .choices {
-    grid-template-columns: minmax(0, 1fr);
+    justify-content: space-between;
+    gap: 0.6rem;
   }
   .choices a {
-    grid-template-columns: 25% 1fr;
-    grid-template-rows: auto;
-    align-items: center;
-    gap: 0.45rem;
-    padding: 0;
-  }
-  .scene {
-    height: 3.2rem;
-  }
-  .option {
-    font-size: 0.84rem;
-    padding-inline: 0.25rem;
+    flex-direction: column;
+    font-size: clamp(0.8rem, 3.45vw, 1rem);
     gap: 0.25rem;
   }
-  .eyebrow span {
+  .choices img {
+    width: clamp(2.9rem, 12vw, 4rem);
+  }
+  .choices svg {
     display: none;
+  }
+  .description h2 {
+    font-size: clamp(1.7rem, 6.8vw, 2.5rem);
+  }
+  .description .eyebrow {
+    font-size: 0.87rem;
+  }
+}
+@container programs (width < 22rem) {
+  .choices {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    text-align: left;
+  }
+  .choices a {
+    flex-direction: row;
+    font-size: 0.94rem;
+    border-top: 1px solid var(--fp-rule);
+    gap: 0.7rem;
+  }
+  .choices img {
+    width: 2.12rem;
+  }
+  .choices svg {
+    display: block;
+    margin-left: auto;
+  }
+}
+@container programs (width < 19rem) {
+  .day h1 {
+    font-size: 1.85rem;
+  }
+  .row .frame {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .scene img {
+    max-height: 6.25rem;
   }
   .description h2,
   .outreach h2 {

@@ -1,7 +1,7 @@
 import { EmphasizedHeading } from "@/components/shared/emphasized-heading";
 import { ArrowDown } from "lucide-react";
 import { seminar } from "@/lib/site-config";
-import { ExperienceArt, GardenArt } from "./artwork";
+import { ExperienceArt, Miniature } from "./artwork";
 import { CampusLink } from "./campus-link";
 import {
   audienceMetrics,
@@ -18,95 +18,92 @@ import css from "./impact.module.css";
 // populations. Keep the report's historical totals with their period.
 const measures = [
   {
+    ...impactSources[0],
+    art: "bag",
+    note: "Students found healthcare opportunities, joined school chapters and took part in FP programs.",
+    link: { href: destinations.students, action: "Explore student pathways" },
+  },
+  {
     value: "200",
-    label: `Verified opportunities listed by ${impactDate}`,
-    note: "FP reviewed these listings by the time of this report. Availability, deadlines and requirements can change. Always check the provider’s page.",
+    label: "Verified opportunities listed",
+    art: "scope",
+    note: `FP reviewed these listings by ${impactDate}. Check the provider’s page for current deadlines and requirements.`,
     link: milestones[0],
   },
   {
     value: impactSources[1].value,
     label: milestones[1].title,
-    note: "This figure covers documented or approved wage funding facilitated through workforce partners. FP supervised about 300 youth interns. FP did not raise these funds or pay interns directly.",
+    art: "bridge",
+    note: "Workforce partners facilitated documented or approved wage funding. FP supervised about 300 youth interns. FP did not raise these funds or pay interns directly.",
     link: milestones[1],
   },
   {
     value: "20K",
-    label: `Estimated combined audience in ${impactDate}`,
+    label: "Estimated combined audience",
+    art: "letter",
     note: "This estimate adds TikTok, LinkedIn and Instagram followers to newsletter subscribers. One person can appear on multiple channels.",
     link: milestones[3],
   },
-];
+] as const;
+
+// Match the road to each model rather than to a fixed page height. Each
+// segment meets its neighbour at the midpoint, including when text wraps.
+function Road() {
+  return (
+    <svg
+      className={css.road}
+      viewBox="0 0 100 100"
+      preserveAspectRatio="none"
+      fill="none"
+      aria-hidden
+    >
+      {[
+        ["M0 50 C16 50 21 30 50 30 S84 50 100 50", css.across],
+        ["M50 0 C50 20 32 23 32 50 S50 80 50 100", css.down],
+      ].map(([path, direction]) => (
+        <g key={direction} className={direction}>
+          <path d={path} />
+          <path d={path} />
+          <path d={path} />
+        </g>
+      ))}
+    </svg>
+  );
+}
 
 function ImpactReport() {
-  const students = impactSources[0];
   return (
     <section
       className={css.report}
       id="organization-impact"
       aria-labelledby="gd-impact-report"
     >
-      <div className={css.lead}>
-        <div className={story.wrap}>
-          <header className={css.mast}>
-            <EmphasizedHeading
-              as="h1"
-              id="gd-impact-report"
-              before="Our"
-              emphasis="impact."
-            />
-            <p>FP team report · {impactDate}</p>
-          </header>
-          <div className={css.students}>
-            <h2>
-              <strong>{students.value}</strong>
-              <span>{students.label}</span>
-            </h2>
-            <div>
-              <p className={story.lead}>
-                Students explored healthcare through Future Physicians, from
-                finding their first opportunity to joining a chapter at school.
-              </p>
-              <StoryLink href={destinations.students}>
-                Explore student pathways
-              </StoryLink>
-            </div>
-          </div>
-        </div>
-        <div className={css.landscape}>
-          <picture className="contents">
-            <source
-              type="image/avif"
-              media="(max-width: 470px)"
-              srcSet="/model/compact/almanac.avif"
-            />
-            <source
-              media="(max-width: 470px)"
-              srcSet="/model/garden/almanac-sm.webp"
-            />
-            <GardenArt name="almanac" sizes="100vw" eager />
-          </picture>
-        </div>
-      </div>
       <div className={story.wrap}>
-        <div className={css.index}>
-          <StoryLink href="/#impact">Explore the {impactDate} mural</StoryLink>
-          <CampusLink href="#seminar-impact">
-            Jump to the seminar report <ArrowDown size={17} aria-hidden />
-          </CampusLink>
-        </div>
-        <div className={css.figures}>
-          {measures.map(({ value, label, note, link }) => (
-            <div key={label}>
-              <h2>
-                <strong>{value}</strong>
-                <span>{label}</span>
-                {link.id === "funding" && (
-                  <small className={css.channel}>
-                    Through workforce partners
-                  </small>
+        <header className={css.mast}>
+          <p>FP team report · {impactDate}</p>
+          <EmphasizedHeading
+            as="h1"
+            id="gd-impact-report"
+            before="Our"
+            emphasis="impact."
+          />
+        </header>
+        <ol className={css.trail} role="list">
+          {measures.map(({ value, label, art, note, link }, i) => (
+            <li key={art}>
+              <div className={css.stop}>
+                <Road />
+                {art === "letter" ? (
+                  <ExperienceArt name={art} />
+                ) : (
+                  <Miniature art={art} eager={i === 0} />
                 )}
-              </h2>
-              <div>
+              </div>
+              <div className={css.figure}>
+                <h2>
+                  <strong>{value}</strong>
+                  <span>{label}</span>
+                </h2>
                 <p>{note}</p>
                 <StoryLink
                   href={link.href}
@@ -115,8 +112,14 @@ function ImpactReport() {
                   {link.action}
                 </StoryLink>
               </div>
-            </div>
+            </li>
           ))}
+        </ol>
+        <div className={css.index}>
+          <StoryLink href="/#impact">Explore the {impactDate} mural</StoryLink>
+          <CampusLink href="#seminar-impact">
+            Jump to the seminar report <ArrowDown size={17} aria-hidden />
+          </CampusLink>
         </div>
       </div>
     </section>

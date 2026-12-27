@@ -12,10 +12,21 @@ import {
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { siteConfig } from "@/lib/site-config";
+import { ObjectArt } from "./artwork";
+import { ModelImage } from "./model-image";
 import { CampusLink } from "./campus-link";
 import { questionGroups, questions } from "./questions";
 import guide from "./guide.module.css";
 import styles from "./faq.module.css";
+
+const topicArt: Record<string, string> = {
+  "student-accounts": "bag",
+  opportunities: "scope",
+  applications: "experience/guide",
+  partners: "hospital",
+  "chapters-events": "school",
+  "privacy-support": "experience/letter",
+};
 
 function Questions({
   items,
@@ -110,14 +121,68 @@ function QuestionDesk() {
 
   return (
     <div className={`fp-studio ${guide.guide} ${styles.faq}`}>
-      <div className={styles.find} id="topics" tabIndex={-1}>
-        <div className={`${guide.wrap} ${styles.searchLayout}`}>
-          <div>
-            <EmphasizedHeading
-              as="h1"
-              before="Frequently asked"
-              emphasis="questions"
-            />
+      <header className={guide.helpMast} id="topics" tabIndex={-1}>
+        <div
+          className={`${guide.wrap} ${guide.helpIntro} ${styles.searchLayout}`}
+        >
+          <EmphasizedHeading
+            as="h1"
+            before="Frequently asked"
+            emphasis="questions"
+          />
+          <ModelImage
+            src="/model/guide/cardfile.webp"
+            srcSet="/model/guide/cardfile-sm.webp 440w, /model/guide/cardfile.webp 880w"
+            sizes="(max-width: 759px) 27vw, (max-width: 1320px) 31vw, 410px"
+            width={880}
+            height={581}
+            fetchPriority="high"
+            alt=""
+          />
+          <div className={styles.lookup}>
+            <div className={styles.interactive}>
+              <div
+                className={styles.field}
+                role="search"
+                aria-label="Frequently asked questions"
+              >
+                <label htmlFor="question-search" className="sr-only">
+                  Find a question or answer
+                </label>
+                <Search aria-hidden size={21} />
+                <input
+                  type="search"
+                  id="question-search"
+                  ref={searchInput}
+                  value={query}
+                  onChange={(event) => {
+                    if (menu.current) menu.current.open = false;
+                    setQuery(event.target.value);
+                  }}
+                  placeholder="Find a question or answer"
+                  autoComplete="off"
+                />
+                {!!query && (
+                  <button
+                    type="button"
+                    onClick={clearSearch}
+                    aria-label="Clear search"
+                  >
+                    <X aria-hidden size={19} />
+                  </button>
+                )}
+              </div>
+              <div className={styles.results} role="status">
+                {!searching
+                  ? `${total} questions across ${groups.length} topics`
+                  : total
+                    ? total +
+                      (total === 1
+                        ? " matching question"
+                        : " matching questions")
+                    : "No matching questions. Try a shorter phrase or clear your search."}
+              </div>
+            </div>
             <CampusLink
               className={guide.link}
               href={siteConfig.contact.generalSupport.href}
@@ -125,49 +190,8 @@ function QuestionDesk() {
               Contact support <ArrowRight aria-hidden size={17} />
             </CampusLink>
           </div>
-          <div className={styles.interactive}>
-            <div
-              className={styles.field}
-              role="search"
-              aria-label="Frequently asked questions"
-            >
-              <label htmlFor="question-search" className="sr-only">
-                Find a question or answer
-              </label>
-              <Search aria-hidden size={21} />
-              <input
-                type="search"
-                id="question-search"
-                ref={searchInput}
-                value={query}
-                onChange={(event) => {
-                  if (menu.current) menu.current.open = false;
-                  setQuery(event.target.value);
-                }}
-                placeholder="Find a question or answer"
-                autoComplete="off"
-              />
-              {!!query && (
-                <button
-                  type="button"
-                  onClick={clearSearch}
-                  aria-label="Clear search"
-                >
-                  <X aria-hidden size={19} />
-                </button>
-              )}
-            </div>
-            <div className={styles.results} role="status">
-              {!searching
-                ? `${total} questions across ${groups.length} topics`
-                : total
-                  ? total +
-                    (total === 1 ? " matching question" : " matching questions")
-                  : "No matching questions. Try a shorter phrase or clear your search."}
-            </div>
-          </div>
         </div>
-      </div>
+      </header>
       <div className={guide.wrap}>
         {total ? (
           <div className={styles.index}>
@@ -195,7 +219,12 @@ function QuestionDesk() {
                   aria-labelledby={group.id + "-label"}
                 >
                   <div className={styles.groupHead}>
-                    <h2 id={group.id + "-label"}>{group.title}</h2>
+                    <h2 id={group.id + "-label"}>
+                      <ObjectArt
+                        name={topicArt[group.id] ?? "experience/guide"}
+                      />
+                      {group.title}
+                    </h2>
                     {(searching || index > 0) && (
                       <CampusLink
                         href="#topics"

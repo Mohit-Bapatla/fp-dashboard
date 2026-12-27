@@ -3,6 +3,8 @@
   --space: clamp(3rem, 6.1vw, 7rem);
   --corner: clamp(16px, 1.55vw, 28px);
   --accent: var(--primary);
+  --brand-clay: var(--primary);
+  --ring: var(--primary);
   --link: var(--primary);
   --note: #37574a;
   --line: var(--fp-rule);
@@ -77,6 +79,7 @@
 
 .dark {
   --accent: var(--brand-leaf);
+  --ring: var(--brand-leaf);
   --link: var(--fp-paper);
   --line: #fffdf64d;
   --note: #dbe8d8;
