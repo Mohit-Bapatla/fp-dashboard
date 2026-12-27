@@ -5,6 +5,7 @@ import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import http from "node:http";
 import https from "node:https";
+import { parse, type DefaultTreeAdapterTypes } from "parse5";
 
 import { isSafeExternalUrl } from "@/lib/security/safe-url";
 
@@ -46,14 +47,36 @@ export type OpportunityUrlVerifierDependencies = {
   resolve?: (hostname: string) => Promise<ResolvedAddress[]>;
 };
 
+function readPage(body: Uint8Array) {
+  const pending: DefaultTreeAdapterTypes.Node[] = [
+    parse(new TextDecoder().decode(body)),
+  ];
+  const text: string[] = [];
+  const links: string[] = [];
+
+  while (pending.length) {
+    const node = pending.pop()!;
+    if ("value" in node) text.push(node.value);
+    if ("tagName" in node) {
+      if (["script", "style", "template", "noscript"].includes(node.tagName))
+        continue;
+      if (node.tagName === "a" || node.tagName === "area") {
+        const href = node.attrs.find((attribute) => attribute.name === "href");
+        if (href && href.value.length <= 250 && !/\s/.test(href.value))
+          links.push(href.value);
+      }
+    }
+    if ("childNodes" in node) {
+      for (let index = node.childNodes.length - 1; index >= 0; index--)
+        pending.push(node.childNodes[index]);
+    }
+  }
+
+  return { text: text.join(" ").replace(/\s+/g, " "), links };
+}
+
 function getAvailabilitySignal(body: Uint8Array) {
-  const text = new TextDecoder("utf-8", { fatal: false })
-    .decode(body)
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>/gi, " ")
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style\b[^>]*>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/\s+/g, " ")
-    .toLowerCase();
+  const text = readPage(body).text.toLowerCase();
   const likelyClosed = [
     "applications are closed",
     "applications have closed",
@@ -339,19 +362,15 @@ function failed(
 
 // Only store hashes of terms and same-origin candidate paths. Never follow discovered links.
 export function discoverSignals(url: URL, body: Uint8Array) {
-  const html = new TextDecoder().decode(body);
-  const text = html
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/\s+/g, " ");
+  const { text, links } = readPage(body);
   const hash = (pattern: RegExp) =>
     createHash("sha256")
       .update((text.match(pattern) ?? []).join(" "))
       .digest("hex");
   const leads = new Set<string>();
-  for (const item of html.matchAll(/href\s*=\s*["']([^"'\s]{1,250})["']/gi)) {
+  for (const href of links) {
     try {
-      const link = new URL(item[1], url);
+      const link = new URL(href, url);
       if (
         link.origin === url.origin &&
         !link.search &&

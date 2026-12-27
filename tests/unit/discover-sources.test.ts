@@ -1,6 +1,9 @@
 import { describe, it, expect, vi } from "vitest";
 import { approvedAddresses } from "@/lib/jobs/discover-sources";
-import { verifyOpportunityUrl } from "@/lib/opportunities/url-verifier";
+import {
+  discoverSignals,
+  verifyOpportunityUrl,
+} from "@/lib/opportunities/url-verifier";
 const now = new Date("2026-12-20");
 const url = "https://school.edu/health";
 const resolve = async () => [{ address: "203.0.113.10", family: 4 as const }];
@@ -46,6 +49,21 @@ describe("Discover source policy", () => {
     expect(result.errorCode).toBe("REDIRECT_REVIEW");
     expect(request).toHaveBeenCalledTimes(1);
   });
+  it("extracts source signals from page text and links only", () => {
+    const url = new URL("https://health.example.edu/programs");
+    const fixture = (html: string) =>
+      discoverSignals(url, new TextEncoder().encode(html));
+    const visible = '<p>Eligibility details.</p><a href="/summer">Summer</a>';
+    expect(
+      fixture(
+        '<script type="application/json">{"label":"Tuition details"}</script>' +
+          '<template><a href="/internship">Draft</a></template>' +
+          visible,
+      ),
+    ).toEqual(fixture(visible));
+    expect(fixture(visible).leads).toEqual(["/summer"]);
+  });
+
   it("limits new leads to same-site paths and skips unchanged content", async () => {
     const request = async () => ({
       statusCode: 200,
