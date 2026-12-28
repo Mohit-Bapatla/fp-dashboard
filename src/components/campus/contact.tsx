@@ -1,19 +1,20 @@
-"use client";
-
-import { ArrowDown, ArrowRight, Mail, ShieldCheck } from "lucide-react";
-import { GardenArt, ObjectArt, GuideLink } from "./shared";
-import * as React from "react";
+import { EmphasizedHeading } from "@/components/shared/emphasized-heading";
+import { ArrowDown, ArrowRight, ArrowUp, ShieldCheck } from "lucide-react";
+import { MailAddress } from "./contact-address";
 import { siteConfig } from "@/lib/site-config";
 import { SocialLinks } from "@/components/marketing/social-links";
+import { GardenArt, ObjectArt } from "./artwork";
 import { CampusLink } from "./campus-link";
+import guide from "./guide.module.css";
+import styles from "./contact.module.css";
 
-const contactOptions = [
+const contacts = [
   {
-    ...siteConfig.contact.generalSupport,
+    id: siteConfig.contact.generalSupport.id,
+    art: "experience/letter",
     title: "Student & general help",
-    image: "bag",
     description:
-      "Get help with an account, an application or an incorrect listing. For general questions, start here too.",
+      "Questions about your account, an application or a listing? Send the page link and tell us what happened.",
     email: siteConfig.emails.support,
     mailto: siteConfig.mailto.support,
     link: "/sign-in",
@@ -21,130 +22,112 @@ const contactOptions = [
   },
   {
     id: "chapter-questions",
+    art: "school",
     title: "School chapters",
-    image: "school",
     description:
-      "Ask whether your school has a chapter. To start a new one, review the steps and use the official form.",
+      "To find a chapter, send us your school’s name and city. You can also apply to start one.",
     link: "/chapters",
     action: "Explore school chapters",
   },
   {
-    ...siteConfig.contact.partnerships,
+    id: siteConfig.contact.partnerships.id,
+    art: "hospital",
     title: "Program partnerships",
-    image: "hospital",
     description:
-      "Tell outreach about the program you could host, where it takes place and who can apply.",
+      "Share your website, location, who can apply and what students would do.",
     email: siteConfig.emails.partnerships,
     mailto: siteConfig.mailto.partnerships,
     link: "/partners#steps",
     action: "Prepare a program inquiry",
   },
   {
-    ...siteConfig.contact.fundraising,
+    id: siteConfig.contact.fundraising.id,
+    art: "experience/kit",
     title: "Giving & sponsorship",
-    image: "garden",
     description:
-      "Discuss a grant, sponsorship, donation or in-kind gift. Include the purpose and any restrictions.",
+      "Tell us what you’d like to support and any deadlines or funding restrictions.",
     email: siteConfig.emails.fundraising,
     mailto: siteConfig.mailto.fundraising,
     link: "/support",
     action: "See giving options",
   },
-];
+] as const;
 
 export function Contact() {
   return (
-    <div className="gd gd-desk" id="help-desk">
-      <div className="gd-foyer">
-        <div className="gd-wrap">
-          <div className="gd-greeting">
-            <p className="gd-label">Contact Future Physicians</p>
-            <h1>
-              {"Who can "}
-              <em>help?</em>
-            </h1>
-            <p className="gd-lead">
-              Choose a team below. Email links open a draft in your mail app.
-            </p>
-            <div className="gd-actions">
-              <CampusLink className="gd-go" href="#general-support">
-                {"Find general support "}
-                <ArrowDown size={17} aria-hidden />
+    <div className={`fp-studio ${guide.guide} ${styles.desk}`} id="help-desk">
+      <header className={guide.helpMast}>
+        <div className={`${guide.wrap} ${guide.helpIntro}`}>
+          <div>
+            <EmphasizedHeading
+              as="h1"
+              before="Contact"
+              emphasis="Future Physicians"
+            />
+            <div className={styles.shortcuts}>
+              <CampusLink className={guide.link} href="#general-support">
+                Find general support <ArrowDown size={17} aria-hidden />
               </CampusLink>
-              <GuideLink href="/faq">Read the FAQ</GuideLink>
+              <CampusLink className={guide.link} href="/faq">
+                Read the FAQ <ArrowRight size={17} aria-hidden />
+              </CampusLink>
             </div>
           </div>
           <GardenArt
             name="welcome"
-            sizes="(max-width: 739px) 80vw, (max-width: 1200px) 43vw, 530px"
+            sizes="(max-width: 759px) 57vw, (max-width: 1280px) 37vw, 480px"
             eager
           />
         </div>
+      </header>
+      <div className={styles.privacy}>
+        <div className={guide.wrap}>
+          <ShieldCheck aria-hidden size={21} />
+          <p id="mail-guidance">
+            <strong>Email links open a draft.</strong> Do not email passwords,
+            full identification documents, private student records or
+            application materials.
+          </p>
+          <CampusLink className={guide.link} href="/privacy">
+            Privacy policy <ArrowRight size={16} aria-hidden />
+          </CampusLink>
+        </div>
       </div>
-      <div className="gd-wrap">
-        <div className="gd-boxes">
-          {contactOptions.map((option) => (
+      <div className={guide.wrap}>
+        <div className={styles.directory}>
+          {contacts.map((option) => (
             <article
               key={option.id}
               id={option.id}
               aria-labelledby={option.id + "-title"}
               tabIndex={-1}
             >
-              <CampusLink
-                href={"mailto" in option ? option.mailto : option.link}
-                aria-label={"email" in option ? option.email : option.action}
-                className="gd-inquiry"
-              >
-                <ObjectArt name={option.image} />
-                <div>
-                  <h2 id={option.id + "-title"}>{option.title}</h2>
-                  <p>{option.description}</p>
-                </div>
-                <div className="gd-mailto">
-                  {"email" in option ? (
-                    <React.Fragment>
-                      <Mail aria-hidden size={16} />
-                      <span>{option.email}</span>
-                    </React.Fragment>
-                  ) : (
-                    <React.Fragment>
-                      {option.action}
-                      <ArrowRight aria-hidden size={16} />
-                    </React.Fragment>
-                  )}
-                </div>
-              </CampusLink>
-              {"email" in option ? (
-                <GuideLink href={option.link}>{option.action}</GuideLink>
-              ) : (
-                <GuideLink href="#general-support">Ask about joining</GuideLink>
-              )}
+              <ObjectArt name={option.art} />
+              <h2 id={option.id + "-title"}>{option.title}</h2>
+              <p>{option.description}</p>
+              <div className={styles.actions}>
+                {"email" in option ? (
+                  <>
+                    <MailAddress email={option.email} href={option.mailto} />
+                    <CampusLink className={guide.link} href={option.link}>
+                      {option.action} <ArrowRight size={16} aria-hidden />
+                    </CampusLink>
+                  </>
+                ) : (
+                  <>
+                    <CampusLink className={styles.email} href={option.link}>
+                      {option.action} <ArrowRight size={19} aria-hidden />
+                    </CampusLink>
+                    <CampusLink className={guide.link} href="#general-support">
+                      Ask about joining <ArrowUp size={16} aria-hidden />
+                    </CampusLink>
+                  </>
+                )}
+              </div>
             </article>
           ))}
         </div>
-        <section className="gd-letter" aria-labelledby="gd-safety-title">
-          <div>
-            <p className="gd-label">
-              <ShieldCheck size={19} aria-hidden />
-              Before you send
-            </p>
-            <h2 id="gd-safety-title">Protect private information.</h2>
-          </div>
-          <div>
-            <p>
-              Include the relevant page or program link and a short description.
-              Do not email passwords, full identification documents, private
-              student records or application materials. Use an authorized FP
-              workflow for sensitive information.
-            </p>
-            <p>
-              Signed-in students can report a listing issue in the opportunity
-              workspace when that option is available.
-            </p>
-            <GuideLink href="/privacy">Read our privacy policy</GuideLink>
-          </div>
-        </section>
-        <div className="gd-channels">
+        <div className={styles.social}>
           <h2>Follow FP</h2>
           <SocialLinks label="Future Physicians public social channels" />
         </div>

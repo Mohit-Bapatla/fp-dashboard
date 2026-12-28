@@ -1,4 +1,4 @@
-import "@/components/campus/support.css";
+import { getRevenue } from "@/lib/revenue-config";
 import { Support } from "@/components/campus/support";
 import { createPublicMetadata } from "@/lib/public-metadata";
 
@@ -10,5 +10,5 @@ export const metadata = createPublicMetadata({
 });
 
 export default function SupportPage() {
-  return <Support />;
+  return <Support revenue={getRevenue()} />;
 }

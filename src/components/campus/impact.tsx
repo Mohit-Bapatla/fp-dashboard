@@ -1,163 +1,189 @@
-"use client";
-
-import { ArrowRight } from "lucide-react";
-import {
-  Intro,
-  Closing,
-  impactDate,
-  ObjectArt,
-  GuideLink,
-  destinations,
-  impactSources,
-  milestones,
-  audienceMetrics,
-} from "./shared";
-import * as React from "react";
+import { EmphasizedHeading } from "@/components/shared/emphasized-heading";
+import { ArrowDown } from "lucide-react";
 import { seminar } from "@/lib/site-config";
+import { ExperienceArt, Miniature } from "./artwork";
 import { CampusLink } from "./campus-link";
 import {
-  primaryButtonClass,
-  secondaryButtonClass,
-} from "@/components/marketing/page-shell";
+  audienceMetrics,
+  destinations,
+  impactDate,
+  impactSources,
+  milestones,
+} from "./content";
+import { StoryLink } from "./story-link";
+import story from "./public-story.module.css";
+import css from "./impact.module.css";
 
-const trail = [
+// The site report and the live, filterable directory describe different
+// populations. Keep the report's historical totals with their period.
+const measures = [
   {
-    value: impactSources[0].value,
-    label: impactSources[0].label,
+    ...impactSources[0],
     art: "bag",
-    note: "Students explored healthcare through FP programs, from finding a listing to joining a school chapter.",
-    href: destinations.students,
-    action: "Explore student pathways",
+    note: "Students found healthcare opportunities, joined school chapters and took part in FP programs.",
+    link: { href: destinations.students, action: "Explore student pathways" },
   },
   {
     value: "200",
     label: "Verified opportunities listed",
     art: "scope",
-    note: "FP reviewed the listings. Eligibility, deadlines and availability can change, so check the provider’s page.",
-    href: milestones[0].href,
-    action: milestones[0].action,
+    note: `FP reviewed these listings by ${impactDate}. Check the provider’s page for current deadlines and requirements.`,
+    link: milestones[0],
   },
   {
     value: impactSources[1].value,
-    label: "Youth-intern wage funding",
+    label: milestones[1].title,
     art: "bridge",
-    note: "This figure covers documented or approved wage funding facilitated through partner programs. FP supervised about 300 youth interns. FP did not raise these funds or pay interns directly.",
-    href: milestones[1].href,
-    action: milestones[1].action,
+    note: "Workforce partners facilitated documented or approved wage funding. FP supervised about 300 youth interns. FP did not raise these funds or pay interns directly.",
+    link: milestones[1],
   },
   {
     value: "20K",
-    label: "Combined audience",
-    art: "experience/letter",
-    note: "FP’s estimate adds TikTok, LinkedIn and Instagram followers to newsletter subscribers. One person can appear on multiple channels.",
-    href: milestones[3].href,
-    action: milestones[3].action,
+    label: "Estimated combined audience",
+    art: "letter",
+    note: "This estimate adds TikTok, LinkedIn and Instagram followers to newsletter subscribers. One person can appear on multiple channels.",
+    link: milestones[3],
   },
-];
+] as const;
 
-function ImpactTrail() {
+// Match the road to each model rather than to a fixed page height. Each
+// segment meets its neighbour at the midpoint, including when text wraps.
+function Road() {
+  return (
+    <svg
+      className={css.road}
+      viewBox="0 0 100 100"
+      preserveAspectRatio="none"
+      fill="none"
+      aria-hidden
+    >
+      {[
+        ["M0 50 C16 50 21 30 50 30 S84 50 100 50", css.across],
+        ["M50 0 C50 20 32 23 32 50 S50 80 50 100", css.down],
+      ].map(([path, direction]) => (
+        <g key={direction} className={direction}>
+          <path d={path} />
+          <path d={path} />
+          <path d={path} />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+function ImpactReport() {
   return (
     <section
-      className="gd gd-trail gd-space"
+      className={css.report}
       id="organization-impact"
       aria-labelledby="gd-impact-report"
     >
-      <div className="gd-wrap">
-        <p className="gd-label">
-          {"FP team report · "}
-          {impactDate}
-        </p>
-        <h2 id="gd-impact-report">
-          {"Students, opportunities "}
-          <em>and support.</em>
-        </h2>
-        <ol className="gd-path">
-          {trail.map((metric, position) => (
-            <li key={metric.label}>
-              <div className="gd-model-stop">
-                <svg
-                  className="gd-track"
-                  width="100"
-                  height="100"
-                  viewBox="0 0 100 100"
-                  preserveAspectRatio="none"
-                  fill="none"
-                  aria-hidden
-                >
-                  <g className="gd-east">
-                    <path d="M0 50C14 50 24 28 50 28S86 50 100 50" />
-                    <path d="M0 50C14 50 24 28 50 28S86 50 100 50" />
-                  </g>
-                  <g className="gd-south">
-                    <path d="M50 0C50 16 23 22 23 50S50 84 50 100" />
-                    <path d="M50 0C50 16 23 22 23 50S50 84 50 100" />
-                  </g>
-                </svg>
-                <ObjectArt name={metric.art} />
+      <div className={story.wrap}>
+        <header className={css.mast}>
+          <p>FP team report · {impactDate}</p>
+          <EmphasizedHeading
+            as="h1"
+            id="gd-impact-report"
+            before="Our"
+            emphasis="impact."
+          />
+        </header>
+        <ol className={css.trail} role="list">
+          {measures.map(({ value, label, art, note, link }, i) => (
+            <li key={art}>
+              <div className={css.stop}>
+                <Road />
+                {art === "letter" ? (
+                  <ExperienceArt name={art} />
+                ) : (
+                  <Miniature art={art} eager={i === 0} />
+                )}
               </div>
-              <div className="gd-report-entry">
-                <h3>
-                  <strong>{metric.value}</strong>
-                  <span>{metric.label}</span>
-                </h3>
-                <p>{metric.note}</p>
-                <GuideLink href={metric.href} external={position === 3}>
-                  {metric.action}
-                </GuideLink>
+              <div className={css.figure}>
+                <h2>
+                  <strong>{value}</strong>
+                  <span>{label}</span>
+                </h2>
+                <p>{note}</p>
+                <StoryLink
+                  href={link.href}
+                  external={link.href.startsWith("https://")}
+                >
+                  {link.action}
+                </StoryLink>
               </div>
             </li>
           ))}
         </ol>
+        <div className={css.index}>
+          <StoryLink href="/#impact">Explore the {impactDate} mural</StoryLink>
+          <CampusLink href="#seminar-impact">
+            Jump to the seminar report <ArrowDown size={17} aria-hidden />
+          </CampusLink>
+        </div>
       </div>
     </section>
   );
 }
 
 function EventReach() {
+  const attendees = seminar.metrics.find(
+    ({ label }) => label === "Live attendees",
+  );
   return (
     <section
-      className="gd gd-event gd-space"
       id="seminar-impact"
+      className={`${story.dark} ${css.event}`}
       aria-labelledby="gd-seminar-title"
     >
-      <div className="gd-wrap">
-        <div className="gd-ticket-head">
-          <div>
-            <p className="gd-label">
-              Completed event ·{" "}
-              <time dateTime={seminar.isoDate}>{seminar.date}</time>
-            </p>
-            <h2 id="gd-seminar-title">
-              {"Global Healthcare "}
-              <em>Seminar</em>
-            </h2>
-            <p>
-              Students asked healthcare professionals about careers in medicine.
-              FP reported these figures for the seminar.
-            </p>
-            <GuideLink primary href={destinations.seminar}>
-              View the seminar recap
-            </GuideLink>
-          </div>
-          <div className="gd-stage">
-            <ObjectArt name="experience/sponsor" />
+      <div className={`${story.wrap} ${css.seminar}`}>
+        <div className={css.recap}>
+          <p>
+            Completed event ·{" "}
+            <time dateTime={seminar.isoDate}>{seminar.date}</time>
+          </p>
+          <EmphasizedHeading
+            as="h2"
+            id="gd-seminar-title"
+            before="Global Healthcare"
+            emphasis="Seminar"
+          />
+          <p>
+            Students asked healthcare professionals about careers in medicine.
+            FP reported these figures for the seminar.
+          </p>
+          <div className={story.actions}>
+            <StoryLink href={destinations.seminar} primary>
+              View the recap and recording
+            </StoryLink>
+            <StoryLink href={destinations.events}>Explore all events</StoryLink>
           </div>
         </div>
-        <div className="gd-audience-counts">
-          {audienceMetrics.map((metric) => (
-            <article key={metric.label}>
-              <h3>
-                <strong>{metric.value}</strong>
-                <span>{metric.label}</span>
-              </h3>
-              <p>{metric.definition}</p>
-            </article>
+        <div className={css.stage}>
+          <ExperienceArt name="sponsor" />
+        </div>
+        <dl className={css.results}>
+          {audienceMetrics.map(({ label, value, definition }) => (
+            <div key={label}>
+              <dt>
+                <strong>{value}</strong>
+                {label}
+              </dt>
+              <dd>{definition}</dd>
+            </div>
           ))}
-        </div>
-        <CampusLink className="gd-link" href={destinations.events}>
-          Explore all events
-          <ArrowRight size={17} aria-hidden />
-        </CampusLink>
+        </dl>
+        {attendees && (
+          <details className={css.explain}>
+            <summary>How did live attendance differ from peak viewers?</summary>
+            <p>
+              {attendees.value} people attended the live seminar according to
+              the event report. The peak viewer count reflects the largest
+              number watching at the same time. A registration records a
+              sign-up, whether or not the person attended.
+            </p>
+          </details>
+        )}
       </div>
     </section>
   );
@@ -165,54 +191,17 @@ function EventReach() {
 
 export function Impact() {
   return (
-    <React.Fragment>
-      <Intro
-        actions={
-          <React.Fragment>
-            <CampusLink
-              className={primaryButtonClass}
-              href="#organization-impact"
-            >
-              View the impact snapshot
-              <ArrowRight aria-hidden="true" className="size-4" />
-            </CampusLink>
-            <CampusLink className={secondaryButtonClass} href="/support">
-              View grants and support
-            </CampusLink>
-          </React.Fragment>
-        }
-        art="beacon"
-        eyebrow="Our impact"
-        title={
-          <React.Fragment>
-            {"Healthcare within "}
-            <em>reach.</em>
-          </React.Fragment>
-        }
-        description="Follow the path from looking for a first opportunity to getting support through a workforce program."
-        note={
-          <CampusLink href="/#impact">
-            Explore the November 2026 mural →
-          </CampusLink>
-        }
-      />
-      <ImpactTrail />
+    <div className={`fp-studio ${story.page}`}>
+      <ImpactReport />
       <EventReach />
-      <Closing
-        actions={
-          <React.Fragment>
-            <CampusLink className={secondaryButtonClass} href="/support">
-              Support the work
-            </CampusLink>
-            <CampusLink className={secondaryButtonClass} href="/partners">
-              Explore partnership
-            </CampusLink>
-          </React.Fragment>
-        }
-        description="Support student programs or work with Future Physicians to create clear, responsible pathways into healthcare."
-        eyebrow="Build the next chapter"
-        title="Help expand the next set of opportunities."
-      />
-    </React.Fragment>
+      <aside className={`${story.wrap} ${css.involve}`}>
+        <h2>Support student programs.</h2>
+        <StoryLink href={destinations.support}>
+          View grants and support
+        </StoryLink>
+        <StoryLink href="/sponsors">Sponsor a program</StoryLink>
+        <StoryLink href={destinations.partners}>Explore partnerships</StoryLink>
+      </aside>
+    </div>
   );
 }

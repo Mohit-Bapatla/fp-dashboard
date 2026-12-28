@@ -1,27 +1,32 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Plus, Search, X as CloseIcon } from "lucide-react";
-import {
-  Closing,
-  questionGroups,
-  ObjectArt,
-  GuideLink,
-  questions,
-} from "./shared";
-import * as React from "react";
-import { siteConfig } from "@/lib/site-config";
-import { CampusLink } from "./campus-link";
-import { secondaryButtonClass } from "@/components/marketing/page-shell";
+import { EmphasizedHeading } from "@/components/shared/emphasized-heading";
 import { Accordion } from "@base-ui/react/accordion";
+import {
+  ArrowRight,
+  ArrowUp,
+  ChevronDown,
+  Plus,
+  Search,
+  X,
+} from "lucide-react";
+import { useRef, useState } from "react";
+import { siteConfig } from "@/lib/site-config";
+import { ObjectArt } from "./artwork";
+import { ModelImage } from "./model-image";
+import { CampusLink } from "./campus-link";
+import { questionGroups, questions } from "./questions";
+import guide from "./guide.module.css";
+import styles from "./faq.module.css";
 
-const topics = [
-  "bag",
-  "scope",
-  "experience/guide",
-  "hospital",
-  "guide/event",
-  "experience/letter",
-];
+const topicArt: Record<string, string> = {
+  "student-accounts": "bag",
+  opportunities: "scope",
+  applications: "experience/guide",
+  partners: "hospital",
+  "chapters-events": "school",
+  "privacy-support": "experience/letter",
+};
 
 function Questions({
   items,
@@ -31,21 +36,25 @@ function Questions({
   topic: string;
 }) {
   return (
-    <React.Fragment>
+    <>
       <Accordion.Root
         aria-label={`${topic} questions`}
-        className="gd-switch gd-leaves"
+        className={styles.interactive}
         multiple
       >
         {items.map((item) => (
-          <Accordion.Item key={item.id} className="gd-leaf" value={item.id}>
+          <Accordion.Item
+            key={item.id}
+            className={styles.question}
+            value={item.id}
+          >
             <Accordion.Header>
               <Accordion.Trigger>
                 <span>{item.question}</span>
                 <Plus size={20} aria-hidden />
               </Accordion.Trigger>
             </Accordion.Header>
-            <Accordion.Panel className="gd-answer">
+            <Accordion.Panel className={styles.answer}>
               <p>{item.answer}</p>
             </Accordion.Panel>
           </Accordion.Item>
@@ -53,54 +62,87 @@ function Questions({
       </Accordion.Root>
       <noscript>
         {items.map((item) => (
-          <details key={item.id} className="gd-leaf">
+          <details key={item.id} className={styles.question}>
             <summary>{item.question}</summary>
             <p>{item.answer}</p>
           </details>
         ))}
       </noscript>
-    </React.Fragment>
+    </>
+  );
+}
+
+function TopicLinks({ groups }: { groups: typeof questionGroups }) {
+  return (
+    <nav aria-label="FAQ categories" className={styles.contents}>
+      {groups.map((group) => (
+        <CampusLink
+          key={group.id}
+          href={"#" + group.id}
+          onClick={(event) => {
+            const menu = event.currentTarget.closest("details");
+            if (menu) menu.open = false;
+          }}
+        >
+          {group.title}
+          <span>
+            <span className="sr-only">Questions </span>
+            {group.items.length}
+          </span>
+        </CampusLink>
+      ))}
+    </nav>
   );
 }
 
 function QuestionDesk() {
-  const [query, setQuery] = React.useState(""),
-    searchInput = React.useRef<HTMLInputElement>(null),
-    words = query.trim().toLowerCase().split(/\s+/),
-    groups = questionGroups.map((group) => ({
+  const [query, setQuery] = useState("");
+  const searchInput = useRef<HTMLInputElement>(null);
+  const menu = useRef<HTMLDetailsElement>(null);
+  const words = query.trim().toLowerCase().split(/\s+/);
+  const groups = questionGroups
+    .map((group) => ({
       ...group,
-      items: group.items.filter((item) =>
-        words.every((word) =>
-          [group.title, item.question, item.answer]
-            .join(" ")
-            .toLowerCase()
-            .includes(word),
-        ),
-      ),
-    })),
-    total = groups.reduce((count, group) => count + group.items.length, 0),
-    searching = !!query.trim();
+      items: group.items.filter((item) => {
+        const text = [group.title, item.question, item.answer]
+          .join(" ")
+          .toLowerCase();
+        return words.every((word) => text.includes(word));
+      }),
+    }))
+    .filter((group) => group.items.length);
+  const total = groups.reduce((count, group) => count + group.items.length, 0);
+  const searching = !!query.trim();
+
   function clearSearch() {
     setQuery("");
-    searchInput.current?.focus({
-      preventScroll: true,
-    });
+    searchInput.current?.focus();
   }
+
   return (
-    <div className="gd gd-questions">
-      <div className="gd-directory" id="topics">
-        <div className="gd-wrap">
-          <div className="gd-question-head">
-            <div>
-              <p className="gd-label">Frequently asked questions</p>
-              <h1>
-                {"How can we "}
-                <em>help?</em>
-              </h1>
-            </div>
-            <div>
+    <div className={`fp-studio ${guide.guide} ${styles.faq}`}>
+      <header className={guide.helpMast} id="topics" tabIndex={-1}>
+        <div
+          className={`${guide.wrap} ${guide.helpIntro} ${styles.searchLayout}`}
+        >
+          <EmphasizedHeading
+            as="h1"
+            before="Frequently asked"
+            emphasis="questions"
+          />
+          <ModelImage
+            src="/model/guide/cardfile.webp"
+            srcSet="/model/guide/cardfile-sm.webp 440w, /model/guide/cardfile.webp 880w"
+            sizes="(max-width: 759px) 27vw, (max-width: 1320px) 31vw, 410px"
+            width={880}
+            height={581}
+            fetchPriority="high"
+            alt=""
+          />
+          <div className={styles.lookup}>
+            <div className={styles.interactive}>
               <div
-                className="gd-switch gd-lookup"
+                className={styles.field}
                 role="search"
                 aria-label="Frequently asked questions"
               >
@@ -113,7 +155,10 @@ function QuestionDesk() {
                   id="question-search"
                   ref={searchInput}
                   value={query}
-                  onChange={(event) => setQuery(event.target.value)}
+                  onChange={(event) => {
+                    if (menu.current) menu.current.open = false;
+                    setQuery(event.target.value);
+                  }}
                   placeholder="Find a question or answer"
                   autoComplete="off"
                 />
@@ -123,67 +168,112 @@ function QuestionDesk() {
                     onClick={clearSearch}
                     aria-label="Clear search"
                   >
-                    <CloseIcon aria-hidden size={19} />
+                    <X aria-hidden size={19} />
                   </button>
                 )}
               </div>
-              <div className="gd-faq-links">
-                <GuideLink href={siteConfig.contact.generalSupport.href}>
-                  Contact support
-                </GuideLink>
-                <GuideLink href="/opportunities">
-                  Explore opportunities
-                </GuideLink>
+              <div className={styles.results} role="status">
+                {!searching
+                  ? `${total} questions across ${groups.length} topics`
+                  : total
+                    ? total +
+                      (total === 1
+                        ? " matching question"
+                        : " matching questions")
+                    : "No matching questions. Try a shorter phrase or clear your search."}
               </div>
             </div>
-          </div>
-          <nav aria-label="FAQ categories" className="gd-tiles">
-            {groups.map((group, index) => (
-              <CampusLink
-                key={group.id}
-                className="gd-topic"
-                href={"#" + group.id}
-                hidden={!group.items.length}
-              >
-                <ObjectArt name={topics[index]} />
-                <span>{group.title}</span>
-                <ArrowDown aria-hidden size={15} />
-              </CampusLink>
-            ))}
-          </nav>
-          <div className="gd-results" role="status">
-            {searching &&
-              (total
-                ? total +
-                  (total === 1 ? " matching question" : " matching questions")
-                : "No matching questions. Try a shorter phrase or clear your search.")}
+            <CampusLink
+              className={guide.link}
+              href={siteConfig.contact.generalSupport.href}
+            >
+              Contact support <ArrowRight aria-hidden size={17} />
+            </CampusLink>
           </div>
         </div>
-      </div>
-      <div className="gd-wrap gd-volumes">
-        {groups.map((group, index) => (
-          <section
-            key={group.id}
-            className="gd-volume"
-            id={group.id}
-            aria-labelledby={group.id + "-label"}
-            hidden={!group.items.length}
-          >
-            <div className="gd-binding">
-              <ObjectArt name={topics[index]} />
-              <h2 id={group.id + "-label"}>{group.title}</h2>
-              <CampusLink href="#topics" className="gd-link">
-                {"All topics "}
-                <ArrowUp size={16} aria-hidden />
-              </CampusLink>
+      </header>
+      <div className={guide.wrap}>
+        {total ? (
+          <div className={styles.index}>
+            <div className={styles.rail}>
+              <p>Browse by topic</p>
+              <TopicLinks groups={groups} />
             </div>
-            <Questions items={group.items} topic={group.title} />
-          </section>
-        ))}
-        <div className="gd-actions gd-guide-end">
+            <div>
+              <details
+                className={styles.mobile}
+                ref={menu}
+                hidden={groups.length < 2}
+              >
+                <summary>
+                  Browse by topic <ChevronDown size={20} aria-hidden />
+                </summary>
+                <TopicLinks groups={groups} />
+              </details>
+              {groups.map((group, index) => (
+                <section
+                  key={group.id}
+                  className={styles.group}
+                  id={group.id}
+                  tabIndex={-1}
+                  aria-labelledby={group.id + "-label"}
+                >
+                  <div className={styles.groupHead}>
+                    <h2 id={group.id + "-label"}>
+                      <ObjectArt
+                        name={topicArt[group.id] ?? "experience/guide"}
+                      />
+                      {group.title}
+                    </h2>
+                    {(searching || index > 0) && (
+                      <CampusLink
+                        href="#topics"
+                        className={guide.link}
+                        onClick={() => setQuery("")}
+                      >
+                        All topics <ArrowUp size={15} aria-hidden />
+                      </CampusLink>
+                    )}
+                  </div>
+                  <Questions items={group.items} topic={group.title} />
+                </section>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className={styles.empty}>
+            <h2>Try a single word</h2>
+            <p>
+              Search for a topic such as “eligibility”, “funding” or “profile”.
+            </p>
+            <button
+              type="button"
+              className={guide.button}
+              onClick={clearSearch}
+            >
+              Show all questions
+            </button>
+            <CampusLink className={guide.link} href="/contact">
+              Contact Future Physicians <ArrowRight size={17} aria-hidden />
+            </CampusLink>
+          </div>
+        )}
+        <div className={styles.more}>
           <p>Always check the host’s official requirements before applying.</p>
-          <GuideLink href="/students">For students</GuideLink>
-          <GuideLink href="/partners">For partners</GuideLink>
+          <CampusLink className={guide.link} href="/opportunities">
+            Explore opportunities <ArrowRight size={16} aria-hidden />
+          </CampusLink>
+          <CampusLink className={guide.link} href="/students">
+            For students <ArrowRight size={16} aria-hidden />
+          </CampusLink>
+          <CampusLink className={guide.link} href="/partners">
+            For partners <ArrowRight size={16} aria-hidden />
+          </CampusLink>
+          {total > 0 && (
+            <CampusLink className={guide.link} href="/contact">
+              Contact Future Physicians <ArrowRight size={16} aria-hidden />
+            </CampusLink>
+          )}
         </div>
       </div>
     </div>
@@ -205,7 +295,7 @@ const resources = {
 
 export function FAQ() {
   return (
-    <React.Fragment>
+    <>
       <script
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(resources),
@@ -213,16 +303,6 @@ export function FAQ() {
         type="application/ld+json"
       />
       <QuestionDesk />
-      <Closing
-        actions={
-          <CampusLink className={secondaryButtonClass} href="/contact">
-            Contact Future Physicians
-          </CampusLink>
-        }
-        description="Find the right person for student support, a program partnership or a gift."
-        eyebrow="Contact"
-        title="Still have a question?"
-      />
-    </React.Fragment>
+    </>
   );
 }
