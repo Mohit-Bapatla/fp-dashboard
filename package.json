@@ -39,7 +39,7 @@
     "clsx": "^2.1.1",
     "dotenv": "^17.4.2",
     "lucide-react": "^1.16.0",
-    "mammoth": "^1.12.0",
+    "mammoth": "1.12.3",
     "next": "16.5.3",
     "openai": "^6.48.0",
     "pdf-parse": "^2.4.5",
@@ -72,6 +72,9 @@
     "@prisma/config": {
       "effect": "3.22.6"
     },
-    "@clerk/shared": "4.13.1"
+    "@clerk/shared": "4.13.1",
+    "prisma": {
+      "mysql2": "3.25.0"
+    }
   }
 }
