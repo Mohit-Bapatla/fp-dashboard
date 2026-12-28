@@ -8,6 +8,7 @@ import {
   formatDatabaseCalendarDate,
 } from "@/lib/notifications/reminder-schedule";
 import { isApplicationTaskReminderRelevant } from "@/lib/notifications/student-reminder-rules";
+import { getOpeningTiming } from "@/lib/opportunities/opening";
 import { studentDirectoryOpportunityWhere } from "@/lib/opportunities/student-visibility";
 
 export type WeeklyPlanItemCategory =
@@ -177,6 +178,7 @@ export async function getStudentWeeklyPlan({
           opportunity: {
             select: {
               availabilityStatus: true,
+              deadline: true,
               id: true,
               opensAt: true,
               organization: { select: { name: true } },
@@ -325,7 +327,11 @@ export async function getStudentWeeklyPlan({
   );
 
   for (const opportunity of openingOpportunities.values()) {
-    if (!opportunity.opensAt) continue;
+    if (
+      !opportunity.opensAt ||
+      getOpeningTiming(opportunity, now) !== "scheduled"
+    )
+      continue;
     const days = differenceInStudentCalendarDays(
       opportunity.opensAt,
       now,

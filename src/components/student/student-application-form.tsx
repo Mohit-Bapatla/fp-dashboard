@@ -12,6 +12,8 @@ import {
 import { formatResumeDate } from "@/lib/student/resume-date";
 
 type StudentApplicationFormProps = {
+  detailHref: string;
+  directoryQuery: string;
   opportunityId: string;
   recommendationSource?: string;
   resumes: Array<{
@@ -25,17 +27,15 @@ function SubmitButton() {
   const { pending } = useFormStatus();
 
   return (
-    <button
-      className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-      disabled={pending}
-      type="submit"
-    >
-      {pending ? "Submitting..." : "Submit application"}
+    <button className="workspace-action" disabled={pending} type="submit">
+      {pending ? "Submitting…" : "Submit application"}
     </button>
   );
 }
 
 export function StudentApplicationForm({
+  detailHref,
+  directoryQuery,
   opportunityId,
   recommendationSource,
   resumes,
@@ -71,6 +71,7 @@ export function StudentApplicationForm({
   return (
     <form action={action} className="space-y-6" ref={formRef}>
       <input name="opportunityId" type="hidden" value={opportunityId} />
+      <input name="directoryQuery" type="hidden" value={directoryQuery} />
       <input
         name="recommendationSource"
         type="hidden"
@@ -79,7 +80,7 @@ export function StudentApplicationForm({
 
       {state.formError ? (
         <p
-          className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive focus-visible:ring-offset-2"
+          className="rounded-lg border border-error/40 bg-error/10 px-3 py-2 text-sm text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error focus-visible:ring-offset-2"
           ref={formErrorRef}
           role="alert"
           tabIndex={-1}
@@ -96,8 +97,7 @@ export function StudentApplicationForm({
           Select resume
         </legend>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          Choose the resume you want Future Physicians to attach to this
-          application.
+          Choose a resume to attach to your application.
         </p>
         <div
           aria-describedby={
@@ -111,14 +111,14 @@ export function StudentApplicationForm({
         >
           {resumes.map((resume, index) => (
             <label
-              className="flex cursor-pointer gap-3 rounded-lg border border-border bg-muted/30 p-4 transition hover:bg-muted"
+              className="flex cursor-pointer gap-3 rounded-xl border border-border p-4 transition hover:bg-muted has-checked:border-primary has-checked:bg-muted"
               key={resume.id}
             >
               <input
                 aria-describedby={
                   state.fieldErrors.resumeId ? "resumeId-error" : undefined
                 }
-                className="mt-1"
+                className="mt-0.5 size-5 shrink-0 accent-primary"
                 defaultChecked={
                   state.values.resumeId
                     ? state.values.resumeId === resume.id
@@ -142,7 +142,7 @@ export function StudentApplicationForm({
           ))}
         </div>
         {state.fieldErrors.resumeId ? (
-          <p className="mt-2 text-sm text-destructive" id="resumeId-error">
+          <p className="mt-2 text-sm text-error" id="resumeId-error">
             {state.fieldErrors.resumeId}
           </p>
         ) : null}
@@ -151,35 +151,35 @@ export function StudentApplicationForm({
       <label className="block text-base font-semibold text-foreground">
         Short statement
         <span className="mt-2 block text-sm font-normal leading-6 text-muted-foreground">
-          Optional. Share anything the team should know about your interest in
-          this opportunity.
+          Optional. Tell the team about your interest in this opportunity.
         </span>
         <textarea
           aria-describedby={
             state.fieldErrors.statement ? "statement-error" : undefined
           }
           aria-invalid={Boolean(state.fieldErrors.statement)}
-          className="mt-3 block w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none transition placeholder:text-muted-foreground focus:border-primary"
+          className="workspace-field mt-3"
           defaultValue={state.values.statement}
           id="statement"
           maxLength={applicationStatementMaxLength}
           name="statement"
-          placeholder="I am interested in this opportunity because..."
+          placeholder="What draws you to this program?"
           rows={6}
         />
       </label>
       {state.fieldErrors.statement ? (
-        <p className="text-sm text-destructive" id="statement-error">
+        <p className="text-sm text-error" id="statement-error">
           {state.fieldErrors.statement}
         </p>
       ) : null}
 
+      <p className="text-sm leading-6 text-muted-foreground">
+        Submitting sends your application with your selected resume and any
+        statement you added. Check both before continuing.
+      </p>
       <div className="flex flex-wrap gap-3">
         <SubmitButton />
-        <Link
-          className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border px-4 text-sm font-medium text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-          href={`/dashboard/student/opportunities/${opportunityId}`}
-        >
+        <Link className="workspace-secondary" href={detailHref}>
           Back to opportunity
         </Link>
       </div>

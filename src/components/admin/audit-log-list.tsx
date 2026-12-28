@@ -53,7 +53,7 @@ export function AuditLogList({ auditLogs }: AuditLogListProps) {
   if (auditLogs.length === 0) {
     return (
       <section className="rounded-lg border border-border bg-background p-8 text-center shadow-sm">
-        <h2 className="text-lg font-semibold text-foreground">No audit logs</h2>
+        <h2 className="workspace-title">No audit logs</h2>
         <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
           Successful workflow actions will appear here after they are recorded.
         </p>
@@ -62,16 +62,14 @@ export function AuditLogList({ auditLogs }: AuditLogListProps) {
   }
 
   return (
-    <section className="rounded-lg border border-border bg-background shadow-sm">
+    <section className="workspace-records">
       <div className="border-b border-border p-5">
-        <h2 className="text-lg font-semibold text-foreground">
-          Recent audit events
-        </h2>
+        <h2 className="workspace-title">Recent audit events</h2>
       </div>
       <div className="divide-y divide-border">
         {auditLogs.map((auditLog) => (
           <article
-            className="grid gap-4 p-5 lg:grid-cols-[1fr_220px]"
+            className="grid gap-2 px-4 py-3 md:grid-cols-[minmax(0,1fr)_auto]"
             key={auditLog.id}
           >
             <div className="min-w-0">
@@ -91,9 +89,12 @@ export function AuditLogList({ auditLogs }: AuditLogListProps) {
                   Entity ID: {auditLog.entityId}
                 </p>
               ) : null}
-              <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted p-3 text-xs leading-5 text-muted-foreground">
-                {formatMetadata(auditLog.metadata)}
-              </pre>
+              <details className="workspace-disclosure">
+                <summary>Event metadata</summary>
+                <pre className="whitespace-pre-wrap rounded-md bg-muted p-3 text-xs leading-5 text-muted-foreground">
+                  {formatMetadata(auditLog.metadata)}
+                </pre>
+              </details>
             </div>
             <p className="text-sm font-medium text-muted-foreground lg:text-right">
               {formatDate(auditLog.createdAt)}

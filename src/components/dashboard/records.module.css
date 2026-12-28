@@ -1,0 +1,189 @@
+.records {
+  container-type: inline-size;
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  font-size: 0.87rem;
+  line-height: 1.52;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.records table {
+  width: 100%;
+  table-layout: fixed;
+  text-align: left;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.records th,
+.records td {
+  vertical-align: middle;
+  padding: 0.8rem 1rem;
+}
+.records thead th {
+  font-size: 0.8rem;
+  font-weight: 760;
+  color: #415f52;
+  background-color: var(--muted);
+}
+.records thead th:first-child {
+  border-top-left-radius: var(--radius-panel);
+}
+.records thead th:last-child {
+  border-top-right-radius: var(--radius-panel);
+}
+.records tbody th {
+  font-weight: inherit;
+}
+.records tbody tr > * {
+  border-top: 1px solid var(--border);
+}
+.records tbody tr:is(:focus-within, :hover) {
+  background-color: #f4f8ef;
+}
+.records a {
+  font-weight: 760;
+  color: var(--primary);
+  text-underline-offset: 0.2em;
+}
+.records a:hover {
+  text-decoration: underline;
+}
+.records p {
+  margin-top: 0.24rem;
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+}
+.label {
+  display: none;
+}
+
+@container (width < 53rem) {
+  .records table,
+  .records tbody {
+    display: block;
+  }
+  .records thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .records tbody tr {
+    display: grid;
+    padding: 1rem;
+    gap: 0.55rem;
+  }
+  .records tbody tr + tr {
+    border-top: 1px solid var(--border);
+  }
+  .records tbody tr > * {
+    border: none;
+    padding: 0;
+  }
+  .records tbody th {
+    display: block;
+    padding-bottom: 0.22rem;
+  }
+  .records tbody td {
+    display: grid;
+    grid-template-columns: minmax(5rem, 0.6fr) minmax(0, 1fr);
+    gap: 0.7rem;
+    align-items: baseline;
+  }
+  .label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 760;
+    color: var(--muted-foreground);
+  }
+}
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.36rem;
+  justify-content: center;
+  padding: 0.5rem 0.67rem;
+  min-height: 2.75rem;
+  font-weight: 760;
+  font-size: 0.825rem;
+  color: var(--primary);
+  border: 1px solid #b4c7b7;
+  border-radius: 0.7rem;
+  transition: background-color 150ms;
+}
+.trigger svg {
+  transition: transform 160ms;
+}
+.trigger[data-popup-open] svg {
+  transform: rotate(180deg);
+}
+.trigger:hover,
+.trigger[data-popup-open],
+.popup :is(a, button:enabled):hover {
+  background: var(--muted);
+}
+.positioner {
+  z-index: 55;
+}
+.popup {
+  width: min(16rem, var(--available-width));
+  max-height: var(--available-height);
+  overflow-y: auto;
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 0.45rem;
+  box-shadow: var(--elevation);
+  font: 540 0.86rem/1.45 var(--reading);
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+  transition: opacity 160ms;
+}
+.popup:is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+}
+.popupTitle {
+  padding: 0.5rem 0.65rem 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 760;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 0.25rem;
+}
+.popup :is(a, button) {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  gap: 0.55rem;
+  min-height: 2.75rem;
+  align-items: center;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.65rem;
+}
+.popup :is(a, button) svg {
+  flex: none;
+}
+.popup button:disabled {
+  color: var(--muted-foreground);
+  cursor: not-allowed;
+}
+
+@container (width < 53rem) {
+  .records tbody tr:first-child {
+    border-top-left-radius: var(--radius-panel);
+    border-top-right-radius: var(--radius-panel);
+  }
+  .records tbody tr:last-child {
+    border-bottom-left-radius: var(--radius-panel);
+    border-bottom-right-radius: var(--radius-panel);
+  }
+  .records tbody td:has(.trigger) {
+    display: block;
+  }
+  .records tbody td:has(.trigger) .label {
+    display: none;
+  }
+}

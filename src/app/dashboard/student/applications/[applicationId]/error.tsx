@@ -1,6 +1,6 @@
 "use client";
 
-import * as Sentry from "@sentry/nextjs";
+import { reportBrowserError } from "@/lib/monitoring/client";
 import Link from "next/link";
 import { useEffect } from "react";
 
@@ -12,7 +12,7 @@ export default function ApplicationWorkspaceError({
   reset: () => void;
 }) {
   useEffect(() => {
-    Sentry.captureException(error);
+    reportBrowserError(error);
   }, [error]);
 
   return (
@@ -41,11 +41,7 @@ export default function ApplicationWorkspaceError({
           </p>
         ) : null}
         <div className="mt-7 flex flex-wrap justify-center gap-3">
-          <button
-            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground"
-            onClick={reset}
-            type="button"
-          >
+          <button className="workspace-action" onClick={reset} type="button">
             Try again
           </button>
           <Link
@@ -55,7 +51,8 @@ export default function ApplicationWorkspaceError({
             Contact support
           </Link>
           <Link
-            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border px-5 text-sm font-semibold"
+            prefetch={false}
+            className="workspace-secondary"
             href="/dashboard/student/applications"
           >
             Back to applications

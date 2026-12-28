@@ -46,7 +46,7 @@ export function StudentCustomTaskForm({
         <label className="block text-sm font-medium text-foreground">
           Application
           <select
-            className="mt-2 block min-h-10 w-full rounded-lg border border-border bg-background px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            className="workspace-field mt-2"
             name="applicationId"
             required
           >
@@ -60,17 +60,13 @@ export function StudentCustomTaskForm({
         </label>
         <label className="block text-sm font-medium text-foreground">
           Due date (optional)
-          <input
-            className="mt-2 block min-h-10 w-full rounded-lg border border-border bg-background px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-            name="dueAt"
-            type="date"
-          />
+          <input className="workspace-field mt-2" name="dueAt" type="date" />
         </label>
       </div>
       <label className="block text-sm font-medium text-foreground">
         Task title
         <input
-          className="mt-2 block min-h-10 w-full rounded-lg border border-border bg-background px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          className="workspace-field mt-2"
           maxLength={240}
           name="title"
           required
@@ -79,7 +75,7 @@ export function StudentCustomTaskForm({
       <label className="block text-sm font-medium text-foreground">
         Private description (optional)
         <textarea
-          className="mt-2 block w-full rounded-lg border border-border bg-background px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          className="workspace-field mt-2"
           maxLength={2000}
           name="description"
           rows={3}
@@ -94,11 +90,7 @@ export function StudentCustomTaskForm({
         />
         Include this task in calculated progress
       </label>
-      <button
-        className="inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-        disabled={pending}
-        type="submit"
-      >
+      <button className="workspace-action" disabled={pending} type="submit">
         {pending ? "Adding task" : "Add private task"}
       </button>
       {state.error ? (

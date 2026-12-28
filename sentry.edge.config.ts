@@ -1,5 +1,6 @@
 import * as Sentry from "@sentry/nextjs";
 
+import { dataCollection } from "./src/lib/monitoring/collection";
 import { redactSentryEvent } from "./src/lib/monitoring/redaction";
 
 Sentry.init({
@@ -9,7 +10,7 @@ Sentry.init({
   ),
   environment: process.env.SENTRY_ENVIRONMENT || process.env.NODE_ENV,
   release: process.env.VERCEL_GIT_COMMIT_SHA,
-  sendDefaultPii: false,
+  dataCollection,
   tracesSampleRate: 0,
   beforeSend: redactSentryEvent,
 });

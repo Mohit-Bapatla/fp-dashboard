@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { siteConfig } from "@/lib/site-config";
 
 const socialImage = {
-  alt: "Future Physicians — Build your path into healthcare",
+  alt: "Future Physicians — From classroom to clinic",
   height: 909,
   url: "/og.png",
   width: 1731,

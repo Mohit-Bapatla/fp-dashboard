@@ -160,6 +160,34 @@ describe("student reminder rules", () => {
     ).toHaveLength(0);
   });
 
+  it.each([
+    ["OPEN", "2026-07-13T20:00:00Z", "2026-07-13T16:00:00Z"],
+    ["ROLLING", "2026-07-13T20:00:00Z", "2026-07-13T16:00:00Z"],
+    ["OPENING_SOON", "2026-07-13T00:00:00Z", "2026-07-13T16:00:00Z"],
+    ["OPENING_SOON", "2026-07-14T00:00:00Z", "2026-07-14T01:00:00Z"],
+    ["CLOSED", "2026-07-14T00:00:00Z", "2026-07-13T16:00:00Z"],
+  ])(
+    "avoids premature or stale alerts for %s at %s as of %s",
+    (availabilityStatus, opensAt, now) => {
+      const app = application();
+      app.opportunity.availabilityStatus = availabilityStatus;
+      app.opportunity.opensAt = new Date(opensAt);
+      const reminders = buildStudentReminderCandidates({
+        applications: [app],
+        now: new Date(now),
+        preference: enabledPreference,
+        savedOpportunities: [
+          { followReopening: true, opportunity: app.opportunity },
+        ],
+        timezone: "America/Chicago",
+        userId: "user-1",
+      });
+      expect(
+        reminders.filter((item) => item.type.startsWith("OPPORTUNITY_OPEN")),
+      ).toHaveLength(0);
+    },
+  );
+
   it("creates a timezone-aware interview-tomorrow reminder", () => {
     const app = {
       ...application(),

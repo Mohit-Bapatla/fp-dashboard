@@ -61,7 +61,7 @@ export function StudentPlacementRequestForm() {
             state.fieldErrors.title ? "placement-title-error" : undefined
           }
           aria-invalid={Boolean(state.fieldErrors.title)}
-          className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition placeholder:text-muted-foreground focus:border-foreground"
+          className="workspace-field mt-2"
           defaultValue={state.values.title}
           id="placement-title"
           name="title"
@@ -82,7 +82,7 @@ export function StudentPlacementRequestForm() {
         <label className="block text-sm font-medium text-foreground">
           Requested specialties
           <textarea
-            className="mt-2 min-h-28 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition placeholder:text-muted-foreground focus:border-foreground"
+            className="workspace-field mt-2 min-h-28"
             defaultValue={state.values.requestedSpecialties}
             name="requestedSpecialties"
             placeholder="Cardiology, pediatrics, emergency medicine"
@@ -95,7 +95,7 @@ export function StudentPlacementRequestForm() {
         <label className="block text-sm font-medium text-foreground">
           Availability
           <textarea
-            className="mt-2 min-h-28 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition placeholder:text-muted-foreground focus:border-foreground"
+            className="workspace-field mt-2 min-h-28"
             defaultValue={state.values.availability}
             name="availability"
             placeholder="Weekends, weekday afternoons, summer break"
@@ -134,7 +134,7 @@ export function StudentPlacementRequestForm() {
         <label className="block text-sm font-medium text-foreground">
           Location preference
           <input
-            className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition placeholder:text-muted-foreground focus:border-foreground"
+            className="workspace-field mt-2"
             defaultValue={state.values.locationPreference}
             name="locationPreference"
             placeholder="Dallas, TX"
@@ -143,7 +143,7 @@ export function StudentPlacementRequestForm() {
         <label className="block text-sm font-medium text-foreground">
           Remote preference
           <select
-            className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+            className="workspace-field mt-2"
             defaultValue={state.values.remotePreference}
             name="remotePreference"
           >
@@ -156,7 +156,7 @@ export function StudentPlacementRequestForm() {
         <label className="block text-sm font-medium text-foreground">
           Urgency
           <select
-            className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+            className="workspace-field mt-2"
             defaultValue={state.values.urgency}
             name="urgency"
           >
@@ -178,7 +178,7 @@ export function StudentPlacementRequestForm() {
               : undefined
           }
           aria-invalid={Boolean(state.fieldErrors.description)}
-          className="mt-2 min-h-32 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition placeholder:text-muted-foreground focus:border-foreground"
+          className="workspace-field mt-2 min-h-32"
           defaultValue={state.values.description}
           id="placement-description"
           name="description"
@@ -199,11 +199,7 @@ export function StudentPlacementRequestForm() {
         placement request, but it is not required for this stage.
       </div>
 
-      <button
-        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-        disabled={pending}
-        type="submit"
-      >
+      <button className="workspace-action" disabled={pending} type="submit">
         <Send aria-hidden="true" className="h-4 w-4" />
         {pending ? "Submitting" : "Submit request"}
       </button>

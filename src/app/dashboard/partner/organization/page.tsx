@@ -1,104 +1,106 @@
+import { statusLabel } from "@/components/dashboard/overview";
+import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 import { Building2 } from "lucide-react";
 
-import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { EmptyState } from "@/components/dashboard/empty-state";
-import { RoleBadge } from "@/components/dashboard/role-badge";
-import { StatCard } from "@/components/dashboard/stat-card";
+import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
 import { getCurrentPartnerContext } from "@/lib/partner/context";
-import { getPartnerNavItems } from "@/lib/partner/navigation";
 
 export default async function PartnerOrganizationPage() {
   const { memberships, primaryOrganization } = await getCurrentPartnerContext();
 
   return (
-    <DashboardShell
-      navItems={getPartnerNavItems("/dashboard/partner/organization")}
-      role="partner"
-    >
-      <div className="space-y-8">
-        <header className="rounded-xl border border-border bg-background p-6 shadow-sm">
-          <RoleBadge className="mb-5" role="partner" />
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-            Organization profile
-          </p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-normal text-foreground">
-            Organization
-          </h1>
-          <p className="mt-4 max-w-3xl text-base leading-7 text-muted-foreground">
-            Review the partner organization records linked to your account.
-          </p>
-        </header>
+    <div className="space-y-5 sm:space-y-6">
+      <DashboardHeading
+        eyebrow="Organization profile"
+        title="Organization"
+        description="Review the partner organization records linked to your account."
+      />
 
-        {!primaryOrganization ? (
-          <EmptyState
-            description="Your partner account is not linked to an organization yet. An admin can approve and link your account from the admin partners page."
-            icon={Building2}
-            title="Organization not connected"
-          />
-        ) : (
-          <>
-            <section className="grid gap-4 md:grid-cols-3">
-              <StatCard
-                helper="Organizations linked to your account."
-                label="Linked organizations"
-                value={memberships.length.toString()}
-              />
-              <StatCard
-                helper="Current verification state."
-                label="Verification"
-                value={primaryOrganization.verificationStatus}
-              />
-              <StatCard
-                helper="Operational partner status."
-                label="Partner status"
-                value={primaryOrganization.status}
-              />
-            </section>
+      {!primaryOrganization ? (
+        <EmptyState
+          description="Ask Future Physicians to connect your account. Your organization profile will appear here once it’s linked."
+          icon={Building2}
+          title="Organization not connected"
+          action={{ label: "Contact support", href: "/dashboard/support" }}
+        />
+      ) : (
+        <>
+          <StatGroup>
+            <StatCard
+              helper="Organizations linked to your account."
+              label="Linked organizations"
+              value={memberships.length.toString()}
+            />
+            <StatCard
+              helper="Current verification state."
+              label="Verification"
+              value={statusLabel(primaryOrganization.verificationStatus)}
+            />
+            <StatCard
+              helper="Operational partner status."
+              label="Partner status"
+              value={statusLabel(primaryOrganization.status)}
+            />
+          </StatGroup>
 
-            <section className="rounded-xl border border-border bg-background p-6 shadow-sm">
-              <h2 className="text-xl font-semibold text-foreground">
-                {primaryOrganization.name}
-              </h2>
-              <dl className="mt-6 grid gap-4 md:grid-cols-2">
-                <OrganizationDetail
-                  label="Type"
-                  value={primaryOrganization.type}
-                />
-                <OrganizationDetail
-                  label="Contact email"
-                  value={primaryOrganization.contactEmail}
-                />
-                <OrganizationDetail
-                  label="Website"
-                  value={primaryOrganization.website}
-                />
-                <OrganizationDetail
-                  label="Location"
-                  value={
-                    primaryOrganization.location ||
-                    [
-                      primaryOrganization.city,
-                      primaryOrganization.state,
-                      primaryOrganization.country,
-                    ]
-                      .filter(Boolean)
-                      .join(", ")
-                  }
-                />
-              </dl>
-              <div className="mt-6 rounded-lg border border-border bg-muted/35 p-4">
-                <p className="text-sm font-medium text-foreground">
-                  Description
-                </p>
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  {primaryOrganization.description || "Not provided."}
-                </p>
-              </div>
+          <section className="workspace-panel">
+            <h2 className="workspace-title">{primaryOrganization.name}</h2>
+            <dl className="mt-6 grid gap-4 md:grid-cols-2">
+              <OrganizationDetail
+                label="Type"
+                value={primaryOrganization.type}
+              />
+              <OrganizationDetail
+                label="Contact email"
+                value={primaryOrganization.contactEmail}
+              />
+              <OrganizationDetail
+                label="Website"
+                value={primaryOrganization.website}
+              />
+              <OrganizationDetail
+                label="Location"
+                value={
+                  primaryOrganization.location ||
+                  [
+                    primaryOrganization.city,
+                    primaryOrganization.state,
+                    primaryOrganization.country,
+                  ]
+                    .filter(Boolean)
+                    .join(", ")
+                }
+              />
+            </dl>
+            <div className="mt-6 rounded-lg border border-border bg-muted/35 p-4">
+              <p className="text-sm font-medium text-foreground">Description</p>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                {primaryOrganization.description || "Not provided."}
+              </p>
+            </div>
+          </section>
+          {memberships.length > 1 && (
+            <section className="workspace-panel">
+              <h2 className="workspace-title">Other linked organizations</h2>
+              <ul className="mt-3 divide-y divide-border">
+                {memberships.slice(1).map(({ organization }) => (
+                  <li
+                    key={organization.id}
+                    className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"
+                  >
+                    <strong>{organization.name}</strong>
+                    <span className="workspace-badge workspace-info">
+                      {statusLabel(organization.verificationStatus)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </section>
-          </>
-        )}
-      </div>
-    </DashboardShell>
+          )}
+        </>
+      )}
+    </div>
   );
 }
 

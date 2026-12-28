@@ -22,10 +22,7 @@ export function StudentWeeklyPlanPreview({
   plan: StudentWeeklyPlan;
 }) {
   return (
-    <section
-      className="rounded-xl border border-border bg-background p-6 shadow-sm"
-      id="weekly-plan"
-    >
+    <section className="workspace-panel" id="weekly-plan">
       <div className="flex items-start gap-4">
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-border bg-muted text-primary">
           <CalendarCheck2 aria-hidden="true" className="h-5 w-5" />
@@ -34,9 +31,7 @@ export function StudentWeeklyPlanPreview({
           <p className="text-sm font-semibold uppercase tracking-[0.16em] text-primary">
             Weekly preview
           </p>
-          <h2 className="mt-2 text-lg font-semibold text-foreground">
-            Your FP plan for this week
-          </h2>
+          <h2 className="mt-2 workspace-title">Your FP plan for this week</h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
             Built from application deadlines, required tasks, interviews, and
             verified opportunities. Timezone: {plan.timezone}.
@@ -65,10 +60,7 @@ export function StudentWeeklyPlanPreview({
                     {item.detail}
                   </p>
                 </div>
-                <Link
-                  className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-border px-3 text-sm font-medium text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                  href={item.actionUrl}
-                >
+                <Link className="workspace-secondary" href={item.actionUrl}>
                   Open
                   <ArrowRight aria-hidden="true" className="h-4 w-4" />
                 </Link>

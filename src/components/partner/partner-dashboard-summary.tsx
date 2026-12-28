@@ -50,32 +50,28 @@ export function PartnerDashboardSummary({
   const isVerified = organization.verificationStatus === "VERIFIED";
 
   return (
-    <section className="rounded-xl border border-border bg-background p-6 shadow-sm">
+    <section className="workspace-panel">
       <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <div className="flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-muted text-primary">
-            <Building2 aria-hidden="true" className="h-5 w-5" />
-          </div>
-          <h2 className="mt-5 text-2xl font-semibold tracking-normal text-foreground">
-            {organization.name}
-          </h2>
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
-            {organization.description ||
-              "Organization details will become editable in a later partner or admin workflow."}
-          </p>
+          <h2 className="workspace-title">{organization.name}</h2>
+          {organization.description && (
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
+              {organization.description}
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap gap-2">
           <span
             className={[
               "inline-flex shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-medium",
               organization.status === "PARTNERED"
-                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                ? "workspace-positive"
                 : organization.status === "REJECTED" ||
                     organization.status === "PAUSED"
-                  ? "border-slate-200 bg-slate-50 text-slate-600"
+                  ? "workspace-neutral"
                   : organization.status === "INTERESTED" ||
                       organization.status === "MEETING_SCHEDULED"
-                    ? "border-amber-200 bg-amber-50 text-amber-700"
+                    ? "workspace-flag"
                     : "border-border bg-muted/50 text-muted-foreground",
             ].join(" ")}
           >
@@ -84,9 +80,7 @@ export function PartnerDashboardSummary({
           <span
             className={[
               "inline-flex shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-medium",
-              isVerified
-                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                : "border-amber-200 bg-amber-50 text-amber-800",
+              isVerified ? "workspace-positive" : "workspace-flag",
             ].join(" ")}
           >
             {isVerified ? "Verified" : "Verification pending"}
@@ -101,9 +95,8 @@ export function PartnerDashboardSummary({
             Organization not yet verified or approved
           </div>
           <p className="mt-1">
-            This private workspace can prepare draft information, but Future
-            Physicians must verify the organization and approve each opportunity
-            before anything is published to students.
+            You can prepare drafts here. Future Physicians must verify your
+            organization and approve each listing before students can see it.
           </p>
         </div>
       ) : null}
@@ -162,9 +155,12 @@ type SummaryFactProps = {
 
 function SummaryFact({ icon: Icon, label, value }: SummaryFactProps) {
   return (
-    <div className="rounded-lg border border-border bg-muted/30 p-4">
-      <Icon aria-hidden="true" className="h-4 w-4 text-primary" />
-      <p className="mt-3 text-sm font-medium text-muted-foreground">{label}</p>
+    <div className="border-t border-border pt-3">
+      <Icon
+        aria-hidden="true"
+        className="float-left mr-1.5 size-4 text-primary"
+      />
+      <p className="text-xs font-semibold text-muted-foreground">{label}</p>
       <p className="mt-1 text-sm font-semibold text-foreground">{value}</p>
     </div>
   );

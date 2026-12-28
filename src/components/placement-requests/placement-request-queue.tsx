@@ -152,33 +152,38 @@ export function PlacementRequestQueue({
   }
 
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-3">
       {requests.map((request) => (
-        <article
-          className="rounded-lg border border-border bg-background p-5 shadow-sm"
+        <details
+          className="workspace-panel workspace-disclosure"
           key={request.id}
         >
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <PlacementRequestStatusBadge status={request.status} />
-                <span className="rounded-md border border-border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
-                  {request.priority}
-                </span>
-              </div>
-              <h2 className="mt-3 text-xl font-semibold tracking-normal text-foreground">
-                {request.title}
-              </h2>
-              <p className="mt-2 text-sm font-medium text-muted-foreground">
-                {getUserName(request.studentProfile.user)} |{" "}
+          <summary>
+            <span className="min-w-0 flex-1 basis-56">
+              <strong>{request.title}</strong>
+              <span className="mt-1 block text-xs text-muted-foreground">
+                {getUserName(request.studentProfile.user)} ·{" "}
                 {request.studentProfile.user.email}
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Created {formatDate(request.createdAt)} | Updated{" "}
-                {formatDate(request.updatedAt)}
-              </p>
-            </div>
-            <div className="rounded-lg border border-border bg-muted/30 p-4 lg:min-w-80">
+              </span>
+            </span>
+            <span className="min-w-0 flex-1 basis-44 text-sm">
+              {request.assignedStaff
+                ? getUserName(request.assignedStaff)
+                : "Unassigned"}
+              <span className="mt-1 block text-xs text-muted-foreground">
+                Updated {formatDate(request.updatedAt)}
+              </span>
+            </span>
+            <PlacementRequestStatusBadge status={request.status} />
+            <span className="workspace-badge workspace-flag">
+              {formatEnumLabel(request.priority)}
+            </span>
+          </summary>
+          <div>
+            <p className="mb-3 text-sm text-muted-foreground">
+              Created {formatDate(request.createdAt)}
+            </p>
+            <div className="rounded-lg border border-border bg-muted/30 p-4 lg:min-w-64">
               <div className="flex items-center gap-2 text-sm font-medium text-foreground">
                 <FileClock
                   aria-hidden="true"
@@ -256,7 +261,7 @@ export function PlacementRequestQueue({
               <label className="text-sm font-medium text-foreground">
                 Status
                 <select
-                  className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+                  className="workspace-field mt-2"
                   defaultValue={request.status}
                   name="status"
                 >
@@ -267,10 +272,7 @@ export function PlacementRequestQueue({
                   ))}
                 </select>
               </label>
-              <button
-                className="mt-3 inline-flex min-h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90"
-                type="submit"
-              >
+              <button className="workspace-action mt-3" type="submit">
                 Update status
               </button>
             </form>
@@ -284,7 +286,7 @@ export function PlacementRequestQueue({
               <label className="text-sm font-medium text-foreground">
                 Assignee
                 <select
-                  className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+                  className="workspace-field mt-2"
                   defaultValue={request.assignedStaffId ?? ""}
                   name="assignedStaffId"
                 >
@@ -296,10 +298,7 @@ export function PlacementRequestQueue({
                   ))}
                 </select>
               </label>
-              <button
-                className="mt-3 inline-flex min-h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90"
-                type="submit"
-              >
+              <button className="workspace-action mt-3" type="submit">
                 Assign
               </button>
             </form>
@@ -313,7 +312,7 @@ export function PlacementRequestQueue({
               <label className="text-sm font-medium text-foreground">
                 Priority
                 <select
-                  className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+                  className="workspace-field mt-2"
                   defaultValue={request.priority}
                   name="priority"
                 >
@@ -324,10 +323,7 @@ export function PlacementRequestQueue({
                   ))}
                 </select>
               </label>
-              <button
-                className="mt-3 inline-flex min-h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90"
-                type="submit"
-              >
+              <button className="workspace-action mt-3" type="submit">
                 Update priority
               </button>
             </form>
@@ -341,15 +337,12 @@ export function PlacementRequestQueue({
               <label className="text-sm font-medium text-foreground">
                 Internal notes
                 <textarea
-                  className="mt-2 min-h-24 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+                  className="workspace-field mt-2 min-h-24"
                   defaultValue={request.notes ?? ""}
                   name="notes"
                 />
               </label>
-              <button
-                className="mt-3 inline-flex min-h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90"
-                type="submit"
-              >
+              <button className="workspace-action mt-3" type="submit">
                 Save notes
               </button>
             </form>
@@ -382,7 +375,7 @@ export function PlacementRequestQueue({
               title="Placement difficulty feedback"
             />
           </div>
-        </article>
+        </details>
       ))}
     </div>
   );

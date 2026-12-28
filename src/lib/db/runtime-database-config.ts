@@ -1,5 +1,7 @@
 import type { PoolConfig } from "pg";
 
+import { productionRoot } from "./supabase-production-ca";
+
 const POSTGRES_PROTOCOLS = new Set(["postgres:", "postgresql:"]);
 const SUPABASE_POOLER_SUFFIX = ".pooler.supabase.com";
 const SUPABASE_PROJECT_REF_PATTERN = /^[a-z0-9]{20}$/;
@@ -204,10 +206,51 @@ export function resolveRuntimeDatabaseUrl(
   return createPreviewTransactionUrl(new URL(sourceUrl)).toString();
 }
 
-export function createRuntimePoolConfig(connectionString: string): PoolConfig {
-  return {
+export function createRuntimePoolConfig(
+  connectionString: string,
+  vercelEnvironment = process.env.VERCEL_ENV,
+): PoolConfig {
+  const config: PoolConfig = {
     connectionString,
     ...RUNTIME_DATABASE_POOL_CONFIG,
     application_name: "fp-dashboard-runtime",
+  };
+
+  if (vercelEnvironment !== "production") return config;
+
+  let databaseUrl: URL;
+  try {
+    databaseUrl = new URL(connectionString);
+  } catch {
+    throw new Error("Invalid Production database endpoint.");
+  }
+
+  const productionPooler =
+    /^aws-[0-9]+-us-east-2\.pooler\.supabase\.com$/.test(
+      databaseUrl.hostname,
+    ) &&
+    databaseUrl.username.endsWith("." + PRODUCTION_SUPABASE_PROJECT_REF) &&
+    ["", "5432", "6543"].includes(databaseUrl.port);
+  const productionDirect =
+    databaseUrl.hostname ===
+      `db.${PRODUCTION_SUPABASE_PROJECT_REF}.supabase.co` &&
+    ["", "5432"].includes(databaseUrl.port);
+  if (
+    !POSTGRES_PROTOCOLS.has(databaseUrl.protocol) ||
+    !(productionPooler || productionDirect) ||
+    databaseUrl.pathname !== "/postgres" ||
+    !databaseUrl.password
+  ) {
+    throw new Error("Invalid Production database endpoint.");
+  }
+
+  // node-postgres URI options take precedence over PoolConfig fields.
+  // Let the deployed runtime define the target, timeout, and trust policy.
+  databaseUrl.search = "";
+  databaseUrl.hash = "";
+  return {
+    ...config,
+    connectionString: databaseUrl.toString(),
+    ssl: { ca: productionRoot, rejectUnauthorized: true },
   };
 }

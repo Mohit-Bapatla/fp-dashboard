@@ -1,5 +1,11 @@
 "use server";
 
+import {
+  listingReturnPath,
+  listingErrorPath,
+  listingResultPath,
+} from "@/app/dashboard/listing-feedback";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -35,14 +41,6 @@ function getString(formData: FormData, key: string) {
   return typeof value === "string" ? value.trim() : "";
 }
 
-function getSafeRedirect(formData: FormData) {
-  const redirectTo = getString(formData, "redirectTo");
-
-  return redirectTo.startsWith("/dashboard/admin/partners")
-    ? redirectTo
-    : "/dashboard/admin/partners";
-}
-
 function revalidatePartnerPaths() {
   revalidatePath("/dashboard/admin/partners");
   revalidatePath("/dashboard/admin/users");
@@ -53,7 +51,11 @@ function revalidatePartnerPaths() {
 
 export async function createAdminPartnerOrganization(formData: FormData) {
   const { userId } = await assertAdminAccess();
-  const redirectTo = getSafeRedirect(formData);
+  const redirectTo = listingReturnPath(
+    getString(formData, "redirectTo"),
+    "/dashboard/admin/partners",
+    ["q", "status"],
+  );
   const rateLimit = await enforceRateLimit({
     action: "admin_mutation",
     identifier: `user:${userId}`,
@@ -62,9 +64,7 @@ export async function createAdminPartnerOrganization(formData: FormData) {
   });
 
   if (!rateLimit.allowed) {
-    redirect(
-      `${redirectTo}?error=${encodeURIComponent(formatRateLimitMessage(rateLimit))}`,
-    );
+    redirect(listingErrorPath(redirectTo, formatRateLimitMessage(rateLimit)));
   }
 
   const actorId = await getActorIdFromClerkUserId(userId);
@@ -75,10 +75,10 @@ export async function createAdminPartnerOrganization(formData: FormData) {
     : "NOT_CONTACTED";
 
   if (!name) {
-    redirect(`${redirectTo}?partnerError=missing-name`);
+    redirect(listingResultPath(redirectTo, "partnerError", "missing-name"));
   }
   if (isStudentExternalOrganizationName(name)) {
-    redirect(`${redirectTo}?partnerError=reserved-name`);
+    redirect(listingResultPath(redirectTo, "partnerError", "reserved-name"));
   }
 
   const organization = await prisma.partnerOrganization.upsert({
@@ -127,12 +127,16 @@ export async function createAdminPartnerOrganization(formData: FormData) {
   });
 
   revalidatePartnerPaths();
-  redirect(`${redirectTo}?partnerSaved=1`);
+  redirect(listingResultPath(redirectTo, "partnerSaved", "1"));
 }
 
 export async function linkPartnerUserToOrganization(formData: FormData) {
   const { userId } = await assertAdminAccess();
-  const redirectTo = getSafeRedirect(formData);
+  const redirectTo = listingReturnPath(
+    getString(formData, "redirectTo"),
+    "/dashboard/admin/partners",
+    ["q", "status"],
+  );
   const rateLimit = await enforceRateLimit({
     action: "admin_mutation",
     identifier: `user:${userId}`,
@@ -141,9 +145,7 @@ export async function linkPartnerUserToOrganization(formData: FormData) {
   });
 
   if (!rateLimit.allowed) {
-    redirect(
-      `${redirectTo}?error=${encodeURIComponent(formatRateLimitMessage(rateLimit))}`,
-    );
+    redirect(listingErrorPath(redirectTo, formatRateLimitMessage(rateLimit)));
   }
 
   const actorId = await getActorIdFromClerkUserId(userId);
@@ -152,7 +154,7 @@ export async function linkPartnerUserToOrganization(formData: FormData) {
   const title = getString(formData, "title");
 
   if (!partnerUserId || !organizationId) {
-    redirect(`${redirectTo}?linkError=missing-fields`);
+    redirect(listingResultPath(redirectTo, "linkError", "missing-fields"));
   }
 
   const [partnerUser, organization] = await Promise.all([
@@ -179,7 +181,7 @@ export async function linkPartnerUserToOrganization(formData: FormData) {
   ]);
 
   if (!partnerUser || !organization) {
-    redirect(`${redirectTo}?linkError=not-found`);
+    redirect(listingResultPath(redirectTo, "linkError", "not-found"));
   }
 
   const existingMembershipCount = await prisma.partnerMember.count({
@@ -234,5 +236,5 @@ export async function linkPartnerUserToOrganization(formData: FormData) {
   ]);
 
   revalidatePartnerPaths();
-  redirect(`${redirectTo}?partnerLinked=1`);
+  redirect(listingResultPath(redirectTo, "partnerLinked", "1"));
 }

@@ -138,7 +138,7 @@ export function StudentTaskControls({
             <label className="block text-sm font-medium text-foreground">
               Title
               <input
-                className="mt-1 block min-h-10 w-full rounded-lg border border-border bg-background px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                className="workspace-field mt-1"
                 defaultValue={title}
                 maxLength={240}
                 name="title"
@@ -148,7 +148,7 @@ export function StudentTaskControls({
             <label className="block text-sm font-medium text-foreground">
               Private description
               <textarea
-                className="mt-1 block min-h-24 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                className="workspace-field mt-1 min-h-24"
                 defaultValue={description ?? ""}
                 maxLength={2000}
                 name="description"
@@ -157,14 +157,14 @@ export function StudentTaskControls({
             <label className="block text-sm font-medium text-foreground">
               Due date
               <input
-                className="mt-1 block min-h-10 w-full rounded-lg border border-border bg-background px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                className="workspace-field mt-1"
                 defaultValue={dueAt ?? ""}
                 name="dueAt"
                 type="date"
               />
             </label>
             <button
-              className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border px-4 text-sm font-medium transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:justify-self-start"
+              className="workspace-secondary sm:justify-self-start"
               disabled={editPending || deletePending}
               type="submit"
             >
@@ -182,7 +182,7 @@ export function StudentTaskControls({
           >
             <input name="taskId" type="hidden" value={taskId} />
             <button
-              className="inline-flex min-h-10 items-center justify-center rounded-lg border border-red-200 px-4 text-sm font-medium text-red-700 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+              className="workspace-secondary border-error/40 text-error hover:bg-error/10"
               disabled={deletePending || editPending}
               type="submit"
             >
@@ -232,11 +232,7 @@ function StatusButton({
       <input name="taskId" type="hidden" value={taskId} />
       <input name="status" type="hidden" value={status} />
       <button
-        className={
-          primary
-            ? "inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-            : "inline-flex min-h-10 items-center justify-center rounded-lg border border-border px-4 text-sm font-medium transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-        }
+        className={primary ? "workspace-action" : "workspace-secondary"}
         disabled={disabled}
         type="submit"
       >

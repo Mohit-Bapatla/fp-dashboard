@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { withSentryConfig } from "@sentry/nextjs";
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 import {
   privateDashboardHeaders,
@@ -19,6 +19,15 @@ const nextConfig: NextConfig = {
       {
         headers: [...securityHeaders],
         source: "/(.*)",
+      },
+      {
+        source: "/model/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=604800, stale-while-revalidate=86400",
+          },
+        ],
       },
       {
         headers: [...privateDashboardHeaders],
@@ -59,9 +68,9 @@ const nextConfig: NextConfig = {
     "/dashboard/student": pdfRuntimeFiles,
     "/dashboard/student/profile": pdfRuntimeFiles,
   },
-  serverExternalPackages: ["pdf-parse"],
+  serverExternalPackages: ["pdf-parse", "@sentry/server-runtime-injection"],
 };
 
-export default withSentryConfig(nextConfig, {
-  silent: true,
-});
+export default process.env.SENTRY_DSN || process.env.NEXT_PUBLIC_SENTRY_DSN
+  ? withSentryConfig(nextConfig, { silent: true, telemetry: false })
+  : nextConfig;

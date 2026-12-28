@@ -11,18 +11,15 @@ import { prisma } from "@/lib/db/prisma";
 import { studentDirectoryOpportunityWhere } from "@/lib/opportunities/student-visibility";
 import { isSafeExternalUrl } from "@/lib/security/safe-url";
 
-export const publicOpportunitySortOptions = [
-  "newest",
-  "deadline",
-  "recently-verified",
-] as const;
+import type {
+  publicOpportunityDeadlineOptions,
+  publicOpportunitySortOptions,
+} from "@/lib/student/opportunity-filters";
 
-export const publicOpportunityDeadlineOptions = [
-  "30-days",
-  "60-days",
-  "90-days",
-  "rolling",
-] as const;
+export {
+  publicOpportunityDeadlineOptions,
+  publicOpportunitySortOptions,
+} from "@/lib/student/opportunity-filters";
 
 export type PublicOpportunitySort =
   (typeof publicOpportunitySortOptions)[number];
@@ -193,7 +190,7 @@ function getApplicationMethodWhere(
       };
 }
 
-function buildPublicOpportunityWhere(
+export function buildPublicOpportunityWhere(
   input: PublicOpportunityQuery,
   now: Date,
 ): Prisma.OpportunityWhereInput {
@@ -266,7 +263,11 @@ function getPublicOpportunityOrderBy(
   }
 
   if (sort === "recently-verified") {
-    return [{ lastVerifiedAt: "desc" }, { publishedAt: "desc" }, { id: "asc" }];
+    return [
+      { lastVerifiedAt: { sort: "desc", nulls: "last" } },
+      { publishedAt: "desc" },
+      { id: "asc" },
+    ];
   }
 
   return [{ publishedAt: "desc" }, { createdAt: "desc" }, { id: "asc" }];
@@ -367,7 +368,6 @@ export async function getPublicOpportunityFilterOptions() {
   const opportunities = await prisma.opportunity.findMany({
     select: {
       location: true,
-      opensAt: true,
       paidStatus: true,
       remoteType: true,
       specialty: true,

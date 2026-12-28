@@ -1,5 +1,7 @@
 import "server-only";
 
+import { submittedApplicationScope } from "@/lib/applications/submission";
+
 import { randomUUID } from "node:crypto";
 
 import { Prisma } from "@/generated/prisma/client";
@@ -417,6 +419,7 @@ async function notifyApplicationsUnderReview(
   const cutoff = daysAgo(7, now);
   const applications = await prisma.application.findMany({
     where: {
+      ...submittedApplicationScope,
       OR: [
         {
           reviewedAt: {

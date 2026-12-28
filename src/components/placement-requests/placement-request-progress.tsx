@@ -26,7 +26,7 @@ export function PlacementRequestProgress({
               isCurrent
                 ? "border-primary bg-primary/10 text-primary"
                 : isComplete
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                  ? "workspace-positive"
                   : "border-border bg-muted/30 text-muted-foreground",
             ].join(" ")}
             key={option}

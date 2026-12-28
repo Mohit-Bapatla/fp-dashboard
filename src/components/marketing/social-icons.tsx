@@ -12,6 +12,8 @@ export function SocialIcon({
   if (platform === "substack") {
     return (
       <svg
+        width="24"
+        height="24"
         aria-hidden="true"
         className={cn("size-5", className)}
         data-substack-mark=""
@@ -34,6 +36,8 @@ export function SocialIcon({
   if (platform === "instagram") {
     return (
       <svg
+        width="24"
+        height="24"
         aria-hidden="true"
         className={cn("size-5", className)}
         fill="none"
@@ -58,6 +62,8 @@ export function SocialIcon({
   if (platform === "tiktok") {
     return (
       <svg
+        width="24"
+        height="24"
         aria-hidden="true"
         className={cn("size-5", className)}
         fill="none"
@@ -65,18 +71,8 @@ export function SocialIcon({
         viewBox="0 0 24 24"
       >
         <path
-          d="M15.1 4v11.15a4.35 4.35 0 1 1-3.55-4.28"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="2.25"
-        />
-        <path
-          d="M15.1 4c.45 2.82 2.15 4.38 4.9 4.62"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="2.25"
+          fill="currentColor"
+          d="M16.2 2c.32 3.2 2.11 5.12 5.2 5.36v3.65a9.1 9.1 0 0 1-5.24-1.66v7.02a6.78 6.78 0 1 1-6.77-6.86c.37 0 .75.03 1.11.09v3.78a3.15 3.15 0 0 0-1.11-.2 3.1 3.1 0 1 0 3.1 3.12V2z"
         />
       </svg>
     );
@@ -84,6 +80,8 @@ export function SocialIcon({
 
   return (
     <svg
+      width="24"
+      height="24"
       aria-hidden="true"
       className={cn("size-5", className)}
       fill="currentColor"

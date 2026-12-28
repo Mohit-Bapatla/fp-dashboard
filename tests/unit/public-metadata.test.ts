@@ -17,7 +17,7 @@ describe("public route metadata", () => {
         description: "A route-specific description.",
         images: [
           {
-            alt: "Future Physicians — Build your path into healthcare",
+            alt: "Future Physicians — From classroom to clinic",
             height: 909,
             url: "/og.png",
             width: 1731,

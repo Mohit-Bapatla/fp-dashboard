@@ -1,4 +1,8 @@
 import "server-only";
+import {
+  hasBeenSubmitted,
+  submittedApplicationScope,
+} from "@/lib/applications/submission";
 
 import { auth } from "@clerk/nextjs/server";
 
@@ -56,49 +60,51 @@ async function getCurrentUser() {
   });
 }
 
-async function getAccessForEntity({
-  entityId,
-  entityType,
-  userId,
-  userRole,
-}: {
-  entityId: string;
-  entityType: RecordCommentEntityType;
-  userId: string;
-  userRole: UserRole;
-}): Promise<RecordCommentAccess> {
-  if (isStaffRole(userRole) && entityType === "APPLICATION") {
-    const publicApplication = await prisma.application.findFirst({
-      where: {
-        id: entityId,
-        opportunity: {
-          visibility: "PUBLIC_DIRECTORY",
-          organization: { isSystemPlaceholder: false },
-        },
-      },
-      select: { id: true },
-    });
-    return publicApplication
-      ? {
-          canCreate: ["INTERNAL", "PARTNER_VISIBLE", "STUDENT_VISIBLE"],
-          canView: ["INTERNAL", "PARTNER_VISIBLE", "STUDENT_VISIBLE"],
-        }
-      : { canCreate: [], canView: [] };
-  }
+type Viewer = { id: string; role: UserRole };
 
-  if (isStaffRole(userRole)) {
-    return {
-      canCreate: ["INTERNAL", "PARTNER_VISIBLE", "STUDENT_VISIBLE"],
-      canView: ["INTERNAL", "PARTNER_VISIBLE", "STUDENT_VISIBLE"],
-    };
+function staffAccess(): RecordCommentAccess {
+  return {
+    canCreate: ["INTERNAL", "PARTNER_VISIBLE", "STUDENT_VISIBLE"],
+    canView: ["INTERNAL", "PARTNER_VISIBLE", "STUDENT_VISIBLE"],
+  };
+}
+
+// Keep read and write checks on the same policy. When listing applications,
+// select membership for the current viewer only, never an entire roster.
+async function getRecordAccess(
+  user: Viewer,
+  entityType: RecordCommentEntityType,
+  ids: string[],
+) {
+  const access = new Map<string, RecordCommentAccess>();
+  if (ids.length === 0) return access;
+  if (isStaffRole(user.role)) {
+    if (entityType === "APPLICATION") {
+      const visible = await prisma.application.findMany({
+        where: {
+          id: { in: ids },
+          ...submittedApplicationScope,
+          opportunity: {
+            visibility: "PUBLIC_DIRECTORY",
+            organization: { isSystemPlaceholder: false },
+          },
+        },
+        select: { id: true },
+      });
+      for (const { id } of visible) access.set(id, staffAccess());
+    } else {
+      for (const id of ids) access.set(id, staffAccess());
+    }
+    return access;
   }
 
   if (entityType === "APPLICATION") {
-    const application = await prisma.application.findUnique({
-      where: {
-        id: entityId,
-      },
+    const applications = await prisma.application.findMany({
+      where: { id: { in: ids } },
       select: {
+        id: true,
+        submittedAt: true,
+        status: true,
         opportunity: {
           select: {
             visibility: true,
@@ -106,49 +112,54 @@ async function getAccessForEntity({
               select: {
                 isSystemPlaceholder: true,
                 members: {
-                  select: {
-                    userId: true,
-                  },
+                  where: { userId: user.id },
+                  select: { userId: true },
                 },
               },
             },
           },
         },
-        studentProfile: {
-          select: {
-            userId: true,
-          },
-        },
+        studentProfile: { select: { userId: true } },
       },
     });
-
-    if (!application) {
-      return { canCreate: [], canView: [] };
+    for (const application of applications) {
+      const { id, opportunity, studentProfile } = application;
+      if (studentProfile.userId === user.id) {
+        access.set(id, {
+          canCreate: ["STUDENT_VISIBLE"],
+          canView: ["STUDENT_VISIBLE"],
+        });
+      } else if (
+        hasBeenSubmitted(application) &&
+        opportunity.visibility === "PUBLIC_DIRECTORY" &&
+        !opportunity.organization.isSystemPlaceholder &&
+        opportunity.organization.members.some(
+          (member) => member.userId === user.id,
+        )
+      ) {
+        access.set(id, {
+          canCreate: ["PARTNER_VISIBLE"],
+          canView: ["PARTNER_VISIBLE", "STUDENT_VISIBLE"],
+        });
+      }
     }
-
-    if (application.studentProfile.userId === userId) {
-      return {
-        canCreate: ["STUDENT_VISIBLE"],
-        canView: ["STUDENT_VISIBLE"],
-      };
-    }
-
-    const partnerMemberIds = application.opportunity.organization.members.map(
-      (member) => member.userId,
-    );
-
-    if (
-      application.opportunity.visibility === "PUBLIC_DIRECTORY" &&
-      !application.opportunity.organization.isSystemPlaceholder &&
-      partnerMemberIds.includes(userId)
-    ) {
-      return {
-        canCreate: ["PARTNER_VISIBLE"],
-        canView: ["PARTNER_VISIBLE", "STUDENT_VISIBLE"],
-      };
-    }
+    return access;
   }
 
+  await Promise.all(
+    ids.map(async (id) => {
+      const permission = await getAssignmentAccess(entityType, id, user.id);
+      if (permission.canView.length) access.set(id, permission);
+    }),
+  );
+  return access;
+}
+
+async function getAssignmentAccess(
+  entityType: "PLACEMENT_REQUEST" | "OUTREACH_TASK",
+  entityId: string,
+  userId: string,
+): Promise<RecordCommentAccess> {
   if (entityType === "PLACEMENT_REQUEST") {
     const request = await prisma.placementRequest.findUnique({
       where: {
@@ -229,67 +240,64 @@ async function getAccessForEntity({
   };
 }
 
-export async function getRecordCommentThread({
-  entityId,
-  entityType,
-}: {
-  entityId: string;
-  entityType: RecordCommentEntityType;
-}): Promise<RecordCommentThread> {
+export function emptyCommentThread(): RecordCommentThread {
+  return { allowedVisibilities: [], comments: [] };
+}
+
+// Scope this lookup to the current server render. A queue can contain records
+// with different audiences, so each visibility is bound to its own ID set.
+export async function getRecordCommentLookup(
+  entityType: RecordCommentEntityType,
+  records: readonly { id: string }[],
+): Promise<(entityId: string) => RecordCommentThread> {
+  if (!records.length) return emptyCommentThread;
   const user = await getCurrentUser();
+  if (!user) return emptyCommentThread;
+  const access = await getRecordAccess(user, entityType, [
+    ...new Set(records.map((record) => record.id)),
+  ]);
+  if (!access.size) return emptyCommentThread;
 
-  if (!user) {
-    return {
-      allowedVisibilities: [],
+  const byVisibility = new Map<RecordCommentVisibility, string[]>();
+  const threads = new Map<string, RecordCommentThread>();
+  for (const [id, permission] of access) {
+    threads.set(id, {
+      allowedVisibilities: permission.canCreate,
       comments: [],
-    };
+    });
+    for (const visibility of permission.canView) {
+      const allowed = byVisibility.get(visibility) ?? [];
+      allowed.push(id);
+      byVisibility.set(visibility, allowed);
+    }
   }
-
-  const access = await getAccessForEntity({
-    entityId,
-    entityType,
-    userId: user.id,
-    userRole: user.role,
-  });
-
-  if (access.canView.length === 0) {
-    return {
-      allowedVisibilities: [],
-      comments: [],
-    };
-  }
-
-  const comments = await prisma.recordComment.findMany({
-    where: {
-      entityId,
-      entityType,
-      visibility: {
-        in: access.canView,
+  if (byVisibility.size) {
+    const comments = await prisma.recordComment.findMany({
+      where: {
+        entityType,
+        OR: Array.from(byVisibility, ([visibility, ids]) => ({
+          visibility,
+          entityId: { in: ids },
+        })),
       },
-    },
-    orderBy: {
-      createdAt: "asc",
-    },
-    select: {
-      author: {
-        select: {
-          email: true,
-          firstName: true,
-          lastName: true,
-          role: true,
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      select: {
+        entityId: true,
+        author: {
+          select: { email: true, firstName: true, lastName: true, role: true },
         },
+        body: true,
+        createdAt: true,
+        id: true,
+        visibility: true,
       },
-      body: true,
-      createdAt: true,
-      id: true,
-      visibility: true,
-    },
-  });
-
-  return {
-    allowedVisibilities: access.canCreate,
-    comments,
-  };
+    });
+    for (const { entityId, ...comment } of comments) {
+      if (access.get(entityId)?.canView.includes(comment.visibility))
+        threads.get(entityId)?.comments.push(comment);
+    }
+  }
+  return (id) => threads.get(id) ?? emptyCommentThread();
 }
 
 export async function assertCanCreateRecordComment({
@@ -307,14 +315,8 @@ export async function assertCanCreateRecordComment({
     return null;
   }
 
-  const access = await getAccessForEntity({
-    entityId,
-    entityType,
-    userId: user.id,
-    userRole: user.role,
-  });
-
-  if (!access.canCreate.includes(visibility)) {
+  const access = await getRecordAccess(user, entityType, [entityId]);
+  if (!access.get(entityId)?.canCreate.includes(visibility)) {
     return null;
   }
 

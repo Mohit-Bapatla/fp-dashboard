@@ -63,18 +63,13 @@ export function StudentNotificationPreferencesForm({
   );
 
   return (
-    <form
-      action={action}
-      className="rounded-xl border border-border bg-background p-6 shadow-sm"
-    >
+    <form action={action} className="workspace-panel">
       <div className="flex items-start gap-4">
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-border bg-muted text-primary">
           <BellRing aria-hidden="true" className="h-5 w-5" />
         </div>
         <div>
-          <h2 className="text-lg font-semibold text-foreground">
-            Reminders and weekly plan
-          </h2>
+          <h2 className="workspace-title">Reminders and weekly plan</h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
             Choose where FP sends planning reminders. Transactional receipts,
             such as an application confirmation, are managed separately.
@@ -167,7 +162,7 @@ export function StudentNotificationPreferencesForm({
                   : "timezone-help"
               }
               aria-invalid={Boolean(state.fieldErrors.timezone)}
-              className="mt-2 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-primary"
+              className="workspace-field mt-2"
               defaultValue={values.timezone}
               disabled={disabled}
               list="student-timezones"
@@ -190,7 +185,7 @@ export function StudentNotificationPreferencesForm({
             </span>
             {state.fieldErrors.timezone ? (
               <span
-                className="mt-1 block text-xs text-destructive"
+                className="mt-1 block text-xs text-error"
                 id="timezone-error"
               >
                 {state.fieldErrors.timezone}
@@ -217,7 +212,7 @@ export function StudentNotificationPreferencesForm({
       {state.error ? (
         <p
           aria-live="polite"
-          className="mt-5 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+          className="mt-5 rounded-lg border border-error/30 bg-error/10 px-4 py-3 text-sm text-error"
         >
           {state.error}
         </p>
@@ -232,7 +227,7 @@ export function StudentNotificationPreferencesForm({
       ) : null}
 
       <button
-        className="mt-5 inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+        className="workspace-action mt-5"
         disabled={disabled || pending}
         type="submit"
       >
@@ -299,14 +294,14 @@ function QuietHourInput({
       {label}
       <input
         aria-describedby={error ? errorId : undefined}
-        className="mt-2 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-primary"
+        className="workspace-field mt-2"
         defaultValue={defaultValue}
         disabled={disabled}
         name={name}
         type="time"
       />
       {error ? (
-        <span className="mt-1 block text-xs text-destructive" id={errorId}>
+        <span className="mt-1 block text-xs text-error" id={errorId}>
           {error}
         </span>
       ) : null}

@@ -1,0 +1,115 @@
+/* The home campus keeps its own interaction and layout rules. */
+.fp-studio img[data-art-unavailable] {
+  content: var(--fp-sketch);
+  object-fit: contain;
+}
+.fp-studio
+  figure:has(img[alt]:not([alt=""])[data-art-unavailable])
+  figcaption::before {
+  content: "Photo unavailable. ";
+}
+.fp-studio {
+  --fp-press: 80ms;
+  --fp-hover: var(--fp-public-hover, 160ms);
+  --fp-enter: var(--fp-public-enter, 180ms);
+  --fp-exit: 120ms;
+  --fp-layout: 240ms;
+  --fp-reveal: 420ms;
+  --fp-ease: var(--ease-out-model);
+  --fp-settle: cubic-bezier(0.22, 1.18, 0.36, 1);
+  --fp-forest: #0d382f;
+  --fp-ink: #113d32;
+  --fp-paper: #fffdf6;
+  --fp-cream: #fff5e1;
+  --fp-mint: #d9eae0;
+  --fp-sage: #eaf2e3;
+  --fp-peach: #ffd399;
+  --fp-rule: color-mix(in srgb, var(--fp-ink) 23%, transparent);
+}
+.fp-studio,
+:where(.fp-portal:has(> main .fp-studio):not(:has(.fp-home))) {
+  /* Keep room for enlarged text on a narrow phone. */
+  --fp-gutter: max(
+    clamp(16px, 4.55vw, 28px),
+    env(safe-area-inset-left),
+    env(safe-area-inset-right)
+  );
+  --fp-frame: min(100% - 2 * var(--fp-gutter), 1460px - 1vw);
+}
+/* Use the masthead's two edges on editorial and discovery pages. Long
+   articles and policies keep a narrower column for reading. */
+@media (min-width: 700px) {
+  .fp-studio,
+  :where(.fp-portal:has(> main .fp-studio):not(:has(.fp-home))) {
+    --fp-gutter: max(
+      3.5vw,
+      env(safe-area-inset-left),
+      env(safe-area-inset-right)
+    );
+  }
+}
+:where(.fp-studio)
+  :where(
+    a[href],
+    button,
+    input,
+    textarea,
+    summary,
+    select,
+    [tabindex]
+  ):focus-visible {
+  outline: 3px solid var(--fp-focus, #993908);
+  outline-offset: 4px;
+}
+:where(.fp-studio) :where(h2, h3, section, [id]) {
+  /* The root already offsets the fixed masthead. */
+  scroll-margin-top: 0.25rem;
+}
+:where(.fp-studio) :where(button:enabled, a[href], summary) {
+  touch-action: manipulation;
+}
+.fp-portal:has(> main .fp-studio):not(:has(.fp-home)) {
+  --fp-public-hover: 80ms;
+  --fp-public-enter: 100ms;
+}
+.fp-portal:has(> main .fp-studio):not(:has(.fp-home))
+  > .fp-mast
+  :where(a, button, svg, #desktop-explore-links) {
+  transition-duration: var(--fp-public-hover);
+}
+.fp-portal main .fp-studio :where(button, a, summary, .fp-button svg) {
+  transition-duration: var(--fp-hover);
+}
+:where(.fp-studio) :where(button:enabled, a[href], summary):active {
+  text-decoration-thickness: 0.13em;
+  transition-duration: var(--fp-press);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fp-studio {
+    --fp-press: 0ms;
+    --fp-hover: 0ms;
+    --fp-enter: 0ms;
+    --fp-exit: 0ms;
+    --fp-layout: 0ms;
+    --fp-reveal: 0ms;
+  }
+  /* A tiny transition on an inherited font size is still a frame of
+     stale geometry when text is enlarged. Do not animate reflow. */
+  :is(html, body, .fp-portal):has(.fp-studio):not(:has(.fp-home)),
+  .fp-studio,
+  .fp-studio *,
+  .fp-portal:has(> main .fp-studio):not(:has(.fp-home)) > :is(.fp-mast, footer),
+  .fp-portal:has(> main .fp-studio):not(:has(.fp-home))
+    > :is(.fp-mast, footer)
+    * {
+    transition-property: none !important;
+  }
+}
+
+/* Inside a narrow grid track, allow long headings and unbroken names to
+   contribute a smaller intrinsic minimum. Keep the home edition independent. */
+:where(#main-content)
+  .fp-studio
+  :where(h1, h2, h3, h4, a, p, li, button, span, dt, dd) {
+  overflow-wrap: anywhere;
+}

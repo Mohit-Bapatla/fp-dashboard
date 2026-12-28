@@ -6,6 +6,7 @@ const publicRoutes = [
   "/",
   "/opportunities",
   "/students",
+  "/programs",
   "/partners",
   "/events",
   "/events/global-healthcare-seminar-2025",
@@ -34,6 +35,11 @@ test("public routes have no detectable WCAG A/AA axe violations", async ({
     await page.goto(route, { waitUntil: "domcontentloaded" });
     await page.evaluate(() => document.fonts.ready);
 
+    if (route === "/sign-in" || route === "/sign-up") {
+      await expect(page.getByLabel("Email address")).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    }
+
     const axe = new AxeBuilder({ page }).withTags([
       "wcag2a",
       "wcag2aa",
@@ -43,6 +49,17 @@ test("public routes have no detectable WCAG A/AA axe violations", async ({
     ]);
 
     if (route === "/events/global-healthcare-seminar-2025") {
+      // Exercise the consent boundary without contacting a video provider.
+      await page.route("https://www.youtube-nocookie.com/embed/**", (route) =>
+        route.fulfill({
+          contentType: "text/html",
+          body: "<title>Video</title>",
+        }),
+      );
+      await expect(page.locator("iframe")).toHaveCount(0);
+      await page
+        .getByRole("button", { name: "Load the YouTube player" })
+        .click();
       const youtubeEmbed = page.locator(
         'iframe[src*="youtube-nocookie.com/embed/"]',
       );
@@ -74,29 +91,39 @@ test("opportunity search has a specific accessible name and announces results", 
     level: 1,
     name: "Opportunities are temporarily unavailable.",
   });
-  const emptyHeading = page.getByRole("heading", {
-    level: 3,
-    name: "No public listings are open right now",
-  });
-  const search = page.getByRole("searchbox", {
+  const toolbar = page.getByRole("search");
+  const search = toolbar.getByRole("searchbox", {
     name: "Search opportunities",
     exact: true,
   });
-  await expect(
-    search.first().or(unavailableHeading).or(emptyHeading),
-  ).toBeVisible();
-  if ((await search.count()) === 0) {
-    await expect(unavailableHeading.or(emptyHeading)).toBeVisible();
-    test.skip(
-      true,
-      "Opportunity search is data-gated when no public listings are open.",
-    );
-  }
+  await expect(search.or(unavailableHeading)).toBeVisible();
+  test.skip(
+    await unavailableHeading.isVisible(),
+    "The directory is unavailable.",
+  );
 
-  await expect(search.first()).toHaveAccessibleDescription(
+  await expect(search).toHaveAccessibleDescription(
     "Search by title, host organization, or keyword.",
   );
-  await expect(page.getByRole("status").first()).toContainText(/opportunit/i);
+  await expect(
+    toolbar.getByRole("button", { name: "Search", exact: true }),
+  ).toBeVisible();
+  const results = page.getByRole("region", {
+    name: /^\d+ verified opportunit(?:y|ies)$/,
+  });
+  const announcement = results.getByRole("status");
+  await expect(announcement).toHaveText(/^\d+ opportunit(?:y|ies) found\.$/);
+
+  await search.fill("clinic");
+  await search.press("Enter");
+  const remove = results.getByRole("button", {
+    name: "Remove Search filter, clinic",
+  });
+  await expect(remove).toBeVisible();
+  await expect(announcement).toHaveText(/^\d+ opportunit(?:y|ies) found\.$/);
+  await remove.click();
+  await expect(search).toHaveValue("");
+  await expect(remove).toHaveCount(0);
 });
 
 test("opportunity card details keep valid definition-list semantics", async ({
@@ -131,4 +158,42 @@ test("opportunity card details keep valid definition-list semantics", async ({
     .analyze();
 
   expect(violations).toEqual([]);
+});
+
+test("keyboard focus stays below sticky search and names the listing", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/opportunities");
+  const article = page.locator('article[id^="listing-"]').first();
+  const empty = page.getByRole("heading", {
+    name: /No public listings are open right now|Opportunities are temporarily unavailable/,
+  });
+  await expect(article.or(empty)).toBeVisible();
+  test.skip(await empty.isVisible(), "A visible listing is required.");
+  const title = (await article.getByRole("heading", { level: 3 }).innerText())
+    .trim()
+    .replace(/\s+/g, " ");
+  await expect(article).toHaveAccessibleName(title);
+  await expect(
+    article.getByRole("link", { name: /^View details/ }),
+  ).toHaveAccessibleName(`View details for ${title}`);
+  await expect(
+    article.getByRole("link", { name: /^Sign in to save/ }),
+  ).toHaveAccessibleName(`Sign in to save ${title}`);
+
+  const actions = page.locator("#directory-results article :is(a,button)");
+  const stops = Math.min(await actions.count(), 20);
+  const search = page.getByRole("search");
+  await actions.first().focus();
+  for (const key of ["Tab", "Shift+Tab"]) {
+    for (let i = 1; i < stops; i++) {
+      await page.keyboard.press(key);
+      const active = actions.nth(key === "Tab" ? i : stops - i - 1);
+      await expect(active).toBeFocused();
+      const bar = await search.boundingBox();
+      const link = await active.boundingBox();
+      expect(link!.y).toBeGreaterThanOrEqual(bar!.y + bar!.height - 1);
+    }
+  }
 });

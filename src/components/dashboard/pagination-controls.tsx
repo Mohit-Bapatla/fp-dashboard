@@ -1,5 +1,5 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
-
 import { buildPageHref } from "@/lib/pagination";
 
 export function PaginationControls({
@@ -15,70 +15,47 @@ export function PaginationControls({
   totalCount: number;
   totalPages: number;
 }) {
-  if (totalPages <= 1) {
-    return null;
-  }
-
+  if (totalPages <= 1) return null;
   return (
     <nav
       aria-label="Pagination"
-      className="flex flex-col gap-3 rounded-lg border border-border bg-background p-4 text-sm text-muted-foreground shadow-sm sm:flex-row sm:items-center sm:justify-between"
+      className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-sm text-muted-foreground"
     >
       <p>
-        Page {page} of {totalPages} | {totalCount} total
+        Page <strong className="text-foreground">{page}</strong> of {totalPages}{" "}
+        · {totalCount.toLocaleString("en-US")} total
       </p>
       <div className="flex flex-wrap gap-2">
-        <PaginationLink
-          disabled={page <= 1}
-          href={buildPageHref({
-            page: page - 1,
-            pathname,
-            searchParams,
-          })}
-        >
-          Previous
-        </PaginationLink>
-        <PaginationLink
-          disabled={page >= totalPages}
-          href={buildPageHref({
-            page: page + 1,
-            pathname,
-            searchParams,
-          })}
-        >
-          Next
-        </PaginationLink>
+        {[-1, 1].map((step) => {
+          const next = page + step;
+          const label = step < 0 ? "Previous" : "Next";
+          const content = (
+            <>
+              {step < 0 && <ChevronLeft aria-hidden size={16} />}
+              {label}
+              {step > 0 && <ChevronRight aria-hidden size={16} />}
+            </>
+          );
+          return next < 1 || next > totalPages ? (
+            <span
+              aria-disabled="true"
+              className="workspace-secondary"
+              key={label}
+            >
+              {content}
+            </span>
+          ) : (
+            <Link
+              className="workspace-secondary"
+              href={buildPageHref({ page: next, pathname, searchParams })}
+              key={label}
+              prefetch={false}
+            >
+              {content}
+            </Link>
+          );
+        })}
       </div>
     </nav>
-  );
-}
-
-function PaginationLink({
-  children,
-  disabled,
-  href,
-}: {
-  children: string;
-  disabled: boolean;
-  href: string;
-}) {
-  if (disabled) {
-    return (
-      <span
-        aria-disabled="true"
-        className="inline-flex min-h-11 items-center justify-center rounded-md border border-border px-4 text-sm font-medium text-muted-foreground opacity-50"
-      >
-        {children}
-      </span>
-    );
-  }
-
-  return (
-    <Link
-      className="inline-flex min-h-11 items-center justify-center rounded-md border border-border px-4 text-sm font-medium text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-      href={href}
-    >
-      {children}
-    </Link>
   );
 }

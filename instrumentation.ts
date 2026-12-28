@@ -1,4 +1,9 @@
+const enabled = Boolean(
+  process.env.SENTRY_DSN || process.env.NEXT_PUBLIC_SENTRY_DSN,
+);
+
 export async function register() {
+  if (!enabled) return;
   if (process.env.NEXT_RUNTIME === "nodejs") {
     await import("./sentry.server.config");
   }
@@ -11,6 +16,7 @@ export async function register() {
 export const onRequestError = async (
   ...args: Parameters<typeof import("@sentry/nextjs").captureRequestError>
 ) => {
+  if (!enabled) return;
   const Sentry = await import("@sentry/nextjs");
 
   return Sentry.captureRequestError(...args);

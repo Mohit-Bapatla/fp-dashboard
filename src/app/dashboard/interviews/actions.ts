@@ -1,5 +1,6 @@
 "use server";
 
+import { submittedApplicationScope } from "@/lib/applications/submission";
 import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -77,6 +78,7 @@ export async function createInterviewRequest(formData: FormData) {
   const application = await prisma.application.findFirst({
     where: {
       id: applicationId,
+      ...submittedApplicationScope,
       opportunity: {
         visibility: "PUBLIC_DIRECTORY",
         organizationId: {
@@ -134,6 +136,13 @@ export async function createInterviewRequest(formData: FormData) {
     prisma.application.update({
       where: {
         id: application.id,
+        ...submittedApplicationScope,
+        status: application.status,
+        opportunity: {
+          visibility: "PUBLIC_DIRECTORY",
+          organizationId: { in: context.organizationIds },
+          organization: { isSystemPlaceholder: false },
+        },
       },
       data: {
         reviewedAt: new Date(),
@@ -169,6 +178,7 @@ export async function cancelInterviewRequest(formData: FormData) {
     where: {
       id: interviewId,
       application: {
+        ...submittedApplicationScope,
         opportunity: {
           visibility: "PUBLIC_DIRECTORY",
           organizationId: {
@@ -247,6 +257,7 @@ export async function completeInterviewRequest(formData: FormData) {
     where: {
       id: interviewId,
       application: {
+        ...submittedApplicationScope,
         opportunity: {
           visibility: "PUBLIC_DIRECTORY",
           organizationId: {

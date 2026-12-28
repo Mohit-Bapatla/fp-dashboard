@@ -27,12 +27,12 @@ export async function markNotificationRead(formData: FormData) {
   }
 
   await markCurrentUserNotificationRead(notificationId);
-  revalidatePath("/dashboard/notifications");
+  revalidatePath("/dashboard", "layout");
 }
 
 export async function markAllNotificationsRead() {
   await markCurrentUserNotificationsRead();
-  revalidatePath("/dashboard/notifications");
+  revalidatePath("/dashboard", "layout");
 }
 
 export async function dismissNotification(formData: FormData) {
@@ -43,8 +43,7 @@ export async function dismissNotification(formData: FormData) {
   }
 
   await dismissCurrentUserNotification(notificationId);
-  revalidatePath("/dashboard");
-  revalidatePath("/dashboard/notifications");
+  revalidatePath("/dashboard", "layout");
 }
 
 export async function openNotification(formData: FormData) {
@@ -90,5 +89,6 @@ export async function openNotification(formData: FormData) {
         })
       : Promise.resolve(),
   ]);
+  revalidatePath("/dashboard", "layout");
   redirect(actionUrl);
 }

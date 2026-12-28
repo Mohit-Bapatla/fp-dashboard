@@ -83,7 +83,8 @@ export function StudentPlacementRequestList({
           title="No placement requests yet"
         />
         <Link
-          className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90"
+          prefetch={false}
+          className="workspace-action"
           href="/dashboard/student/placement-requests/new"
         >
           New placement request
@@ -96,10 +97,7 @@ export function StudentPlacementRequestList({
   return (
     <div className="grid gap-5">
       {requests.map((request) => (
-        <article
-          className="rounded-lg border border-border bg-background p-5 shadow-sm"
-          key={request.id}
-        >
+        <article className="workspace-panel" key={request.id}>
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -108,9 +106,7 @@ export function StudentPlacementRequestList({
                   {request.priority}
                 </span>
               </div>
-              <h2 className="mt-3 text-xl font-semibold tracking-normal text-foreground">
-                {request.title}
-              </h2>
+              <h2 className="mt-3 workspace-title">{request.title}</h2>
               <p className="mt-2 text-sm text-muted-foreground">
                 Created {formatDate(request.createdAt)} | Updated{" "}
                 {formatDate(request.updatedAt)}

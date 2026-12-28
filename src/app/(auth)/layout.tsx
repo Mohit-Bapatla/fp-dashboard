@@ -1,3 +1,4 @@
+import { clerkAppearance } from "@/lib/auth/clerk-appearance";
 import { ClerkProvider, RedirectToTasks } from "@clerk/nextjs";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
@@ -17,7 +18,11 @@ export default async function AuthLayout({
   const nonce = (await headers()).get("x-nonce") ?? undefined;
 
   return (
-    <ClerkProvider localization={clerkEmailCodeLocalization} nonce={nonce}>
+    <ClerkProvider
+      appearance={clerkAppearance}
+      localization={clerkEmailCodeLocalization}
+      nonce={nonce}
+    >
       <RedirectToTasks />
       <a
         className="fixed left-4 top-3 z-[100] -translate-y-20 rounded-lg bg-brand-navy px-4 py-2 text-sm font-semibold text-white transition focus:translate-y-0 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"

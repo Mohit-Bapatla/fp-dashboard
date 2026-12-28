@@ -88,12 +88,6 @@ role is the approved direct database role and review the project's Data API
 schema exposure and grants. Do not add anon/authenticated policies for these
 Clerk-owned records without a separate authorization design.
 
-Seed only in safe non-production or demo environments:
-
-```bash
-npm run db:seed
-```
-
 ## Cron
 
 `vercel.json` schedules the operational and student-reminder workflow

@@ -1,13 +1,31 @@
 export const defaultPageSize = 20;
+const maxOffset = 2_147_483_647;
+type QueryValue = string | string[] | undefined;
 
-export function getPageParam(value: string | string[] | undefined) {
-  const raw = Array.isArray(value) ? value.at(0) : value;
-  const page = Number.parseInt(raw ?? "1", 10);
-
-  return Number.isFinite(page) && page > 0 ? page : 1;
+export function getSearchTerm(value: QueryValue) {
+  return (Array.isArray(value) ? value[0] : value)?.trim() ?? "";
 }
 
-export function getPagination(page: number, pageSize = defaultPageSize) {
+function validPage(page: number, pageSize: number) {
+  // Prisma offsets are signed 32-bit integers. Reject the whole value, including
+  // decimals or a valid numeric prefix followed by invalid characters.
+  return (
+    Number.isSafeInteger(page) && page > 0 && (page - 1) * pageSize <= maxOffset
+  );
+}
+
+export function getPageParam(value: QueryValue) {
+  const raw = getSearchTerm(value);
+  if (!/^\d+$/.test(raw)) return 1;
+  const page = Number(raw);
+  return validPage(page, defaultPageSize) ? page : 1;
+}
+
+export function getPagination(
+  requestedPage: number,
+  pageSize = defaultPageSize,
+) {
+  const page = validPage(requestedPage, pageSize) ? requestedPage : 1;
   return {
     page,
     pageSize,

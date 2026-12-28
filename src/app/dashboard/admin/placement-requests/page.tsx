@@ -4,7 +4,8 @@ type AdminPlacementRequestsPageProps = {
   searchParams: Promise<{
     assignedStaffId?: string;
     priority?: string;
-    q?: string;
+    q?: string | string[];
+    page?: string | string[];
     status?: string;
   }>;
 };
@@ -15,7 +16,6 @@ export default async function AdminPlacementRequestsPage({
   return (
     <PlacementRequestQueuePage
       activeHref="/dashboard/admin/placement-requests"
-      dashboardRole="admin"
       description="Monitor the full personalized placement queue, assign staff owners, update priority, and track request progress."
       searchParams={await searchParams}
       title="Placement Requests"

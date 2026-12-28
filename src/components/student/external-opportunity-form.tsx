@@ -1,7 +1,7 @@
 "use client";
 
-import { ExternalLink, PlusCircle } from "lucide-react";
-import { useActionState } from "react";
+import { LoaderCircle, Plus } from "lucide-react";
+import { useActionState, useEffect, useRef } from "react";
 
 import { addExternalOpportunity } from "@/app/dashboard/student/opportunities/add-external/actions";
 import {
@@ -15,12 +15,15 @@ const initialState: ExternalOpportunityActionState = {
   values: emptyExternalOpportunityValues,
 };
 
-const inputClass =
-  "mt-2 min-h-11 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none transition focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30";
+const inputClass = "workspace-field mt-2";
 
-function FieldError({ message }: { message?: string }) {
+function FieldError({ field, message }: { field: string; message?: string }) {
   return message ? (
-    <span className="mt-2 block text-sm text-red-600" role="alert">
+    <span
+      id={`external-${field}-error`}
+      className="mt-2 block text-sm text-error"
+      role="alert"
+    >
       {message}
     </span>
   ) : null;
@@ -32,11 +35,33 @@ export function ExternalOpportunityForm() {
     initialState,
   );
 
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    const node = form.current;
+    const target =
+      node?.querySelector<HTMLElement>('[aria-invalid="true"]') ??
+      node?.querySelector<HTMLElement>('[role="alert"]');
+    target?.focus();
+  }, [state]);
+
+  function attributes(field: keyof typeof state.values, help?: string) {
+    const invalid = Boolean(state.fieldErrors[field]);
+    return {
+      name: field,
+      "aria-invalid": invalid,
+      "aria-describedby": invalid
+        ? [help, `external-${field}-error`].filter(Boolean).join(" ")
+        : help,
+    };
+  }
+
   return (
-    <form action={action} className="space-y-6">
+    <form action={action} className="space-y-6" ref={form}>
+      <h2 className="workspace-title">Program details</h2>
       {state.formError ? (
         <div
-          className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+          className="rounded-xl border border-error/40 bg-error/10 p-4 text-sm text-error"
+          tabIndex={-1}
           role="alert"
         >
           {state.formError}
@@ -44,14 +69,13 @@ export function ExternalOpportunityForm() {
       ) : null}
 
       <div className="grid gap-5 md:grid-cols-2">
-        <label className="block text-sm font-medium md:col-span-2">
+        <label className="block min-w-0 text-sm font-semibold md:col-span-2">
           Official source or application URL
           <input
-            aria-describedby="source-url-help"
             className={inputClass}
             defaultValue={state.values.sourceUrl}
             inputMode="url"
-            name="sourceUrl"
+            {...attributes("sourceUrl", "source-url-help")}
             placeholder="https://hospital.example/apply"
             required
             type="url"
@@ -60,76 +84,79 @@ export function ExternalOpportunityForm() {
             className="mt-2 block text-xs text-muted-foreground"
             id="source-url-help"
           >
-            FP stores the link as untrusted student-provided information. It is
-            never scraped or published automatically.
+            Use a public link without login details. FP stores the address
+            without visiting or publishing it.
           </span>
-          <FieldError message={state.fieldErrors.sourceUrl} />
+          <FieldError field="sourceUrl" message={state.fieldErrors.sourceUrl} />
         </label>
 
-        <label className="block text-sm font-medium">
+        <label className="block min-w-0 text-sm font-semibold">
           Opportunity title
           <input
             className={inputClass}
             defaultValue={state.values.title}
             maxLength={160}
-            name="title"
+            {...attributes("title")}
             required
           />
-          <FieldError message={state.fieldErrors.title} />
+          <FieldError field="title" message={state.fieldErrors.title} />
         </label>
 
-        <label className="block text-sm font-medium">
+        <label className="block min-w-0 text-sm font-semibold">
           Organization name
           <input
             className={inputClass}
             defaultValue={state.values.organizationName}
             maxLength={160}
-            name="organizationName"
+            {...attributes("organizationName")}
             required
           />
-          <FieldError message={state.fieldErrors.organizationName} />
+          <FieldError
+            field="organizationName"
+            message={state.fieldErrors.organizationName}
+          />
         </label>
 
-        <label className="block text-sm font-medium">
+        <label className="block min-w-0 text-sm font-semibold">
           Opening date <span className="text-muted-foreground">(optional)</span>
           <input
             className={inputClass}
             defaultValue={state.values.opensAt}
-            name="opensAt"
+            {...attributes("opensAt")}
             type="date"
           />
-          <FieldError message={state.fieldErrors.opensAt} />
+          <FieldError field="opensAt" message={state.fieldErrors.opensAt} />
         </label>
 
-        <label className="block text-sm font-medium">
+        <label className="block min-w-0 text-sm font-semibold">
           Deadline <span className="text-muted-foreground">(optional)</span>
           <input
             className={inputClass}
             defaultValue={state.values.deadline}
-            name="deadline"
+            {...attributes("deadline")}
             type="date"
           />
-          <FieldError message={state.fieldErrors.deadline} />
+          <FieldError field="deadline" message={state.fieldErrors.deadline} />
         </label>
 
-        <label className="block text-sm font-medium">
+        <label className="block min-w-0 text-sm font-semibold">
           Location <span className="text-muted-foreground">(optional)</span>
           <input
             className={inputClass}
             defaultValue={state.values.location}
             maxLength={200}
-            name="location"
+            {...attributes("location")}
             placeholder="Dallas, TX or Virtual"
           />
-          <FieldError message={state.fieldErrors.location} />
+          <FieldError field="location" message={state.fieldErrors.location} />
         </label>
 
-        <label className="block text-sm font-medium">
+        <label className="block min-w-0 text-sm font-semibold">
           Opportunity type
           <select
             className={inputClass}
             defaultValue={state.values.opportunityType}
-            name="opportunityType"
+            {...attributes("opportunityType")}
           >
             <option value="">Program (default)</option>
             <option value="INTERNSHIP">Internship</option>
@@ -140,43 +167,52 @@ export function ExternalOpportunityForm() {
             <option value="EVENT">Event</option>
             <option value="PROGRAM">Program</option>
           </select>
-          <FieldError message={state.fieldErrors.opportunityType} />
+          <FieldError
+            field="opportunityType"
+            message={state.fieldErrors.opportunityType}
+          />
         </label>
       </div>
 
-      <label className="block text-sm font-medium">
+      <label className="block min-w-0 text-sm font-semibold">
         Required documents{" "}
         <span className="text-muted-foreground">(optional)</span>
         <textarea
           className={`${inputClass} min-h-28`}
           defaultValue={state.values.requiredDocuments}
-          name="requiredDocuments"
+          {...attributes("requiredDocuments", "documents-help")}
           placeholder="Resume&#10;Transcript&#10;Parent consent"
         />
-        <span className="mt-2 block text-xs text-muted-foreground">
+        <span
+          id="documents-help"
+          className="mt-2 block text-xs text-muted-foreground"
+        >
           Separate documents with commas or new lines. Each becomes a private
           preparation task.
         </span>
-        <FieldError message={state.fieldErrors.requiredDocuments} />
+        <FieldError
+          field="requiredDocuments"
+          message={state.fieldErrors.requiredDocuments}
+        />
       </label>
 
-      <label className="block text-sm font-medium">
+      <label className="block min-w-0 text-sm font-semibold">
         Private notes <span className="text-muted-foreground">(optional)</span>
         <textarea
           className={`${inputClass} min-h-32`}
           defaultValue={state.values.notes}
           maxLength={5000}
-          name="notes"
+          {...attributes("notes")}
           placeholder="Save details you want to remember. These notes remain private to your account."
         />
-        <FieldError message={state.fieldErrors.notes} />
+        <FieldError field="notes" message={state.fieldErrors.notes} />
       </label>
 
-      <fieldset className="space-y-3 rounded-lg border border-border bg-muted/20 p-4">
+      <fieldset className="space-y-4 rounded-xl border border-border bg-muted/50 p-4">
         <legend className="px-1 text-sm font-semibold">After saving</legend>
         <label className="flex min-h-11 items-start gap-3 text-sm">
           <input
-            className="mt-1 h-4 w-4"
+            className="mt-0.5 size-5 shrink-0 accent-primary"
             defaultChecked={state.values.createWorkspace}
             name="createWorkspace"
             type="checkbox"
@@ -192,7 +228,7 @@ export function ExternalOpportunityForm() {
         </label>
         <label className="flex min-h-11 items-start gap-3 text-sm">
           <input
-            className="mt-1 h-4 w-4"
+            className="mt-0.5 size-5 shrink-0 accent-primary"
             defaultChecked={state.values.requestVerification}
             name="requestVerification"
             type="checkbox"
@@ -209,23 +245,26 @@ export function ExternalOpportunityForm() {
         </label>
       </fieldset>
 
-      <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
+      <div className="rounded-xl bg-amber-50 p-4 text-sm leading-6 text-amber-900">
         <p className="font-semibold">Student-added external application</p>
         <p>
-          Not verified by Future Physicians. Always confirm requirements on the
-          official source.
+          Future Physicians hasn’t verified this listing. Check the host’s
+          requirements and deadlines before applying.
         </p>
       </div>
 
       <button
-        className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+        className="workspace-action w-full sm:w-auto"
         disabled={pending}
         type="submit"
       >
         {pending ? (
-          <PlusCircle aria-hidden="true" className="h-4 w-4 animate-pulse" />
+          <LoaderCircle
+            aria-hidden="true"
+            className="h-4 w-4 motion-safe:animate-spin"
+          />
         ) : (
-          <ExternalLink aria-hidden="true" className="h-4 w-4" />
+          <Plus aria-hidden="true" className="h-4 w-4" />
         )}
         {pending ? "Saving…" : "Add external opportunity"}
       </button>

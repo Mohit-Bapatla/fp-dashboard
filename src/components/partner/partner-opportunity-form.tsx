@@ -32,12 +32,9 @@ function formatEnumLabel(value: string) {
 }
 
 function inputClassName(hasError?: boolean) {
-  return [
-    "mt-2 w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:bg-muted/50",
-    hasError
-      ? "border-destructive focus:border-destructive"
-      : "border-border focus:border-foreground",
-  ].join(" ");
+  return hasError
+    ? "workspace-field mt-2 border-error"
+    : "workspace-field mt-2";
 }
 
 function FieldError({ id, message }: { id: string; message?: string }) {
@@ -46,32 +43,124 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   }
 
   return (
-    <p className="mt-2 text-sm text-destructive" id={id}>
+    <p className="mt-2 text-sm text-error" id={id}>
       {message}
     </p>
   );
 }
 
-function SubmitButton() {
+function SubmitButton({ editing }: { editing: boolean }) {
   const { pending } = useFormStatus();
 
   return (
-    <button
-      className="inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
-      disabled={pending}
-      type="submit"
-    >
-      {pending ? "Saving..." : "Save draft"}
+    <button className="workspace-action" disabled={pending} type="submit">
+      {pending ? "Saving…" : editing ? "Save changes" : "Save draft"}
     </button>
+  );
+}
+
+type ListingProps = Omit<PartnerOpportunityFormProps, "canEdit">;
+
+function formatDeadline(value: string) {
+  const date = new Date(`${value}T00:00:00Z`);
+  if (
+    !Number.isFinite(date.getTime()) ||
+    date.toISOString().slice(0, 10) !== value
+  )
+    return "";
+  return new Intl.DateTimeFormat("en-US", {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  }).format(date);
+}
+
+function PartnerOpportunityDetails({
+  initialValues: values,
+  organizations,
+  statusLabel,
+}: ListingProps) {
+  const organization = organizations.find(
+    ({ id }) => id === values.organizationId,
+  );
+  const fields = [
+    ["Organization", organization?.name],
+    ["Type", values.type && formatEnumLabel(values.type)],
+    ["Specialty", values.specialty],
+    ["Location", values.location],
+    ["Format", values.remoteType],
+    ["Paid status", values.paidStatus],
+    ["Deadline", formatDeadline(values.deadline)],
+    ["Capacity", values.capacity],
+  ] as const;
+  const details = [
+    ["Description", values.description],
+    ["Eligibility requirements", values.eligibilityRequirements],
+    ["Required documents", values.requiredDocuments],
+    ["Application instructions", values.applicationInstructions],
+  ] as const;
+
+  return (
+    <section
+      aria-labelledby="partner-opportunity-heading"
+      className="workspace-panel"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="workspace-title" id="partner-opportunity-heading">
+          {values.title || "Not provided"}
+        </h2>
+        {statusLabel && (
+          <span className="workspace-badge workspace-info">{statusLabel}</span>
+        )}
+      </div>
+      <dl className="my-5 grid grid-cols-2 gap-x-4 gap-y-5 rounded-xl bg-muted/60 p-4 md:grid-cols-4">
+        {fields.map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-xs font-semibold text-muted-foreground">
+              {label}
+            </dt>
+            <dd className="mt-1 text-sm leading-6 [overflow-wrap:anywhere]">
+              {value?.trim() || "Not provided"}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <dl className="divide-y divide-border">
+        {details.map(([label, value]) => (
+          <div key={label} className="py-4 first:pt-0">
+            <dt className="font-semibold">{label}</dt>
+            <dd className="mt-1 max-w-[78ch] text-sm leading-6 whitespace-pre-line [overflow-wrap:anywhere]">
+              {value.trim() || "Not provided"}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <Link
+        className="workspace-secondary mt-2"
+        href="/dashboard/partner/opportunities"
+        prefetch={false}
+      >
+        Back to opportunities
+      </Link>
+    </section>
   );
 }
 
 export function PartnerOpportunityForm({
   canEdit,
+  ...props
+}: PartnerOpportunityFormProps) {
+  return canEdit ? (
+    <PartnerOpportunityEditor {...props} />
+  ) : (
+    <PartnerOpportunityDetails {...props} />
+  );
+}
+
+function PartnerOpportunityEditor({
   initialValues,
   organizations,
   statusLabel,
-}: PartnerOpportunityFormProps) {
+}: ListingProps) {
   const initialState: PartnerOpportunityActionState = {
     fieldErrors: {},
     formError: null,
@@ -98,38 +187,25 @@ export function PartnerOpportunityForm({
   }, [state.fieldErrors, state.formError]);
 
   return (
-    <form
-      action={action}
-      className="rounded-lg border border-border bg-background p-5 shadow-sm"
-      ref={formRef}
-    >
+    <form action={action} className="workspace-panel" ref={formRef}>
       <input name="opportunityId" type="hidden" value={values.opportunityId} />
       <div className="border-b border-border pb-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold text-foreground">
-              Opportunity details
-            </h2>
+            <h2 className="workspace-title">Opportunity details</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Partner-created opportunities stay in draft until submitted for
-              admin approval.
+              Fields marked * are required.
             </p>
           </div>
           {statusLabel ? (
-            <span className="rounded-md border border-border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
+            <span className="workspace-badge workspace-neutral">
               {statusLabel}
             </span>
           ) : null}
         </div>
-        {!canEdit ? (
-          <p className="mt-4 rounded-md border border-border bg-muted/50 px-3 py-2 text-sm text-muted-foreground">
-            This opportunity is read-only while it is awaiting approval,
-            published, closed, or archived.
-          </p>
-        ) : null}
         {state.formError ? (
           <p
-            className="mt-4 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive focus-visible:ring-offset-2"
+            className="mt-4 rounded-md border border-error/40 bg-error/10 px-3 py-2 text-sm text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error focus-visible:ring-offset-2"
             ref={formErrorRef}
             role="alert"
             tabIndex={-1}
@@ -139,9 +215,12 @@ export function PartnerOpportunityForm({
         ) : null}
       </div>
 
-      <fieldset className="mt-6 grid gap-5 md:grid-cols-2" disabled={!canEdit}>
+      <fieldset className="mt-6 grid min-w-0 gap-5 md:grid-cols-2">
         <label className="text-sm font-medium text-foreground md:col-span-2">
-          Title
+          Title{" "}
+          <span aria-hidden className="text-primary">
+            *
+          </span>
           <input
             aria-describedby={
               state.fieldErrors.title
@@ -153,7 +232,7 @@ export function PartnerOpportunityForm({
             defaultValue={values.title}
             id="partner-opportunity-title"
             name="title"
-            placeholder="Clinical shadowing with community health team"
+            placeholder="Clinical shadowing"
             required
           />
           <FieldError
@@ -163,7 +242,10 @@ export function PartnerOpportunityForm({
         </label>
 
         <label className="text-sm font-medium text-foreground">
-          Organization
+          Organization{" "}
+          <span aria-hidden className="text-primary">
+            *
+          </span>
           <select
             aria-describedby={
               state.fieldErrors.organizationId
@@ -193,7 +275,10 @@ export function PartnerOpportunityForm({
         </label>
 
         <label className="text-sm font-medium text-foreground">
-          Type
+          Type{" "}
+          <span aria-hidden className="text-primary">
+            *
+          </span>
           <select
             aria-describedby={
               state.fieldErrors.type
@@ -226,7 +311,7 @@ export function PartnerOpportunityForm({
             className={inputClassName()}
             defaultValue={values.specialty}
             name="specialty"
-            placeholder="Pediatrics, public health, research"
+            placeholder="Pediatrics"
           />
         </label>
 
@@ -256,7 +341,7 @@ export function PartnerOpportunityForm({
             className={inputClassName()}
             defaultValue={values.paidStatus}
             name="paidStatus"
-            placeholder="Paid, unpaid, stipend available"
+            placeholder="Paid, unpaid or stipend"
           />
         </label>
 
@@ -295,7 +380,7 @@ export function PartnerOpportunityForm({
             id="partner-opportunity-capacity"
             min="1"
             name="capacity"
-            placeholder="12"
+            placeholder="Number of openings"
             type="number"
           />
           <FieldError
@@ -350,9 +435,10 @@ export function PartnerOpportunityForm({
       </fieldset>
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
-        {canEdit ? <SubmitButton /> : null}
+        <SubmitButton editing={Boolean(values.opportunityId)} />
         <Link
-          className="inline-flex min-h-11 items-center justify-center rounded-md border border-border px-4 text-sm font-medium text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          prefetch={false}
+          className="workspace-secondary"
           href="/dashboard/partner/opportunities"
         >
           Back to opportunities

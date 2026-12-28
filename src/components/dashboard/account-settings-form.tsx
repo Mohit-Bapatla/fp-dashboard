@@ -30,11 +30,8 @@ export function AccountSettingsForm({
   );
 
   return (
-    <form
-      action={action}
-      className="rounded-xl border border-border bg-background p-6 shadow-sm"
-    >
-      <h2 className="text-lg font-semibold text-foreground">Display name</h2>
+    <form action={action} className="workspace-panel">
+      <h2 className="workspace-title">Display name</h2>
       <p className="mt-2 text-sm leading-6 text-muted-foreground">
         This app-level name is used throughout FP Dashboard and will not change
         your Clerk or Google identity.
@@ -44,7 +41,7 @@ export function AccountSettingsForm({
         <label className="text-sm font-medium text-foreground">
           First name
           <input
-            className="mt-2 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-primary"
+            className="workspace-field mt-2"
             defaultValue={firstName}
             name="firstName"
             required
@@ -53,7 +50,7 @@ export function AccountSettingsForm({
         <label className="text-sm font-medium text-foreground">
           Last name
           <input
-            className="mt-2 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-primary"
+            className="workspace-field mt-2"
             defaultValue={lastName}
             name="lastName"
             required
@@ -78,7 +75,7 @@ export function AccountSettingsForm({
       ) : null}
 
       <button
-        className="mt-5 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+        className="workspace-action mt-5"
         disabled={pending}
         type="submit"
       >

@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/dashboard/empty-state";
 import { ArrowRight, BellRing, Check, CheckCheck, X } from "lucide-react";
 import {
   dismissNotification,
@@ -34,37 +35,26 @@ export function NotificationList({
 }: NotificationListProps) {
   if (notifications.length === 0) {
     return (
-      <section className="rounded-lg border border-border bg-background p-8 text-center shadow-sm">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-md border border-border bg-muted text-primary">
-          <BellRing aria-hidden="true" className="h-6 w-6" />
-        </div>
-        <h2 className="mt-5 text-lg font-semibold text-foreground">
-          No notifications
-        </h2>
-        <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-          Workflow updates for your role will appear here after activity starts.
-        </p>
-      </section>
+      <EmptyState
+        icon={BellRing}
+        title="No notifications"
+        description="When there’s a new update for you, it will appear here."
+      />
     );
   }
 
   return (
-    <section className="rounded-lg border border-border bg-background shadow-sm">
+    <section className="workspace-records">
       <div className="flex flex-col gap-3 border-b border-border p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-semibold text-foreground">
-            Recent notifications
-          </h2>
+          <h2 className="workspace-title">Recent notifications</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             {unreadCount} unread
           </p>
         </div>
         {unreadCount > 0 ? (
           <form action={markAllNotificationsRead}>
-            <button
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-border px-4 text-sm font-medium text-foreground transition hover:bg-muted"
-              type="submit"
-            >
+            <button className="workspace-secondary" type="submit">
               <CheckCheck aria-hidden="true" className="h-4 w-4" />
               Mark all read
             </button>
@@ -114,7 +104,7 @@ export function NotificationList({
                   />
                   <button
                     aria-label={`Mark ${notification.title} as read`}
-                    className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-md border border-border px-4 text-sm font-medium text-foreground transition hover:bg-muted"
+                    className="workspace-secondary"
                     type="submit"
                   >
                     <Check aria-hidden="true" className="h-4 w-4" />
@@ -161,11 +151,7 @@ function OpenNotificationButton({
       <input name="notificationId" type="hidden" value={notificationId} />
       <button
         aria-label={`Open ${notificationTitle}`}
-        className={
-          primary
-            ? "inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90"
-            : "inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-md border border-border px-4 text-sm font-medium text-foreground transition hover:bg-muted"
-        }
+        className={primary ? "workspace-action" : "workspace-secondary"}
         type="submit"
       >
         Open
@@ -187,7 +173,7 @@ function DismissNotificationButton({
       <input name="notificationId" type="hidden" value={notificationId} />
       <button
         aria-label={`Dismiss ${notificationTitle}`}
-        className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-md border border-border px-4 text-sm font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
+        className="workspace-secondary"
         type="submit"
       >
         <X aria-hidden="true" className="h-4 w-4" />
