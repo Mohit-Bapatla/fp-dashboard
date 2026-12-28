@@ -1,0 +1,219 @@
+/* The reading surfaces on Chapters, FAQ and Contact only. The mast already
+   reserves its own scroll padding on html. Keep the anchor just below it. */
+.guide {
+  container: reading / inline-size;
+  --frame: 40.625rem;
+  --quiet: #3b5e51;
+  --brand-clay: var(--primary);
+  --fp-focus: var(--primary);
+  --ring: var(--primary);
+  color: var(--fp-ink);
+  background: var(--fp-cream);
+  font: 540 1rem/1.55 var(--reading);
+  letter-spacing: -0.017em;
+  overflow-wrap: anywhere;
+}
+
+.guide :is([id], section, h2, h3) {
+  scroll-margin-top: 0;
+}
+
+.guide :where(h1, h2, h3, a, button, span, p, summary) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.guide :where(h1, h2, h3) {
+  font: 550 clamp(2.2rem, 4.4vw, 4.9rem) / 1.04 var(--display);
+  letter-spacing: -0.05em;
+  text-wrap: balance;
+}
+
+.guide :where(h1) {
+  font-size: clamp(2.72rem, 5.15vw, 5.85rem);
+  letter-spacing: -0.055em;
+  line-height: 1;
+}
+
+.guide :where(h3) {
+  font-size: clamp(1.6rem, 2.55vw, 2.4rem);
+  line-height: 1.1;
+  letter-spacing: -0.036em;
+}
+
+.guide em {
+  font-weight: 490;
+  color: var(--primary);
+}
+
+.guide p {
+  text-wrap: pretty;
+}
+
+.guide svg {
+  flex: none;
+}
+
+.wrap {
+  margin-inline: auto;
+  width: min(var(--frame), var(--fp-frame));
+}
+
+.helpMast {
+  background: linear-gradient(var(--brand-apricot), var(--fp-cream));
+}
+.helpIntro {
+  display: grid;
+  align-items: center;
+  gap: 0.85rem;
+  padding-block: clamp(1.85rem, 3.65vw, 3.85rem) clamp(1.1rem, 2.55vw, 3rem);
+}
+.helpIntro h1 {
+  font-size: clamp(2.32rem, 10.8vw, 4.7rem);
+  letter-spacing: -0.038em;
+  line-height: 1.04;
+  font-weight: 525;
+}
+.helpIntro h1 em {
+  display: block;
+}
+.helpIntro img {
+  width: min(57vw, 17rem);
+  justify-self: center;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 0.5rem 0.48rem #7147131c);
+}
+@container reading (width >= 47.5rem) {
+  .helpIntro {
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+    gap: 5%;
+  }
+  .helpIntro h1 {
+    font-size: clamp(3rem, 5.65vw, 5.35rem);
+  }
+  .helpIntro img {
+    width: min(37vw, 30rem);
+  }
+}
+
+.link,
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 0.48rem;
+  max-width: 100%;
+  color: var(--primary);
+  font-weight: 760;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.27em;
+  transition:
+    color var(--fp-hover),
+    background-color var(--fp-hover);
+}
+
+.button {
+  justify-content: center;
+  background: var(--primary);
+  color: white;
+  border-radius: 99px;
+  padding: 0.8rem 1.3rem;
+  min-height: 50px;
+  text-align: center;
+  text-decoration: none;
+}
+
+.dark {
+  --fp-focus: var(--brand-apricot);
+  color: var(--fp-paper);
+  background: var(--fp-forest);
+}
+
+.guide .dark :focus-visible {
+  outline-color: var(--brand-apricot);
+  box-shadow: 0 0 0 3px var(--fp-forest);
+}
+
+.dark .link {
+  color: var(--brand-leaf);
+}
+
+.dark .button {
+  color: var(--fp-ink);
+  background: var(--brand-leaf);
+}
+
+.link:is(:focus-visible, :active) {
+  text-decoration-thickness: 2px;
+}
+
+.button:active {
+  box-shadow: inset 0 2px 5px #0003;
+}
+
+@media (hover: hover) {
+  .link:hover {
+    color: var(--brand-clay);
+    text-decoration-thickness: 2px;
+  }
+  .button:hover {
+    background: var(--primary-hover);
+  }
+  .dark .link:hover {
+    color: white;
+  }
+  .dark .button:hover {
+    background: var(--fp-paper);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .link svg,
+  .button svg {
+    transition: translate var(--fp-hover) var(--fp-ease);
+  }
+  .link:not([href^="#"]):hover svg,
+  .button:not([href^="#"]):hover svg {
+    translate: 3px 0;
+  }
+}
+
+@media (min-width: 700px) {
+  .guide {
+    --frame: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide *,
+  .guide *::before,
+  .guide *::after {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* Keep full labels when a reader enlarges text on a narrow screen. */
+@container reading (width < 18rem) {
+  .wrap h1 {
+    font-size: 1.65rem;
+  }
+
+  .wrap h2 {
+    font-size: 1.43rem;
+  }
+
+  .wrap h3 {
+    font-size: 1.28rem;
+  }
+
+  .button {
+    padding-inline: 0.55rem;
+    gap: 0.3rem;
+    border-radius: 0.9rem;
+  }
+}

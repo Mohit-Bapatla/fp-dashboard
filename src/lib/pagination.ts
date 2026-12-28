@@ -1,13 +1,31 @@
 export const defaultPageSize = 20;
+const maxOffset = 2_147_483_647;
+type QueryValue = string | string[] | undefined;
 
-export function getPageParam(value: string | string[] | undefined) {
-  const raw = Array.isArray(value) ? value.at(0) : value;
-  const page = Number.parseInt(raw ?? "1", 10);
-
-  return Number.isFinite(page) && page > 0 ? page : 1;
+export function getSearchTerm(value: QueryValue) {
+  return (Array.isArray(value) ? value[0] : value)?.trim() ?? "";
 }
 
-export function getPagination(page: number, pageSize = defaultPageSize) {
+function validPage(page: number, pageSize: number) {
+  // Prisma offsets are signed 32-bit integers. Reject the whole value, including
+  // decimals or a valid numeric prefix followed by invalid characters.
+  return (
+    Number.isSafeInteger(page) && page > 0 && (page - 1) * pageSize <= maxOffset
+  );
+}
+
+export function getPageParam(value: QueryValue) {
+  const raw = getSearchTerm(value);
+  if (!/^\d+$/.test(raw)) return 1;
+  const page = Number(raw);
+  return validPage(page, defaultPageSize) ? page : 1;
+}
+
+export function getPagination(
+  requestedPage: number,
+  pageSize = defaultPageSize,
+) {
+  const page = validPage(requestedPage, pageSize) ? requestedPage : 1;
   return {
     page,
     pageSize,
@@ -22,22 +40,27 @@ export function getTotalPages(totalCount: number, pageSize = defaultPageSize) {
 
 export function buildPageHref({
   page,
+  pageKey = "page",
+  anchor,
   pathname,
   searchParams,
 }: {
   page: number;
   pathname: string;
+  pageKey?: string;
+  anchor?: string;
   searchParams: Record<string, string>;
 }) {
   const params = new URLSearchParams(searchParams);
 
   if (page <= 1) {
-    params.delete("page");
+    params.delete(pageKey);
   } else {
-    params.set("page", page.toString());
+    params.set(pageKey, page.toString());
   }
 
   const query = params.toString();
 
-  return query ? `${pathname}?${query}` : pathname;
+  const path = query ? `${pathname}?${query}` : pathname;
+  return anchor ? `${path}#${encodeURIComponent(anchor)}` : path;
 }

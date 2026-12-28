@@ -1,9 +1,5 @@
-import {
-  AlertTriangle,
-  ArrowRight,
-  CalendarDays,
-  CheckCircle2,
-} from "lucide-react";
+import { ArrowRight, CalendarDays, CheckCircle2 } from "lucide-react";
+import styles from "./task-plan.module.css";
 import Link from "next/link";
 
 import { StudentTaskControls } from "@/components/student/student-task-controls";
@@ -35,8 +31,10 @@ export type StudentApplicationTaskListItem = ApplicationTaskLike & {
 
 type StudentApplicationTaskListProps = {
   groups: ApplicationTaskGroups<StudentApplicationTaskListItem>;
+  paginated?: boolean;
   now: Date;
   timezone?: string;
+  inWorkspace?: boolean;
 };
 
 const sections: Array<{
@@ -47,7 +45,7 @@ const sections: Array<{
   {
     key: "overdue",
     title: "Overdue",
-    description: "Required actions whose due dates have passed.",
+    description: "Actions whose due dates have passed.",
   },
   {
     key: "today",
@@ -75,45 +73,50 @@ export function StudentApplicationTaskList({
   groups,
   now,
   timezone = "UTC",
+  inWorkspace = false,
+  paginated = false,
 }: StudentApplicationTaskListProps) {
+  const GroupHeading = inWorkspace ? "h3" : "h2";
+  if (!sections.some(({ key }) => groups[key].length)) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        No tasks yet. Open the task manager to add a private task.
+      </p>
+    );
+  }
   return (
-    <div className="space-y-8">
+    <div className={styles.plan}>
       {sections.map((section) => {
         const tasks = groups[section.key];
+        if (!tasks.length) return null;
         return (
-          <section aria-labelledby={`tasks-${section.key}`} key={section.key}>
-            <div className="flex items-end justify-between gap-4">
-              <div>
-                <h2
-                  className="text-xl font-semibold text-foreground"
-                  id={`tasks-${section.key}`}
-                >
-                  {section.title}
-                </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {section.description}
-                </p>
-              </div>
-              <span className="rounded-full border border-border bg-background px-3 py-1 text-xs font-semibold text-muted-foreground">
-                {tasks.length}
-              </span>
+          <section
+            aria-labelledby={`tasks-${section.key}`}
+            key={section.key}
+            data-period={section.key}
+          >
+            <header>
+              <GroupHeading id={`tasks-${section.key}`}>
+                {section.title}{" "}
+                <span>
+                  ({tasks.length}
+                  {paginated ? " on this page" : ""})
+                </span>
+              </GroupHeading>
+              <p>{section.description}</p>
+            </header>
+            <div>
+              {tasks.map((task) => (
+                <TaskCard
+                  inWorkspace={inWorkspace}
+                  showReason={section.key === "later"}
+                  key={task.id}
+                  now={now}
+                  task={task}
+                  timezone={timezone}
+                />
+              ))}
             </div>
-            {tasks.length > 0 ? (
-              <div className="mt-4 grid gap-4 xl:grid-cols-2">
-                {tasks.map((task) => (
-                  <TaskCard
-                    key={task.id}
-                    now={now}
-                    task={task}
-                    timezone={timezone}
-                  />
-                ))}
-              </div>
-            ) : (
-              <p className="mt-4 rounded-lg border border-dashed border-border bg-background p-4 text-sm text-muted-foreground">
-                No tasks in this section.
-              </p>
-            )}
           </section>
         );
       })}
@@ -122,6 +125,8 @@ export function StudentApplicationTaskList({
 }
 
 function TaskCard({
+  inWorkspace,
+  showReason,
   now,
   task,
   timezone,
@@ -129,81 +134,83 @@ function TaskCard({
   now: Date;
   task: StudentApplicationTaskListItem;
   timezone: string;
+  inWorkspace: boolean;
+  showReason: boolean;
 }) {
+  const TaskHeading = inWorkspace ? "h4" : "h3";
   const href = getApplicationTaskHref(task, task.opportunityId);
+  const requiresSubmission = requiresAuthoritativeApplicationAction(task.type);
   const dueAtValue = task.dueAt?.toISOString().slice(0, 10) ?? null;
+  const finished = task.status === "COMPLETE" || task.status === "SKIPPED";
+  const action = href.endsWith("#resume")
+    ? "Manage résumés"
+    : href.endsWith("/apply")
+      ? finished
+        ? "View application"
+        : "Open application"
+      : href.includes("#task-")
+        ? "View in plan"
+        : "Review opportunity";
+  const type = formatApplicationTaskType(task.type);
+  const normalized = (value: string) =>
+    value
+      .trim()
+      .toLowerCase()
+      .replace(/[.?!]+$/, "");
 
   return (
-    <article
-      className="rounded-xl border border-border bg-background p-5 shadow-sm"
-      id={`task-${task.id}`}
-    >
-      <div className="flex flex-wrap items-center gap-2">
+    <article className={styles.task} id={`task-${task.id}`} tabIndex={-1}>
+      <div className={styles.context}>
         <span
-          className={cn(
-            "rounded-full border px-2.5 py-1 text-xs font-semibold",
-            getStatusClassName(task.status),
-          )}
+          className={cn("workspace-badge", getStatusClassName(task.status))}
         >
+          {task.status === "COMPLETE" && <CheckCircle2 size={15} aria-hidden />}
           {formatApplicationTaskStatus(task.status)}
         </span>
-        <span className="rounded-full border border-border bg-muted/40 px-2.5 py-1 text-xs font-medium text-muted-foreground">
+        <span>
           {task.required ? "Required" : "Optional"}
+          {normalized(type) !== normalized(task.title) && <> · {type}</>}
         </span>
-        <span className="text-xs font-medium text-muted-foreground">
-          {formatApplicationTaskType(task.type)}
+        <span className={styles.due} data-finished={finished || undefined}>
+          <CalendarDays aria-hidden size={16} />
+          {task.dueAt ? "Due " : ""}
+          {formatDueDate(task.dueAt)}
         </span>
       </div>
-
-      <h3 className="mt-4 text-base font-semibold text-foreground">
-        {task.title}
-      </h3>
-      <p className="mt-2 text-sm font-medium text-muted-foreground">
-        {task.opportunityTitle} - {task.organizationName}
-      </p>
-      {task.description ? (
-        <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-muted-foreground">
+      <TaskHeading>{task.title}</TaskHeading>
+      {!inWorkspace && (
+        <p className={styles.host}>
+          {task.opportunityTitle} · {task.organizationName}
+        </p>
+      )}
+      {task.description && (
+        <p className="mt-2 whitespace-pre-wrap text-sm leading-6">
           {task.description}
         </p>
-      ) : null}
-
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <div className="rounded-lg border border-border bg-muted/25 p-3">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            <CalendarDays aria-hidden="true" className="h-4 w-4" />
-            Due
-          </div>
-          <p className="mt-2 text-sm font-medium text-foreground">
-            {formatDueDate(task.dueAt)}
-          </p>
-        </div>
-        <div className="rounded-lg border border-border bg-muted/25 p-3">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            {task.status === "BLOCKED" ? (
-              <AlertTriangle aria-hidden="true" className="h-4 w-4" />
-            ) : (
-              <CheckCircle2 aria-hidden="true" className="h-4 w-4" />
-            )}
-            Why it matters
-          </div>
-          <p className="mt-2 text-sm leading-5 text-foreground">
-            {getTaskWhyItMatters(task, now, timezone)}
-          </p>
-        </div>
-      </div>
-
-      <Link
-        className="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border px-4 text-sm font-medium text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-        href={href}
-      >
-        Open action
-        <ArrowRight aria-hidden="true" className="h-4 w-4" />
-      </Link>
-
+      )}
+      {showReason && (
+        <p className={styles.reason}>
+          {getTaskWhyItMatters(task, now, timezone)}
+        </p>
+      )}
+      {(!inWorkspace || !href.endsWith(`#task-${task.id}`)) && (
+        <Link
+          className={
+            requiresSubmission &&
+            task.status !== "COMPLETE" &&
+            task.status !== "SKIPPED"
+              ? "workspace-action mt-3"
+              : "workspace-link"
+          }
+          prefetch={false}
+          href={href}
+        >
+          {action} <span className="sr-only">for {task.title}</span>
+          <ArrowRight aria-hidden size={16} />
+        </Link>
+      )}
       <StudentTaskControls
-        completionRequiresApplicationAction={requiresAuthoritativeApplicationAction(
-          task.type,
-        )}
+        completionRequiresApplicationAction={requiresSubmission}
         customTaskEditable={
           task.source === "STUDENT" &&
           task.type === "CUSTOM" &&
@@ -215,6 +222,7 @@ function TaskCard({
         required={task.required}
         status={task.status}
         taskId={task.id}
+        opportunityTitle={task.opportunityTitle}
         title={task.title}
       />
     </article>
@@ -232,13 +240,13 @@ function formatDueDate(value: Date | null) {
 function getStatusClassName(status: ApplicationTaskStatus) {
   switch (status) {
     case "COMPLETE":
-      return "border-emerald-200 bg-emerald-50 text-emerald-700";
+      return "workspace-positive";
     case "BLOCKED":
-      return "border-red-200 bg-red-50 text-red-700";
+      return "workspace-caution";
     case "IN_PROGRESS":
-      return "border-blue-200 bg-blue-50 text-blue-700";
+      return "workspace-info";
     case "SKIPPED":
-      return "border-slate-200 bg-slate-50 text-slate-600";
+      return "workspace-neutral";
     default:
       return "border-border bg-muted/40 text-muted-foreground";
   }

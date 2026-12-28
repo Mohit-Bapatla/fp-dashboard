@@ -1,0 +1,7 @@
+# Visual and accessibility review
+
+Matched local production builds in Chromium with reduced motion, read-only GET requests, 900px height and widths 390, 768 and 1440. Baseline and candidate each covered 20 paths and three additional full-page chapter interaction captures. Compared header, H1, main, sections and footer rectangles plus fonts, padding, color and margin. All 57 non-support page captures matched those measurements. Raster differences remained, especially in homepage artwork. Longer waits changed the image differences and side-by-side inspection showed the same campus composition. This is a layout comparison without a pixel identity guarantee. Sign-in and sign-up captures cover the outer shell only.
+
+The greenhouse uses the approved illustration, five checkpoints, visible dated figures and a readable scale. Mobile and tablet support heights changed. Desktop and phone images plus animation are in the private review package. [Funding QA and maintenance](../REVENUE_IMPLEMENTATION.md) details focus, motion and fallback behavior.
+
+Chromium, Firefox and WebKit returned 200 without horizontal overflow on both hubs, Texas and the high-school guide at 360 and 1280px. All eight Chromium axe runs reported zero violations. Automated checks cover a subset of [WCAG](https://www.w3.org/TR/WCAG22/). Review voice navigation, native phone browsers and high zoom before launch. No authenticated screenshot or dashboard data was collected.

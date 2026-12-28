@@ -1,4 +1,5 @@
-import { Mail, Search, UserRound } from "lucide-react";
+import { SubmitAction } from "@/components/dashboard/submit-action";
+import { Search } from "lucide-react";
 
 import { saveOutreachContact } from "@/app/dashboard/staff/crm-actions";
 import { EmptyState } from "@/components/dashboard/empty-state";
@@ -62,7 +63,7 @@ function ContactForm({
       <label className="text-sm font-medium text-foreground">
         Organization
         <select
-          className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+          className="workspace-field mt-2"
           defaultValue={contact?.organizationId ?? ""}
           name="organizationId"
           required
@@ -78,7 +79,7 @@ function ContactForm({
       <label className="text-sm font-medium text-foreground">
         First name
         <input
-          className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+          className="workspace-field mt-2"
           defaultValue={contact?.firstName ?? ""}
           name="firstName"
           required
@@ -87,7 +88,7 @@ function ContactForm({
       <label className="text-sm font-medium text-foreground">
         Last name
         <input
-          className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+          className="workspace-field mt-2"
           defaultValue={contact?.lastName ?? ""}
           name="lastName"
         />
@@ -95,7 +96,7 @@ function ContactForm({
       <label className="text-sm font-medium text-foreground">
         Email
         <input
-          className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+          className="workspace-field mt-2"
           defaultValue={contact?.email ?? ""}
           name="email"
           type="email"
@@ -104,7 +105,7 @@ function ContactForm({
       <label className="text-sm font-medium text-foreground">
         Phone
         <input
-          className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+          className="workspace-field mt-2"
           defaultValue={contact?.phone ?? ""}
           name="phone"
         />
@@ -112,7 +113,7 @@ function ContactForm({
       <label className="text-sm font-medium text-foreground">
         Title
         <input
-          className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+          className="workspace-field mt-2"
           defaultValue={contact?.title ?? ""}
           name="title"
         />
@@ -120,7 +121,7 @@ function ContactForm({
       <label className="text-sm font-medium text-foreground">
         Last contacted
         <input
-          className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+          className="workspace-field mt-2"
           defaultValue={formatDateInput(contact?.lastContactedAt)}
           name="lastContactedAt"
           type="date"
@@ -129,7 +130,7 @@ function ContactForm({
       <label className="text-sm font-medium text-foreground">
         Next follow-up
         <input
-          className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+          className="workspace-field mt-2"
           defaultValue={formatDateInput(contact?.nextFollowUpAt)}
           name="nextFollowUpAt"
           type="date"
@@ -138,18 +139,15 @@ function ContactForm({
       <label className="text-sm font-medium text-foreground lg:col-span-3">
         Notes
         <textarea
-          className="mt-2 min-h-24 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+          className="workspace-field mt-2 min-h-24"
           defaultValue={contact?.notes ?? ""}
           name="notes"
         />
       </label>
       <div className="lg:col-span-3">
-        <button
-          className="inline-flex min-h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90"
-          type="submit"
-        >
+        <SubmitAction pendingLabel="Saving…">
           {contact ? "Save contact" : "Create contact"}
-        </button>
+        </SubmitAction>
       </div>
     </form>
   );
@@ -163,17 +161,17 @@ export function NewContactForm({
   redirectTo: string;
 }) {
   return (
-    <section className="rounded-lg border border-border bg-background p-5 shadow-sm">
-      <h2 className="text-lg font-semibold text-foreground">
-        Create outreach contact
-      </h2>
+    <details className="workspace-disclosure workspace-panel">
+      <summary>
+        <span className="workspace-title">Create outreach contact</span>
+      </summary>
       <p className="mt-2 text-sm leading-6 text-muted-foreground">
         Add a person connected to a partner organization for outreach tracking.
       </p>
       <div className="mt-5">
         <ContactForm organizations={organizations} redirectTo={redirectTo} />
       </div>
-    </section>
+    </details>
   );
 }
 
@@ -193,41 +191,37 @@ export function StaffContactCrmList({
   }
 
   return (
-    <div className="grid gap-5">
+    <div className="workspace-review-list">
       {contacts.map((contact) => (
-        <article
-          className="rounded-lg border border-border bg-background p-5 shadow-sm"
-          key={contact.id}
-        >
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-            <div>
-              <div className="flex h-10 w-10 items-center justify-center rounded-md border border-border bg-muted text-primary">
-                <UserRound aria-hidden="true" className="h-5 w-5" />
-              </div>
-              <h2 className="mt-4 text-xl font-semibold tracking-normal text-foreground">
+        <details className="workspace-disclosure" key={contact.id}>
+          <summary>
+            <span className="min-w-0 flex-1 basis-48">
+              <strong>
                 {[contact.firstName, contact.lastName]
                   .filter(Boolean)
                   .join(" ")}
-              </h2>
-              <p className="mt-2 text-sm font-medium text-muted-foreground">
-                {contact.organization.name} | {contact.title || "No title"}
-              </p>
-            </div>
-            <div className="rounded-lg border border-border bg-muted/30 p-4 lg:min-w-80">
-              <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-                <Mail aria-hidden="true" className="h-4 w-4 text-primary" />
-                {contact.email || "No email"}
-              </div>
-              <p className="mt-2 text-sm text-muted-foreground">
+              </strong>
+              <span className="mt-1 block text-sm text-muted-foreground">
+                {contact.organization.name} · {contact.title || "No title"}
+              </span>
+            </span>
+            <span className="min-w-0 flex-1 basis-44 text-sm">
+              {contact.email || "No email"}
+              <span className="mt-1 block text-sm text-muted-foreground">
                 {contact.phone || "No phone"}
-              </p>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Last {formatDate(contact.lastContactedAt)} | Next{" "}
-                {formatDate(contact.nextFollowUpAt)}
-              </p>
-            </div>
-          </div>
-
+              </span>
+            </span>
+            <span className="min-w-0 flex-1 basis-40 text-sm">
+              {contact.nextFollowUpAt
+                ? "Next follow-up " + formatDate(contact.nextFollowUpAt)
+                : "No follow-up scheduled"}
+              <span className="mt-1 block text-sm text-muted-foreground">
+                {contact.lastContactedAt
+                  ? "Last contacted " + formatDate(contact.lastContactedAt)
+                  : "No contact date recorded"}
+              </span>
+            </span>
+          </summary>
           <div className="mt-5 rounded-lg border border-border bg-muted/20 p-4">
             <p className="text-sm font-medium text-foreground">Notes</p>
             <p className="mt-2 whitespace-pre-line text-sm leading-6 text-muted-foreground">
@@ -235,10 +229,8 @@ export function StaffContactCrmList({
             </p>
           </div>
 
-          <details className="mt-5 rounded-lg border border-border bg-muted/20 p-4">
-            <summary className="cursor-pointer text-sm font-medium text-foreground">
-              Edit contact
-            </summary>
+          <section>
+            <h2 className="workspace-title mt-4">Edit contact</h2>
             <div className="mt-4">
               <ContactForm
                 contact={contact}
@@ -246,8 +238,8 @@ export function StaffContactCrmList({
                 redirectTo={redirectTo}
               />
             </div>
-          </details>
-        </article>
+          </section>
+        </details>
       ))}
     </div>
   );

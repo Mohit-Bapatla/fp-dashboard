@@ -1,37 +1,50 @@
-import { ClipboardCheck } from "lucide-react";
+import { CatalogPicker } from "@/components/dashboard/catalog-picker";
+import {
+  searchOrganizations,
+  searchAdminOpportunities,
+} from "@/app/dashboard/choice-actions";
+import {
+  getOpportunityChoices,
+  getOrganizationChoices,
+} from "@/lib/dashboard/catalog-choices";
+import {
+  submittedApplicationScope,
+  submittedStatuses,
+} from "@/lib/applications/submission";
+import { redirect } from "next/navigation";
+import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
+
 import Link from "next/link";
 
+import { ApplicationFilters } from "@/components/admin/application-filters";
 import { AdminApplicationList } from "@/components/admin/admin-application-list";
-import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { PaginationControls } from "@/components/dashboard/pagination-controls";
-import { RoleBadge } from "@/components/dashboard/role-badge";
-import { StatCard } from "@/components/dashboard/stat-card";
+import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
 import { Prisma } from "@/generated/prisma/client";
 import type { ApplicationStatus } from "@/generated/prisma/enums";
 import { assertAdminAccess } from "@/lib/admin/authorization";
-import { getAdminNavItems } from "@/lib/admin/navigation";
-import { getRecordCommentThread } from "@/lib/comments/record-comments";
+import { getRecordCommentLookup } from "@/lib/comments/record-comments";
 import { prisma } from "@/lib/db/prisma";
-import { getPageParam, getPagination, getTotalPages } from "@/lib/pagination";
+import {
+  getPageParam,
+  getPagination,
+  getTotalPages,
+  buildPageHref,
+  getSearchTerm,
+} from "@/lib/pagination";
 
 type AdminApplicationsPageProps = {
   searchParams: Promise<{
-    q?: string;
+    q?: string | string[];
     organizationId?: string;
     opportunityId?: string;
-    page?: string;
+    error?: string;
+    page?: string | string[];
     status?: string;
   }>;
 };
 
-const statusOptions: ApplicationStatus[] = [
-  "SUBMITTED",
-  "UNDER_REVIEW",
-  "INTERVIEW",
-  "ACCEPTED",
-  "REJECTED",
-  "WITHDRAWN",
-];
+const statusOptions = submittedStatuses;
 
 function formatEnumLabel(value: string) {
   return value
@@ -47,98 +60,27 @@ function getStatusFilter(value: string | undefined) {
     : "";
 }
 
-function buildRedirectTo({
-  organizationId,
-  opportunityId,
-  query,
-  status,
-}: {
-  organizationId: string;
-  opportunityId: string;
-  query: string;
-  status: string;
-}) {
-  const params = new URLSearchParams();
-
-  if (query) {
-    params.set("q", query);
-  }
-
-  if (status) {
-    params.set("status", status);
-  }
-
-  if (organizationId) {
-    params.set("organizationId", organizationId);
-  }
-
-  if (opportunityId) {
-    params.set("opportunityId", opportunityId);
-  }
-
-  const search = params.toString();
-
-  return search
-    ? `/dashboard/admin/applications?${search}`
-    : "/dashboard/admin/applications";
-}
-
 export default async function AdminApplicationsPage({
   searchParams,
 }: AdminApplicationsPageProps) {
   await assertAdminAccess();
 
   const params = await searchParams;
-  const query = params.q?.trim() ?? "";
+  const query = getSearchTerm(params.q);
   const status = getStatusFilter(params.status);
   const page = getPageParam(params.page);
   const pagination = getPagination(page);
   const [organizations, opportunities] = await Promise.all([
-    prisma.partnerOrganization.findMany({
-      where: { isSystemPlaceholder: false },
-      orderBy: {
-        name: "asc",
-      },
-      select: {
-        id: true,
-        name: true,
-      },
-    }),
-    prisma.opportunity.findMany({
-      where: {
-        organization: { isSystemPlaceholder: false },
-        visibility: "PUBLIC_DIRECTORY",
-      },
-      orderBy: {
-        title: "asc",
-      },
-      select: {
-        id: true,
-        title: true,
-        organizationId: true,
-        organization: {
-          select: {
-            name: true,
-          },
-        },
-      },
-    }),
+    getOrganizationChoices(false, { selectedId: params.organizationId }),
+    getOpportunityChoices(
+      { role: "admin" },
+      { selectedId: params.opportunityId },
+    ),
   ]);
-  const organizationIds = new Set(
-    organizations.map((organization) => organization.id),
-  );
-  const opportunityIds = new Set(
-    opportunities.map((opportunity) => opportunity.id),
-  );
-  const organizationId =
-    params.organizationId && organizationIds.has(params.organizationId)
-      ? params.organizationId
-      : "";
-  const opportunityId =
-    params.opportunityId && opportunityIds.has(params.opportunityId)
-      ? params.opportunityId
-      : "";
+  const organizationId = organizations.selected?.id ?? "";
+  const opportunityId = opportunities.selected?.id ?? "";
   const where: Prisma.ApplicationWhereInput = {
+    ...submittedApplicationScope,
     opportunity: {
       organization: { isSystemPlaceholder: false },
       visibility: "PUBLIC_DIRECTORY",
@@ -215,14 +157,7 @@ export default async function AdminApplicationsPage({
   ] = await Promise.all([
     prisma.application.findMany({
       where,
-      orderBy: [
-        {
-          submittedAt: "desc",
-        },
-        {
-          createdAt: "desc",
-        },
-      ],
+      orderBy: [{ submittedAt: "desc" }, { createdAt: "desc" }, { id: "asc" }],
       skip: pagination.skip,
       take: pagination.take,
       select: {
@@ -306,6 +241,7 @@ export default async function AdminApplicationsPage({
     }),
     prisma.application.count({
       where: {
+        ...submittedApplicationScope,
         opportunity: {
           organization: { isSystemPlaceholder: false },
           visibility: "PUBLIC_DIRECTORY",
@@ -317,6 +253,7 @@ export default async function AdminApplicationsPage({
     }),
     prisma.application.count({
       where: {
+        ...submittedApplicationScope,
         opportunity: {
           organization: { isSystemPlaceholder: false },
           visibility: "PUBLIC_DIRECTORY",
@@ -328,6 +265,7 @@ export default async function AdminApplicationsPage({
     }),
     prisma.application.count({
       where: {
+        ...submittedApplicationScope,
         opportunity: {
           organization: { isSystemPlaceholder: false },
           visibility: "PUBLIC_DIRECTORY",
@@ -337,83 +275,83 @@ export default async function AdminApplicationsPage({
     }),
   ]);
   const totalPages = getTotalPages(filteredCount, pagination.pageSize);
-  const applicationsWithThreads = await Promise.all(
-    applications.map(async (application) => ({
-      ...application,
-      commentThread: await getRecordCommentThread({
-        entityId: application.id,
-        entityType: "APPLICATION",
-      }),
-    })),
-  );
-  const redirectTo = buildRedirectTo({
-    organizationId,
-    opportunityId,
-    query,
-    status,
-  });
+  const pathname = "/dashboard/admin/applications";
+  const filters: Record<string, string> = {
+    ...(query ? { q: query } : {}),
+    ...(status ? { status } : {}),
+    ...(organizationId ? { organizationId } : {}),
+    ...(opportunityId ? { opportunityId } : {}),
+  };
+  if (page > totalPages) {
+    redirect(
+      buildPageHref({ page: totalPages, pathname, searchParams: filters }),
+    );
+  }
+  const redirectTo = buildPageHref({ page, pathname, searchParams: filters });
+  const commentsFor = await getRecordCommentLookup("APPLICATION", applications);
+  const applicationsWithThreads = applications.map((application) => ({
+    ...application,
+    commentThread: commentsFor(application.id),
+  }));
 
   return (
-    <DashboardShell
-      navItems={getAdminNavItems("/dashboard/admin/applications")}
-      role="admin"
-    >
-      <div className="space-y-8">
-        <header className="flex flex-col gap-5 rounded-lg border border-border bg-background p-6 shadow-sm lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <RoleBadge className="mb-5" role="admin" />
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-              Application operations
-            </p>
-            <h1 className="mt-3 text-3xl font-semibold tracking-normal text-foreground sm:text-4xl">
-              Applications
-            </h1>
-            <p className="mt-4 max-w-3xl text-base leading-7 text-muted-foreground">
-              Review submitted applications, selected resume filenames,
-              statements, and safe status transitions across the platform.
-            </p>
-          </div>
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-primary">
-            <ClipboardCheck aria-hidden="true" className="h-6 w-6" />
-          </div>
-        </header>
+    <div className="space-y-5 sm:space-y-6">
+      <DashboardHeading
+        title="Applications"
+        description="Open a submission to review materials or update its status."
+      />
 
-        <section
-          aria-label="Admin application stats"
-          className="grid gap-4 md:grid-cols-3"
+      {typeof params.error === "string" && params.error && (
+        <p
+          className="workspace-caution rounded-lg border p-4 text-sm"
+          role="alert"
         >
-          <StatCard
-            helper="All application records in the database."
-            label="Applications"
-            value={platformApplicationCount.toString()}
-          />
-          <StatCard
-            helper="Submitted or under-review applications."
-            label="Needs review"
-            value={needsReviewCount.toString()}
-          />
-          <StatCard
-            helper="Applications currently marked for interview."
-            label="Interview"
-            value={interviewCount.toString()}
-          />
-        </section>
+          {params.error}
+        </p>
+      )}
 
-        <section className="rounded-lg border border-border bg-background p-5 shadow-sm">
-          <form className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_180px_minmax(180px,0.8fr)_minmax(180px,0.8fr)_auto] lg:items-end">
-            <label className="text-sm font-medium text-foreground">
-              Search
-              <input
-                className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition placeholder:text-muted-foreground focus:border-foreground"
-                defaultValue={query}
-                name="q"
-                placeholder="Search student, opportunity, or partner"
-              />
-            </label>
+      <StatGroup label="Admin application stats" compact>
+        <StatCard
+          helper="Submitted applications for public listings."
+          label="Applications"
+          value={platformApplicationCount.toString()}
+        />
+        <StatCard
+          helper="Submitted or under-review applications."
+          label="Needs review"
+          value={needsReviewCount.toString()}
+        />
+        <StatCard
+          helper="Applications currently marked for interview."
+          label="Interview"
+          value={interviewCount.toString()}
+        />
+      </StatGroup>
+
+      <section className="workspace-panel">
+        <form key={redirectTo} className="workspace-filters">
+          <label className="text-sm font-medium text-foreground">
+            Search
+            <input
+              className="workspace-field mt-2"
+              defaultValue={query}
+              name="q"
+              aria-describedby="applications-search-hint"
+              placeholder="Student or listing"
+            />
+            <span id="applications-search-hint" className="sr-only">
+              Search by student, opportunity, or partner.
+            </span>
+          </label>
+          <ApplicationFilters
+            active={
+              [status, organizationId, opportunityId].filter(Boolean).length
+            }
+          >
             <label className="text-sm font-medium text-foreground">
               Status
               <select
-                className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+                className="workspace-field mt-2"
                 defaultValue={status}
                 name="status"
               >
@@ -425,70 +363,47 @@ export default async function AdminApplicationsPage({
                 ))}
               </select>
             </label>
-            <label className="text-sm font-medium text-foreground">
-              Partner
-              <select
-                className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
-                defaultValue={organizationId}
-                name="organizationId"
-              >
-                <option value="">All partners</option>
-                {organizations.map((organization) => (
-                  <option key={organization.id} value={organization.id}>
-                    {organization.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="text-sm font-medium text-foreground">
-              Opportunity
-              <select
-                className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
-                defaultValue={opportunityId}
-                name="opportunityId"
-              >
-                <option value="">All opportunities</option>
-                {opportunities.map((opportunity) => (
-                  <option key={opportunity.id} value={opportunity.id}>
-                    {opportunity.title} - {opportunity.organization.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="flex flex-wrap gap-3">
-              <button
-                className="inline-flex min-h-10 items-center justify-center rounded-md border border-border px-4 text-sm font-medium text-foreground transition hover:bg-muted"
-                type="submit"
-              >
-                Apply
-              </button>
-              <Link
-                className="inline-flex min-h-10 items-center justify-center rounded-md border border-border px-4 text-sm font-medium text-foreground transition hover:bg-muted"
-                href="/dashboard/admin/applications"
-              >
-                Clear
-              </Link>
-            </div>
-          </form>
-        </section>
+            <CatalogPicker
+              label="Partner"
+              emptyLabel="All partners"
+              name="organizationId"
+              initial={organizations}
+              searchAction={searchOrganizations}
+            />
+            <CatalogPicker
+              label="Opportunity"
+              emptyLabel="All opportunities"
+              name="opportunityId"
+              initial={opportunities}
+              searchAction={searchAdminOpportunities}
+            />
+          </ApplicationFilters>
+          <div className="flex flex-wrap gap-3">
+            <button className="workspace-action" type="submit">
+              Apply
+            </button>
+            <Link
+              prefetch={false}
+              className="workspace-secondary"
+              href="/dashboard/admin/applications"
+            >
+              Clear
+            </Link>
+          </div>
+        </form>
+      </section>
 
-        <AdminApplicationList
-          applications={applicationsWithThreads}
-          redirectTo={redirectTo}
-        />
-        <PaginationControls
-          page={page}
-          pathname="/dashboard/admin/applications"
-          searchParams={{
-            ...(query ? { q: query } : {}),
-            ...(status ? { status } : {}),
-            ...(organizationId ? { organizationId } : {}),
-            ...(opportunityId ? { opportunityId } : {}),
-          }}
-          totalCount={filteredCount}
-          totalPages={totalPages}
-        />
-      </div>
-    </DashboardShell>
+      <AdminApplicationList
+        applications={applicationsWithThreads}
+        redirectTo={redirectTo}
+      />
+      <PaginationControls
+        page={page}
+        pathname={pathname}
+        searchParams={filters}
+        totalCount={filteredCount}
+        totalPages={totalPages}
+      />
+    </div>
   );
 }

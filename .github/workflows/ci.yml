@@ -92,6 +92,14 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium webkit
 
+      - name: Seed synthetic catalog for browser checks
+        env:
+          PGPASSWORD: postgres
+        run: >-
+          psql --no-psqlrc --host=127.0.0.1 --port=5432 --username=postgres
+          --dbname=fp_dashboard_ci --set=ON_ERROR_STOP=1
+          --file=tests/e2e/catalog-fixture.sql
+
       - name: Run browser checks
         env:
           E2E_PUBLIC_ONLY: "true"

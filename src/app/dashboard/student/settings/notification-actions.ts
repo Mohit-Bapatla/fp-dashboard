@@ -116,3 +116,14 @@ export async function updateStudentNotificationPreferences(
     success: "Reminder settings saved.",
   };
 }
+
+export async function unsubscribeStudentReminders() {
+  const { userId } = await assertStudentAccess();
+  const user = await getCurrentStudentProfile(userId);
+  if (!user.studentProfile) return;
+  await prisma.studentNotificationPreference.updateMany({
+    where: { studentProfileId: user.studentProfile.id },
+    data: { emailEnabled: false, weeklyDigestEnabled: false },
+  });
+  revalidatePath("/dashboard/student/settings");
+}

@@ -1,3 +1,7 @@
+import {
+  programHasEnded,
+  programVisibleSince,
+} from "@/lib/opportunities/program-end";
 import type { Prisma } from "@/generated/prisma/client";
 import type {
   ApplicationMethod,
@@ -22,6 +26,7 @@ export const submittableAvailabilityStatuses = [
 export type StudentOpportunityAccessInput = {
   availabilityStatus: OpportunityAvailabilityStatus;
   deadline: Date | null;
+  endsAt?: Date | null;
   opensAt: Date | null;
   status: OpportunityStatus;
   verificationStatus: OpportunityVerificationStatus;
@@ -52,6 +57,7 @@ export function isOpportunityDiscoverable(
       preparableAvailabilityStatuses,
       opportunity.availabilityStatus,
     ) &&
+    !programHasEnded(opportunity.endsAt, now) &&
     (!opportunity.deadline || opportunity.deadline.getTime() >= now.getTime())
   );
 }
@@ -132,11 +138,18 @@ export function isOpportunityCurrentlyAvailable(
   return includesAvailabilityStatus(preparableAvailabilityStatuses, status);
 }
 
+function programWindow(now: Date): Prisma.OpportunityWhereInput {
+  return {
+    OR: [{ endsAt: null }, { endsAt: { gte: programVisibleSince(now) } }],
+  };
+}
+
 export function studentDirectoryOpportunityWhere(
   now = new Date(),
 ): Prisma.OpportunityWhereInput {
   return {
     availabilityStatus: { in: [...preparableAvailabilityStatuses] },
+    AND: [programWindow(now)],
     OR: [{ deadline: null }, { deadline: { gte: now } }],
     organization: {
       isSystemPlaceholder: false,
@@ -164,6 +177,7 @@ export function studentSubmittableOpportunityWhere(
 ): Prisma.OpportunityWhereInput {
   return {
     AND: [
+      programWindow(now),
       { OR: [{ deadline: null }, { deadline: { gte: now } }] },
       { OR: [{ opensAt: null }, { opensAt: { lte: now } }] },
     ],
@@ -181,10 +195,12 @@ export function studentSubmittableOpportunityWhere(
 
 function studentOpportunityAccessWhere(
   studentProfileId: string,
+  now: Date,
 ): Prisma.OpportunityWhereInput {
   return {
     OR: [
       {
+        AND: [programWindow(now)],
         organization: {
           isSystemPlaceholder: false,
           verificationStatus: "VERIFIED",
@@ -212,7 +228,7 @@ export function studentAccessiblePreparationOpportunityWhere(
 ): Prisma.OpportunityWhereInput {
   return {
     AND: [
-      studentOpportunityAccessWhere(studentProfileId),
+      studentOpportunityAccessWhere(studentProfileId, now),
       { OR: [{ deadline: null }, { deadline: { gte: now } }] },
     ],
     availabilityStatus: { in: [...preparableAvailabilityStatuses] },
@@ -227,7 +243,7 @@ export function studentAccessibleSubmittableOpportunityWhere(
 ): Prisma.OpportunityWhereInput {
   return {
     AND: [
-      studentOpportunityAccessWhere(studentProfileId),
+      studentOpportunityAccessWhere(studentProfileId, now),
       { OR: [{ deadline: null }, { deadline: { gte: now } }] },
       { OR: [{ opensAt: null }, { opensAt: { lte: now } }] },
     ],
@@ -243,15 +259,7 @@ export function studentAccessibleReadOnlyOpportunityWhere(
   return {
     id: opportunityId,
     OR: [
-      {
-        organization: {
-          isSystemPlaceholder: false,
-          verificationStatus: "VERIFIED",
-        },
-        status: { in: ["PUBLISHED", "CLOSED", "ARCHIVED"] },
-        verificationStatus: { in: ["VERIFIED", "ARCHIVED"] },
-        visibility: "PUBLIC_DIRECTORY",
-      },
+      savedDirectoryOpportunityWhere(),
       ...(studentProfileId
         ? [
             {
@@ -271,11 +279,9 @@ export function studentAccessibleReadOnlyOpportunityWhere(
 export const studentApplicationOpportunityWhere =
   studentPreparationOpportunityWhere;
 
-export function studentReadOnlyOpportunityWhere(
-  opportunityId: string,
-): Prisma.OpportunityWhereInput {
+/** Saved listings remain readable after closing, with the same host and visibility requirements as their details. */
+export function savedDirectoryOpportunityWhere(): Prisma.OpportunityWhereInput {
   return {
-    id: opportunityId,
     organization: {
       isSystemPlaceholder: false,
       verificationStatus: "VERIFIED",
@@ -284,4 +290,10 @@ export function studentReadOnlyOpportunityWhere(
     verificationStatus: { in: ["VERIFIED", "ARCHIVED"] },
     visibility: "PUBLIC_DIRECTORY",
   };
+}
+
+export function studentReadOnlyOpportunityWhere(
+  opportunityId: string,
+): Prisma.OpportunityWhereInput {
+  return { ...savedDirectoryOpportunityWhere(), id: opportunityId };
 }

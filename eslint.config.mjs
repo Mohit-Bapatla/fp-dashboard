@@ -12,6 +12,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     ".claude/**",
+    ".vercel/**",
     "next-env.d.ts",
     "src/generated/prisma/**",
   ]),

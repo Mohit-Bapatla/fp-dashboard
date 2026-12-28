@@ -1,4 +1,11 @@
 "use server";
+import { partnerOpportunityWhere } from "@/lib/partner/membership";
+
+import { submittedApplicationScope } from "@/lib/applications/submission";
+import {
+  listingReturnPath,
+  listingResultPath,
+} from "@/app/dashboard/listing-feedback";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -44,30 +51,15 @@ function revalidateApplicantReviewPaths() {
   revalidatePath("/dashboard/notifications");
 }
 
-function getSafeRedirectTo(formData: FormData) {
-  const redirectTo = getString(formData, "redirectTo");
-
-  return redirectTo.startsWith("/dashboard/partner/applicants")
-    ? redirectTo
-    : "/dashboard/partner/applicants";
-}
-
-function withResult(
-  redirectTo: string,
-  key: "error" | "notice",
-  value: string,
-) {
-  const url = new URL(redirectTo, "https://dashboard.invalid");
-  url.searchParams.set(key, value);
-
-  return `${url.pathname}${url.search}`;
-}
-
 export async function updatePartnerApplicationStatus(formData: FormData) {
   const context = await getCurrentPartnerContext();
   const applicationId = getString(formData, "applicationId");
   const status = getString(formData, "status") as ApplicationStatus;
-  const redirectTo = getSafeRedirectTo(formData);
+  const redirectTo = listingReturnPath(
+    getString(formData, "redirectTo"),
+    "/dashboard/partner/applicants",
+    ["opportunityId", "status"],
+  );
   const rateLimit = await enforceRateLimit({
     action: "partner_mutation",
     identifier: `user:${context.user.id}`,
@@ -76,32 +68,21 @@ export async function updatePartnerApplicationStatus(formData: FormData) {
   });
 
   if (!rateLimit.allowed) {
-    redirect(withResult(redirectTo, "error", "rate_limited"));
+    redirect(listingResultPath(redirectTo, "error", "rate_limited"));
   }
 
-  if (
-    !applicationId ||
-    !partnerUpdateStatuses.includes(status) ||
-    context.organizationIds.length === 0
-  ) {
+  if (!applicationId || !partnerUpdateStatuses.includes(status)) {
     redirect(redirectTo);
   }
 
   const application = await prisma.application.findFirst({
     where: {
       id: applicationId,
+      ...submittedApplicationScope,
       status: {
         not: "WITHDRAWN",
       },
-      opportunity: {
-        visibility: "PUBLIC_DIRECTORY",
-        organizationId: {
-          in: context.organizationIds,
-        },
-        organization: {
-          isSystemPlaceholder: false,
-        },
-      },
+      opportunity: partnerOpportunityWhere(context.user.id),
     },
     select: {
       id: true,
@@ -124,99 +105,76 @@ export async function updatePartnerApplicationStatus(formData: FormData) {
     },
   });
 
-  if (application) {
-    if (application.status === status) {
-      revalidateApplicantReviewPaths();
-      redirect(withResult(redirectTo, "notice", "already_updated"));
-    }
+  if (!application) {
+    redirect(listingResultPath(redirectTo, "notice", "changed_elsewhere"));
+  }
+  if (application.status === status) {
+    revalidateApplicantReviewPaths();
+    redirect(listingResultPath(redirectTo, "notice", "already_updated"));
+  }
 
-    const update = await prisma.application.updateMany({
-      where: {
-        id: application.id,
-        status: application.status,
-      },
-      data: {
-        reviewedAt: new Date(),
-        status,
-      },
-    });
-    if (update.count !== 1) {
-      revalidateApplicantReviewPaths();
-      redirect(withResult(redirectTo, "notice", "changed_elsewhere"));
-    }
-
-    const email = applicationStatusEmail({
-      opportunityTitle: application.opportunity.title,
+  const update = await prisma.application.updateMany({
+    where: {
+      id: application.id,
+      ...submittedApplicationScope,
+      opportunity: partnerOpportunityWhere(context.user.id),
+      status: application.status,
+    },
+    data: {
+      reviewedAt: new Date(),
       status,
-      studentName: application.studentProfile.user.email,
+    },
+  });
+  if (update.count !== 1) {
+    revalidateApplicantReviewPaths();
+    redirect(listingResultPath(redirectTo, "notice", "changed_elsewhere"));
+  }
+
+  const email = applicationStatusEmail({
+    opportunityTitle: application.opportunity.title,
+    status,
+    studentName: application.studentProfile.user.email,
+  });
+  let emailResult = { sent: false, skipped: true };
+  let notificationCreated = false;
+  let onboardingEnsured = status !== "ACCEPTED";
+
+  try {
+    emailResult = await sendTransactionalEmail({
+      ...email,
+      to: application.studentProfile.user.email,
     });
-    let emailResult = { sent: false, skipped: true };
-    let notificationCreated = false;
-    let onboardingEnsured = status !== "ACCEPTED";
+  } catch (error) {
+    logWorkflowFailure({
+      action: "send_partner_application_status_email",
+      error,
+      route: "/dashboard/partner/applicants",
+      userId: context.user.id,
+    });
+  }
 
+  try {
+    await createNotifications([application.studentProfile.user.id], {
+      body: `Your application for ${application.opportunity.title} was updated to ${status}.`,
+      title: "Application status updated",
+    });
+    notificationCreated = true;
+  } catch (error) {
+    logWorkflowFailure({
+      action: "create_partner_application_status_notification",
+      error,
+      route: "/dashboard/partner/applicants",
+      userId: context.user.id,
+    });
+  }
+
+  if (status === "ACCEPTED") {
     try {
-      emailResult = await sendTransactionalEmail({
-        ...email,
-        to: application.studentProfile.user.email,
-      });
+      await ensureApplicationOnboardingItems(application.id);
+      onboardingEnsured = true;
     } catch (error) {
       logWorkflowFailure({
-        action: "send_partner_application_status_email",
-        error,
-        route: "/dashboard/partner/applicants",
-        userId: context.user.id,
-      });
-    }
-
-    try {
-      await createNotifications([application.studentProfile.user.id], {
-        body: `Your application for ${application.opportunity.title} was updated to ${status}.`,
-        title: "Application status updated",
-      });
-      notificationCreated = true;
-    } catch (error) {
-      logWorkflowFailure({
-        action: "create_partner_application_status_notification",
-        error,
-        route: "/dashboard/partner/applicants",
-        userId: context.user.id,
-      });
-    }
-
-    if (status === "ACCEPTED") {
-      try {
-        await ensureApplicationOnboardingItems(application.id);
-        onboardingEnsured = true;
-      } catch (error) {
-        logWorkflowFailure({
-          action: "ensure_application_onboarding_items",
-          error,
-          route: "/dashboard/partner/applicants",
-          userId: context.user.id,
-        });
-      }
-    }
-
-    try {
-      await createAuditLog({
-        action: "APPLICATION_STATUS_UPDATED",
-        actorId: context.user.id,
-        entityId: application.id,
-        entityType: "Application",
-        metadata: {
-          emailSent: emailResult.sent,
-          emailSkipped: emailResult.skipped,
-          newStatus: status,
-          notificationCreated,
-          onboardingEnsured,
-          opportunityTitle: application.opportunity.title,
-          previousStatus: application.status,
-          source: "partner",
-        },
-      });
-    } catch (error) {
-      logWorkflowFailure({
-        action: "audit_partner_application_status_update",
+        action: "ensure_application_onboarding_items",
         error,
         route: "/dashboard/partner/applicants",
         userId: context.user.id,
@@ -224,8 +182,34 @@ export async function updatePartnerApplicationStatus(formData: FormData) {
     }
   }
 
+  try {
+    await createAuditLog({
+      action: "APPLICATION_STATUS_UPDATED",
+      actorId: context.user.id,
+      entityId: application.id,
+      entityType: "Application",
+      metadata: {
+        emailSent: emailResult.sent,
+        emailSkipped: emailResult.skipped,
+        newStatus: status,
+        notificationCreated,
+        onboardingEnsured,
+        opportunityTitle: application.opportunity.title,
+        previousStatus: application.status,
+        source: "partner",
+      },
+    });
+  } catch (error) {
+    logWorkflowFailure({
+      action: "audit_partner_application_status_update",
+      error,
+      route: "/dashboard/partner/applicants",
+      userId: context.user.id,
+    });
+  }
+
   revalidateApplicantReviewPaths();
-  redirect(withResult(redirectTo, "notice", "status_updated"));
+  redirect(listingResultPath(redirectTo, "notice", "status_updated"));
 }
 
 export async function createPartnerApplicantResumeSignedUrl(
@@ -235,7 +219,7 @@ export async function createPartnerApplicantResumeSignedUrl(
   const context = await getCurrentPartnerContext();
   const applicationId = getString(formData, "applicationId");
 
-  if (!applicationId || context.organizationIds.length === 0) {
+  if (!applicationId) {
     return {
       error: "Application was not found.",
       signedUrl: null,
@@ -245,15 +229,8 @@ export async function createPartnerApplicantResumeSignedUrl(
   const application = await prisma.application.findFirst({
     where: {
       id: applicationId,
-      opportunity: {
-        visibility: "PUBLIC_DIRECTORY",
-        organizationId: {
-          in: context.organizationIds,
-        },
-        organization: {
-          isSystemPlaceholder: false,
-        },
-      },
+      ...submittedApplicationScope,
+      opportunity: partnerOpportunityWhere(context.user.id),
     },
     select: {
       resume: {

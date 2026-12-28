@@ -38,7 +38,7 @@ export function PartnerResumeDownloadButton({
       <form action={action}>
         <input name="applicationId" type="hidden" value={applicationId} />
         <button
-          className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-border px-4 text-sm font-medium text-foreground transition hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
+          className="workspace-secondary"
           disabled={disabled || pending}
           type="submit"
         >

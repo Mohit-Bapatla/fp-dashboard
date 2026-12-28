@@ -6,16 +6,16 @@ type PlacementRequestStatusBadgeProps = {
 };
 
 const statusStyles: Record<PlacementRequestStatus, string> = {
-  ASSIGNED: "border-blue-200 bg-blue-50 text-blue-700",
-  CLOSED: "border-slate-200 bg-slate-50 text-slate-700",
+  ASSIGNED: "workspace-info",
+  CLOSED: "workspace-neutral",
   NEW: "border-border bg-muted text-muted-foreground",
-  OPPORTUNITY_FOUND: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  OUTREACH_IN_PROGRESS: "border-sky-200 bg-sky-50 text-sky-700",
-  PARTNER_CONTACTED: "border-violet-200 bg-violet-50 text-violet-700",
-  PLACED: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  RESEARCHING: "border-amber-200 bg-amber-50 text-amber-700",
-  STUDENT_REFERRED: "border-teal-200 bg-teal-50 text-teal-700",
-  WAITING_FOR_PARTNER: "border-orange-200 bg-orange-50 text-orange-700",
+  OPPORTUNITY_FOUND: "workspace-positive",
+  OUTREACH_IN_PROGRESS: "workspace-info",
+  PARTNER_CONTACTED: "workspace-neutral",
+  PLACED: "workspace-positive",
+  RESEARCHING: "workspace-flag",
+  STUDENT_REFERRED: "workspace-info",
+  WAITING_FOR_PARTNER: "workspace-flag",
 };
 
 export function PlacementRequestStatusBadge({

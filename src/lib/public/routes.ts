@@ -1,0 +1,21 @@
+// Static, crawlable pages. Account tasks and data requests stay private.
+export const publicRoutes = [
+  "/",
+  "/programs",
+  "/opportunities",
+  "/opportunities/guides",
+  "/students",
+  "/partners",
+  "/events",
+  "/events/global-healthcare-seminar-2025",
+  "/chapters",
+  "/about",
+  "/impact",
+  "/support",
+  "/sponsors",
+  "/faq",
+  "/contact",
+  "/accessibility",
+  "/privacy",
+  "/terms",
+] as const;

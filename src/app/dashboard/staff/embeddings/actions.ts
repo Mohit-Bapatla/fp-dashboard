@@ -1,10 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-
-import type { EmbeddingEntityType } from "@/generated/prisma/enums";
-import { createAuditLog } from "@/lib/audit/audit-log";
 import { prisma } from "@/lib/db/prisma";
+import { readEmbeddingScope } from "@/lib/matching/embedding-scopes";
 import {
   refreshEmbeddings,
   type EmbeddingRefreshResult,
@@ -15,66 +13,35 @@ import { assertPlacementQueueAccess } from "@/lib/placement-requests/authorizati
 export type EmbeddingRefreshActionState = {
   error: string | null;
   result: EmbeddingRefreshResult | null;
+  scope?: EmbeddingRefreshScope;
 };
-
-const scopes: EmbeddingRefreshScope[] = [
-  "all",
-  "OPPORTUNITY",
-  "STUDENT_PROFILE",
-  "RESUME",
-  "PARTNER_ORGANIZATION",
-];
-
-function getScope(formData: FormData): EmbeddingRefreshScope {
-  const scope = formData.get("scope");
-
-  return typeof scope === "string" &&
-    scopes.includes(scope as EmbeddingRefreshScope)
-    ? (scope as EmbeddingEntityType | "all")
-    : "all";
-}
 
 export async function refreshEmbeddingsAction(
   _previousState: EmbeddingRefreshActionState,
   formData: FormData,
 ): Promise<EmbeddingRefreshActionState> {
   const access = await assertPlacementQueueAccess();
-  const scope = getScope(formData);
-  const actor = await prisma.user.findUnique({
-    where: {
-      clerkUserId: access.userId,
-    },
-    select: {
-      id: true,
-    },
-  });
-
+  const scope = readEmbeddingScope(formData);
+  if (!scope) return { result: null, error: "Choose a refresh scope." };
   try {
-    const result = await refreshEmbeddings(scope);
-
-    await createAuditLog({
-      action: "EMBEDDINGS_REFRESHED",
-      actorId: actor?.id ?? null,
-      entityType: "EmbeddingRecord",
-      metadata: {
-        result,
-        scope,
-      },
+    const actor = await prisma.user.findUnique({
+      where: { clerkUserId: access.userId },
+      select: { id: true, role: true },
     });
-
-    revalidatePath("/dashboard/staff/embeddings");
-    revalidatePath("/dashboard/admin/recommendation-evaluation");
-
+    if (!actor || !["STAFF", "ADMIN", "SUPER_ADMIN"].includes(actor.role))
+      return { result: null, error: "Staff access is required." };
+    const result = await refreshEmbeddings(scope, actor.id);
+    if (!result.busy) {
+      revalidatePath("/dashboard/staff/embeddings");
+      revalidatePath("/dashboard/admin/recommendation-evaluation");
+    }
+    return { error: null, result, scope };
+  } catch {
+    // Do not surface provider, query or profile details through form errors.
     return {
-      error: null,
-      result,
-    };
-  } catch (error) {
-    return {
+      scope,
       error:
-        error instanceof Error
-          ? error.message
-          : "Unable to refresh embeddings.",
+        "The batch could not finish. Check coverage and try again in one minute.",
       result: null,
     };
   }

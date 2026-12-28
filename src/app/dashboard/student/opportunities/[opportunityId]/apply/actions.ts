@@ -24,6 +24,10 @@ import type { StudentApplicationActionState } from "@/lib/student/application-va
 import { validateStudentApplicationForm } from "@/lib/student/application-validation";
 import { getCurrentStudentProfile } from "@/lib/student/profile";
 import { getCompletedStudentProfile } from "@/lib/student/profile-completion";
+import {
+  directoryHref,
+  directoryReturnParams,
+} from "@/lib/student/opportunity-filters";
 import { redirect } from "next/navigation";
 import { canSubmitExistingApplication } from "@/lib/student/application-workspace";
 import {
@@ -32,16 +36,31 @@ import {
   studentAccessibleSubmittableOpportunityWhere,
   studentSubmittableOpportunityWhere,
 } from "@/lib/opportunities/student-visibility";
-import {
-  buildInitialApplicationTasks,
-  calculateApplicationProgress,
-  getApplicationNextAction,
-} from "@/lib/student/application-tasks";
+import { buildInitialApplicationTasks } from "@/lib/student/application-tasks";
+import { applicationDerivedFields } from "@/lib/student/task-summary";
 
 function getString(formData: FormData, key: string) {
   const value = formData.get(key);
 
   return typeof value === "string" ? value.trim() : "";
+}
+
+// Only the directory's filters and origin can round-trip through the form.
+// The checked listing determines the route and card, and the action sets status.
+function applicationResultHref(
+  opportunityId: string,
+  formData: FormData,
+  result: "alreadyApplied" | "submitted" | "external",
+) {
+  const query = new URLSearchParams(getString(formData, "directoryQuery"));
+  const params = directoryReturnParams(Object.fromEntries(query), "student");
+  if (params.get("from") === "discover") params.set("card", opportunityId);
+  params.set(result === "alreadyApplied" ? "alreadyApplied" : "success", "1");
+  if (result === "external") params.set("external", "1");
+  return directoryHref(
+    `/dashboard/student/opportunities/${encodeURIComponent(opportunityId)}/apply`,
+    params,
+  );
 }
 
 const preparationTaskTypes = [
@@ -63,6 +82,7 @@ const preparationTaskTypes = [
 async function syncSubmittedApplicationTasks(
   tx: Prisma.TransactionClient,
   applicationId: string,
+  studentProfileId: string,
   opportunity: {
     applicationMethod: "FP_INTERNAL" | "FP_REFERRAL" | "EXTERNAL_PORTAL";
     deadline: Date | null;
@@ -95,35 +115,18 @@ async function syncSubmittedApplicationTasks(
     },
     data: { completedAt: now, status: "COMPLETE" },
   });
-  const tasks = await tx.applicationTask.findMany({
-    where: { applicationId },
-    select: {
-      applicationId: true,
-      completedAt: true,
-      dueAt: true,
-      id: true,
-      required: true,
-      sortOrder: true,
-      status: true,
-      title: true,
-      type: true,
-    },
-  });
-  const nextAction = getApplicationNextAction(
-    tasks,
-    {
-      applicationId,
-      canSubmit: false,
-      opportunityId: opportunity.id,
-    },
-    now,
-  );
   await tx.application.update({
-    where: { id: applicationId },
-    data: {
-      completionPercent: calculateApplicationProgress(tasks),
-      nextAction: nextAction?.task.title ?? null,
-    },
+    where: { id: applicationId, studentProfileId },
+    data: await applicationDerivedFields(
+      tx,
+      studentProfileId,
+      {
+        id: applicationId,
+        canSubmit: false,
+        opportunityId: opportunity.id,
+      },
+      now,
+    ),
   });
 }
 
@@ -186,6 +189,7 @@ export async function submitStudentApplication(
         applicationMethod: true,
         availabilityStatus: true,
         deadline: true,
+        endsAt: true,
         description: true,
         eligibilityRequirements: true,
         essayQuestionCount: true,
@@ -266,9 +270,7 @@ export async function submitStudentApplication(
     existingApplication &&
     !canSubmitExistingApplication(existingApplication.status)
   ) {
-    redirect(
-      `/dashboard/student/opportunities/${opportunityId}/apply?alreadyApplied=1`,
-    );
+    redirect(applicationResultHref(opportunity.id, formData, "alreadyApplied"));
   }
 
   let applicationId: string;
@@ -310,6 +312,7 @@ export async function submitStudentApplication(
       await syncSubmittedApplicationTasks(
         tx,
         submittedApplication.id,
+        profile.id,
         opportunity,
         submittedAt,
       );
@@ -323,7 +326,7 @@ export async function submitStudentApplication(
       error.code === "P2002"
     ) {
       redirect(
-        `/dashboard/student/opportunities/${opportunityId}/apply?alreadyApplied=1`,
+        applicationResultHref(opportunity.id, formData, "alreadyApplied"),
       );
     }
 
@@ -407,7 +410,7 @@ export async function submitStudentApplication(
     userId: user.id,
   });
 
-  redirect(`/dashboard/student/opportunities/${opportunityId}/apply?success=1`);
+  redirect(applicationResultHref(opportunity.id, formData, "submitted"));
 }
 
 export async function confirmExternalApplicationSubmission(formData: FormData) {
@@ -418,7 +421,7 @@ export async function confirmExternalApplicationSubmission(formData: FormData) {
   const profile = getCompletedStudentProfile(user.studentProfile);
 
   if (!profile || !opportunityId || !confirmed) {
-    return;
+    return "Complete your profile and confirm that you submitted the application.";
   }
 
   const rateLimit = await enforceRateLimit({
@@ -427,7 +430,7 @@ export async function confirmExternalApplicationSubmission(formData: FormData) {
     limit: 20,
     windowSeconds: 60 * 60,
   });
-  if (!rateLimit.allowed) return;
+  if (!rateLimit.allowed) return formatRateLimitMessage(rateLimit);
 
   const submissionCheckAt = new Date();
   const [opportunity, existingApplication] = await Promise.all([
@@ -452,6 +455,7 @@ export async function confirmExternalApplicationSubmission(formData: FormData) {
         applicationMethod: true,
         availabilityStatus: true,
         deadline: true,
+        endsAt: true,
         essayQuestionCount: true,
         id: true,
         opensAt: true,
@@ -478,15 +482,14 @@ export async function confirmExternalApplicationSubmission(formData: FormData) {
   if (
     !opportunity ||
     !isStudentOpportunitySubmittable(opportunity, profile.id, submissionCheckAt)
-  )
-    return;
+  ) {
+    return "This opportunity is unavailable for confirmation. Check the listing and its application dates.";
+  }
   if (
     existingApplication &&
     !canSubmitExistingApplication(existingApplication.status)
   ) {
-    redirect(
-      `/dashboard/student/opportunities/${opportunityId}/apply?alreadyApplied=1`,
-    );
+    redirect(applicationResultHref(opportunity.id, formData, "alreadyApplied"));
   }
 
   const now = submissionCheckAt;
@@ -523,6 +526,7 @@ export async function confirmExternalApplicationSubmission(formData: FormData) {
     await syncSubmittedApplicationTasks(
       tx,
       submittedApplication.id,
+      profile.id,
       opportunity,
       now,
     );
@@ -541,7 +545,5 @@ export async function confirmExternalApplicationSubmission(formData: FormData) {
     },
   });
 
-  redirect(
-    `/dashboard/student/opportunities/${opportunityId}/apply?success=1&external=1`,
-  );
+  redirect(applicationResultHref(opportunity.id, formData, "external"));
 }

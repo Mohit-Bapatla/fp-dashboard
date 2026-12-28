@@ -1,257 +1,159 @@
 import "server-only";
 
+import { randomUUID } from "node:crypto";
 import type { EmbeddingEntityType } from "@/generated/prisma/enums";
-import { Prisma } from "@/generated/prisma/client";
 import {
   createEmbeddingForText,
-  getEmbeddingContentHash,
+  type EmbeddingResult,
 } from "@/lib/ai/embeddings";
+import { hasOpenAiApiKey } from "@/lib/ai/openai";
 import { prisma } from "@/lib/db/prisma";
 import {
-  buildOpportunityEmbeddingContent,
-  buildPartnerEmbeddingContent,
-  buildResumeEmbeddingContent,
-  buildStudentProfileEmbeddingContent,
-} from "@/lib/matching/embedding-content";
+  type Candidate,
+  coverageSql,
+  embeddingTypes,
+  pendingSql,
+  refreshLimit,
+  leaseSql,
+  activeLeaseSql,
+  writeEmbeddingSql,
+  leaseKey,
+  leaseAction,
+} from "./embedding-query";
 
 export type EmbeddingRefreshScope = "all" | EmbeddingEntityType;
-
 export type EmbeddingRefreshResult = {
+  scope: EmbeddingRefreshScope;
   created: number;
-  missing: number;
-  skipped: number;
-  stale: number;
-  unavailable: boolean;
   updated: number;
+  skipped: number;
+  missing: number;
+  stale: number;
+  failed: number;
+  busy: boolean;
+  unavailable: boolean;
+  more: boolean;
 };
 
-type EmbeddingCandidate = {
-  content: string;
-  entityId: string;
-  entityType: EmbeddingEntityType;
+type Coverage = {
+  total: number;
+  missing: number;
+  stale: number;
+  upToDate: number;
+  noContent: number;
 };
-
-function emptyResult(): EmbeddingRefreshResult {
-  return {
-    created: 0,
-    missing: 0,
-    skipped: 0,
-    stale: 0,
-    unavailable: false,
-    updated: 0,
-  };
-}
-
-async function getOpportunityCandidates(): Promise<EmbeddingCandidate[]> {
-  const opportunities = await prisma.opportunity.findMany({
-    where: {
-      visibility: "PUBLIC_DIRECTORY",
-      organization: { isSystemPlaceholder: false },
-    },
-    select: {
-      applicationInstructions: true,
-      description: true,
-      eligibilityRequirements: true,
-      id: true,
-      location: true,
-      paidStatus: true,
-      remoteType: true,
-      specialty: true,
-      title: true,
-      type: true,
-    },
-  });
-
-  return opportunities.map((opportunity) => ({
-    content: buildOpportunityEmbeddingContent(opportunity),
-    entityId: opportunity.id,
-    entityType: "OPPORTUNITY",
-  }));
-}
-
-async function getStudentProfileCandidates(): Promise<EmbeddingCandidate[]> {
-  const profiles = await prisma.studentProfile.findMany({
-    select: {
-      availability: true,
-      careerGoals: true,
-      id: true,
-      interestedSpecialties: true,
-      locationPreference: true,
-      opportunityTypes: true,
-      remotePreference: true,
-    },
-  });
-
-  return profiles.map((profile) => ({
-    content: buildStudentProfileEmbeddingContent(profile),
-    entityId: profile.id,
-    entityType: "STUDENT_PROFILE",
-  }));
-}
-
-async function getResumeCandidates(): Promise<EmbeddingCandidate[]> {
-  const resumes = await prisma.resume.findMany({
-    select: {
-      extractedCertifications: true,
-      extractedEducation: true,
-      extractedExperience: true,
-      extractedSkills: true,
-      id: true,
-      parsedSummary: true,
-    },
-  });
-
-  return resumes.map((resume) => ({
-    content: buildResumeEmbeddingContent(resume),
-    entityId: resume.id,
-    entityType: "RESUME",
-  }));
-}
-
-async function getPartnerCandidates(): Promise<EmbeddingCandidate[]> {
-  const partners = await prisma.partnerOrganization.findMany({
-    where: { isSystemPlaceholder: false },
-    select: {
-      description: true,
-      healthcareFocus: true,
-      id: true,
-      location: true,
-      name: true,
-      specialtyAreas: true,
-      type: true,
-    },
-  });
-
-  return partners.map((partner) => ({
-    content: buildPartnerEmbeddingContent(partner),
-    entityId: partner.id,
-    entityType: "PARTNER_ORGANIZATION",
-  }));
-}
-
-async function getCandidates(scope: EmbeddingRefreshScope) {
-  const groups = await Promise.all([
-    scope === "all" || scope === "OPPORTUNITY"
-      ? getOpportunityCandidates()
-      : Promise.resolve([]),
-    scope === "all" || scope === "STUDENT_PROFILE"
-      ? getStudentProfileCandidates()
-      : Promise.resolve([]),
-    scope === "all" || scope === "RESUME"
-      ? getResumeCandidates()
-      : Promise.resolve([]),
-    scope === "all" || scope === "PARTNER_ORGANIZATION"
-      ? getPartnerCandidates()
-      : Promise.resolve([]),
-  ]);
-
-  return groups.flat();
-}
-
 export async function getEmbeddingCoverage() {
-  const candidates = await getCandidates("all");
-  const records = await prisma.embeddingRecord.findMany({
-    select: {
-      contentHash: true,
-      entityId: true,
-      entityType: true,
-    },
-  });
-  const recordByKey = new Map(
-    records.map((record) => [
-      `${record.entityType}:${record.entityId}`,
-      record.contentHash,
-    ]),
-  );
-  const result = {
-    missing: 0,
-    stale: 0,
-    total: candidates.length,
-    upToDate: 0,
-  };
-
-  candidates.forEach((candidate) => {
-    const hash = getEmbeddingContentHash(candidate.content);
-    const currentHash = recordByKey.get(
-      `${candidate.entityType}:${candidate.entityId}`,
-    );
-
-    if (!currentHash) {
-      result.missing += 1;
-    } else if (currentHash !== hash) {
-      result.stale += 1;
-    } else {
-      result.upToDate += 1;
-    }
-  });
-
-  return result;
+  const [counts] = await prisma.$queryRaw<Coverage[]>(coverageSql);
+  return counts;
 }
 
-export async function refreshEmbeddings(scope: EmbeddingRefreshScope) {
-  const result = emptyResult();
-  const candidates = await getCandidates(scope);
+// Reuse the existing expiring action key, not a transaction or pool
+// connection held open while waiting for the optional provider. One lease
+// spans all scopes so an "all" run cannot overlap an opportunity-only run.
+async function acquire() {
+  const id = randomUUID();
+  const [lease] = await prisma.$queryRaw<{ id: string }[]>(leaseSql(id));
+  return lease?.id;
+}
 
-  for (const candidate of candidates) {
-    const existing = await prisma.embeddingRecord.findUnique({
-      where: {
-        entityType_entityId: {
-          entityId: candidate.entityId,
-          entityType: candidate.entityType,
-        },
-      },
-      select: {
-        contentHash: true,
+type Ready = {
+  candidate: Candidate;
+  vector: Extract<EmbeddingResult, { available: true }>;
+};
+async function commitBatch(
+  lease: string,
+  actorId: string,
+  result: EmbeddingRefreshResult,
+  ready: Ready[],
+) {
+  return prisma.$transaction(async (tx) => {
+    const [valid] = await tx.$queryRaw<{ id: string }[]>(
+      activeLeaseSql(lease, actorId),
+    );
+    if (!valid) throw new Error("Embedding refresh lease expired.");
+    for (const { candidate, vector } of ready) {
+      const written = await tx.$executeRaw(
+        writeEmbeddingSql(candidate, vector),
+      );
+      if (!written) {
+        result.skipped++;
+        result.more = true;
+      } else if (candidate.previous === null) result.created++;
+      else result.updated++;
+    }
+    await tx.auditLog.create({
+      data: {
+        action: "EMBEDDINGS_REFRESHED",
+        actorId,
+        entityType: "EmbeddingRecord",
+        metadata: { result, scope: result.scope },
       },
     });
-    const contentHash = getEmbeddingContentHash(candidate.content);
+    return result;
+  });
+}
 
-    if (!existing) {
-      result.missing += 1;
-    } else if (existing.contentHash !== contentHash) {
-      result.stale += 1;
-    } else {
-      result.skipped += 1;
-      continue;
+export async function refreshEmbeddings(
+  scope: EmbeddingRefreshScope,
+  actorId: string,
+) {
+  const result: EmbeddingRefreshResult = {
+    scope,
+    created: 0,
+    updated: 0,
+    skipped: 0,
+    missing: 0,
+    stale: 0,
+    failed: 0,
+    busy: false,
+    unavailable: false,
+    more: false,
+  };
+  const lease = await acquire();
+  if (!lease) return { ...result, busy: true };
+  try {
+    if (!hasOpenAiApiKey()) {
+      result.unavailable = true;
+      return await commitBatch(lease, actorId, result, []);
     }
-
-    const embedding = await createEmbeddingForText(candidate.content);
-
-    if (!embedding.available) {
-      result.skipped += 1;
-      result.unavailable ||= embedding.reason === "missing-api-key";
-      continue;
+    const types = scope === "all" ? embeddingTypes : [scope];
+    const cap = Math.floor(refreshLimit / types.length);
+    const candidates: Candidate[] = [];
+    for (const type of types) {
+      const batch = await prisma.$queryRaw<Candidate[]>(
+        pendingSql(type, cap + 1),
+      );
+      if (batch.length > cap) result.more = true;
+      candidates.push(...batch.slice(0, cap));
     }
-
-    await prisma.embeddingRecord.upsert({
-      where: {
-        entityType_entityId: {
-          entityId: candidate.entityId,
-          entityType: candidate.entityType,
-        },
-      },
-      update: {
-        contentHash: embedding.contentHash,
-        dimensions: embedding.dimensions,
-        embedding: embedding.embedding as Prisma.InputJsonValue,
-        model: embedding.model,
-      },
-      create: {
-        contentHash: embedding.contentHash,
-        dimensions: embedding.dimensions,
-        embedding: embedding.embedding as Prisma.InputJsonValue,
-        entityId: candidate.entityId,
-        entityType: candidate.entityType,
-        model: embedding.model,
-      },
+    const ready: Ready[] = [];
+    const until = Date.now() + 12_000;
+    for (const candidate of candidates) {
+      const remaining = until - Date.now();
+      if (remaining < 500) {
+        result.more = true;
+        break;
+      }
+      if (candidate.previous) result.stale++;
+      else result.missing++;
+      const vector = await createEmbeddingForText(
+        candidate.content,
+        Math.min(remaining, 4_000),
+      );
+      if (!vector.available) {
+        result.failed++;
+        result.unavailable = vector.reason === "missing-api-key";
+        result.more = true;
+        // One explicit action must not multiply billable failures.
+        break;
+      }
+      ready.push({ candidate, vector });
+    }
+    return await commitBatch(lease, actorId, result, ready);
+  } finally {
+    // A previous worker can never release a replacement lease.
+    await prisma.actionRateLimit.deleteMany({
+      where: { id: lease, key: leaseKey, action: leaseAction },
     });
-
-    if (existing) {
-      result.updated += 1;
-    } else {
-      result.created += 1;
-    }
   }
-
-  return result;
 }

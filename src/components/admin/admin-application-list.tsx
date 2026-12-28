@@ -1,8 +1,9 @@
-import { CalendarDays, ClipboardCheck, FileText, Search } from "lucide-react";
+import { FileText, Search } from "lucide-react";
 
 import { updateAdminApplicationStatus } from "@/app/dashboard/admin/applications/actions";
 import { ApplicationStatusBadge } from "@/components/admin/application-status-badge";
 import { RecordCommentThread } from "@/components/comments/record-comment-thread";
+import { SubmitAction } from "@/components/dashboard/submit-action";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import {
   ApplicationOnboardingList,
@@ -95,52 +96,60 @@ export function AdminApplicationList({
   }
 
   return (
-    <div className="grid gap-4">
+    <div className="workspace-review-list workspace-applications">
+      <div className="workspace-application-head" aria-hidden="true">
+        <span>Student</span>
+        <span>Opportunity & partner</span>
+        <span>Status & date</span>
+      </div>
       {applications.map((application) => {
         const canUpdate = application.status !== "WITHDRAWN";
 
         return (
-          <article
-            className="rounded-lg border border-border bg-background p-5 shadow-sm"
-            key={application.id}
-          >
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <ApplicationStatusBadge status={application.status} />
-                  <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
-                    <CalendarDays aria-hidden="true" className="h-3.5 w-3.5" />
-                    Submitted{" "}
-                    {formatDate(
-                      application.submittedAt ?? application.createdAt,
-                    )}
-                  </span>
-                </div>
-                <h2 className="mt-3 text-xl font-semibold tracking-normal text-foreground">
-                  {getStudentName(application)}
-                </h2>
-                <p className="mt-2 text-sm font-medium text-muted-foreground">
+          <details className="workspace-disclosure" key={application.id}>
+            <summary>
+              <span className="min-w-0 flex-1 basis-48">
+                <span className="workspace-application-label">Student</span>
+                <strong className="block">{getStudentName(application)}</strong>
+                <span className="mt-1 block text-sm text-muted-foreground">
                   {application.studentProfile.user.email}
-                </p>
-              </div>
-              <div className="rounded-lg border border-border bg-muted/30 p-4 lg:min-w-80">
-                <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-                  <ClipboardCheck
-                    aria-hidden="true"
-                    className="h-4 w-4 text-primary"
-                  />
+                </span>
+              </span>
+              <span className="min-w-0 flex-1 basis-52">
+                <span className="workspace-application-label">
+                  Opportunity & partner
+                </span>
+                <strong className="block text-sm">
                   {application.opportunity.title}
-                </div>
-                <p className="mt-2 text-sm text-muted-foreground">
+                </strong>
+                <span className="mt-1 block text-sm text-muted-foreground">
                   {application.opportunity.organization.name}
-                </p>
-              </div>
+                </span>
+              </span>
+              <span className="min-w-0 flex-1 basis-36">
+                <span className="workspace-application-label">
+                  Status & date
+                </span>
+                <ApplicationStatusBadge status={application.status} />
+                <span className="mt-1 block text-sm text-muted-foreground">
+                  {application.submittedAt ? "Submitted " : "Created "}
+                  {formatDate(application.submittedAt ?? application.createdAt)}
+                </span>
+              </span>
+            </summary>
+            <div className="flex flex-wrap items-center justify-between gap-x-4">
+              <h2 className="workspace-title">Application materials</h2>
+              <a
+                href={`#review-status-${application.id}`}
+                className="workspace-link"
+              >
+                Jump to status
+              </a>
             </div>
-
             <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_260px]">
               <div className="rounded-lg border border-border bg-muted/20 p-4">
                 <p className="text-sm font-medium text-foreground">Statement</p>
-                <p className="mt-2 line-clamp-4 whitespace-pre-line text-sm leading-6 text-muted-foreground">
+                <p className="mt-2 whitespace-pre-line text-sm leading-6 text-muted-foreground">
                   {application.statement || "No statement submitted."}
                 </p>
               </div>
@@ -156,14 +165,18 @@ export function AdminApplicationList({
                   {application.resume?.fileName ?? "Resume no longer available"}
                 </p>
                 <p className="mt-3 text-xs text-muted-foreground">
-                  Reviewed {formatDate(application.reviewedAt)}
+                  {application.reviewedAt
+                    ? `Reviewed ${formatDate(application.reviewedAt)}`
+                    : "No review recorded"}
                 </p>
               </div>
             </div>
 
             <form
               action={updateAdminApplicationStatus}
-              className="mt-5 flex flex-col gap-3 rounded-lg border border-border bg-background p-4 sm:flex-row sm:items-end"
+              className="mt-5 flex flex-wrap items-end gap-3 rounded-xl bg-[var(--fp-sage)] p-4"
+              id={`review-status-${application.id}`}
+              tabIndex={-1}
             >
               <input
                 name="applicationId"
@@ -171,10 +184,14 @@ export function AdminApplicationList({
                 value={application.id}
               />
               <input name="redirectTo" type="hidden" value={redirectTo} />
-              <label className="text-sm font-medium text-foreground sm:w-56">
+              <p className="w-full min-w-0 text-sm">
+                <strong>{getStudentName(application)}</strong> ·{" "}
+                {application.opportunity.title}
+              </p>
+              <label className="min-w-0 text-sm font-medium text-foreground sm:w-56">
                 Admin status
                 <select
-                  className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                  className="workspace-field mt-2"
                   defaultValue=""
                   disabled={!canUpdate}
                   name="status"
@@ -188,13 +205,23 @@ export function AdminApplicationList({
                   ))}
                 </select>
               </label>
-              <button
-                className="inline-flex min-h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+              <SubmitAction
                 disabled={!canUpdate}
-                type="submit"
+                pendingLabel="Updating…"
+                review={{
+                  heading: "Update application status?",
+                  subject:
+                    getStudentName(application) +
+                    " · " +
+                    application.opportunity.title,
+                  selection: "status",
+                  explanation:
+                    "This changes the application record that the student sees.",
+                  confirm: "Update status",
+                }}
               >
                 Update status
-              </button>
+              </SubmitAction>
               {!canUpdate ? (
                 <p className="text-sm text-muted-foreground">
                   Withdrawn applications cannot be changed by admins.
@@ -226,7 +253,7 @@ export function AdminApplicationList({
               redirectTo={redirectTo}
               thread={application.commentThread}
             />
-          </article>
+          </details>
         );
       })}
     </div>

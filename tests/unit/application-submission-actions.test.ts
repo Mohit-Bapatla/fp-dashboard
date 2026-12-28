@@ -1,4 +1,6 @@
+import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Prisma } from "@/generated/prisma/client";
 
 const mocks = vi.hoisted(() => ({
   applicationCreate: vi.fn(),
@@ -6,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   applicationUpdate: vi.fn(),
   applicationUpsert: vi.fn(),
   applicationTaskCreateMany: vi.fn(),
-  applicationTaskFindMany: vi.fn(),
+  taskSummary: vi.fn(),
   applicationTaskUpdateMany: vi.fn(),
   audit: vi.fn(),
   notifications: vi.fn(),
@@ -17,12 +19,14 @@ const mocks = vi.hoisted(() => ({
     throw new Error(`REDIRECT:${url}`);
   }),
   resumeFindFirst: vi.fn(),
+  resumeFindMany: vi.fn(),
   sendEmail: vi.fn(),
   transaction: vi.fn(),
   usersByRoles: vi.fn(),
 }));
 
 const transactionClient = {
+  $queryRaw: mocks.taskSummary,
   application: {
     create: mocks.applicationCreate,
     update: mocks.applicationUpdate,
@@ -30,7 +34,6 @@ const transactionClient = {
   },
   applicationTask: {
     createMany: mocks.applicationTaskCreateMany,
-    findMany: mocks.applicationTaskFindMany,
     updateMany: mocks.applicationTaskUpdateMany,
   },
 };
@@ -43,7 +46,10 @@ vi.mock("@/lib/db/prisma", () => ({
       findUnique: mocks.applicationFindUnique,
     },
     opportunity: { findFirst: mocks.opportunityFindFirst },
-    resume: { findFirst: mocks.resumeFindFirst },
+    resume: {
+      findFirst: mocks.resumeFindFirst,
+      findMany: mocks.resumeFindMany,
+    },
   },
 }));
 vi.mock("@/lib/audit/audit-log", () => ({ createAuditLog: mocks.audit }));
@@ -74,12 +80,8 @@ vi.mock("@/lib/student/profile", () => ({
     },
   }),
 }));
-vi.mock("@/lib/student/application-validation", () => ({
-  validateStudentApplicationForm: vi.fn().mockReturnValue({
-    success: true,
-    values: { resumeId: "resume-1", statement: "Internal statement" },
-    data: { resumeId: "resume-1", statement: "Internal statement" },
-  }),
+vi.mock("@/app/dashboard/student/applications/workspace-actions", () => ({
+  startApplicationWorkspace: vi.fn(),
 }));
 vi.mock("@/lib/email/templates", () => ({
   applicationSubmittedReviewerEmail: vi
@@ -109,6 +111,8 @@ import {
   confirmExternalApplicationSubmission,
   submitStudentApplication,
 } from "@/app/dashboard/student/opportunities/[opportunityId]/apply/actions";
+import StudentOpportunityApplyPage from "@/app/dashboard/student/opportunities/[opportunityId]/apply/page";
+import { emptyStudentApplicationActionState } from "@/lib/student/application-validation";
 
 const validAvailability = {
   availabilityStatus: "OPEN" as const,
@@ -143,6 +147,14 @@ function internalOpportunity(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function internalForm() {
+  const form = new FormData();
+  form.set("opportunityId", "opp-1");
+  form.set("resumeId", "resume-1");
+  form.set("statement", "Internal statement");
+  return form;
+}
+
 describe("application submission actions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -156,21 +168,13 @@ describe("application submission actions", () => {
     mocks.applicationUpsert.mockResolvedValue({ id: "app-1" });
     mocks.applicationTaskCreateMany.mockResolvedValue({ count: 4 });
     mocks.applicationTaskUpdateMany.mockResolvedValue({ count: 4 });
-    mocks.applicationTaskFindMany.mockResolvedValue([
+    mocks.taskSummary.mockResolvedValue([
       {
         applicationId: "app-1",
-        completedAt: new Date("2026-07-14T12:00:00.000Z"),
-        dueAt: null,
-        id: "task-complete",
-        required: true,
-        sortOrder: 0,
-        status: "COMPLETE",
-        title: "Review your eligibility",
-        type: "REVIEW_ELIGIBILITY",
-      },
-      {
-        applicationId: "app-1",
-        completedAt: null,
+        total: 2,
+        requiredTotal: 2,
+        completedRequired: 1,
+        hasStructuredPlan: true,
         dueAt: null,
         id: "task-custom",
         required: true,
@@ -188,6 +192,39 @@ describe("application submission actions", () => {
       { id: "admin-1", email: "admin@example.org" },
     ]);
   });
+
+  it.each(["FP_INTERNAL", "EXTERNAL_PORTAL"])(
+    "forwards only the directory context to the %s form",
+    async (applicationMethod) => {
+      mocks.opportunityFindFirst.mockResolvedValue(
+        internalOpportunity({
+          applicationMethod,
+          officialApplicationUrl: "https://example.org/apply",
+          relationshipType: "FP_PARTNER",
+        }),
+      );
+      mocks.applicationFindUnique.mockResolvedValue(null);
+      mocks.resumeFindMany.mockResolvedValue([
+        { id: "resume-1", fileName: "resume.pdf", updatedAt: new Date() },
+      ]);
+      const page = await StudentOpportunityApplyPage({
+        params: Promise.resolve({ opportunityId: "opp-1" }),
+        searchParams: Promise.resolve({
+          q: "clinic & lab",
+          from: "discover",
+          card: "opp-1",
+          returnTo: "https://example.org/other",
+          success: "1",
+        }),
+      });
+      const markup = renderToStaticMarkup(page);
+      expect(markup).toContain('name="opportunityId" value="opp-1"');
+      expect(markup).toContain(
+        'name="directoryQuery" value="q=clinic+%26+lab&amp;from=discover&amp;card=opp-1"',
+      );
+      expect(markup).not.toContain("example.org/other");
+    },
+  );
 
   it("confirms a legacy external-public PREPARING application without replacing the deadline predicate", async () => {
     mocks.opportunityFindFirst.mockResolvedValue({
@@ -207,8 +244,15 @@ describe("application submission actions", () => {
     const form = new FormData();
     form.set("opportunityId", "opp-1");
     form.set("confirmedExternalSubmission", "on");
+    form.set(
+      "directoryQuery",
+      "q=clinic+%26+lab&from=discover&card=other&opportunityId=other&alreadyApplied=1&redirect_url=//example.org",
+    );
     await expect(confirmExternalApplicationSubmission(form)).rejects.toThrow(
       "external=1",
+    );
+    expect(mocks.redirect).toHaveBeenCalledWith(
+      "/dashboard/student/opportunities/opp-1/apply?q=clinic+%26+lab&from=discover&card=opp-1&success=1&external=1",
     );
     expect(mocks.opportunityFindFirst).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -281,7 +325,7 @@ describe("application submission actions", () => {
       }),
     );
     expect(mocks.applicationUpdate).toHaveBeenCalledWith({
-      where: { id: "app-1" },
+      where: { id: "app-1", studentProfileId: "profile-1" },
       data: {
         completionPercent: 50,
         nextAction: "Call the coordinator",
@@ -348,18 +392,17 @@ describe("application submission actions", () => {
       status: "PREPARING",
     });
     mocks.applicationUpdate.mockResolvedValue({ id: "app-1" });
-    const form = new FormData();
-    form.set("opportunityId", "opp-1");
+    const form = internalForm();
+    form.set(
+      "directoryQuery",
+      "type=RESEARCH&sort=deadline&page=3&from=//example.org&returnTo=/other&external=1",
+    );
     await expect(
-      submitStudentApplication(
-        {
-          fieldErrors: {},
-          formError: null,
-          values: { resumeId: "", statement: "" },
-        },
-        form,
-      ),
+      submitStudentApplication(emptyStudentApplicationActionState, form),
     ).rejects.toThrow("success=1");
+    expect(mocks.redirect).toHaveBeenCalledWith(
+      "/dashboard/student/opportunities/opp-1/apply?type=RESEARCH&sort=deadline&page=3&success=1",
+    );
     expect(mocks.applicationUpdate).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -381,7 +424,7 @@ describe("application submission actions", () => {
       skipDuplicates: true,
     });
     expect(mocks.applicationUpdate).toHaveBeenCalledWith({
-      where: { id: "app-1" },
+      where: { id: "app-1", studentProfileId: "profile-1" },
       data: {
         completionPercent: 50,
         nextAction: "Call the coordinator",
@@ -389,6 +432,55 @@ describe("application submission actions", () => {
     });
     expect(mocks.sendEmail).toHaveBeenCalledTimes(2);
     expect(mocks.notifications).toHaveBeenCalled();
+  });
+
+  it.each(["FP_INTERNAL", "EXTERNAL_PORTAL"])(
+    "retains Saved as the origin of an already-submitted %s application",
+    async (applicationMethod) => {
+      mocks.opportunityFindFirst.mockResolvedValue(
+        internalOpportunity({ applicationMethod }),
+      );
+      mocks.applicationFindUnique.mockResolvedValue({
+        id: "app-1",
+        status: "SUBMITTED",
+      });
+      mocks.resumeFindFirst.mockResolvedValue({ id: "resume-1" });
+      const form = new FormData();
+      form.set("opportunityId", "opp-1");
+      if (applicationMethod === "FP_INTERNAL") form.set("resumeId", "resume-1");
+      else form.set("confirmedExternalSubmission", "on");
+      form.set("directoryQuery", "from=saved&card=other&success=1");
+      const submission =
+        applicationMethod === "FP_INTERNAL"
+          ? submitStudentApplication(emptyStudentApplicationActionState, form)
+          : confirmExternalApplicationSubmission(form);
+      await expect(submission).rejects.toThrow("alreadyApplied=1");
+      expect(mocks.redirect).toHaveBeenCalledWith(
+        "/dashboard/student/opportunities/opp-1/apply?from=saved&alreadyApplied=1",
+      );
+      expect(mocks.transaction).not.toHaveBeenCalled();
+    },
+  );
+
+  it("keeps the filtered board when another request submits first", async () => {
+    mocks.opportunityFindFirst.mockResolvedValue(internalOpportunity());
+    mocks.applicationFindUnique.mockResolvedValue(null);
+    mocks.resumeFindFirst.mockResolvedValue({ id: "resume-1" });
+    mocks.transaction.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
+        clientVersion: Prisma.prismaVersion.client,
+        code: "P2002",
+      }),
+    );
+    const form = internalForm();
+    form.set("directoryQuery", "q=clinic+%26+lab&page=2&external=1");
+    await expect(
+      submitStudentApplication(emptyStudentApplicationActionState, form),
+    ).rejects.toThrow("alreadyApplied=1");
+    expect(mocks.redirect).toHaveBeenCalledWith(
+      "/dashboard/student/opportunities/opp-1/apply?q=clinic+%26+lab&page=2&alreadyApplied=1",
+    );
+    expect(mocks.sendEmail).not.toHaveBeenCalled();
   });
 
   it("blocks direct internal submission for OPENING_SOON", async () => {
@@ -406,16 +498,9 @@ describe("application submission actions", () => {
       id: "app-1",
       status: "PREPARING",
     });
-    const form = new FormData();
-    form.set("opportunityId", "opp-1");
-
     const result = await submitStudentApplication(
-      {
-        fieldErrors: {},
-        formError: null,
-        values: { resumeId: "", statement: "" },
-      },
-      form,
+      emptyStudentApplicationActionState,
+      internalForm(),
     );
 
     expect(result.formError).toBe(
@@ -438,16 +523,9 @@ describe("application submission actions", () => {
       extractedSkills: [],
     });
     mocks.applicationFindUnique.mockResolvedValue(null);
-    const form = new FormData();
-    form.set("opportunityId", "opp-1");
-
     const result = await submitStudentApplication(
-      {
-        fieldErrors: {},
-        formError: null,
-        values: { resumeId: "", statement: "" },
-      },
-      form,
+      emptyStudentApplicationActionState,
+      internalForm(),
     );
 
     expect(result.formError).toBe(

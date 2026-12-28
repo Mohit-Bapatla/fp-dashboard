@@ -1,5 +1,6 @@
 "use server";
 
+import { watchSnapshot } from "@/lib/notifications/student-reminder-rules";
 import { revalidatePath } from "next/cache";
 import { createAuditLog } from "@/lib/audit/audit-log";
 import { prisma } from "@/lib/db/prisma";
@@ -15,7 +16,10 @@ function value(formData: FormData, key: string) {
   return typeof item === "string" ? item.trim() : "";
 }
 function revalidate(opportunityId: string) {
+  revalidatePath("/opportunities");
+  revalidatePath(`/opportunities/${opportunityId}`);
   revalidatePath("/dashboard/student");
+  revalidatePath("/dashboard/student/discover");
   revalidatePath("/dashboard/student/saved");
   revalidatePath("/dashboard/student/opportunities");
   revalidatePath(`/dashboard/student/opportunities/${opportunityId}`);
@@ -40,9 +44,21 @@ async function visibleOpportunityContext(formData: FormData) {
   if (!ctx) return null;
   const opportunity = await prisma.opportunity.findFirst({
     where: { ...studentDirectoryOpportunityWhere(), id: ctx.opportunityId },
-    select: { id: true },
+    select: {
+      id: true,
+      title: true,
+      paidStatus: true,
+      availabilityStatus: true,
+      opensAt: true,
+      deadline: true,
+      endsAt: true,
+      status: true,
+      verificationStatus: true,
+    },
   });
-  return opportunity ? ctx : null;
+  return opportunity
+    ? { ...ctx, watchSnapshot: watchSnapshot(opportunity, new Date()) }
+    : null;
 }
 async function savedRecordContext(formData: FormData) {
   const ctx = await baseContext(formData);
@@ -54,7 +70,7 @@ async function savedRecordContext(formData: FormData) {
   return saved ? ctx : null;
 }
 
-export async function saveOpportunity(formData: FormData) {
+async function saveRecord(formData: FormData) {
   const ctx = await visibleOpportunityContext(formData);
   if (!ctx) return;
   const saved = await prisma.savedOpportunity.upsert({
@@ -65,10 +81,11 @@ export async function saveOpportunity(formData: FormData) {
       },
     },
     create: {
+      watchSnapshot: ctx.watchSnapshot,
       studentProfileId: ctx.profileId,
       opportunityId: ctx.opportunityId,
     },
-    update: { dismissedAt: null },
+    update: { dismissedAt: null, watchSnapshot: ctx.watchSnapshot },
     select: { id: true },
   });
   await createAuditLog({
@@ -79,23 +96,26 @@ export async function saveOpportunity(formData: FormData) {
     metadata: { opportunityId: ctx.opportunityId },
   });
   revalidate(ctx.opportunityId);
+  return true;
 }
-export async function unsaveOpportunity(formData: FormData) {
+async function removeRecord(formData: FormData) {
   const ctx = await savedRecordContext(formData);
   if (!ctx) return;
   await prisma.savedOpportunity.deleteMany({
     where: savedOpportunityOwnership(ctx.profileId, ctx.opportunityId),
   });
   revalidate(ctx.opportunityId);
+  return true;
 }
 export async function setFollowReopening(formData: FormData) {
   const ctx = await savedRecordContext(formData);
-  if (!ctx) return;
-  await prisma.savedOpportunity.updateMany({
+  if (!ctx) return false;
+  const result = await prisma.savedOpportunity.updateMany({
     where: savedOpportunityOwnership(ctx.profileId, ctx.opportunityId),
     data: { followReopening: value(formData, "followReopening") === "true" },
   });
   revalidate(ctx.opportunityId);
+  return Boolean(result?.count);
 }
 export async function dismissRecommendation(formData: FormData) {
   const ctx = await visibleOpportunityContext(formData);
@@ -115,4 +135,28 @@ export async function dismissRecommendation(formData: FormData) {
     update: { dismissedAt: new Date() },
   });
   revalidate(ctx.opportunityId);
+}
+
+export async function saveOpportunity(formData: FormData) {
+  await saveRecord(formData);
+}
+
+export async function unsaveOpportunity(formData: FormData) {
+  await removeRecord(formData);
+}
+
+export async function updateDiscoverSave(
+  id: string,
+  save: boolean,
+): Promise<boolean> {
+  if (
+    typeof id !== "string" ||
+    !id ||
+    id.length > 128 ||
+    typeof save !== "boolean"
+  )
+    return false;
+  const form = new FormData();
+  form.set("opportunityId", id);
+  return (await (save ? saveRecord(form) : removeRecord(form))) === true;
 }

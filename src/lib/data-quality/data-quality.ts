@@ -1,5 +1,7 @@
 import "server-only";
 
+import { submittedApplicationScope } from "@/lib/applications/submission";
+
 import { prisma } from "@/lib/db/prisma";
 import { getStudentProfileCompletion } from "@/lib/student/profile-completion";
 
@@ -213,6 +215,7 @@ export async function getDataQualityBuckets(): Promise<
     }),
     prisma.application.findMany({
       where: {
+        ...submittedApplicationScope,
         opportunity: {
           visibility: "PUBLIC_DIRECTORY",
           organization: { isSystemPlaceholder: false },

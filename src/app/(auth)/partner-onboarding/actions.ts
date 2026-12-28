@@ -152,7 +152,7 @@ export async function createPartnerWorkspace(
   let organization: { id: string };
 
   try {
-    organization = await prisma.$transaction(async (transaction) => {
+    const result = await prisma.$transaction(async (transaction) => {
       await acquireAccountTransitionLock(transaction, userId);
       await transaction.$queryRaw`
         SELECT pg_advisory_xact_lock(
@@ -199,16 +199,64 @@ export async function createPartnerWorkspace(
               mode: "insensitive",
             },
           },
-          select: { id: true },
+          select: { id: true, isSystemPlaceholder: true },
         });
 
       if (existingOrganization) {
+        // An explicit request creates a review task only. It never enrolls
+        // this account, promotes its role or changes a published listing.
+        if (
+          formData.get("requestReview") === "yes" &&
+          !existingOrganization.isSystemPlaceholder &&
+          validation.data.title
+        ) {
+          const title = "Verify organization access request";
+          const previous = await transaction.outreachTask.findFirst({
+            where: {
+              createdById: syncedUser.id,
+              partnerOrganizationId: existingOrganization.id,
+              title,
+              status: { not: "COMPLETED" },
+            },
+            select: { id: true },
+          });
+          if (!previous) {
+            await transaction.outreachTask.create({
+              data: {
+                createdById: syncedUser.id,
+                partnerOrganizationId: existingOrganization.id,
+                title,
+                description:
+                  "Check role through an independently sourced institutional channel before linking. Verified account email " +
+                  contactEmail +
+                  ". Claimed title " +
+                  validation.data.title +
+                  ".",
+              },
+            });
+            await transaction.auditLog.create({
+              data: {
+                action: "ORGANIZATION_ACCESS_REQUESTED",
+                actorId: syncedUser.id,
+                entityId: existingOrganization.id,
+                entityType: "PartnerOrganization",
+              },
+            });
+          }
+          return null;
+        }
         throw new PartnerOnboardingFlowError(
           "ORGANIZATION_EXISTS",
-          "An organization with this name already exists. Self-onboarding cannot join or claim an existing organization; contact support for access.",
+          "This organization is already listed. Enter your title and choose Request review to ask FP to verify your affiliation.",
         );
       }
 
+      if (formData.get("requestReview") === "yes") {
+        throw new PartnerOnboardingFlowError(
+          "ORGANIZATION_EXISTS",
+          "No matching organization found. Check the exact name or create a new workspace.",
+        );
+      }
       const createdOrganization = await transaction.partnerOrganization.create({
         data: {
           contactEmail,
@@ -251,6 +299,14 @@ export async function createPartnerWorkspace(
 
       return createdOrganization;
     });
+    if (!result)
+      return {
+        fieldErrors: {},
+        values: validation.values,
+        status: "review_requested",
+        formError: null,
+      };
+    organization = result;
   } catch (error) {
     if (error instanceof PartnerOnboardingFlowError) {
       return errorState(

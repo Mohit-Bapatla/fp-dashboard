@@ -1,6 +1,5 @@
 import {
   BriefcaseBusiness,
-  CalendarDays,
   FileText,
   GraduationCap,
   MapPin,
@@ -9,6 +8,7 @@ import {
 
 import { updatePartnerApplicationStatus } from "@/app/dashboard/partner/applicants/actions";
 import { RecordCommentThread } from "@/components/comments/record-comment-thread";
+import { SubmitAction } from "@/components/dashboard/submit-action";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import {
   FeedbackForm,
@@ -197,7 +197,7 @@ export function PartnerApplicantList({
   }
 
   return (
-    <div className="grid gap-5">
+    <div className="workspace-review-list">
       {applications.map((application) => {
         const name = getStudentName(application);
         const statusUpdateAllowed = canUpdateStatus(application.status);
@@ -207,44 +207,54 @@ export function PartnerApplicantList({
           matchReasons: application.aiReview.matchReasons,
           strengths: application.aiReview.strengths,
         });
+        // Never present an unexplained number as a hiring recommendation.
+        const hasReasons = [
+          ...fitExplanation.fitReasons,
+          ...fitExplanation.strengths,
+          ...fitExplanation.possibleGaps,
+        ].some((item) => item.trim());
 
         return (
-          <article
-            className="rounded-lg border border-border bg-background p-5 shadow-sm"
-            key={application.id}
-          >
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <PartnerApplicantStatusBadge status={application.status} />
-                  <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
-                    <CalendarDays aria-hidden="true" className="h-3.5 w-3.5" />
-                    Submitted{" "}
-                    {formatDate(
-                      application.submittedAt ?? application.createdAt,
-                    )}
-                  </span>
-                </div>
-                <h2 className="mt-3 text-xl font-semibold tracking-normal text-foreground">
-                  {name}
-                </h2>
-                <p className="mt-2 text-sm font-medium text-muted-foreground">
+          <details className="workspace-disclosure" key={application.id}>
+            <summary>
+              <span className="min-w-0 flex-1 basis-48">
+                <strong>{name}</strong>
+                <span className="mt-1 block text-sm text-muted-foreground">
                   {application.studentProfile.user.email}
-                </p>
-              </div>
-              <div className="rounded-lg border border-border bg-muted/30 p-4 lg:min-w-72">
-                <p className="text-sm font-semibold text-foreground">
+                </span>
+              </span>
+              <span className="min-w-0 flex-1 basis-52">
+                <strong className="block text-sm">
                   {application.opportunity.title}
-                </p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {application.opportunity.organization.name}
-                </p>
-                <p className="mt-2 text-xs font-medium text-muted-foreground">
+                </strong>
+                <span className="mt-1 block text-sm text-muted-foreground">
+                  {application.opportunity.organization.name} ·{" "}
                   {formatEnumLabel(application.opportunity.type)}
-                </p>
-              </div>
+                </span>
+              </span>
+              <span className="min-w-0 flex-1 basis-36">
+                <PartnerApplicantStatusBadge status={application.status} />
+                <span className="mt-1 block text-sm text-muted-foreground">
+                  {application.submittedAt ? "Submitted " : "Created "}
+                  {formatDate(application.submittedAt ?? application.createdAt)}
+                </span>
+              </span>
+              <span
+                aria-hidden
+                className="text-sm font-bold text-primary underline underline-offset-4"
+              >
+                Review details
+              </span>
+            </summary>
+            <div className="flex flex-wrap items-center justify-between gap-x-4">
+              <h2 className="workspace-title">Application materials</h2>
+              <a
+                href={`#review-status-${application.id}`}
+                className="workspace-link"
+              >
+                Jump to status
+              </a>
             </div>
-
             <div className="mt-5 grid gap-4 md:grid-cols-2">
               <DetailPill
                 label="School"
@@ -319,31 +329,95 @@ export function PartnerApplicantList({
                     {fitExplanation.disclaimer}
                   </p>
                 </div>
-                <span className="rounded-md border border-primary/30 bg-primary/10 px-2 py-1 text-xs font-medium text-primary">
-                  {application.aiReview.fitScore}% fit
-                </span>
+                {hasReasons && (
+                  <span className="shrink-0 rounded-md border border-border px-2 py-1 text-sm font-semibold text-foreground">
+                    Match score {application.aiReview.fitScore}/100
+                  </span>
+                )}
               </div>
-              <p className="mt-4 text-sm leading-6 text-muted-foreground">
-                {application.aiReview.summary}
-              </p>
-              <div className="mt-4 grid gap-4 lg:grid-cols-3">
-                <ReviewList
-                  items={fitExplanation.strengths}
-                  title="Strengths"
-                />
-                <ReviewList
-                  items={[
-                    ...fitExplanation.fitReasons,
-                    ...fitExplanation.possibleGaps,
-                  ]}
-                  title="Explanation and gaps"
-                />
-                <ReviewList
-                  items={fitExplanation.suggestedQuestions}
-                  title="Suggested questions"
-                />
-              </div>
+              {hasReasons ? (
+                application.aiReview.summary && (
+                  <p className="mt-4 text-sm leading-6 text-muted-foreground">
+                    {application.aiReview.summary}
+                  </p>
+                )
+              ) : (
+                <p className="mt-3 text-sm leading-6">
+                  No match explanation is available. Compare the application and
+                  résumé with the program requirements before updating the
+                  status.
+                </p>
+              )}
+              {(hasReasons || fitExplanation.suggestedQuestions.length > 0) && (
+                <div className="mt-4 grid gap-4 lg:grid-cols-3">
+                  <ReviewList
+                    items={fitExplanation.strengths}
+                    title="Strengths"
+                  />
+                  <ReviewList
+                    items={[
+                      ...fitExplanation.fitReasons,
+                      ...fitExplanation.possibleGaps,
+                    ]}
+                    title="Explanation and gaps"
+                  />
+                  <ReviewList
+                    items={fitExplanation.suggestedQuestions}
+                    title="Suggested questions"
+                  />
+                </div>
+              )}
             </div>
+
+            <form
+              action={updatePartnerApplicationStatus}
+              className="mt-5 flex flex-wrap items-end gap-3 rounded-xl bg-[var(--fp-sage)] p-4"
+              id={`review-status-${application.id}`}
+              tabIndex={-1}
+            >
+              <input
+                name="applicationId"
+                type="hidden"
+                value={application.id}
+              />
+              <input name="redirectTo" type="hidden" value={redirectTo} />
+              <label className="text-sm font-medium text-foreground sm:w-56">
+                Review status
+                <select
+                  className="workspace-field mt-2"
+                  defaultValue=""
+                  disabled={!statusUpdateAllowed}
+                  name="status"
+                  required
+                >
+                  <option value="">Choose status</option>
+                  {updateStatuses.map((status) => (
+                    <option key={status} value={status}>
+                      {formatEnumLabel(status)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <SubmitAction
+                disabled={!statusUpdateAllowed}
+                pendingLabel="Updating…"
+                review={{
+                  heading: "Update application status?",
+                  subject: name + " · " + application.opportunity.title,
+                  selection: "status",
+                  explanation:
+                    "This changes the application record that the student sees.",
+                  confirm: "Update status",
+                }}
+              >
+                Update status
+              </SubmitAction>
+              {!statusUpdateAllowed ? (
+                <p className="text-sm text-muted-foreground">
+                  Withdrawn applications cannot be changed by partners.
+                </p>
+              ) : null}
+            </form>
 
             {application.status === "ACCEPTED" ? (
               <div className="mt-5 space-y-5">
@@ -357,6 +431,7 @@ export function PartnerApplicantList({
                   applicationId={application.id}
                   mode="partner"
                   records={application.serviceHourRecords}
+                  subject={`${name} · ${application.opportunity.title}`}
                   redirectTo={redirectTo}
                 />
               </div>
@@ -367,6 +442,7 @@ export function PartnerApplicantList({
                 applicationId={application.id}
                 interviewRequests={application.interviewRequests}
                 mode="partner"
+                subject={`${name} · ${application.opportunity.title}`}
                 redirectTo={redirectTo}
               />
             </div>
@@ -398,48 +474,7 @@ export function PartnerApplicantList({
                 title="Review usefulness feedback"
               />
             </div>
-
-            <form
-              action={updatePartnerApplicationStatus}
-              className="mt-5 flex flex-col gap-3 rounded-lg border border-border bg-background p-4 sm:flex-row sm:items-end"
-            >
-              <input
-                name="applicationId"
-                type="hidden"
-                value={application.id}
-              />
-              <input name="redirectTo" type="hidden" value={redirectTo} />
-              <label className="text-sm font-medium text-foreground sm:w-56">
-                Review status
-                <select
-                  className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground disabled:cursor-not-allowed disabled:opacity-50"
-                  defaultValue=""
-                  disabled={!statusUpdateAllowed}
-                  name="status"
-                  required
-                >
-                  <option value="">Choose status</option>
-                  {updateStatuses.map((status) => (
-                    <option key={status} value={status}>
-                      {formatEnumLabel(status)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button
-                className="inline-flex min-h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-                disabled={!statusUpdateAllowed}
-                type="submit"
-              >
-                Update status
-              </button>
-              {!statusUpdateAllowed ? (
-                <p className="text-sm text-muted-foreground">
-                  Withdrawn applications cannot be changed by partners.
-                </p>
-              ) : null}
-            </form>
-          </article>
+          </details>
         );
       })}
     </div>
@@ -447,20 +482,15 @@ export function PartnerApplicantList({
 }
 
 function ReviewList({ items, title }: { items: string[]; title: string }) {
+  if (!items.length) return null;
   return (
     <div className="rounded-lg border border-border bg-muted/20 p-3">
       <p className="text-sm font-semibold text-foreground">{title}</p>
-      {items.length > 0 ? (
-        <ul className="mt-2 space-y-2 text-sm leading-6 text-muted-foreground">
-          {items.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
-      ) : (
-        <p className="mt-2 text-sm text-muted-foreground">
-          No details available yet.
-        </p>
-      )}
+      <ul className="mt-2 space-y-2 text-sm leading-6 text-muted-foreground">
+        {items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
     </div>
   );
 }

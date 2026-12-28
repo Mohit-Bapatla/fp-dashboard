@@ -1,165 +1,142 @@
-import { ShieldCheck } from "lucide-react";
-
-import {
-  ModerationQueue,
-  type ModerationOpportunityItem,
-} from "@/components/admin/moderation-queue";
-import { DashboardShell } from "@/components/dashboard/dashboard-shell";
-import { RoleBadge } from "@/components/dashboard/role-badge";
-import { StatCard } from "@/components/dashboard/stat-card";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
+import { PaginationControls } from "@/components/dashboard/pagination-controls";
+import { ModerationQueue } from "@/components/admin/moderation-queue";
+import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
 import { assertAdminAccess } from "@/lib/admin/authorization";
-import { getAdminNavItems } from "@/lib/admin/navigation";
-import { prisma } from "@/lib/db/prisma";
-import {
-  getModerationChecks,
-  normalizeModerationToken,
-} from "@/lib/moderation/moderation-checks";
+import { dashboardSearch, dashboardSearchLimit } from "@/lib/dashboard/search";
+import { getModerationPage } from "@/lib/moderation/queue";
+import { getPageParam, getTotalPages, buildPageHref } from "@/lib/pagination";
 
-export default async function AdminModerationPage() {
+const pathname = "/dashboard/admin/moderation";
+export default async function AdminModerationPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
   await assertAdminAccess();
-
-  const [partners, opportunities] = await Promise.all([
-    prisma.partnerOrganization.findMany({
-      where: {
-        isSystemPlaceholder: false,
-        verificationStatus: {
-          not: "VERIFIED",
-        },
-      },
-      orderBy: [
-        {
-          createdAt: "desc",
-        },
-      ],
-      select: {
-        contactEmail: true,
-        id: true,
-        name: true,
-        verificationChecklist: true,
-        verificationNotes: true,
-        verificationStatus: true,
-      },
-    }),
-    prisma.opportunity.findMany({
-      where: {
-        organization: { isSystemPlaceholder: false },
-        visibility: "PUBLIC_DIRECTORY",
-        OR: [
-          {
-            status: {
-              in: ["PENDING_APPROVAL", "REJECTED"],
-            },
-          },
-          {
-            moderationFlags: {
-              isEmpty: false,
-            },
-          },
-        ],
-      },
-      orderBy: [
-        {
-          updatedAt: "desc",
-        },
-      ],
-      select: {
-        applicationInstructions: true,
-        deadline: true,
-        description: true,
-        id: true,
-        moderationFlags: true,
-        moderationNotes: true,
-        organization: {
-          select: {
-            id: true,
-            name: true,
-            verificationStatus: true,
-          },
-        },
-        status: true,
-        title: true,
-      },
-    }),
-  ]);
-  const titleCounts = new Map<string, number>();
-
-  for (const opportunity of opportunities) {
-    const key = `${opportunity.organization.id}:${normalizeModerationToken(
-      opportunity.title,
-    )}`;
-    titleCounts.set(key, (titleCounts.get(key) ?? 0) + 1);
-  }
-
-  const moderationOpportunities: ModerationOpportunityItem[] =
-    opportunities.map((opportunity) => {
-      const key = `${opportunity.organization.id}:${normalizeModerationToken(
-        opportunity.title,
-      )}`;
-
-      return {
-        ...opportunity,
-        checks: getModerationChecks({
-          opportunity,
-          similarTitleCount: titleCounts.get(key) ?? 0,
-        }),
-      };
-    });
-  const flaggedCount = moderationOpportunities.filter(
-    (opportunity) => opportunity.moderationFlags.length > 0,
-  ).length;
-  const pendingCount = moderationOpportunities.filter(
-    (opportunity) => opportunity.status === "PENDING_APPROVAL",
-  ).length;
+  const params = await searchParams;
+  const { error } = params;
+  const query = dashboardSearch(params.q);
+  const page = getPageParam(params.page);
+  const partnerPage = getPageParam(params.partnerPage);
+  const {
+    opportunities,
+    partners,
+    partnerCount,
+    pendingCount,
+    flaggedCount,
+    total,
+    partnerTotal,
+  } = await getModerationPage(page, partnerPage, query);
+  const totalPages = getTotalPages(total);
+  const partnerPages = getTotalPages(partnerTotal);
+  const filters: Record<string, string> = {
+    ...(query ? { q: query } : {}),
+    ...(partnerPage > 1 && partnerPages > 1
+      ? { partnerPage: String(Math.min(partnerPage, partnerPages)) }
+      : {}),
+  };
+  const redirectTo = buildPageHref({
+    page: Math.min(page, totalPages),
+    pathname,
+    searchParams: filters,
+  });
+  if (page > totalPages || partnerPage > partnerPages) redirect(redirectTo);
 
   return (
-    <DashboardShell
-      navItems={getAdminNavItems("/dashboard/admin/moderation")}
-      role="admin"
-    >
-      <div className="space-y-8">
-        <header className="flex flex-col gap-5 rounded-lg border border-border bg-background p-6 shadow-sm lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <RoleBadge className="mb-5" role="admin" />
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-              Quality and safety
-            </p>
-            <h1 className="mt-3 text-3xl font-semibold tracking-normal text-foreground sm:text-4xl">
-              Moderation
-            </h1>
-            <p className="mt-4 max-w-3xl text-base leading-7 text-muted-foreground">
-              Review partner verification state, opportunity quality checks,
-              moderation flags, and safe publish/reject/archive actions.
-            </p>
-          </div>
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-primary">
-            <ShieldCheck aria-hidden="true" className="h-6 w-6" />
-          </div>
-        </header>
+    <div className="space-y-5 sm:space-y-6">
+      <DashboardHeading
+        title="Moderation"
+        description="Verify partners and address listing issues before publication."
+      />
 
-        <section className="grid gap-4 md:grid-cols-3">
-          <StatCard
-            helper="Partners that are not currently verified."
-            label="Unverified partners"
-            value={partners.length.toString()}
-          />
-          <StatCard
-            helper="Opportunities waiting for moderation."
-            label="Pending"
-            value={pendingCount.toString()}
-          />
-          <StatCard
-            helper="Opportunities with stored moderation flags."
-            label="Flagged"
-            value={flaggedCount.toString()}
-          />
-        </section>
-
-        <ModerationQueue
-          opportunities={moderationOpportunities}
-          partners={partners}
-          redirectTo="/dashboard/admin/moderation"
+      {typeof error === "string" && error && (
+        <p
+          className="workspace-caution rounded-lg border p-4 text-sm"
+          role="alert"
+        >
+          {error}
+        </p>
+      )}
+      <StatGroup>
+        <StatCard
+          href="#partners"
+          label="Unverified partners"
+          value={partnerCount.toString()}
         />
-      </div>
-    </DashboardShell>
+        <StatCard
+          href="#listings"
+          label="Pending approval"
+          value={pendingCount.toString()}
+        />
+        <StatCard
+          href="#listings"
+          label="Flagged opportunities"
+          value={flaggedCount.toString()}
+        />
+      </StatGroup>
+
+      <form className="workspace-panel workspace-filters" key={query}>
+        <label className="text-sm font-medium text-foreground">
+          Search both queues
+          <input
+            name="q"
+            type="search"
+            maxLength={dashboardSearchLimit}
+            placeholder="Title, organization or partner email"
+            className="workspace-field mt-2"
+            defaultValue={query}
+          />
+        </label>
+        <div className="flex flex-wrap gap-2">
+          <button type="submit" className="workspace-action">
+            Search
+          </button>
+          {query && (
+            <Link
+              prefetch={false}
+              href={pathname}
+              className="workspace-secondary"
+            >
+              Clear
+            </Link>
+          )}
+        </div>
+      </form>
+      <ModerationQueue
+        opportunities={opportunities}
+        partners={partners}
+        redirectTo={redirectTo}
+        filtered={Boolean(query)}
+        listingNavigation={
+          <PaginationControls
+            page={page}
+            pathname={pathname}
+            searchParams={filters}
+            totalCount={total}
+            totalPages={totalPages}
+            anchor="listings"
+            label="Opportunity moderation pages"
+          />
+        }
+        partnerNavigation={
+          <PaginationControls
+            page={partnerPage}
+            pathname={pathname}
+            searchParams={{
+              ...filters,
+              ...(page > 1 ? { page: String(page) } : {}),
+            }}
+            totalCount={partnerTotal}
+            totalPages={partnerPages}
+            pageKey="partnerPage"
+            anchor="partners"
+            label="Partner verification pages"
+          />
+        }
+      />
+    </div>
   );
 }

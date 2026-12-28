@@ -43,6 +43,7 @@ describe("student opportunity visibility", () => {
         isSystemPlaceholder: false,
         verificationStatus: "VERIFIED",
       },
+      AND: [{ OR: [{ endsAt: null }, { endsAt: { gte: queryTime } }] }],
       OR: [{ deadline: null }, { deadline: { gte: queryTime } }],
       status: "PUBLISHED",
       verificationStatus: "VERIFIED",
@@ -51,6 +52,29 @@ describe("student opportunity visibility", () => {
     expect(isOpportunityCurrentlyAvailable("OPEN")).toBe(true);
     expect(isOpportunityCurrentlyAvailable("OPENING_SOON")).toBe(true);
     expect(isOpportunityCurrentlyAvailable("ROLLING")).toBe(true);
+  });
+
+  it("keeps a public program through its last day without inventing a cutoff", () => {
+    const event = opportunity("OPEN", {
+      deadline: null,
+      endsAt: new Date("2026-08-01T00:00:00Z"),
+    });
+    const after = new Date("2026-08-02T00:00:00Z");
+    expect(isOpportunityDiscoverable(event, now)).toBe(true);
+    expect(isOpportunityDiscoverable(event, after)).toBe(false);
+    expect(isOpportunitySubmittable(event, after)).toBe(false);
+    expect(
+      isOpportunityPreparable(
+        { ...event, deadline: new Date("2026-09-01") },
+        after,
+      ),
+    ).toBe(false);
+    expect(isOpportunityPreparable({ ...event, endsAt: null }, after)).toBe(
+      true,
+    );
+    expect(
+      JSON.stringify(studentReadOnlyOpportunityWhere("event")),
+    ).not.toContain("endsAt");
   });
 
   it("keeps OPENING_SOON discoverable and preparable", () => {
@@ -143,6 +167,12 @@ describe("student opportunity visibility", () => {
     expect(studentSubmittableOpportunityWhere("opp-1", now)).toEqual({
       AND: [
         {
+          OR: [
+            { endsAt: null },
+            { endsAt: { gte: new Date("2026-08-01T00:00:00Z") } },
+          ],
+        },
+        {
           OR: [{ deadline: null }, { deadline: { gte: now } }],
         },
         {
@@ -174,6 +204,7 @@ describe("student opportunity visibility", () => {
   it("allows only the owning student to prepare and confirm a private external source", () => {
     const privateOpportunity: StudentOwnedOpportunityAccessInput = {
       applicationMethod: "EXTERNAL_PORTAL",
+      endsAt: new Date("2026-07-28"),
       availabilityStatus: "OPEN",
       deadline: new Date("2026-09-01T12:00:00.000Z"),
       opensAt: new Date("2026-07-31T12:00:00.000Z"),

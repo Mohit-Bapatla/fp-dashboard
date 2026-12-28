@@ -1,19 +1,37 @@
-import { Building2, ClipboardCheck } from "lucide-react";
+import {
+  partnerOrganizationWhere,
+  partnerOpportunityWhere,
+} from "@/lib/partner/membership";
+import { CatalogPicker } from "@/components/dashboard/catalog-picker";
+import { searchPartnerOpportunities } from "@/app/dashboard/choice-actions";
+import { getOpportunityChoices } from "@/lib/dashboard/catalog-choices";
+import {
+  submittedApplicationScope,
+  submittedStatuses,
+} from "@/lib/applications/submission";
+import { redirect } from "next/navigation";
+import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
+import { Building2 } from "lucide-react";
 import Link from "next/link";
 
-import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { PaginationControls } from "@/components/dashboard/pagination-controls";
-import { RoleBadge } from "@/components/dashboard/role-badge";
-import { StatCard } from "@/components/dashboard/stat-card";
+import { StatCard, StatGroup } from "@/components/dashboard/stat-card";
 import { PartnerApplicantList } from "@/components/partner/partner-applicant-list";
 import type { ApplicationStatus } from "@/generated/prisma/enums";
-import { getRecordCommentThread } from "@/lib/comments/record-comments";
+import {
+  emptyCommentThread,
+  getRecordCommentLookup,
+} from "@/lib/comments/record-comments";
 import { prisma } from "@/lib/db/prisma";
 import { getApplicantSummary } from "@/lib/matching/applicant-summary";
-import { getPageParam, getPagination, getTotalPages } from "@/lib/pagination";
-import { getCurrentPartnerContext } from "@/lib/partner/context";
-import { getPartnerNavItems } from "@/lib/partner/navigation";
+import {
+  getPageParam,
+  getPagination,
+  getTotalPages,
+  buildPageHref,
+} from "@/lib/pagination";
+import { getCurrentPartnerOverview } from "@/lib/partner/context";
 import {
   loadOptionalWorkflowData,
   logWorkflowFailure,
@@ -24,20 +42,13 @@ type PartnerApplicantsPageProps = {
     opportunityId?: string;
     error?: string;
     notice?: string;
-    page?: string;
+    page?: string | string[];
     reference?: string;
     status?: string;
   }>;
 };
 
-const statusOptions: ApplicationStatus[] = [
-  "SUBMITTED",
-  "UNDER_REVIEW",
-  "INTERVIEW",
-  "ACCEPTED",
-  "REJECTED",
-  "WITHDRAWN",
-];
+const statusOptions = submittedStatuses;
 
 function formatEnumLabel(value: string) {
   return value
@@ -53,100 +64,41 @@ function getStatusFilter(value: string | undefined) {
     : "";
 }
 
-function buildRedirectTo(status: string, opportunityId: string) {
-  const params = new URLSearchParams();
-
-  if (opportunityId) {
-    params.set("opportunityId", opportunityId);
-  }
-
-  if (status) {
-    params.set("status", status);
-  }
-
-  const query = params.toString();
-
-  return query
-    ? `/dashboard/partner/applicants?${query}`
-    : "/dashboard/partner/applicants";
-}
-
 export default async function PartnerApplicantsPage({
   searchParams,
 }: PartnerApplicantsPageProps) {
-  const context = await getCurrentPartnerContext();
+  const context = await getCurrentPartnerOverview();
   const params = await searchParams;
   const status = getStatusFilter(params.status);
   const page = getPageParam(params.page);
   const pagination = getPagination(page);
-  const { organizationIds } = context;
 
-  if (organizationIds.length === 0) {
+  if (!context.primaryOrganization) {
     return (
-      <DashboardShell
-        navItems={getPartnerNavItems("/dashboard/partner/applicants")}
-        role="partner"
-      >
-        <div className="space-y-8">
-          <header>
-            <RoleBadge role="partner" />
-            <h1 className="mt-4 text-3xl font-semibold tracking-normal text-foreground">
-              Applicants
-            </h1>
-          </header>
-          <EmptyState
-            description="Your account is not linked to a partner organization yet. A Future Physicians administrator must connect your account before applicant review is available."
-            icon={Building2}
-            title="Organization not connected"
-          />
-        </div>
-      </DashboardShell>
+      <div className="space-y-5 sm:space-y-6">
+        <DashboardHeading title="Applicants" />
+        <EmptyState
+          description="Your account is not linked to a partner organization yet. A Future Physicians administrator must connect your account before applicant review is available."
+          icon={Building2}
+          title="Organization not connected"
+          action={{ label: "Contact support", href: "/dashboard/support" }}
+        />
+      </div>
     );
   }
 
-  const opportunities = await prisma.opportunity.findMany({
-    where: {
-      visibility: "PUBLIC_DIRECTORY",
-      organizationId: {
-        in: organizationIds,
-      },
-      organization: {
-        isSystemPlaceholder: false,
-      },
-    },
-    orderBy: [
-      {
-        title: "asc",
-      },
-    ],
-    select: {
-      id: true,
-      title: true,
-      organization: {
-        select: {
-          name: true,
-        },
-      },
-    },
-  });
-  const ownedOpportunityIds = new Set(
-    opportunities.map((opportunity) => opportunity.id),
+  const opportunities = await getOpportunityChoices(
+    { role: "partner", userId: context.user.id },
+    { selectedId: params.opportunityId },
   );
-  const opportunityId =
-    params.opportunityId && ownedOpportunityIds.has(params.opportunityId)
-      ? params.opportunityId
-      : "";
+  const opportunityId = opportunities.selected?.id ?? "";
+  const scope = {
+    ...submittedApplicationScope,
+    opportunity: partnerOpportunityWhere(context.user.id),
+  };
   const where = {
-    opportunity: {
-      visibility: "PUBLIC_DIRECTORY" as const,
-      organizationId: {
-        in: organizationIds,
-      },
-      organization: {
-        isSystemPlaceholder: false,
-      },
-      ...(opportunityId ? { id: opportunityId } : {}),
-    },
+    ...scope,
+    ...(opportunityId ? { opportunityId } : {}),
     ...(status ? { status } : {}),
   };
   const statLoad = (action: string, load: () => Promise<number>) =>
@@ -173,12 +125,9 @@ export default async function PartnerApplicantsPage({
         prisma.application.findMany({
           where,
           orderBy: [
-            {
-              submittedAt: "desc",
-            },
-            {
-              createdAt: "desc",
-            },
+            { submittedAt: "desc" },
+            { createdAt: "desc" },
+            { id: "asc" },
           ],
           skip: pagination.skip,
           take: pagination.take,
@@ -209,15 +158,7 @@ export default async function PartnerApplicantsPage({
             interviewRequests: {
               where: {
                 application: {
-                  opportunity: {
-                    visibility: "PUBLIC_DIRECTORY",
-                    organizationId: {
-                      in: organizationIds,
-                    },
-                    organization: {
-                      isSystemPlaceholder: false,
-                    },
-                  },
+                  opportunity: partnerOpportunityWhere(context.user.id),
                 },
               },
               orderBy: {
@@ -246,21 +187,8 @@ export default async function PartnerApplicantsPage({
             },
             serviceHourRecords: {
               where: {
-                opportunity: {
-                  visibility: "PUBLIC_DIRECTORY",
-                  organizationId: {
-                    in: organizationIds,
-                  },
-                  organization: {
-                    isSystemPlaceholder: false,
-                  },
-                },
-                partnerOrganization: {
-                  id: {
-                    in: organizationIds,
-                  },
-                  isSystemPlaceholder: false,
-                },
+                opportunity: partnerOpportunityWhere(context.user.id),
+                partnerOrganization: partnerOrganizationWhere(context.user.id),
               },
               orderBy: {
                 updatedAt: "desc",
@@ -336,69 +264,18 @@ export default async function PartnerApplicantsPage({
       }),
     ),
     statLoad("load_partner_total_application_count", () =>
-      prisma.application.count({
-        where: {
-          opportunity: {
-            visibility: "PUBLIC_DIRECTORY",
-            organizationId: {
-              in: organizationIds,
-            },
-            organization: {
-              isSystemPlaceholder: false,
-            },
-          },
-        },
-      }),
+      prisma.application.count({ where: scope }),
     ),
     statLoad("load_partner_pending_application_count", () =>
       prisma.application.count({
-        where: {
-          status: {
-            in: ["SUBMITTED", "UNDER_REVIEW"],
-          },
-          opportunity: {
-            visibility: "PUBLIC_DIRECTORY",
-            organizationId: {
-              in: organizationIds,
-            },
-            organization: {
-              isSystemPlaceholder: false,
-            },
-          },
-        },
+        where: { ...scope, status: { in: ["SUBMITTED", "UNDER_REVIEW"] } },
       }),
     ),
     statLoad("load_partner_interview_application_count", () =>
-      prisma.application.count({
-        where: {
-          status: "INTERVIEW",
-          opportunity: {
-            visibility: "PUBLIC_DIRECTORY",
-            organizationId: {
-              in: organizationIds,
-            },
-            organization: {
-              isSystemPlaceholder: false,
-            },
-          },
-        },
-      }),
+      prisma.application.count({ where: { ...scope, status: "INTERVIEW" } }),
     ),
     statLoad("load_partner_accepted_application_count", () =>
-      prisma.application.count({
-        where: {
-          status: "ACCEPTED",
-          opportunity: {
-            visibility: "PUBLIC_DIRECTORY",
-            organizationId: {
-              in: organizationIds,
-            },
-            organization: {
-              isSystemPlaceholder: false,
-            },
-          },
-        },
-      }),
+      prisma.application.count({ where: { ...scope, status: "ACCEPTED" } }),
     ),
   ]);
   let applications = applicationsResult.value;
@@ -407,7 +284,11 @@ export default async function PartnerApplicantsPage({
     try {
       const coreApplications = await prisma.application.findMany({
         where,
-        orderBy: [{ submittedAt: "desc" }, { createdAt: "desc" }],
+        orderBy: [
+          { submittedAt: "desc" },
+          { createdAt: "desc" },
+          { id: "asc" },
+        ],
         skip: pagination.skip,
         take: pagination.take,
         select: {
@@ -490,7 +371,31 @@ export default async function PartnerApplicantsPage({
     acceptedCountResult,
   ].every((result) => result.available);
   const totalPages = getTotalPages(filteredCount, pagination.pageSize);
-  const redirectTo = buildRedirectTo(status, opportunityId);
+  const notice =
+    params.notice === "status_updated" ||
+    params.notice === "already_updated" ||
+    params.notice === "changed_elsewhere"
+      ? params.notice
+      : null;
+  const pathname = "/dashboard/partner/applicants";
+  const filters: Record<string, string> = {
+    ...(status ? { status } : {}),
+    ...(opportunityId ? { opportunityId } : {}),
+  };
+  if (filteredCountResult.available && page > totalPages) {
+    redirect(
+      buildPageHref({
+        page: totalPages,
+        pathname,
+        searchParams: {
+          ...filters,
+          ...(notice ? { notice } : {}),
+          ...(params.error === "rate_limited" ? { error: params.error } : {}),
+        },
+      }),
+    );
+  }
+  const redirectTo = buildPageHref({ page, pathname, searchParams: filters });
   const feedbackResult = await loadOptionalWorkflowData({
     action: "load_partner_applicant_feedback",
     fallback: [],
@@ -522,6 +427,13 @@ export default async function PartnerApplicantsPage({
       feedback,
     ]),
   );
+  const commentResult = await loadOptionalWorkflowData({
+    action: "load_partner_applicant_comments",
+    fallback: emptyCommentThread,
+    load: () => getRecordCommentLookup("APPLICATION", applications),
+    route: "/dashboard/partner/applicants",
+    userId: context.user.id,
+  });
   const applicationsWithSummaries = (
     await Promise.all(
       applications.map(async (application) => ({
@@ -549,187 +461,151 @@ export default async function PartnerApplicantsPage({
             : null,
           statement: application.statement,
         }),
-        commentThread: (
-          await loadOptionalWorkflowData({
-            action: "load_partner_applicant_comments",
-            fallback: { allowedVisibilities: [], comments: [] },
-            load: () =>
-              getRecordCommentThread({
-                entityId: application.id,
-                entityType: "APPLICATION",
-              }),
-            route: "/dashboard/partner/applicants",
-            userId: context.user.id,
-          })
-        ).value,
+        commentThread: commentResult.value(application.id),
       })),
     )
   ).sort((first, second) => second.aiReview.fitScore - first.aiReview.fitScore);
 
   return (
-    <DashboardShell
-      navItems={getPartnerNavItems("/dashboard/partner/applicants")}
-      role="partner"
-    >
-      <div className="space-y-8">
-        <header className="flex flex-col gap-5 rounded-lg border border-border bg-background p-6 shadow-sm lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <RoleBadge className="mb-5" role="partner" />
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-              Applicant review
-            </p>
-            <h1 className="mt-3 text-3xl font-semibold tracking-normal text-foreground sm:text-4xl">
-              Applicants
-            </h1>
-            <p className="mt-4 max-w-3xl text-base leading-7 text-muted-foreground">
-              Review submitted student applications for opportunities owned by
-              your linked organization records.
-            </p>
-          </div>
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-primary">
-            <ClipboardCheck aria-hidden="true" className="h-6 w-6" />
-          </div>
-        </header>
+    <div className="space-y-5 sm:space-y-6">
+      <DashboardHeading
+        eyebrow="Applicant review"
+        title="Applicants"
+        description="Review submitted student applications for opportunities owned by your linked organization records."
+      />
 
-        {params.error === "rate_limited" ? (
-          <p
-            className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
-            role="alert"
-          >
-            Too many updates were attempted. Wait a moment and try again.
-          </p>
-        ) : null}
-        {params.notice ? (
-          <p
-            className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900"
-            role="status"
-          >
-            {params.notice === "status_updated"
-              ? "Application status updated."
-              : params.notice === "already_updated"
-                ? "That application already has the selected status."
-                : "The application changed in another session. The latest status is shown below."}
-          </p>
-        ) : null}
-        {!allStatsAvailable ? (
-          <p
-            className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
-            role="status"
-          >
-            Applicants are available, but one or more summary counts could not
-            be loaded. Try again for refreshed totals.
-          </p>
-        ) : null}
-
-        <section
-          aria-label="Partner applicant stats"
-          className="grid gap-4 md:grid-cols-2 xl:grid-cols-4"
+      {params.error === "rate_limited" ? (
+        <p
+          className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
+          role="alert"
         >
-          <StatCard
-            helper="All applications submitted to your organization opportunities."
-            label="Total applicants"
-            value={
-              totalCountResult.available ? totalCount.toString() : "Unavailable"
-            }
-          />
-          <StatCard
-            helper="Submitted or under-review applications awaiting decisions."
-            label="In review"
-            value={
-              pendingCountResult.available
-                ? pendingCount.toString()
-                : "Unavailable"
-            }
-          />
-          <StatCard
-            helper="Applicants currently marked for interview."
-            label="Interview"
-            value={
-              interviewCountResult.available
-                ? interviewCount.toString()
-                : "Unavailable"
-            }
-          />
-          <StatCard
-            helper="Applications accepted by your organization."
-            label="Accepted"
-            value={
-              acceptedCountResult.available
-                ? acceptedCount.toString()
-                : "Unavailable"
-            }
-          />
-        </section>
+          Too many updates were attempted. Wait a moment and try again.
+        </p>
+      ) : null}
+      {notice ? (
+        <p
+          className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900"
+          role="status"
+        >
+          {notice === "status_updated"
+            ? "Application status updated."
+            : notice === "already_updated"
+              ? "That application already has the selected status."
+              : "This application changed or is no longer available. Review the current list before trying again."}
+        </p>
+      ) : null}
+      {!commentResult.available && (
+        <p
+          className="workspace-caution rounded-lg border p-4 text-sm"
+          role="status"
+        >
+          Comments are temporarily unavailable. Refresh this page before adding
+          a note.
+        </p>
+      )}
+      {!allStatsAvailable ? (
+        <p
+          className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
+          role="status"
+        >
+          Applicants are available, but one or more summary counts could not be
+          loaded. Try again for refreshed totals.
+        </p>
+      ) : null}
 
-        <section className="rounded-lg border border-border bg-background p-5 shadow-sm">
-          <form className="grid gap-4 lg:grid-cols-[minmax(220px,1fr)_220px_auto] lg:items-end">
-            <label className="text-sm font-medium text-foreground">
-              Opportunity
-              <select
-                className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
-                defaultValue={opportunityId}
-                name="opportunityId"
-              >
-                <option value="">All opportunities</option>
-                {opportunities.map((opportunity) => (
-                  <option key={opportunity.id} value={opportunity.id}>
-                    {opportunity.title} - {opportunity.organization.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="text-sm font-medium text-foreground">
-              Status
-              <select
-                className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
-                defaultValue={status}
-                name="status"
-              >
-                <option value="">Any status</option>
-                {statusOptions.map((option) => (
-                  <option key={option} value={option}>
-                    {formatEnumLabel(option)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="flex flex-wrap gap-3">
-              <button
-                className="inline-flex min-h-10 items-center justify-center rounded-md border border-border px-4 text-sm font-medium text-foreground transition hover:bg-muted"
-                type="submit"
-              >
-                Apply filters
-              </button>
-              <Link
-                className="inline-flex min-h-10 items-center justify-center rounded-md border border-border px-4 text-sm font-medium text-foreground transition hover:bg-muted"
-                href="/dashboard/partner/applicants"
-              >
-                Clear
-              </Link>
-            </div>
-          </form>
-        </section>
-
-        <PartnerApplicantList
-          applications={applicationsWithSummaries}
-          hasAnyApplicants={
-            totalCountResult.available
-              ? totalCount > 0
-              : applications.length > 0
+      <StatGroup label="Partner applicant stats">
+        <StatCard
+          helper="All applications submitted to your organization opportunities."
+          label="Total applicants"
+          value={
+            totalCountResult.available ? totalCount.toString() : "Unavailable"
           }
-          redirectTo={redirectTo}
         />
-        <PaginationControls
-          page={page}
-          pathname="/dashboard/partner/applicants"
-          searchParams={{
-            ...(status ? { status } : {}),
-            ...(opportunityId ? { opportunityId } : {}),
-          }}
-          totalCount={filteredCount}
-          totalPages={totalPages}
+        <StatCard
+          helper="Submitted or under-review applications awaiting decisions."
+          label="In review"
+          value={
+            pendingCountResult.available
+              ? pendingCount.toString()
+              : "Unavailable"
+          }
         />
-      </div>
-    </DashboardShell>
+        <StatCard
+          helper="Applicants currently marked for interview."
+          label="Interview"
+          value={
+            interviewCountResult.available
+              ? interviewCount.toString()
+              : "Unavailable"
+          }
+        />
+        <StatCard
+          helper="Applications accepted by your organization."
+          label="Accepted"
+          value={
+            acceptedCountResult.available
+              ? acceptedCount.toString()
+              : "Unavailable"
+          }
+        />
+      </StatGroup>
+
+      <section className="workspace-panel">
+        <form
+          key={context.user.id + ":" + redirectTo}
+          className="workspace-filters"
+        >
+          <CatalogPicker
+            label="Opportunity"
+            emptyLabel="All opportunities"
+            name="opportunityId"
+            initial={opportunities}
+            searchAction={searchPartnerOpportunities}
+          />
+          <label className="text-sm font-medium text-foreground">
+            Status
+            <select
+              className="workspace-field mt-2"
+              defaultValue={status}
+              name="status"
+            >
+              <option value="">Any status</option>
+              {statusOptions.map((option) => (
+                <option key={option} value={option}>
+                  {formatEnumLabel(option)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="flex flex-wrap gap-3">
+            <button className="workspace-action" type="submit">
+              Apply filters
+            </button>
+            <Link
+              prefetch={false}
+              className="workspace-secondary"
+              href="/dashboard/partner/applicants"
+            >
+              Clear
+            </Link>
+          </div>
+        </form>
+      </section>
+
+      <PartnerApplicantList
+        applications={applicationsWithSummaries}
+        hasAnyApplicants={
+          totalCountResult.available ? totalCount > 0 : applications.length > 0
+        }
+        redirectTo={redirectTo}
+      />
+      <PaginationControls
+        page={page}
+        pathname={pathname}
+        searchParams={filters}
+        totalCount={filteredCount}
+        totalPages={totalPages}
+      />
+    </div>
   );
 }

@@ -1,5 +1,4 @@
-import { DashboardShell } from "@/components/dashboard/dashboard-shell";
-import { RoleBadge } from "@/components/dashboard/role-badge";
+import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 import { StudentOnboardingForm } from "@/components/student/student-onboarding-form";
 import { StudentResumeManager } from "@/components/student/student-resume-manager";
 import { prisma } from "@/lib/db/prisma";
@@ -7,7 +6,6 @@ import {
   initialStudentOnboardingActionState,
   type StudentOnboardingActionState,
 } from "@/lib/student/onboarding-state";
-import { getStudentNavItems } from "@/lib/student/navigation";
 import { getCurrentStudentProfile } from "@/lib/student/profile";
 import { assertStudentAccess } from "@/lib/student/authorization";
 import { buildResumePresentation } from "@/lib/student/resume-presentation";
@@ -98,6 +96,7 @@ export default async function StudentProfilePage() {
       portfolioUrl: profile?.portfolioUrl ?? "",
       ageYears: profile?.ageYears?.toString() ?? "",
       maximumTravelMiles: profile?.maximumTravelMiles?.toString() ?? "",
+      feePreference: profile?.feePreference ?? "",
       paidOnlyPreference:
         profile?.paidOnlyPreference == null
           ? ""
@@ -109,46 +108,36 @@ export default async function StudentProfilePage() {
   };
 
   return (
-    <DashboardShell
-      navItems={getStudentNavItems("/dashboard/student/profile")}
-      role="student"
-    >
-      <div className="space-y-8">
-        <header className="rounded-xl border border-border bg-background p-6 shadow-sm">
-          <RoleBadge className="mb-5" role="student" />
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-            Student profile
-          </p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-normal text-foreground">
-            Profile and Resume
-          </h1>
-          <p className="mt-4 max-w-3xl text-base leading-7 text-muted-foreground">
-            Keep your profile, interests, availability, and resume current so FP
-            can match you to relevant opportunities.
-          </p>
-        </header>
+    <div className="space-y-5 sm:space-y-6">
+      <DashboardHeading
+        title="Profile and Resume"
+        description="Your interests, schedule and resume help us suggest opportunities."
+      >
+        <a className="workspace-link" href="#resume">
+          Jump to resume
+        </a>
+      </DashboardHeading>
 
-        <StudentOnboardingForm initialState={initialState} />
-        <StudentResumeManager
-          hasProfile={Boolean(profile)}
-          resume={
-            resume
-              ? {
-                  alignments: resumePresentation?.alignments ?? [],
-                  extractedSections:
-                    resumePresentation?.extractedSections ?? null,
-                  id: resume.id,
-                  fileName: resume.fileName,
-                  parseFailureReason: resume.parseFailureReason,
-                  parseStatus: resume.parseStatus,
-                  review: resumePresentation?.review ?? null,
-                  uploadedAt: resume.uploadedAt,
-                  updatedAt: resume.updatedAt,
-                }
-              : null
-          }
-        />
-      </div>
-    </DashboardShell>
+      <StudentOnboardingForm initialState={initialState} />
+      <StudentResumeManager
+        hasProfile={Boolean(profile)}
+        resume={
+          resume
+            ? {
+                alignments: resumePresentation?.alignments ?? [],
+                extractedSections:
+                  resumePresentation?.extractedSections ?? null,
+                id: resume.id,
+                fileName: resume.fileName,
+                parseFailureReason: resume.parseFailureReason,
+                parseStatus: resume.parseStatus,
+                review: resumePresentation?.review ?? null,
+                uploadedAt: resume.uploadedAt,
+                updatedAt: resume.updatedAt,
+              }
+            : null
+        }
+      />
+    </div>
   );
 }

@@ -1,3 +1,4 @@
+import { parseCalendarInput } from "@/lib/opportunities/calendar-input";
 import type { OpportunityType } from "@/generated/prisma/enums";
 
 export const partnerOpportunityTypeOptions = [
@@ -123,9 +124,9 @@ export function validatePartnerOpportunityForm(formData: FormData) {
   let deadline: Date | null = null;
 
   if (values.deadline) {
-    deadline = new Date(`${values.deadline}T00:00:00`);
+    deadline = parseCalendarInput(values.deadline);
 
-    if (Number.isNaN(deadline.getTime())) {
+    if (!deadline) {
       errors.deadline = "Enter a valid deadline.";
     }
   }

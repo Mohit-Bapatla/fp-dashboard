@@ -1,6 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import styles from "./task-plan.module.css";
+import { useRetainedForm } from "@/components/dashboard/use-retained-form";
+import { SubmitAction } from "@/components/dashboard/submit-action";
 
 import {
   deleteStudentCustomApplicationTask,
@@ -23,6 +27,7 @@ type StudentTaskControlsProps = {
   required: boolean;
   status: ApplicationTaskStatus;
   taskId: string;
+  opportunityTitle?: string;
   title: string;
 };
 
@@ -34,12 +39,14 @@ export function StudentTaskControls({
   required,
   status,
   taskId,
+  opportunityTitle,
   title,
 }: StudentTaskControlsProps) {
   const [statusState, statusAction, statusPending] = useActionState(
     updateStudentApplicationTaskStatus,
     initialState,
   );
+  const editForm = useRetainedForm();
   const [editState, editAction, editPending] = useActionState(
     updateStudentCustomApplicationTask,
     initialState,
@@ -48,97 +55,98 @@ export function StudentTaskControls({
     deleteStudentCustomApplicationTask,
     initialState,
   );
+  const [lastAction, setLastAction] = useState<"status" | "edit" | "delete">(
+    "status",
+  );
+  const feedback = {
+    status: statusState,
+    edit: editState,
+    delete: deleteState,
+  }[lastAction];
+  const pending = statusPending || editPending || deletePending;
   const closed = status === "COMPLETE" || status === "SKIPPED";
-  const hasGenericStatusControls =
-    !completionRequiresApplicationAction || !closed;
+  const choices = taskStatusChoices(
+    status,
+    required,
+    completionRequiresApplicationAction,
+  );
+  const primary = choices.find((choice) => choice.primary);
+  const secondary = choices.filter((choice) => !choice.primary);
+  const renderChoice = (choice: TaskChoice) => (
+    <StatusButton
+      key={choice.status}
+      action={statusAction}
+      disabled={pending}
+      label={choice.label}
+      primary={choice.primary}
+      status={choice.status}
+      taskId={taskId}
+    />
+  );
 
   return (
-    <div className="mt-4 space-y-4 border-t border-border pt-4">
+    <div className="mt-3 space-y-3">
       {completionRequiresApplicationAction ? (
         <p className="text-sm leading-6 text-muted-foreground">
           {closed
             ? "This completion was recorded by the submission workflow and cannot be reopened here."
-            : "Use Open action to submit or confirm through the application workflow; this task cannot be completed manually."}
+            : "Open the application to submit or confirm it. Only that step can mark this task complete."}
         </p>
       ) : null}
 
-      {hasGenericStatusControls ? (
+      {choices.length > 0 && (
         <div
+          onSubmitCapture={() => setLastAction("status")}
           aria-label="Task status controls"
-          className="flex flex-wrap gap-2"
+          className={styles.controls}
           role="group"
         >
-          {closed ? (
-            <StatusButton
-              action={statusAction}
-              disabled={statusPending}
-              label={statusPending ? "Reopening" : "Reopen"}
-              status="NOT_STARTED"
-              taskId={taskId}
-            />
-          ) : (
-            <>
-              {!completionRequiresApplicationAction ? (
-                <StatusButton
-                  action={statusAction}
-                  disabled={statusPending}
-                  label={statusPending ? "Updating" : "Complete"}
-                  primary
-                  status="COMPLETE"
-                  taskId={taskId}
-                />
-              ) : null}
-              {status !== "IN_PROGRESS" ? (
-                <StatusButton
-                  action={statusAction}
-                  disabled={statusPending}
-                  label="Start"
-                  status="IN_PROGRESS"
-                  taskId={taskId}
-                />
-              ) : null}
-              {status !== "BLOCKED" ? (
-                <StatusButton
-                  action={statusAction}
-                  disabled={statusPending}
-                  label="Mark blocked"
-                  status="BLOCKED"
-                  taskId={taskId}
-                />
-              ) : (
-                <StatusButton
-                  action={statusAction}
-                  disabled={statusPending}
-                  label="Clear blocker"
-                  status="IN_PROGRESS"
-                  taskId={taskId}
-                />
-              )}
-              {!required ? (
-                <StatusButton
-                  action={statusAction}
-                  disabled={statusPending}
-                  label="Skip"
-                  status="SKIPPED"
-                  taskId={taskId}
-                />
-              ) : null}
-            </>
+          {primary && renderChoice(primary)}
+          {!primary && secondary.length === 1 && renderChoice(secondary[0])}
+          {secondary.length > (primary ? 0 : 1) && (
+            <details
+              className={styles.more}
+              onKeyDown={(event) => {
+                const panel = event.currentTarget;
+                if (event.key === "Escape" && panel.open) {
+                  event.preventDefault();
+                  panel.open = false;
+                  panel.querySelector("summary")?.focus();
+                }
+              }}
+            >
+              <summary className="workspace-secondary">
+                {primary ? "More" : "Task options"}
+                <span className="sr-only"> for {title}</span>
+                <ChevronDown size={16} aria-hidden />
+              </summary>
+              <div>{secondary.map(renderChoice)}</div>
+            </details>
+          )}
+          {statusPending && (
+            <span role="status" className="text-sm text-muted-foreground">
+              Updating task…
+            </span>
           )}
         </div>
-      ) : null}
+      )}
 
       {customTaskEditable ? (
-        <details className="rounded-lg border border-border bg-muted/20 p-4">
+        <details className="workspace-disclosure border-t border-border">
           <summary className="cursor-pointer text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
             Edit or delete private task
           </summary>
-          <form action={editAction} className="mt-4 grid gap-4">
+          <form
+            ref={editForm}
+            action={editAction}
+            onSubmit={() => setLastAction("edit")}
+            className="mt-4 grid gap-4"
+          >
             <input name="taskId" type="hidden" value={taskId} />
             <label className="block text-sm font-medium text-foreground">
               Title
               <input
-                className="mt-1 block min-h-10 w-full rounded-lg border border-border bg-background px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                className="workspace-field mt-1"
                 defaultValue={title}
                 maxLength={240}
                 name="title"
@@ -148,7 +156,7 @@ export function StudentTaskControls({
             <label className="block text-sm font-medium text-foreground">
               Private description
               <textarea
-                className="mt-1 block min-h-24 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                className="workspace-field mt-1 min-h-24"
                 defaultValue={description ?? ""}
                 maxLength={2000}
                 name="description"
@@ -157,14 +165,14 @@ export function StudentTaskControls({
             <label className="block text-sm font-medium text-foreground">
               Due date
               <input
-                className="mt-1 block min-h-10 w-full rounded-lg border border-border bg-background px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                className="workspace-field mt-1"
                 defaultValue={dueAt ?? ""}
                 name="dueAt"
                 type="date"
               />
             </label>
             <button
-              className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border px-4 text-sm font-medium transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:justify-self-start"
+              className="workspace-secondary sm:justify-self-start"
               disabled={editPending || deletePending}
               type="submit"
             >
@@ -173,43 +181,90 @@ export function StudentTaskControls({
           </form>
           <form
             action={deleteAction}
+            onSubmit={() => setLastAction("delete")}
             className="mt-4 border-t border-border pt-4"
-            onSubmit={(event) => {
-              if (!window.confirm("Delete this private task?")) {
-                event.preventDefault();
-              }
-            }}
           >
             <input name="taskId" type="hidden" value={taskId} />
-            <button
-              className="inline-flex min-h-10 items-center justify-center rounded-lg border border-red-200 px-4 text-sm font-medium text-red-700 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+            <SubmitAction
+              className="workspace-secondary border-error/40 text-error hover:bg-error/10"
               disabled={deletePending || editPending}
-              type="submit"
+              pendingLabel="Deleting…"
+              review={{
+                heading: "Delete this private task?",
+                subject: ["Saved task", title, opportunityTitle]
+                  .filter(Boolean)
+                  .join(" · "),
+                explanation:
+                  "This removes the saved task from your plan. You’ll lose any unsaved edits to it.",
+                confirm: "Delete private task",
+                destructive: true,
+              }}
             >
-              {deletePending ? "Deleting" : "Delete private task"}
-            </button>
+              Delete private task
+            </SubmitAction>
           </form>
         </details>
       ) : null}
 
-      {statusState.error || editState.error || deleteState.error ? (
+      {!pending && feedback.error && (
         <p
-          className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+          className="workspace-caution rounded-lg border px-3 py-2 text-sm"
           role="alert"
         >
-          {statusState.error ?? editState.error ?? deleteState.error}
+          {feedback.error}
         </p>
-      ) : null}
-      {statusState.success || editState.success || deleteState.success ? (
+      )}
+      {!pending && feedback.success && (
         <p
-          aria-live="polite"
-          className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700"
+          role="status"
+          className="workspace-positive rounded-lg border px-3 py-2 text-sm"
         >
-          {statusState.success ?? editState.success ?? deleteState.success}
+          {feedback.success}
         </p>
-      ) : null}
+      )}
     </div>
   );
+}
+
+type TaskChoice = {
+  label: string;
+  status: ApplicationTaskStatus;
+  primary?: boolean;
+};
+
+function taskStatusChoices(
+  status: ApplicationTaskStatus,
+  required: boolean,
+  requiresSubmission: boolean,
+): TaskChoice[] {
+  if (status === "COMPLETE" || status === "SKIPPED")
+    return requiresSubmission
+      ? []
+      : [{ label: "Reopen", status: "NOT_STARTED" }];
+
+  const options: TaskChoice[] = [];
+  if (status === "NOT_STARTED")
+    options.push({
+      label: "Start",
+      status: "IN_PROGRESS",
+      primary: !requiresSubmission,
+    });
+  if (status === "BLOCKED")
+    options.push({
+      label: "Clear blocker",
+      status: "IN_PROGRESS",
+      primary: true,
+    });
+  if (!requiresSubmission)
+    options.push({
+      label: "Complete",
+      status: "COMPLETE",
+      primary: status === "IN_PROGRESS",
+    });
+  if (status !== "BLOCKED")
+    options.push({ label: "Mark blocked", status: "BLOCKED" });
+  if (!required) options.push({ label: "Skip", status: "SKIPPED" });
+  return options;
 }
 
 function StatusButton({
@@ -232,11 +287,7 @@ function StatusButton({
       <input name="taskId" type="hidden" value={taskId} />
       <input name="status" type="hidden" value={status} />
       <button
-        className={
-          primary
-            ? "inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-            : "inline-flex min-h-10 items-center justify-center rounded-lg border border-border px-4 text-sm font-medium transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-        }
+        className={primary ? "workspace-action" : "workspace-secondary"}
         disabled={disabled}
         type="submit"
       >

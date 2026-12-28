@@ -112,3 +112,65 @@ describe("evaluateOpportunityEligibility", () => {
     expect(result.blockingReasons).toEqual([]);
   });
 });
+
+describe("eligibility evidence", () => {
+  const matched = { ...open, minimumAge: 16, acceptedGradeLevels: ["HS_12"] };
+  const profile = { ageYears: 17, gradeYear: "12th grade", country: "USA" };
+  const classify = (
+    overrides: Parameters<
+      typeof evaluateOpportunityEligibility
+    >[0]["opportunity"],
+    student = profile,
+  ) =>
+    evaluateOpportunityEligibility({
+      student,
+      opportunity: { ...matched, ...overrides },
+    });
+  it.each([
+    { minimumGpa: 3.5 },
+    { requiredExperience: "Previous research" },
+    { parentPermissionRequired: true },
+    { workAuthorizationRequired: true },
+    { citizenshipRequirement: "Citizens only" },
+    { residencyRequirement: "Regional only" },
+    { eligibilityUnknowns: ["Other restrictions"] },
+  ])("requires additional checks for %o", (requirement) => {
+    expect(classify(requirement)).toMatchObject({
+      category: "POSSIBLE_MATCH",
+      insufficientInformation: false,
+      blockingReasons: [],
+    });
+  });
+  it("never treats a host city as a local restriction on a nationwide listing", () => {
+    expect(
+      classify({ geographicScope: "United States Nationwide", city: "Boston" })
+        .category,
+    ).toBe("STRONG_MATCH");
+    expect(
+      classify(
+        { geographicScope: "National", city: "Boston" },
+        { ...profile, country: "Canada" },
+      ).category,
+    ).toBe("POSSIBLE_MATCH");
+  });
+  it("distinguishes preferences from verified requirements without changing filter membership", () => {
+    expect(
+      evaluateOpportunityEligibility({
+        opportunity: { ...open, type: "RESEARCH" },
+        student: { opportunityTypes: ["RESEARCH"] },
+      }),
+    ).toMatchObject({
+      category: "POSSIBLE_MATCH",
+      insufficientInformation: true,
+    });
+    expect(classify({ minimumAge: 18 })).toMatchObject({
+      category: "NOT_ELIGIBLE",
+      insufficientInformation: false,
+    });
+  });
+  it("treats non-grade property names as unknown", () => {
+    expect(
+      classify({}, { ...profile, gradeYear: "constructor" }).category,
+    ).toBe("POSSIBLE_MATCH");
+  });
+});

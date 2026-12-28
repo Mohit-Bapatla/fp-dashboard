@@ -14,6 +14,7 @@ import {
   canSubmitExistingApplication,
   getEffectiveApplicationMethod,
   parseApplicationTargetDate,
+  type PlanSaveFailure,
 } from "@/lib/student/application-workspace";
 import {
   createWorkflowSupportReference,
@@ -23,11 +24,8 @@ import {
   isStudentOpportunitySubmittable,
   studentAccessiblePreparationOpportunityWhere,
 } from "@/lib/opportunities/student-visibility";
-import {
-  buildInitialApplicationTasks,
-  calculateApplicationProgress,
-  getApplicationNextAction,
-} from "@/lib/student/application-tasks";
+import { buildInitialApplicationTasks } from "@/lib/student/application-tasks";
+import { applicationDerivedFields } from "@/lib/student/task-summary";
 
 const value = (data: FormData, key: string) => {
   const item = data.get(key);
@@ -76,6 +74,7 @@ export async function startApplicationWorkspace(formData: FormData) {
       availabilityStatus: true,
       relationshipType: true,
       deadline: true,
+      endsAt: true,
       opensAt: true,
       requiredDocuments: true,
       essayQuestionCount: true,
@@ -143,39 +142,22 @@ export async function startApplicationWorkspace(formData: FormData) {
       })),
       skipDuplicates: true,
     });
-    const tasks = await tx.applicationTask.findMany({
-      where: { applicationId: workspace.id },
-      select: {
-        applicationId: true,
-        completedAt: true,
-        dueAt: true,
-        id: true,
-        required: true,
-        sortOrder: true,
-        status: true,
-        title: true,
-        type: true,
-      },
-    });
-    const nextAction = getApplicationNextAction(
-      tasks,
-      {
-        applicationId: workspace.id,
-        canSubmit: isStudentOpportunitySubmittable(
-          opportunity,
-          profile.id,
-          now,
-        ),
-        opportunityId,
-      },
-      now,
-    );
     await tx.application.update({
-      where: { id: workspace.id },
-      data: {
-        completionPercent: calculateApplicationProgress(tasks),
-        nextAction: nextAction?.task.title ?? null,
-      },
+      where: { id: workspace.id, studentProfileId: profile.id },
+      data: await applicationDerivedFields(
+        tx,
+        profile.id,
+        {
+          id: workspace.id,
+          canSubmit: isStudentOpportunitySubmittable(
+            opportunity,
+            profile.id,
+            now,
+          ),
+          opportunityId,
+        },
+        now,
+      ),
     });
     return { ...workspace, planAvailable: true };
   });
@@ -192,7 +174,30 @@ export async function startApplicationWorkspace(formData: FormData) {
   redirect(`/dashboard/student/applications/${application.id}`);
 }
 
+// Preserve the redirect contract of the original form. Both entry points
+// enforce the same ownership, version, rate and application-status checks.
 export async function updateApplicationWorkspace(formData: FormData) {
+  const failure = await persistApplicationPlan(formData);
+  if (failure?.status && failure.status !== "unavailable") {
+    workspaceRedirect(
+      value(formData, "applicationId"),
+      failure.status,
+      failure.reference,
+    );
+  }
+}
+
+export async function saveApplicationPlan(
+  _previous: PlanSaveFailure | null,
+  formData: FormData,
+): Promise<PlanSaveFailure | null> {
+  const failure = await persistApplicationPlan(formData);
+  return failure ?? { status: "unavailable" };
+}
+
+async function persistApplicationPlan(
+  formData: FormData,
+): Promise<PlanSaveFailure | void> {
   const { userId } = await assertStudentAccess();
   const user = await getCurrentStudentProfile(userId);
   const profile = getCompletedStudentProfile(user.studentProfile);
@@ -206,7 +211,7 @@ export async function updateApplicationWorkspace(formData: FormData) {
   const applicationId = value(formData, "applicationId");
   if (!applicationId) return;
   if (!rate.allowed) {
-    workspaceRedirect(applicationId, "rate_limited");
+    return { status: "rate_limited" };
   }
   const privateNotes = value(formData, "privateNotes").slice(0, 10_000);
   const resumeId = value(formData, "resumeId");
@@ -214,7 +219,7 @@ export async function updateApplicationWorkspace(formData: FormData) {
     value(formData, "targetDeadline"),
   );
   if (!targetDeadline.valid) {
-    workspaceRedirect(applicationId, "invalid_date");
+    return { status: "invalid_date" };
   }
   const expectedUpdatedAtValue = value(formData, "expectedUpdatedAt");
   const expectedUpdatedAt = new Date(expectedUpdatedAtValue);
@@ -223,7 +228,7 @@ export async function updateApplicationWorkspace(formData: FormData) {
     !Number.isFinite(expectedUpdatedAt.getTime()) ||
     expectedUpdatedAt.toISOString() !== expectedUpdatedAtValue
   ) {
-    workspaceRedirect(applicationId, "conflict");
+    return { status: "conflict" };
   }
   const application = await prisma.application.findFirst({
     where: {
@@ -249,6 +254,7 @@ export async function updateApplicationWorkspace(formData: FormData) {
           applicationMethod: true,
           availabilityStatus: true,
           deadline: true,
+          endsAt: true,
           opensAt: true,
           sourceType: true,
           status: true,
@@ -277,6 +283,7 @@ export async function updateApplicationWorkspace(formData: FormData) {
       const update = await tx.application.updateMany({
         where: {
           id: application.id,
+          studentProfileId: profile.id,
           updatedAt: expectedUpdatedAt,
         },
         data: {
@@ -299,39 +306,22 @@ export async function updateApplicationWorkspace(formData: FormData) {
           ? { completedAt: now, status: "COMPLETE" }
           : { completedAt: null, status: "NOT_STARTED" },
       });
-      const tasks = await tx.applicationTask.findMany({
-        where: { applicationId: application.id },
-        select: {
-          applicationId: true,
-          completedAt: true,
-          dueAt: true,
-          id: true,
-          required: true,
-          sortOrder: true,
-          status: true,
-          title: true,
-          type: true,
-        },
-      });
-      const nextAction = getApplicationNextAction(
-        tasks,
-        {
-          applicationId: application.id,
-          canSubmit: isStudentOpportunitySubmittable(
-            application.opportunity,
-            profile.id,
-            now,
-          ),
-          opportunityId: application.opportunityId,
-        },
-        now,
-      );
       await tx.application.update({
-        where: { id: application.id },
-        data: {
-          completionPercent: calculateApplicationProgress(tasks),
-          nextAction: nextAction?.task.title ?? null,
-        },
+        where: { id: application.id, studentProfileId: profile.id },
+        data: await applicationDerivedFields(
+          tx,
+          profile.id,
+          {
+            id: application.id,
+            canSubmit: isStudentOpportunitySubmittable(
+              application.opportunity,
+              profile.id,
+              now,
+            ),
+            opportunityId: application.opportunityId,
+          },
+          now,
+        ),
       });
       return true;
     });
@@ -347,10 +337,10 @@ export async function updateApplicationWorkspace(formData: FormData) {
   }
 
   if (failureReference) {
-    workspaceRedirect(application.id, "error", failureReference);
+    return { status: "error", reference: failureReference };
   }
   if (!saved) {
-    workspaceRedirect(application.id, "conflict");
+    return { status: "conflict" };
   }
 
   try {

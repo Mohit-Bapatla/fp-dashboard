@@ -1,0 +1,204 @@
+.desk:global(.fp-studio) {
+  --frame: 77rem;
+}
+.shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+  margin-top: 0.8rem;
+  font-size: clamp(0.91rem, 1.22vw, 1.12rem);
+}
+.privacy {
+  background: #e2edd7;
+  color: var(--quiet);
+  font-size: 0.94rem;
+  line-height: 1.48;
+}
+.privacy > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0 0.8rem;
+  align-items: center;
+  padding-block: 0.98rem;
+}
+.privacy strong {
+  color: var(--fp-ink);
+}
+.privacy a {
+  justify-self: start;
+}
+.directory article {
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  grid-template-columns: 17% minmax(0, 1fr);
+  align-items: center;
+  gap: 0.65rem 4%;
+  padding-block: clamp(1.6rem, 3vw, 3.25rem);
+}
+.directory article + article,
+.social {
+  border-top: 1px solid var(--fp-rule);
+}
+.directory article:target::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(50% - 50cqw);
+  z-index: -1;
+  background-color: var(--fp-sage);
+}
+.directory article:focus-visible {
+  outline-offset: 0.45rem;
+}
+.directory img {
+  width: 100%;
+  height: auto;
+  max-height: 8.9rem;
+  object-fit: contain;
+}
+.directory h2 {
+  font: 525 clamp(1.65rem, 2.95vw, 2.8rem)/1.1 var(--display);
+  letter-spacing: -0.031em;
+}
+.directory p {
+  color: var(--quiet);
+  max-width: 48ch;
+}
+.directory p,
+.actions {
+  grid-column: 1/-1;
+}
+.actions {
+  display: grid;
+  justify-items: start;
+  font-size: 0.96rem;
+}
+.address {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  width: 100%;
+  gap: 0 0.34rem;
+}
+.email {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  max-width: 100%;
+  font-size: clamp(0.89rem, 4.2vw, 1.15rem);
+  font-weight: 760;
+  text-decoration: underline;
+  text-underline-offset: 0.24em;
+  text-decoration-thickness: 1px;
+  color: var(--primary);
+  line-height: 1.4;
+}
+.email:is(:hover, :focus-visible) {
+  text-decoration-thickness: 2px;
+}
+.address button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background-color: #deead2;
+  color: var(--primary);
+}
+.address button:is(:focus-visible, :active) {
+  background: var(--brand-leaf);
+}
+.address span:not(:empty) {
+  flex-basis: 100%;
+  font-size: 0.92rem;
+  color: var(--primary);
+}
+.social {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-block: 1.55rem;
+}
+.social h2 {
+  font-size: 1.75rem;
+  letter-spacing: -0.028em;
+}
+.social [role="group"] {
+  margin: 0;
+}
+@media (hover: hover) {
+  .address button:hover {
+    color: var(--fp-paper);
+    background: var(--primary);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .directory img {
+    transition: translate var(--fp-hover) ease-out;
+  }
+  .directory article:is(:hover, :focus-within) img {
+    translate: 0 -3px;
+  }
+}
+@media (scripting: none) {
+  .address button {
+    display: none;
+  }
+}
+@container reading (width < 47.5rem) {
+  .privacy > div {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    padding-block: 1rem 0.3rem;
+  }
+  .privacy a {
+    grid-column: 2;
+  }
+}
+@container reading (width < 22rem) {
+  .shortcuts {
+    gap: 0 0.75rem;
+    font-size: 0.85rem;
+  }
+  .email {
+    font-size: 0.86rem;
+  }
+}
+@container reading (width >= 36rem) {
+  .directory article {
+    grid-template-columns: 21% minmax(0, 1fr);
+    gap: 0.45rem 5%;
+  }
+  .directory img {
+    grid-row: 1/4;
+  }
+  .directory p,
+  .actions {
+    grid-column: 2;
+  }
+}
+@container reading (width >= 54rem) {
+  .directory article {
+    grid-template-columns: 13% minmax(0, 1fr) minmax(21rem, 33%);
+    gap: 0.75rem 4.5%;
+  }
+  .directory h2 {
+    align-self: end;
+  }
+  .directory p {
+    align-self: start;
+    font-size: clamp(1rem, 1.2vw, 1.12rem);
+  }
+  .directory img {
+    grid-row: 1/3;
+  }
+  .actions {
+    grid-area: 1/3/3/4;
+  }
+  .email {
+    font-size: clamp(1rem, 1.32vw, 1.15rem);
+  }
+}

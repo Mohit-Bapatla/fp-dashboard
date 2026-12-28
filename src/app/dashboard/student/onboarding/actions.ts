@@ -1,6 +1,7 @@
 "use server";
 
 import { auth } from "@clerk/nextjs/server";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import {
@@ -68,6 +69,7 @@ function profileDataForStep(
         interestedSpecialties: data.interestedSpecialties,
         languages: data.languages,
         opportunityTypes: data.opportunityTypes,
+        feePreference: data.feePreference,
         paidOnlyPreference: data.paidOnlyPreference,
         preferredSeasons: data.preferredSeasons,
       };
@@ -360,6 +362,8 @@ export async function saveStudentProfile(
       values: validation.values,
     });
   }
+
+  if (step === 0) revalidatePath("/dashboard", "layout");
 
   if (step === finalOnboardingStep) {
     const rawReturnTo = formData.get("returnTo");

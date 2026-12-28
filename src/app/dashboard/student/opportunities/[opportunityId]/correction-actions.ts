@@ -3,7 +3,11 @@ import { revalidatePath } from "next/cache";
 import { createAuditLog } from "@/lib/audit/audit-log";
 import { prisma } from "@/lib/db/prisma";
 import { optionalSafeExternalUrl } from "@/lib/security/safe-url";
-import { enforceRateLimit } from "@/lib/security/rate-limit";
+import { studentReadOnlyOpportunityWhere } from "@/lib/opportunities/student-visibility";
+import {
+  enforceRateLimit,
+  formatRateLimitMessage,
+} from "@/lib/security/rate-limit";
 import { assertStudentAccess } from "@/lib/student/authorization";
 import { getCurrentStudentProfile } from "@/lib/student/profile";
 import { getCompletedStudentProfile } from "@/lib/student/profile-completion";
@@ -22,7 +26,6 @@ const value = (data: FormData, key: string) => {
 export async function reportIncorrectOpportunity(formData: FormData) {
   const { userId } = await assertStudentAccess();
   const user = await getCurrentStudentProfile(userId);
-  if (!getCompletedStudentProfile(user.studentProfile)) return;
   const opportunityId = value(formData, "opportunityId"),
     rawCategory = value(formData, "category"),
     details = value(formData, "details").slice(0, 2000),
@@ -32,19 +35,31 @@ export async function reportIncorrectOpportunity(formData: FormData) {
   )
     ? (rawCategory as (typeof categories)[number])
     : "OTHER";
-  if (!opportunityId || !optionalSafeExternalUrl(sourceUrl)) return;
+  const failed = (error: string) => ({
+    success: false as const,
+    error,
+    values: { category, details },
+  });
+  if (!getCompletedStudentProfile(user.studentProfile))
+    return failed("Complete your profile before sending a report.");
+  if (!opportunityId) return failed("Return to the opportunity and try again.");
+  if (!optionalSafeExternalUrl(sourceUrl))
+    return failed(
+      "Use a public HTTP or HTTPS address without credentials, or leave the source blank.",
+    );
   const rate = await enforceRateLimit({
     action: "opportunity_correction_report",
     identifier: `user:${user.id}`,
     limit: 10,
     windowSeconds: 3600,
   });
-  if (!rate.allowed) return;
+  if (!rate.allowed) return failed(formatRateLimitMessage(rate));
   const opportunity = await prisma.opportunity.findFirst({
-    where: { id: opportunityId, visibility: "PUBLIC_DIRECTORY" },
+    where: studentReadOnlyOpportunityWhere(opportunityId),
     select: { id: true },
   });
-  if (!opportunity) return;
+  if (!opportunity)
+    return failed("This opportunity is unavailable for review.");
   const report = await prisma.opportunityCorrectionReport.create({
     data: {
       opportunityId,
@@ -63,4 +78,5 @@ export async function reportIncorrectOpportunity(formData: FormData) {
     metadata: { opportunityId, category },
   });
   revalidatePath(`/dashboard/student/opportunities/${opportunityId}`);
+  return { success: true as const };
 }

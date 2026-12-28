@@ -5,6 +5,7 @@ import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import http from "node:http";
 import https from "node:https";
+import { parse, type DefaultTreeAdapterTypes } from "parse5";
 
 import { isSafeExternalUrl } from "@/lib/security/safe-url";
 
@@ -24,6 +25,7 @@ export type OpportunityUrlCheckStatus =
   | "LIKELY_REOPENED";
 
 export type OpportunityUrlCheckResult = {
+  findings?: ReturnType<typeof discoverSignals>;
   contentHash: string | null;
   errorCode: string | null;
   httpStatus: number | null;
@@ -39,19 +41,42 @@ type PinnedResponse = {
 };
 
 export type OpportunityUrlVerifierDependencies = {
+  scheduled?: boolean;
   previousStatus?: OpportunityUrlCheckStatus | null;
   request?: (url: URL, address: ResolvedAddress) => Promise<PinnedResponse>;
   resolve?: (hostname: string) => Promise<ResolvedAddress[]>;
 };
 
+function readPage(body: Uint8Array) {
+  const pending: DefaultTreeAdapterTypes.Node[] = [
+    parse(new TextDecoder().decode(body)),
+  ];
+  const text: string[] = [];
+  const links: string[] = [];
+
+  while (pending.length) {
+    const node = pending.pop()!;
+    if ("value" in node) text.push(node.value);
+    if ("tagName" in node) {
+      if (["script", "style", "template", "noscript"].includes(node.tagName))
+        continue;
+      if (node.tagName === "a" || node.tagName === "area") {
+        const href = node.attrs.find((attribute) => attribute.name === "href");
+        if (href && href.value.length <= 250 && !/\s/.test(href.value))
+          links.push(href.value);
+      }
+    }
+    if ("childNodes" in node) {
+      for (let index = node.childNodes.length - 1; index >= 0; index--)
+        pending.push(node.childNodes[index]);
+    }
+  }
+
+  return { text: text.join(" ").replace(/\s+/g, " "), links };
+}
+
 function getAvailabilitySignal(body: Uint8Array) {
-  const text = new TextDecoder("utf-8", { fatal: false })
-    .decode(body)
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>/gi, " ")
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style\b[^>]*>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/\s+/g, " ")
-    .toLowerCase();
+  const text = readPage(body).text.toLowerCase();
   const likelyClosed = [
     "applications are closed",
     "applications have closed",
@@ -213,6 +238,9 @@ export async function verifyOpportunityUrl(
     redirectCount += 1
   ) {
     if (
+      /(^|\.)(aamc\.org|futurelearn\.com|betherecertificate\.org|someoneislistening\.com|theforage\.com|bemyeyes\.com|disasterready\.org|surghub\.org|tghn\.org|tarjimly\.org|buddyhelp\.org|hearme\.app|hospitalitaliano\.org\.ar|thevalensclinic\.ae|olvg\.nl|crg\.eu|contraelcancer\.es|beaumont\.ie|mooc\.utas\.edu\.au)$/i.test(
+        currentUrl.hostname.replace(/\.$/, ""),
+      ) ||
       !isSafeExternalUrl(currentUrl.toString()) ||
       !usesAllowedPort(currentUrl) ||
       isReservedHostname(currentUrl.hostname)
@@ -230,7 +258,11 @@ export async function verifyOpportunityUrl(
 
       let response: PinnedResponse | null = null;
       let lastError: unknown;
-      for (let attempt = 0; attempt < 2; attempt += 1) {
+      for (
+        let attempt = 0;
+        attempt < (dependencies.scheduled ? 1 : 2);
+        attempt += 1
+      ) {
         try {
           response = await request(
             currentUrl,
@@ -248,6 +280,8 @@ export async function verifyOpportunityUrl(
         response.statusCode < 400 &&
         response.location
       ) {
+        if (dependencies.scheduled)
+          return failed("BLOCKED", "REDIRECT_REVIEW", redirectCount);
         if (redirectCount === MAX_REDIRECTS) {
           return failed("BROKEN", "TOO_MANY_REDIRECTS", redirectCount);
         }
@@ -284,6 +318,9 @@ export async function verifyOpportunityUrl(
                 ? "REDIRECTED"
                 : "HEALTHY";
       return {
+        ...(dependencies.scheduled && previousContentHash !== contentHash
+          ? { findings: discoverSignals(currentUrl, response.body) }
+          : {}),
         contentHash,
         errorCode: null,
         httpStatus: response.statusCode,
@@ -320,5 +357,42 @@ function failed(
     httpStatus: null,
     redirectCount,
     status,
+  };
+}
+
+// Only store hashes of terms and same-origin candidate paths. Never follow discovered links.
+export function discoverSignals(url: URL, body: Uint8Array) {
+  const { text, links } = readPage(body);
+  const hash = (pattern: RegExp) =>
+    createHash("sha256")
+      .update((text.match(pattern) ?? []).join(" "))
+      .digest("hex");
+  const leads = new Set<string>();
+  for (const href of links) {
+    try {
+      const link = new URL(href, url);
+      if (
+        link.origin === url.origin &&
+        !link.search &&
+        link.pathname !== url.pathname &&
+        /^\/[A-Za-z0-9/_-]{2,140}$/.test(link.pathname) &&
+        !/\d{8}|login|auth|account|session/i.test(link.pathname) &&
+        /scholarship|fellowship|internship|volunteer|summer|shadowing/i.test(
+          link.pathname,
+        )
+      )
+        leads.add(link.pathname);
+      if (leads.size >= 8) break;
+    } catch {
+      continue;
+    }
+  }
+  return {
+    eligibility: hash(
+      /(?:eligib|must be|citizenship|residen|grade)[^.]{1,140}/gi,
+    ),
+    finance: hash(/(?:stipend|tuition|compensation|fee |\$\d)[^.]{1,110}/gi),
+    cycle: hash(/(?:deadline|application|202[6-9])[^.]{1,90}/gi),
+    leads: [...leads],
   };
 }

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { buildStudentReminderCandidates } from "@/lib/notifications/student-reminder-rules";
+import {
+  buildStudentReminderCandidates,
+  watchSnapshot,
+} from "@/lib/notifications/student-reminder-rules";
 
 const enabledPreference = {
   deadlineAlertsEnabled: true,
@@ -107,6 +110,41 @@ describe("student reminder rules", () => {
     ).toContain("#task-task-overdue");
   });
 
+  it("suppresses public dates after a program ends while keeping private targets and tasks", () => {
+    const now = new Date("2026-07-13T16:00Z");
+    const program = {
+      ...application().opportunity,
+      endsAt: new Date("2026-07-12T23:59:59.999Z"),
+    };
+    const reminders = buildStudentReminderCandidates({
+      applications: [{ ...application(), opportunity: program }],
+      now,
+      preference: { ...enabledPreference, savedChangesEnabled: true },
+      savedOpportunities: [
+        {
+          followReopening: true,
+          opportunity: { ...program, id: "saved" },
+          watchSnapshot: "v1|ACTIVE|OPEN|0|0|Paid",
+        },
+      ],
+      timezone: "America/Chicago",
+      userId: "user-1",
+    });
+    const types = reminders.map((item) => item.type);
+    expect(types).not.toContain("OPPORTUNITY_OPENING_SOON");
+    expect(types).not.toContain("APPLICATION_DEADLINE");
+    expect(types).toEqual(
+      expect.arrayContaining([
+        "TASK_OVERDUE",
+        "INTERNAL_TARGET_DEADLINE",
+        "SAVED_CHANGE",
+      ]),
+    );
+    expect(watchSnapshot(program, now)).toMatch(/^v1\|CLOSED\|/);
+    expect(
+      watchSnapshot({ ...program, endsAt: new Date("2026-07-13T00:00Z") }, now),
+    ).toMatch(/^v1\|SCHEDULED\|/);
+  });
   it("respects topic preferences", () => {
     const reminders = buildStudentReminderCandidates({
       applications: [application()],
@@ -159,6 +197,34 @@ describe("student reminder rules", () => {
       reminders.filter((item) => item.type === "OPPORTUNITY_OPENED"),
     ).toHaveLength(0);
   });
+
+  it.each([
+    ["OPEN", "2026-07-13T20:00:00Z", "2026-07-13T16:00:00Z"],
+    ["ROLLING", "2026-07-13T20:00:00Z", "2026-07-13T16:00:00Z"],
+    ["OPENING_SOON", "2026-07-13T00:00:00Z", "2026-07-13T16:00:00Z"],
+    ["OPENING_SOON", "2026-07-14T00:00:00Z", "2026-07-14T01:00:00Z"],
+    ["CLOSED", "2026-07-14T00:00:00Z", "2026-07-13T16:00:00Z"],
+  ])(
+    "avoids premature or stale alerts for %s at %s as of %s",
+    (availabilityStatus, opensAt, now) => {
+      const app = application();
+      app.opportunity.availabilityStatus = availabilityStatus;
+      app.opportunity.opensAt = new Date(opensAt);
+      const reminders = buildStudentReminderCandidates({
+        applications: [app],
+        now: new Date(now),
+        preference: enabledPreference,
+        savedOpportunities: [
+          { followReopening: true, opportunity: app.opportunity },
+        ],
+        timezone: "America/Chicago",
+        userId: "user-1",
+      });
+      expect(
+        reminders.filter((item) => item.type.startsWith("OPPORTUNITY_OPEN")),
+      ).toHaveLength(0);
+    },
+  );
 
   it("creates a timezone-aware interview-tomorrow reminder", () => {
     const app = {
@@ -236,5 +302,70 @@ describe("student reminder rules", () => {
     expect(disabled.some((item) => item.type === "OUTCOME_REPORTING")).toBe(
       false,
     );
+  });
+});
+
+describe("saved opportunity reminders", () => {
+  const now = new Date("2026-07-13T16:00Z");
+  const opportunity = {
+    ...application().opportunity,
+    opensAt: null,
+    deadline: new Date(+now + 30 * 86400000),
+  };
+  const saved = { opportunity, followReopening: true };
+  const input = {
+    now,
+    timezone: "UTC",
+    userId: "student",
+    applications: [],
+    preference: {
+      ...enabledPreference,
+      deadlineDays: [30],
+      savedChangesEnabled: true,
+    },
+    savedOpportunities: [saved],
+  };
+  it("honors the 30-day opt-in and replaces a save with its application", () => {
+    const reminders = buildStudentReminderCandidates(input);
+    expect(reminders.map((r) => r.type)).toEqual(["APPLICATION_DEADLINE"]);
+    expect(
+      buildStudentReminderCandidates({
+        ...input,
+        applications: [{ ...application(), opportunity, tasks: [] }],
+      }).filter((r) => r.type === "APPLICATION_DEADLINE"),
+    ).toHaveLength(1);
+    expect(
+      buildStudentReminderCandidates({
+        ...input,
+        preference: enabledPreference,
+      }),
+    ).toEqual([]);
+  });
+  it("detects a reopening without requiring a scheduled date", () => {
+    const snapshot = watchSnapshot(
+      { ...opportunity, availabilityStatus: "CLOSED" },
+      now,
+    );
+    const reminders = buildStudentReminderCandidates({
+      ...input,
+      savedOpportunities: [{ ...saved, watchSnapshot: snapshot }],
+    });
+    expect(reminders.map((r) => r.type)).toContain("OPPORTUNITY_OPENED");
+  });
+  it("detects an actual fee change and ignores unchanged or uninitialized watches", () => {
+    const snapshot = watchSnapshot({ ...opportunity, paidStatus: "Free" }, now);
+    const changed = buildStudentReminderCandidates({
+      ...input,
+      savedOpportunities: [{ ...saved, watchSnapshot: snapshot }],
+    });
+    expect(changed.map((r) => r.type)).toContain("SAVED_CHANGE");
+    expect(
+      buildStudentReminderCandidates({
+        ...input,
+        savedOpportunities: [
+          { ...saved, watchSnapshot: watchSnapshot(opportunity, now) },
+        ],
+      }),
+    ).toEqual(buildStudentReminderCandidates(input));
   });
 });

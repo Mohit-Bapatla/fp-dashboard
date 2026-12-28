@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { siteConfig } from "@/lib/site-config";
 
 const socialImage = {
-  alt: "Future Physicians — Build your path into healthcare",
+  alt: "Future Physicians — From classroom to clinic",
   height: 909,
   url: "/og.png",
   width: 1731,
@@ -30,7 +30,13 @@ export function createPublicMetadata({
   const resolvedSocialTitle = socialTitle ?? `${title} | ${siteConfig.name}`;
 
   return {
-    alternates: { canonical: path },
+    alternates: {
+      canonical: path,
+      types: { "application/rss+xml": "/feed.xml" },
+    },
+    ...(path === "/data-deletion"
+      ? { robots: { index: false, follow: false } }
+      : {}),
     description,
     openGraph: {
       description,

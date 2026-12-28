@@ -1,7 +1,13 @@
 "use server";
 
+import { retainKnownTime } from "@/lib/opportunities/calendar-input";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import {
+  listingErrorPath,
+  listingResultPath,
+} from "@/app/dashboard/listing-feedback";
+import { safeInternalPath } from "@/lib/security/safe-url";
 
 import {
   createAuditLog,
@@ -13,6 +19,7 @@ import type {
   PartnerOrganizationActionState,
 } from "@/lib/admin/opportunity-validation";
 import {
+  emptyPartnerOrganizationActionState,
   validateOpportunityForm,
   validateOpportunityOrganizationReadiness,
   validateOpportunityPublishReadiness,
@@ -123,6 +130,11 @@ export async function saveOpportunity(
       select: {
         id: true,
         publishedAt: true,
+        deadline: true,
+        opensAt: true,
+        startsAt: true,
+        endsAt: true,
+        updatedAt: true,
         status: true,
         title: true,
         relationshipType: true,
@@ -140,12 +152,45 @@ export async function saveOpportunity(
       };
     }
 
-    await prisma.opportunity.update({
+    const times = {
+      deadline: retainKnownTime(
+        validation.data.deadline,
+        existingOpportunity.deadline,
+      ),
+      opensAt: retainKnownTime(
+        validation.data.opensAt,
+        existingOpportunity.opensAt,
+      ),
+      startsAt: retainKnownTime(
+        validation.data.startsAt,
+        existingOpportunity.startsAt,
+      ),
+      endsAt: retainKnownTime(
+        validation.data.endsAt,
+        existingOpportunity.endsAt,
+      ),
+    };
+    if (
+      (times.opensAt && times.deadline && times.deadline < times.opensAt) ||
+      (times.startsAt && times.endsAt && times.endsAt < times.startsAt)
+    ) {
+      return {
+        fieldErrors: {},
+        formError:
+          "These dates conflict with a saved opening, deadline or program time. Review the dates before saving.",
+        values: validation.values,
+      };
+    }
+    const saved = await prisma.opportunity.updateMany({
       where: {
         id: opportunityId,
+        updatedAt: existingOpportunity.updatedAt,
+        visibility: "PUBLIC_DIRECTORY",
+        organization: { isSystemPlaceholder: false },
       },
       data: {
         ...validation.data,
+        ...times,
         publishedAt:
           validation.data.status === "PUBLISHED" &&
           !existingOpportunity.publishedAt
@@ -153,6 +198,12 @@ export async function saveOpportunity(
             : undefined,
       },
     });
+    if (saved.count !== 1)
+      return {
+        fieldErrors: {},
+        formError: "The opportunity changed. Reload it before saving.",
+        values: validation.values,
+      };
     await createAuditLog({
       action: "OPPORTUNITY_UPDATED",
       actorId,
@@ -237,8 +288,10 @@ export async function createPartnerOrganization(
     };
   }
 
-  const redirectTo =
-    getString(formData, "redirectTo") || "/dashboard/admin/opportunities/new";
+  const redirectTo = safeInternalPath(
+    getString(formData, "redirectTo"),
+    "/dashboard/admin/opportunities/new",
+  );
 
   let organizationId: string;
 
@@ -273,7 +326,15 @@ export async function createPartnerOrganization(
   });
 
   revalidateAdminOpportunityPaths();
-  redirect(`${redirectTo}?partnerCreated=1`);
+  // The enhanced form can add the returned host without abandoning a listing.
+  // Keep the original redirect for unenhanced submissions.
+  if (getString(formData, "returnToEditor") === "1") {
+    return {
+      ...emptyPartnerOrganizationActionState,
+      createdOrganization: { id: organizationId, name: validation.data.name },
+    };
+  }
+  redirect(listingResultPath(redirectTo, "partnerCreated", "1"));
 }
 
 async function updateOpportunityStatus(
@@ -284,8 +345,10 @@ async function updateOpportunityStatus(
   const actorId = await getActorIdFromClerkUserId(userId);
 
   const opportunityId = getString(formData, "opportunityId");
-  const redirectTo =
-    getString(formData, "redirectTo") || "/dashboard/admin/opportunities";
+  const redirectTo = safeInternalPath(
+    getString(formData, "redirectTo"),
+    "/dashboard/admin/opportunities",
+  );
   const rateLimit = await enforceRateLimit({
     action: "admin_mutation",
     identifier: `user:${userId}`,
@@ -294,9 +357,7 @@ async function updateOpportunityStatus(
   });
 
   if (!rateLimit.allowed) {
-    redirect(
-      `${redirectTo}?error=${encodeURIComponent(formatRateLimitMessage(rateLimit))}`,
-    );
+    redirect(listingErrorPath(redirectTo, formatRateLimitMessage(rateLimit)));
   }
 
   if (opportunityId) {
@@ -342,15 +403,13 @@ async function updateOpportunityStatus(
 
       if (!organizationReadiness.ready) {
         redirect(
-          `${redirectTo}?error=${encodeURIComponent(organizationReadiness.errors.join(" "))}`,
+          listingErrorPath(redirectTo, organizationReadiness.errors.join(" ")),
         );
       }
 
       const readiness = validateOpportunityPublishReadiness(opportunity);
       if (!readiness.ready) {
-        redirect(
-          `${redirectTo}?error=${encodeURIComponent(readiness.errors.join(" "))}`,
-        );
+        redirect(listingErrorPath(redirectTo, readiness.errors.join(" ")));
       }
     }
 

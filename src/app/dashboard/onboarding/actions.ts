@@ -1,5 +1,6 @@
 "use server";
 
+import { submittedApplicationScope } from "@/lib/applications/submission";
 import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -93,6 +94,7 @@ async function canReviewApplication(applicationId: string, userId: string) {
   const application = await prisma.application.findFirst({
     where: {
       id: applicationId,
+      ...submittedApplicationScope,
       opportunity: {
         visibility: "PUBLIC_DIRECTORY",
         organization: { isSystemPlaceholder: false },

@@ -82,7 +82,7 @@ export function buildStudentReminderSummaryEmail({
     "<p>Open FP Dashboard to review the source details before taking action.</p>",
   ].join("");
 
-  return { html, subject, text };
+  return brandedEmail(baseUrl, html, subject, text);
 }
 
 export function buildStudentWeeklyDigestEmail({
@@ -126,5 +126,28 @@ export function buildStudentWeeklyDigestEmail({
     `<p>Dates are shown using ${escapeHtml(plan.timezone)}. This summary does not include essay, resume, or private-note content.</p>`,
   ].join("");
 
-  return { html, subject, text };
+  return brandedEmail(baseUrl, html, subject, text);
+}
+
+function brandedEmail(
+  baseUrl: string,
+  content: string,
+  subject: string,
+  message: string,
+) {
+  const settings = absoluteDashboardUrl(
+    "/dashboard/student/settings#unsubscribe",
+    baseUrl,
+  );
+  const footer = settings
+    ? `<a style="color:#075946" href="${escapeHtml(settings)}">Unsubscribe or change your email preferences</a>`
+    : "Manage reminders in your account settings.";
+  return {
+    subject,
+    text:
+      message +
+      "\n\nUnsubscribe or change your email preferences: " +
+      (settings ?? "FP Dashboard settings"),
+    html: `<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(subject)}</title></head><body style="margin:0;background:#fffcf5;color:#113e33;font:16px/1.55 Arial,sans-serif"><div style="max-width:590px;margin:auto;padding:24px 16px;overflow-wrap:anywhere"><div style="padding:20px;background:#0d5743;color:white;border-radius:14px;font:26px Georgia,serif">Future Physicians</div><h1 style="font:26px Georgia,serif">${escapeHtml(subject)}</h1>${content}<p style="border-top:1px solid #bdd3c8;padding-top:18px;font-size:14px">${footer}</p></div></body></html>`,
+  };
 }

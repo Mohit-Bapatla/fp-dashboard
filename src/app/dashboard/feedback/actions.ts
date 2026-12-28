@@ -1,5 +1,8 @@
 "use server";
 
+import { submittedApplicationScope } from "@/lib/applications/submission";
+import { listingErrorPath } from "@/app/dashboard/listing-feedback";
+
 import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -112,6 +115,7 @@ async function canSubmitFeedback({
       await prisma.application.findFirst({
         where: {
           id: entityId,
+          ...submittedApplicationScope,
           opportunity: {
             visibility: "PUBLIC_DIRECTORY",
             organization: {
@@ -203,9 +207,7 @@ export async function submitFeedback(formData: FormData) {
   });
 
   if (!rateLimit.allowed) {
-    redirect(
-      `${redirectTo}?error=${encodeURIComponent(formatRateLimitMessage(rateLimit))}`,
-    );
+    redirect(listingErrorPath(redirectTo, formatRateLimitMessage(rateLimit)));
   }
 
   const feedback = await prisma.feedback.upsert({

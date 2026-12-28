@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { expectContactPage } from "./contact-page";
 import { expect, test } from "./fixtures";
 
 const signedOutStorageState = { cookies: [], origins: [] };
@@ -9,7 +10,9 @@ const roleCases = [
   {
     dashboardPath: "/dashboard/student",
     env: "PLAYWRIGHT_STUDENT_STORAGE_STATE",
-    heading: "What needs your attention",
+    // The student workspace has distinct headings for onboarding and planner states.
+    heading:
+      /^Student dashboard · (?:What needs your attention|Upcoming dates|Plan your next application|Find your first opportunity|Finish your profile)$/,
     restrictedPath: "/dashboard/partner",
     role: "student",
   },
@@ -132,12 +135,7 @@ for (const roleCase of roleCases) {
       await contactSupport.click();
 
       await expect(page).toHaveURL(/\/contact$/);
-      await expect(
-        page.getByRole("heading", {
-          level: 1,
-          name: "Start with the team closest to your question.",
-        }),
-      ).toBeVisible();
+      await expectContactPage(page);
     });
 
     if ("restrictedPath" in roleCase) {

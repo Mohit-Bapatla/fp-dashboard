@@ -23,6 +23,7 @@ export function getEmbeddingContentHash(content: string) {
 
 export async function createEmbeddingForText(
   content: string,
+  timeoutMs?: number,
 ): Promise<EmbeddingResult> {
   const trimmed = content.trim();
 
@@ -44,10 +45,13 @@ export async function createEmbeddingForText(
 
   try {
     const model = getOpenAiEmbeddingModel();
-    const response = await openai.embeddings.create({
-      input: trimmed,
-      model,
-    });
+    const response = await openai.embeddings.create(
+      {
+        input: trimmed,
+        model,
+      },
+      timeoutMs ? { timeout: timeoutMs, maxRetries: 0 } : undefined,
+    );
     const embedding = response.data.at(0)?.embedding;
 
     if (!embedding?.length) {

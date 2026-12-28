@@ -17,7 +17,7 @@ export async function assertPartnerAccess() {
     redirect("/dashboard");
   }
 
-  await syncCurrentUserFromClerk({
+  const user = await syncCurrentUserFromClerk({
     clerkUserId: userId,
     role,
   });
@@ -25,14 +25,6 @@ export async function assertPartnerAccess() {
   return {
     role,
     userId,
+    user,
   };
-}
-
-export async function getOrCreateCurrentPartnerUser(clerkUserId: string) {
-  const { sessionClaims } = await auth();
-
-  return syncCurrentUserFromClerk({
-    clerkUserId,
-    role: getRoleFromSessionClaims(sessionClaims),
-  });
 }

@@ -1,13 +1,14 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { SubmitAction } from "@/components/dashboard/submit-action";
+import { RecordTable } from "@/components/dashboard/record-table";
 
 import {
   importCsvPreview,
   previewCsvImport,
   type CsvImportActionState,
 } from "@/app/dashboard/admin/data-imports/actions";
-import type { ImportPreviewRow } from "@/lib/imports/data-imports";
 
 const initialState: CsvImportActionState = {
   error: null,
@@ -48,31 +49,53 @@ export function DataImportPanel() {
     importCsvPreview,
     initialState,
   );
-  const preview = importState.preview ?? previewState.preview;
-  const summary = importState.summary;
-  const error = importState.error ?? previewState.error;
+  // A newly edited CSV or fresh preview must never inherit an earlier
+  // import's result, error message, or payload.
+  const [importType, setImportType] = useState("students");
+  const [stage, setStage] = useState<"input" | "preview" | "import">("preview");
+  const preview =
+    stage === "input" || previewPending ? null : previewState.preview;
+  const summary =
+    stage === "import" && !importPending ? importState.summary : null;
+  const error =
+    stage === "input" || previewPending || importPending
+      ? null
+      : stage === "import"
+        ? importState.error
+        : previewState.error;
   const importableCount =
     preview?.rows.filter((row) => row.importable && row.errors.length === 0)
       .length ?? 0;
 
   return (
     <div className="space-y-6">
-      <section className="rounded-lg border border-border bg-background p-5 shadow-sm">
-        <h2 className="text-lg font-semibold text-foreground">
-          Preview CSV import
-        </h2>
+      <section className="border-t border-border pt-5">
+        <h2 className="workspace-title">Preview CSV import</h2>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
           Paste CSV content or upload a CSV file. Uploaded files are parsed from
           the request and are not stored.
         </p>
 
-        <form action={previewAction} className="mt-5 grid gap-4">
-          <div className="grid gap-4 lg:grid-cols-[220px_220px_minmax(0,1fr)]">
+        <form
+          action={previewAction}
+          onSubmit={() => setStage("preview")}
+          onChange={() => setStage("input")}
+          className="mt-5 grid gap-4"
+        >
+          <div
+            className={
+              importType === "opportunities"
+                ? "grid gap-4 lg:grid-cols-[220px_220px_minmax(0,1fr)]"
+                : "grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)]"
+            }
+          >
             <label className="text-sm font-medium text-foreground">
               Import type
               <select
-                className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
+                className="workspace-field mt-2"
                 name="importType"
+                value={importType}
+                onChange={(event) => setImportType(event.target.value)}
               >
                 {importTypeOptions.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -81,21 +104,23 @@ export function DataImportPanel() {
                 ))}
               </select>
             </label>
-            <label className="text-sm font-medium text-foreground">
-              Opportunity status
-              <select
-                className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-foreground"
-                name="defaultOpportunityStatus"
-              >
-                <option value="DRAFT">Draft</option>
-                <option value="PENDING_APPROVAL">Pending approval</option>
-              </select>
-            </label>
+            {importType === "opportunities" && (
+              <label className="text-sm font-medium text-foreground">
+                Opportunity status
+                <select
+                  className="workspace-field mt-2"
+                  name="defaultOpportunityStatus"
+                >
+                  <option value="DRAFT">Draft</option>
+                  <option value="PENDING_APPROVAL">Pending approval</option>
+                </select>
+              </label>
+            )}
             <label className="text-sm font-medium text-foreground">
               Upload CSV
               <input
                 accept=".csv,text/csv"
-                className="mt-2 block w-full rounded-md border border-border bg-background px-3 py-2 text-sm file:mr-4 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-2 file:text-sm file:font-medium file:text-primary-foreground"
+                className="workspace-field mt-2 file:mr-4 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-2 file:text-sm file:font-medium file:text-primary-foreground"
                 name="csvFile"
                 type="file"
               />
@@ -105,24 +130,27 @@ export function DataImportPanel() {
           <label className="text-sm font-medium text-foreground">
             Paste CSV
             <textarea
-              className="mt-2 min-h-56 w-full rounded-md border border-border bg-background px-3 py-2 font-mono text-sm outline-none transition placeholder:text-muted-foreground focus:border-foreground"
+              className="workspace-field mt-2 min-h-56"
               name="csvText"
               placeholder="Paste CSV content with a header row"
             />
           </label>
 
-          <div className="grid gap-3 text-sm leading-6 text-muted-foreground lg:grid-cols-3">
-            <ColumnHint label="Students" value={columnHints.students} />
-            <ColumnHint label="Partners" value={columnHints.partners} />
-            <ColumnHint
-              label="Opportunities"
-              value={columnHints.opportunities}
-            />
-          </div>
+          <details className="workspace-disclosure border-y border-border py-1">
+            <summary>CSV columns by import type</summary>
+            <div className="grid gap-3 text-sm leading-6 text-muted-foreground lg:grid-cols-3">
+              <ColumnHint label="Students" value={columnHints.students} />
+              <ColumnHint label="Partners" value={columnHints.partners} />
+              <ColumnHint
+                label="Opportunities"
+                value={columnHints.opportunities}
+              />
+            </div>
+          </details>
 
           <button
-            className="inline-flex min-h-10 w-fit items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-            disabled={previewPending}
+            className="workspace-action w-fit"
+            disabled={previewPending || importPending}
             type="submit"
           >
             {previewPending ? "Parsing..." : "Preview import"}
@@ -131,72 +159,94 @@ export function DataImportPanel() {
       </section>
 
       {error ? (
-        <p className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <p
+          role="alert"
+          className="workspace-caution rounded-md border px-3 py-2 text-sm"
+        >
           {error}
         </p>
       ) : null}
 
       {preview ? (
-        <section className="rounded-lg border border-border bg-background p-5 shadow-sm">
+        <section className="workspace-panel">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <h2
-                className="text-lg font-semibold text-foreground"
-                id="csv-import-preview-heading"
-              >
+              <h2 className="workspace-title" id="csv-import-preview-heading">
                 Preview rows
               </h2>
-              <p className="mt-2 text-sm text-muted-foreground">
+              <p role="status" className="mt-2 text-sm text-muted-foreground">
                 {importableCount} of {preview.rows.length} rows are importable.
                 Invalid and duplicate rows will be skipped.
               </p>
             </div>
-            <form action={importAction}>
+            <form action={importAction} onSubmit={() => setStage("import")}>
               <input
                 name="previewPayload"
                 type="hidden"
                 value={JSON.stringify(preview)}
               />
-              <button
-                className="inline-flex min-h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+              <SubmitAction
                 disabled={importPending || importableCount === 0}
-                type="submit"
+                pendingLabel="Importing…"
+                review={{
+                  heading: "Import these rows?",
+                  subject: `${importableCount} ${importableCount === 1 ? "row" : "rows"} · ${preview.importType}`,
+                  explanation:
+                    "This can create or update records. Invalid and duplicate rows will be skipped.",
+                  confirm: "Import valid rows",
+                }}
               >
-                {importPending ? "Importing..." : "Import valid rows"}
-              </button>
+                Import valid rows
+              </SubmitAction>
             </form>
           </div>
 
-          <div
-            aria-labelledby="csv-import-preview-heading"
-            className="mt-5 overflow-x-auto rounded-md border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            role="region"
-            tabIndex={0}
-          >
-            <table className="w-full min-w-[48rem] divide-y divide-border text-sm">
-              <thead className="bg-muted/40">
-                <tr className="text-left text-muted-foreground">
-                  <th className="px-3 py-2 font-medium">Row</th>
-                  <th className="px-3 py-2 font-medium">Status</th>
-                  <th className="px-3 py-2 font-medium">Values</th>
-                  <th className="px-3 py-2 font-medium">Issues</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {preview.rows.map((row) => (
-                  <PreviewRow key={row.rowNumber} row={row} />
-                ))}
-              </tbody>
-            </table>
+          <div className="mt-5">
+            <RecordTable
+              label="CSV import preview"
+              rows={preview.rows.map((row) => ({
+                ...row,
+                id: String(row.rowNumber),
+              }))}
+              columns={[
+                { label: "Row", width: "4rem", render: (row) => row.rowNumber },
+                {
+                  label: "Status",
+                  width: "8rem",
+                  render: (row) =>
+                    row.importable && row.errors.length === 0 ? (
+                      <span className="workspace-badge workspace-positive">
+                        Importable
+                      </span>
+                    ) : (
+                      <span className="workspace-badge workspace-flag">
+                        Skipped
+                      </span>
+                    ),
+                },
+                {
+                  label: "Values",
+                  render: (row) => (
+                    <code className="text-sm">
+                      {JSON.stringify(row.normalized)}
+                    </code>
+                  ),
+                },
+                {
+                  label: "Issues",
+                  width: "26%",
+                  render: (row) =>
+                    [...row.errors, ...row.warnings].join(" ") || "No issues",
+                },
+              ]}
+            />
           </div>
         </section>
       ) : null}
 
       {summary ? (
-        <section className="rounded-lg border border-border bg-background p-5 shadow-sm">
-          <h2 className="text-lg font-semibold text-foreground">
-            Import summary
-          </h2>
+        <section role="status" className="workspace-panel">
+          <h2 className="workspace-title">Import summary</h2>
           <div className="mt-4 grid gap-3 md:grid-cols-4">
             <SummaryMetric label="Created" value={summary.created} />
             <SummaryMetric label="Updated" value={summary.updated} />
@@ -210,7 +260,7 @@ export function DataImportPanel() {
             />
           </div>
           {summary.errors.length > 0 ? (
-            <ul className="mt-4 space-y-2 text-sm text-destructive">
+            <ul className="mt-4 space-y-2 text-sm text-error">
               {summary.errors.map((item) => (
                 <li key={item}>{item}</li>
               ))}
@@ -228,36 +278,6 @@ function ColumnHint({ label, value }: { label: string; value: string }) {
       <p className="font-medium text-foreground">{label}</p>
       <p className="mt-1">{value}</p>
     </div>
-  );
-}
-
-function PreviewRow({ row }: { row: ImportPreviewRow }) {
-  const issueText = [...row.errors, ...row.warnings].join(" ");
-
-  return (
-    <tr>
-      <td className="px-3 py-2 text-muted-foreground">{row.rowNumber}</td>
-      <td className="px-3 py-2">
-        <span
-          className={[
-            "rounded-md border px-2 py-1 text-xs font-medium",
-            row.importable && row.errors.length === 0
-              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-              : "border-amber-200 bg-amber-50 text-amber-700",
-          ].join(" ")}
-        >
-          {row.importable && row.errors.length === 0 ? "Importable" : "Skipped"}
-        </span>
-      </td>
-      <td className="max-w-xl px-3 py-2 text-muted-foreground">
-        <code className="break-words text-xs">
-          {JSON.stringify(row.normalized)}
-        </code>
-      </td>
-      <td className="px-3 py-2 text-muted-foreground">
-        {issueText || "No issues"}
-      </td>
-    </tr>
   );
 }
 

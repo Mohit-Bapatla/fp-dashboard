@@ -1,6 +1,18 @@
+import { PaginationControls } from "@/components/dashboard/pagination-controls";
+import type {
+  PanelSection,
+  StudentPanelPages,
+  StudentApplicationParams,
+} from "@/lib/student/application-pages";
+import { formatOfficialDeadline } from "@/lib/opportunities/official-deadline";
+import type { ApplicationTaskProgress } from "@/lib/student/application-tasks";
 import { ArrowRight, ClipboardCheck, FileText } from "lucide-react";
 import Link from "next/link";
 
+import { SubmitAction } from "@/components/dashboard/submit-action";
+import { canSubmitExistingApplication } from "@/lib/student/application-workspace";
+import { ApplicationIndex } from "./application-tracker";
+import styles from "./application-tracker.module.css";
 import { withdrawStudentApplication } from "@/app/dashboard/student/applications/actions";
 import { RecordCommentThread } from "@/components/comments/record-comment-thread";
 import { EmptyState } from "@/components/dashboard/empty-state";
@@ -26,6 +38,8 @@ import type { ServiceHourRecordView } from "@/lib/service-hours/service-hours";
 export type StudentApplicationListItem = {
   id: string;
   status: ApplicationStatus;
+  progress: ApplicationTaskProgress;
+  panels: StudentPanelPages;
   statement: string | null;
   submittedAt: Date | null;
   createdAt: Date;
@@ -35,6 +49,7 @@ export type StudentApplicationListItem = {
   opportunity: {
     id: string;
     studentOrganizationName: string | null;
+    deadline: Date | null;
     title: string;
     visibility: OpportunityVisibility;
     organization: {
@@ -51,21 +66,14 @@ export type StudentApplicationListItem = {
 type StudentApplicationListProps = {
   applications: StudentApplicationListItem[];
   hasAnyApplications: boolean;
+  filters: Record<string, string>;
+  params: StudentApplicationParams;
 };
 
 const withdrawableStatuses = new Set<ApplicationStatus>([
   "SUBMITTED",
   "UNDER_REVIEW",
 ]);
-const workspaceStatuses = new Set<ApplicationStatus>([
-  "DRAFT",
-  "SAVED",
-  "PLANNING",
-  "PREPARING",
-  "WAITING_FOR_RECOMMENDATION",
-  "READY_TO_SUBMIT",
-]);
-
 function formatDate(value: Date | null) {
   if (!value) {
     return "Not recorded";
@@ -76,9 +84,81 @@ function formatDate(value: Date | null) {
   }).format(value);
 }
 
+const pathname = "/dashboard/student/applications";
+
+function panelNavigation(
+  application: StudentApplicationListItem,
+  filters: Record<string, string>,
+  section: PanelSection,
+  interview?: string,
+) {
+  const base = application.panels[section];
+  const current = interview ? application.panels.slots.get(interview) : base;
+  if (!current || current.totalPages <= 1) return null;
+  const searchParams = {
+    ...filters,
+    application: application.id,
+    section,
+    ...(interview ? { interview, sectionPage: String(base.page) } : {}),
+  };
+  return (
+    <PaginationControls
+      page={current.page}
+      totalPages={current.totalPages}
+      totalCount={current.totalCount}
+      pageKey={interview ? "slotsPage" : "sectionPage"}
+      pathname={pathname}
+      anchor={
+        interview ? "interview-" + interview : section + "-" + application.id
+      }
+      label={
+        interview
+          ? "Proposed time pages"
+          : section === "hours"
+            ? "Service hour pages"
+            : section === "onboarding"
+              ? "Onboarding pages"
+              : "Interview pages"
+      }
+      searchParams={searchParams}
+    />
+  );
+}
+
+// Preserve only resolved UI parameters, never an arbitrary return URL.
+export function applicationListReturnPath(
+  records: StudentApplicationListItem[],
+  filters: Record<string, string>,
+  params: StudentApplicationParams,
+) {
+  const query = new URLSearchParams(filters);
+  const current = records.find((app) => app.id === params.application);
+  const section = params.section;
+  if (
+    current &&
+    (section === "hours" ||
+      section === "onboarding" ||
+      section === "interviews")
+  ) {
+    query.set("application", current.id);
+    query.set("section", section);
+    query.set("sectionPage", String(current.panels[section].page));
+    if (section === "interviews" && typeof params.interview === "string") {
+      const slots = current.panels.slots.get(params.interview);
+      if (slots) {
+        query.set("interview", params.interview);
+        query.set("slotsPage", String(slots.page));
+      }
+    }
+  }
+  return pathname + (query.size ? "?" + query.toString() : "");
+}
+
 export function StudentApplicationList({
   applications,
   hasAnyApplications,
+  filters,
+  params,
 }: StudentApplicationListProps) {
   if (applications.length === 0) {
     return (
@@ -106,140 +186,199 @@ export function StudentApplicationList({
     );
   }
 
+  const redirectTo = applicationListReturnPath(applications, filters, params);
   return (
-    <div className="grid gap-4">
+    <div>
+      <ApplicationIndex applications={applications} />
       {applications.map((application) => (
         <article
-          className="rounded-xl border border-border bg-background p-5 shadow-sm"
+          className={styles.record}
           key={application.id}
+          id={"application-" + application.id}
+          tabIndex={-1}
         >
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div className={styles.heading}>
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className={styles.summary}>
                 <StudentApplicationStatusBadge status={application.status} />
-                <span className="text-xs font-medium text-muted-foreground">
+                <span>
                   {application.submittedAt ? "Submitted " : "Started "}
                   {formatDate(application.submittedAt ?? application.createdAt)}
                 </span>
               </div>
-              <h2 className="mt-3 text-xl font-semibold tracking-normal text-foreground">
-                {application.opportunity.title}
-              </h2>
-              <p className="mt-2 text-sm font-medium text-muted-foreground">
+              <h2>{application.opportunity.title}</h2>
+              <p>
                 {application.opportunity.studentOrganizationName ??
                   application.opportunity.organization.name}
               </p>
               {application.opportunity.visibility === "STUDENT_PRIVATE" ? (
                 <div className="mt-2 flex flex-wrap gap-2">
-                  <span className="rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 text-xs font-medium text-violet-700">
+                  <span className="workspace-badge workspace-info">
                     Private
                   </span>
-                  <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800">
+                  <span className="workspace-badge workspace-flag">
                     Not verified
                   </span>
                 </div>
               ) : null}
             </div>
-            <Link
-              className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-border px-4 text-sm font-medium text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-              href={`/dashboard/student/opportunities/${application.opportunity.id}`}
-            >
-              View opportunity
-              <ArrowRight aria-hidden="true" className="h-4 w-4" />
-            </Link>
-            {workspaceStatuses.has(application.status) ? (
+            <div className={styles.actions}>
+              {canSubmitExistingApplication(application.status) && (
+                <Link
+                  prefetch={false}
+                  className="workspace-action"
+                  href={`/dashboard/student/applications/${application.id}`}
+                >
+                  Continue workspace <ArrowRight aria-hidden size={16} />
+                </Link>
+              )}
               <Link
-                className="inline-flex min-h-10 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground"
-                href={`/dashboard/student/applications/${application.id}`}
+                prefetch={false}
+                className="workspace-link"
+                href={`/dashboard/student/opportunities/${application.opportunity.id}`}
               >
-                Continue workspace
+                View opportunity
               </Link>
-            ) : null}
+            </div>
           </div>
 
-          <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_220px]">
-            <div className="rounded-lg border border-border bg-muted/30 p-4">
-              <p className="text-sm font-medium text-foreground">
-                Short statement
-              </p>
-              <p className="mt-2 whitespace-pre-line text-sm leading-6 text-muted-foreground">
-                {application.statement ||
-                  (workspaceStatuses.has(application.status)
-                    ? "No statement added yet."
-                    : "No statement recorded.")}
-              </p>
-            </div>
-            <div className="rounded-lg border border-border bg-muted/30 p-4">
-              <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-                <FileText aria-hidden="true" className="h-4 w-4" />
-                Resume
+          {canSubmitExistingApplication(application.status) && (
+            <section className={styles.progress}>
+              <div>
+                <strong>{application.progress.percent}% ready</strong>
+                {application.opportunity.deadline && (
+                  <span>
+                    Deadline{" "}
+                    {formatOfficialDeadline(application.opportunity.deadline)}
+                  </span>
+                )}
               </div>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {application.resume?.fileName ?? "Resume no longer available"}
-              </p>
+              <progress
+                aria-label={application.opportunity.title + " readiness"}
+                className="workspace-progress mt-2"
+                value={application.progress.percent}
+                max="100"
+              />
+              {application.progress.requiredTotal > 0 && (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {application.progress.completedRequired} of{" "}
+                  {application.progress.requiredTotal} required tasks complete
+                </p>
+              )}
+            </section>
+          )}
+          <details className="workspace-disclosure">
+            <summary>Statement and resume</summary>
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_220px]">
+              <div className="rounded-lg border border-border bg-muted/30 p-4">
+                <p className="text-sm font-medium text-foreground">
+                  Short statement
+                </p>
+                <p className="mt-2 whitespace-pre-line text-sm leading-6 text-muted-foreground">
+                  {application.statement ||
+                    (canSubmitExistingApplication(application.status)
+                      ? "No statement added yet."
+                      : "No statement recorded.")}
+                </p>
+              </div>
+              <div className="rounded-lg border border-border bg-muted/30 p-4">
+                <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+                  <FileText aria-hidden="true" className="h-4 w-4" />
+                  Resume
+                </div>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {application.resume?.fileName ?? "Resume no longer available"}
+                </p>
+              </div>
             </div>
-          </div>
-
+          </details>
           {withdrawableStatuses.has(application.status) ? (
-            <form action={withdrawStudentApplication} className="mt-5">
+            <form
+              action={withdrawStudentApplication}
+              className={styles.withdraw}
+            >
               <input
                 name="applicationId"
                 type="hidden"
                 value={application.id}
               />
-              <button
-                className="inline-flex min-h-10 items-center justify-center rounded-lg border border-red-200 px-4 text-sm font-medium text-red-700 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-2"
-                type="submit"
+              <SubmitAction
+                className="workspace-secondary border-error/40 text-error hover:bg-error/10"
+                pendingLabel="Withdrawing…"
+                review={{
+                  heading: "Withdraw application?",
+                  subject: application.opportunity.title,
+                  explanation:
+                    "This changes your application to Withdrawn and notifies the organization and Future Physicians administrators.",
+                  confirm: "Confirm withdrawal",
+                  destructive: true,
+                }}
               >
                 Withdraw application
-              </button>
+              </SubmitAction>
             </form>
           ) : null}
 
           {application.status === "ACCEPTED" ? (
             <div className="mt-5 space-y-5">
-              <ApplicationOnboardingList
-                applicationId={application.id}
-                items={application.onboardingItems}
-                mode="student"
-                redirectTo="/dashboard/student/applications"
-              />
-              <ServiceHourPanel
-                applicationId={application.id}
-                mode="student"
-                records={application.serviceHourRecords}
-                redirectTo="/dashboard/student/applications"
-              />
+              <div className="space-y-3" id={"onboarding-" + application.id}>
+                <ApplicationOnboardingList
+                  applicationId={application.id}
+                  items={application.onboardingItems}
+                  mode="student"
+                  redirectTo={redirectTo}
+                />
+                {panelNavigation(application, filters, "onboarding")}
+              </div>
+              <div className="space-y-3" id={"hours-" + application.id}>
+                <ServiceHourPanel
+                  applicationId={application.id}
+                  mode="student"
+                  records={application.serviceHourRecords}
+                  totalHours={application.panels.totalHours}
+                  redirectTo={redirectTo}
+                />
+                {panelNavigation(application, filters, "hours")}
+              </div>
             </div>
           ) : null}
 
-          <div className="mt-5">
-            <InterviewRequestPanel
-              applicationId={application.id}
-              interviewRequests={application.interviewRequests}
-              mode="student"
-              redirectTo="/dashboard/student/applications"
-            />
-          </div>
-
-          <RecordCommentThread
-            entityId={application.id}
-            entityType="APPLICATION"
-            redirectTo="/dashboard/student/applications"
-            thread={application.commentThread}
-          />
-
-          <div className="mt-5">
-            <FeedbackForm
-              description="Rate your application experience and share anything that would make the process clearer."
+          {application.interviewRequests.length > 0 && (
+            <div className="mt-5 space-y-3" id={"interviews-" + application.id}>
+              <InterviewRequestPanel
+                applicationId={application.id}
+                interviewRequests={application.interviewRequests}
+                mode="student"
+                totalRequests={application.panels.interviews.totalCount}
+                slotNavigation={(requestId) =>
+                  panelNavigation(application, filters, "interviews", requestId)
+                }
+                redirectTo={redirectTo}
+              />
+              {panelNavigation(application, filters, "interviews")}
+            </div>
+          )}
+          <details className="workspace-disclosure">
+            <summary>Comments and feedback</summary>
+            <RecordCommentThread
               entityId={application.id}
               entityType="APPLICATION"
-              existingFeedback={application.feedback}
-              feedbackType="STUDENT_APPLICATION_EXPERIENCE"
-              redirectTo="/dashboard/student/applications"
-              title="Application feedback"
+              redirectTo={redirectTo}
+              thread={application.commentThread}
             />
-          </div>
+
+            <div className="mt-5">
+              <FeedbackForm
+                description="Rate your application experience and share anything that would make the process clearer."
+                entityId={application.id}
+                entityType="APPLICATION"
+                existingFeedback={application.feedback}
+                feedbackType="STUDENT_APPLICATION_EXPERIENCE"
+                redirectTo={redirectTo}
+                title="Application feedback"
+              />
+            </div>
+          </details>
         </article>
       ))}
     </div>

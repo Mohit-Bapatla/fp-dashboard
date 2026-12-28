@@ -1,3 +1,7 @@
+import { SubmitAction } from "@/components/dashboard/submit-action";
+import { partnerOpportunityWhere } from "@/lib/partner/membership";
+import { getPartnerOrganizationChoices } from "@/lib/dashboard/catalog-choices";
+import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 import { Archive, Send, XCircle } from "lucide-react";
 import { notFound } from "next/navigation";
 
@@ -6,22 +10,20 @@ import {
   closePartnerOpportunity,
   submitPartnerOpportunityForApproval,
 } from "@/app/dashboard/partner/opportunities/actions";
-import { DashboardShell } from "@/components/dashboard/dashboard-shell";
-import { RoleBadge } from "@/components/dashboard/role-badge";
 import { PartnerOpportunityForm } from "@/components/partner/partner-opportunity-form";
 import type { PartnerOpportunityFormValues } from "@/lib/partner/opportunity-validation";
 import { prisma } from "@/lib/db/prisma";
 import { getCurrentPartnerContext } from "@/lib/partner/context";
-import { getPartnerNavItems } from "@/lib/partner/navigation";
 
 type EditPartnerOpportunityPageProps = {
+  searchParams: Promise<{ error?: string; saved?: string }>;
   params: Promise<{
     opportunityId: string;
   }>;
 };
 
 function formatDateInput(value: Date | null) {
-  if (!value) {
+  if (!value || !Number.isFinite(value.getTime())) {
     return "";
   }
 
@@ -41,11 +43,13 @@ function StatusFormButton({
   children,
   icon: Icon,
   opportunityId,
+  title,
 }: {
   action: (formData: FormData) => void | Promise<void>;
   children: string;
   icon: typeof Send;
   opportunityId: string;
+  title: string;
 }) {
   return (
     <form action={action}>
@@ -55,32 +59,41 @@ function StatusFormButton({
         type="hidden"
         value={`/dashboard/partner/opportunities/${opportunityId}/edit`}
       />
-      <button
-        className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-border px-4 text-sm font-medium text-foreground transition hover:bg-muted"
-        type="submit"
+      <SubmitAction
+        className="workspace-secondary"
+        pendingLabel="Updating…"
+        review={{
+          heading:
+            children === "Submit for approval"
+              ? "Submit for approval?"
+              : children + " this opportunity?",
+          subject: title,
+          explanation:
+            children === "Submit for approval"
+              ? "Only saved changes will be submitted for review."
+              : undefined,
+          confirm: children,
+          destructive: children !== "Submit for approval",
+        }}
       >
         <Icon aria-hidden="true" className="h-4 w-4" />
         {children}
-      </button>
+      </SubmitAction>
     </form>
   );
 }
 
 export default async function EditPartnerOpportunityPage({
   params,
+  searchParams,
 }: EditPartnerOpportunityPageProps) {
   const context = await getCurrentPartnerContext();
   const { opportunityId } = await params;
+  const { error, saved } = await searchParams;
   const opportunity = await prisma.opportunity.findFirst({
     where: {
       id: opportunityId,
-      visibility: "PUBLIC_DIRECTORY",
-      organizationId: {
-        in: context.organizationIds,
-      },
-      organization: {
-        isSystemPlaceholder: false,
-      },
+      ...partnerOpportunityWhere(context.user.id),
     },
     select: {
       id: true,
@@ -105,10 +118,10 @@ export default async function EditPartnerOpportunityPage({
     notFound();
   }
 
-  const organizations = context.memberships.map((membership) => ({
-    id: membership.organizationId,
-    name: membership.organization.name,
-  }));
+  const organizations = await getPartnerOrganizationChoices(context.user.id, {
+    selectedId: opportunity.organizationId,
+  });
+  if (!organizations.selected) notFound();
   const canEdit =
     opportunity.status === "DRAFT" || opportunity.status === "REJECTED";
   const canSubmit = canEdit;
@@ -131,60 +144,69 @@ export default async function EditPartnerOpportunityPage({
   };
 
   return (
-    <DashboardShell
-      navItems={getPartnerNavItems("/dashboard/partner/opportunities")}
-      role="partner"
-    >
-      <div className="space-y-8">
-        <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <RoleBadge role="partner" />
-            <h1 className="mt-4 text-3xl font-semibold tracking-normal text-foreground">
-              Edit Opportunity
-            </h1>
-            <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-              Draft and rejected opportunities can be edited before submitting
-              for admin approval.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            {canSubmit ? (
-              <StatusFormButton
-                action={submitPartnerOpportunityForApproval}
-                icon={Send}
-                opportunityId={opportunity.id}
-              >
-                Submit for approval
-              </StatusFormButton>
-            ) : null}
-            {canCloseOrArchive ? (
-              <>
-                <StatusFormButton
-                  action={archivePartnerOpportunity}
-                  icon={Archive}
-                  opportunityId={opportunity.id}
-                >
-                  Archive
-                </StatusFormButton>
-                <StatusFormButton
-                  action={closePartnerOpportunity}
-                  icon={XCircle}
-                  opportunityId={opportunity.id}
-                >
-                  Close
-                </StatusFormButton>
-              </>
-            ) : null}
-          </div>
-        </header>
+    <div className="space-y-5 sm:space-y-6">
+      <DashboardHeading
+        title={canEdit ? "Edit opportunity" : "Opportunity details"}
+        description={
+          canEdit
+            ? "Save your changes before submitting the opportunity for review."
+            : "This opportunity is read-only. You can edit drafts and rejected listings."
+        }
+      >
+        {canSubmit ? (
+          <StatusFormButton
+            action={submitPartnerOpportunityForApproval}
+            icon={Send}
+            opportunityId={opportunity.id}
+            title={opportunity.title}
+          >
+            Submit for approval
+          </StatusFormButton>
+        ) : null}
+        {canCloseOrArchive ? (
+          <>
+            <StatusFormButton
+              action={archivePartnerOpportunity}
+              icon={Archive}
+              opportunityId={opportunity.id}
+              title={opportunity.title}
+            >
+              Archive
+            </StatusFormButton>
+            <StatusFormButton
+              action={closePartnerOpportunity}
+              icon={XCircle}
+              opportunityId={opportunity.id}
+              title={opportunity.title}
+            >
+              Close
+            </StatusFormButton>
+          </>
+        ) : null}
+      </DashboardHeading>
+      {typeof error === "string" && error ? (
+        <p
+          role="alert"
+          className="workspace-caution rounded-lg border p-4 text-sm"
+        >
+          {error}
+        </p>
+      ) : saved === "1" ? (
+        <p
+          className="workspace-positive rounded-lg border p-4 text-sm"
+          role="status"
+        >
+          Opportunity saved.
+        </p>
+      ) : null}
 
-        <PartnerOpportunityForm
-          canEdit={canEdit}
-          initialValues={initialValues}
-          organizations={organizations}
-          statusLabel={formatEnumLabel(opportunity.status)}
-        />
-      </div>
-    </DashboardShell>
+      <PartnerOpportunityForm
+        key={context.user.id}
+        canEdit={canEdit}
+        initialValues={initialValues}
+        organizations={organizations}
+        statusLabel={formatEnumLabel(opportunity.status)}
+      />
+    </div>
   );
 }

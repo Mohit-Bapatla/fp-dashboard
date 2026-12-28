@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 
-import { runOpportunityMaintenance } from "@/lib/jobs/opportunity-maintenance";
+import { scanSources } from "@/lib/jobs/discover-sources";
 import {
   enforcePublicRateLimit,
   formatRateLimitMessage,
@@ -33,6 +33,6 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const result = await runOpportunityMaintenance();
+  const result = await scanSources();
   return Response.json(result);
 }

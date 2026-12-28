@@ -40,7 +40,7 @@ function normalize(value: string) {
 }
 
 function tokenize(query: string) {
-  return normalize(query)
+  return normalize(query.slice(0, 120))
     .split(/\s+/)
     .map((token) => token.trim())
     .filter((token) => token.length > 1);
@@ -55,7 +55,8 @@ export function getExpandedSearchTokens(query: string) {
   const expanded = new Set(tokens);
 
   tokens.forEach((token) => {
-    querySynonyms[token]?.forEach((synonym) => expanded.add(synonym));
+    if (Object.hasOwn(querySynonyms, token))
+      querySynonyms[token].forEach((synonym) => expanded.add(synonym));
   });
 
   studentOpportunityTypeOptions.forEach((type) => {
@@ -79,18 +80,38 @@ export function buildSemanticOpportunityWhere(
     return undefined;
   }
 
+  const types = studentOpportunityTypeOptions.filter((type) =>
+    tokens.includes(type.toLowerCase()),
+  );
   return {
-    OR: tokens.flatMap((token) => [
-      { title: { contains: token } },
-      { description: { contains: token } },
-      { specialty: { contains: token } },
-      { location: { contains: token } },
-      { remoteType: { contains: token } },
-      { paidStatus: { contains: token } },
-      { eligibilityRequirements: { contains: token } },
-      { applicationInstructions: { contains: token } },
-      { organization: { name: { contains: token } } },
-    ]),
+    OR: [
+      ...(types.length ? [{ type: { in: types } }] : []),
+      ...tokens.flatMap((token) => [
+        { title: { contains: token, mode: "insensitive" as const } },
+        { description: { contains: token, mode: "insensitive" as const } },
+        { specialty: { contains: token, mode: "insensitive" as const } },
+        { location: { contains: token, mode: "insensitive" as const } },
+        { remoteType: { contains: token, mode: "insensitive" as const } },
+        { paidStatus: { contains: token, mode: "insensitive" as const } },
+        {
+          eligibilityRequirements: {
+            contains: token,
+            mode: "insensitive" as const,
+          },
+        },
+        {
+          applicationInstructions: {
+            contains: token,
+            mode: "insensitive" as const,
+          },
+        },
+        {
+          organization: {
+            name: { contains: token, mode: "insensitive" as const },
+          },
+        },
+      ]),
+    ],
   };
 }
 

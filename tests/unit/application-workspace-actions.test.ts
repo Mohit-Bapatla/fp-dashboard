@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   applicationUpsert: vi.fn(),
   audit: vi.fn(),
   taskCreateMany: vi.fn(),
-  taskFindMany: vi.fn(),
+  taskSummary: vi.fn(),
   taskUpdateMany: vi.fn(),
   resumeFindFirst: vi.fn(),
   opportunityFindFirst: vi.fn(),
@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 const transactionClient = {
+  $queryRaw: mocks.taskSummary,
   application: {
     update: mocks.applicationUpdate,
     updateMany: mocks.applicationUpdateMany,
@@ -28,7 +29,6 @@ const transactionClient = {
   },
   applicationTask: {
     createMany: mocks.taskCreateMany,
-    findMany: mocks.taskFindMany,
     updateMany: mocks.taskUpdateMany,
   },
 };
@@ -72,6 +72,7 @@ vi.mock("@/lib/student/profile", () => ({
 }));
 
 import {
+  saveApplicationPlan,
   startApplicationWorkspace,
   updateApplicationWorkspace,
 } from "@/app/dashboard/student/applications/workspace-actions";
@@ -88,21 +89,13 @@ describe("application workspace actions", () => {
     mocks.applicationUpdate.mockResolvedValue({ id: "app-1" });
     mocks.applicationUpdateMany.mockResolvedValue({ count: 1 });
     mocks.taskCreateMany.mockResolvedValue({ count: 7 });
-    mocks.taskFindMany.mockResolvedValue([
+    mocks.taskSummary.mockResolvedValue([
       {
         applicationId: "app-1",
-        completedAt: new Date("2026-07-14T12:00:00.000Z"),
-        dueAt: null,
-        id: "task-complete",
-        required: true,
-        sortOrder: 0,
-        status: "COMPLETE",
-        title: "Review your eligibility",
-        type: "REVIEW_ELIGIBILITY",
-      },
-      {
-        applicationId: "app-1",
-        completedAt: null,
+        total: 2,
+        requiredTotal: 2,
+        completedRequired: 1,
+        hasStructuredPlan: true,
         dueAt: null,
         id: "task-next",
         required: true,
@@ -203,7 +196,7 @@ describe("application workspace actions", () => {
       skipDuplicates: true,
     });
     expect(mocks.applicationUpdate).toHaveBeenCalledWith({
-      where: { id: "app-1" },
+      where: { id: "app-1", studentProfileId: "profile-1" },
       data: {
         completionPercent: 50,
         nextAction: "Review the official application requirements",
@@ -279,8 +272,13 @@ describe("application workspace actions", () => {
       "REDIRECT:/dashboard/student/applications/app-1?workspace=conflict#workspace-plan",
     );
 
+    // An enhanced form keeps the draft in the tab. The action reply only
+    // contains a status code, even if the stale form contained private text.
+    await expect(saveApplicationPlan(null, form)).resolves.toEqual({
+      status: "conflict",
+    });
     expect(mocks.applicationUpdateMany).toHaveBeenCalledWith({
-      where: { id: "app-1", updatedAt },
+      where: { id: "app-1", studentProfileId: "profile-1", updatedAt },
       data: expect.objectContaining({
         privateNotes: "newer tab should not be overwritten",
       }),

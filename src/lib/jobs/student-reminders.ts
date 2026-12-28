@@ -17,7 +17,13 @@ import {
   isWithinQuietHours,
   studentCalendarDateKey,
 } from "@/lib/notifications/reminder-schedule";
-import { buildStudentReminderCandidates } from "@/lib/notifications/student-reminder-rules";
+import { getRecommendedOpportunities } from "@/lib/matching/recommendations";
+import type { StudentReminderCandidate } from "@/lib/notifications/student-reminder-rules";
+import {
+  storeStudentReminders,
+  reminderProfilePageSize as pageSize,
+  reminderProfilesWithHistory,
+} from "./student-reminder-batches";
 import { prisma } from "@/lib/db/prisma";
 import { resolveStudentNotificationPreference } from "@/lib/student/notification-preferences";
 import type { StudentNotificationPreferenceValues } from "@/lib/student/notification-preference-validation";
@@ -38,7 +44,6 @@ export type StudentReminderWorkflowResult = {
   success: boolean;
 };
 
-const pageSize = 100;
 const pendingEmailWindowMs = 48 * 60 * 60 * 1000;
 const recommendationTaskTypes = new Set<ApplicationTaskType>([
   "REQUEST_RECOMMENDATION",
@@ -50,6 +55,8 @@ function emailCandidateTypes(
 ): StudentNotificationType[] {
   const types = new Set<StudentNotificationType>();
 
+  if (preference.discoveryAlertsEnabled) types.add("DISCOVERY_MATCH");
+  if (preference.savedChangesEnabled) types.add("SAVED_CHANGE");
   if (preference.openingAlertsEnabled) {
     types.add("OPPORTUNITY_OPENING_SOON");
     types.add("OPPORTUNITY_OPENED");
@@ -202,55 +209,21 @@ export async function runStudentReminderWorkflows({
     success: true,
   };
   let cursor: string | undefined;
+  const allowEmailLookup =
+    process.env.STUDENT_REMINDER_EMAIL_ENABLED === "true";
 
   while (true) {
     const students = await prisma.studentProfile.findMany({
-      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      ...(cursor ? { where: { id: { gt: cursor } } } : {}),
       orderBy: { id: "asc" },
       take: pageSize,
       select: {
-        applications: {
-          where: { status: { not: "WITHDRAWN" } },
-          select: {
-            id: true,
-            interviewRequests: {
-              where: { status: "SCHEDULED" },
-              select: {
-                id: true,
-                scheduledAt: true,
-                selectedSlot: { select: { startsAt: true } },
-                status: true,
-              },
-            },
-            opportunity: {
-              select: {
-                availabilityStatus: true,
-                deadline: true,
-                id: true,
-                opensAt: true,
-                title: true,
-              },
-            },
-            status: true,
-            targetDeadline: true,
-            tasks: {
-              where: {
-                status: { notIn: ["COMPLETE", "SKIPPED"] },
-              },
-              select: {
-                dueAt: true,
-                id: true,
-                linkedEntityType: true,
-                required: true,
-                status: true,
-                type: true,
-              },
-            },
-          },
-        },
         id: true,
         notificationPreference: {
           select: {
+            deadlineDays: true,
+            discoveryAlertsEnabled: true,
+            savedChangesEnabled: true,
             deadlineAlertsEnabled: true,
             emailEnabled: true,
             inAppEnabled: true,
@@ -265,24 +238,10 @@ export async function runStudentReminderWorkflows({
             weeklyDigestEnabled: true,
           },
         },
-        savedOpportunities: {
-          where: { dismissedAt: null },
-          select: {
-            followReopening: true,
-            opportunity: {
-              select: {
-                availabilityStatus: true,
-                id: true,
-                opensAt: true,
-                title: true,
-              },
-            },
-          },
-        },
         user: {
           select: {
-            email: true,
-            firstName: true,
+            email: allowEmailLookup,
+            firstName: allowEmailLookup,
             id: true,
           },
         },
@@ -291,6 +250,9 @@ export async function runStudentReminderWorkflows({
 
     if (students.length === 0) break;
     result.scannedStudents += students.length;
+    const active = await reminderProfilesWithHistory(
+      students.map((student) => student.id),
+    );
 
     for (const student of students) {
       try {
@@ -299,35 +261,45 @@ export async function runStudentReminderWorkflows({
         );
         const hasDeliveryChannel =
           preference.inAppEnabled || preference.emailEnabled;
-        const candidates = hasDeliveryChannel
-          ? buildStudentReminderCandidates({
-              applications: student.applications,
-              now,
-              preference,
-              savedOpportunities: student.savedOpportunities,
-              timezone: preference.timezone,
-              userId: student.user.id,
-            })
-          : [];
+        let discovery: StudentReminderCandidate | null = null;
 
-        if (candidates.length > 0) {
-          const creation = await prisma.notification.createMany({
-            data: candidates.map((candidate) => ({
-              actionUrl: candidate.actionUrl,
-              applicationId: candidate.applicationId,
-              applicationTaskId: candidate.applicationTaskId,
-              body: candidate.body,
-              deduplicationKey: candidate.deduplicationKey,
-              dismissedAt: preference.inAppEnabled ? null : now,
-              opportunityId: candidate.opportunityId,
-              title: candidate.title,
-              type: candidate.type,
-              userId: student.user.id,
-            })),
-            skipDuplicates: true,
+        if (hasDeliveryChannel && preference.discoveryAlertsEnabled) {
+          const suggestions = await getRecommendedOpportunities(student.id, {
+            section: "new",
+            now,
+            since: new Date(+now - 86400000),
           });
-          result.notificationsCreated += creation.count;
-          result.deduped += candidates.length - creation.count;
+          const top = suggestions.find(
+            (s) => s.match.score >= 15 && s.match.reasons.length > 0,
+          );
+          if (top)
+            discovery = {
+              actionUrl:
+                "/dashboard/student/opportunities/" + top.opportunity.id,
+              applicationId: null,
+              applicationTaskId: null,
+              opportunityId: top.opportunity.id,
+              title: "New opportunity: " + top.opportunity.title,
+              body: "This may fit your preferences. Check eligibility with the host.",
+              type: "DISCOVERY_MATCH",
+              deduplicationKey: [
+                "discovery-v1",
+                student.user.id,
+                studentCalendarDateKey(now, preference.timezone),
+              ].join(":"),
+            };
+        }
+
+        if (active.has(student.id) || discovery) {
+          const stored = await storeStudentReminders({
+            studentProfileId: student.id,
+            userId: student.user.id,
+            preference,
+            now,
+            discovery,
+          });
+          result.notificationsCreated += stored.created;
+          result.deduped += stored.deduped;
         }
 
         let weeklyPlan = null;
@@ -370,6 +342,8 @@ export async function runStudentReminderWorkflows({
         }
 
         if (
+          !allowEmailLookup ||
+          process.env.STUDENT_REMINDER_EMAIL_ENABLED !== "true" ||
           !preference.emailEnabled ||
           isWithinQuietHours({
             end: preference.quietHoursEnd,
@@ -381,6 +355,14 @@ export async function runStudentReminderWorkflows({
           continue;
         }
 
+        const recentEmail = await prisma.notification.findFirst({
+          where: {
+            userId: student.user.id,
+            emailedAt: { gt: new Date(+now - 86400000) },
+          },
+          select: { id: true },
+        });
+        if (recentEmail) continue;
         if (preference.weeklyDigestEnabled) {
           const pendingDigest = await prisma.notification.findFirst({
             where: {
@@ -423,16 +405,13 @@ export async function runStudentReminderWorkflows({
             });
             if (digestClaim.count === 0) continue;
 
-            const delivery = await sendTransactionalEmail({
-              ...email,
-              to: student.user.email,
-            });
-            if (delivery.sent) {
-              result.emailsSent += 1;
-            } else {
-              result.emailsSkipped += 1;
-              await releaseEmailClaims([pendingDigest.id], claimedAt);
-            }
+            await deliver(
+              email,
+              student.user.email,
+              [pendingDigest.id],
+              claimedAt,
+              result,
+            );
 
             // A digest uses this run's email slot. Ordinary reminders remain
             // pending for the next run because the digest plan is independent.
@@ -465,16 +444,7 @@ export async function runStudentReminderWorkflows({
             continue;
           }
 
-          const delivery = await sendTransactionalEmail({
-            ...email,
-            to: student.user.email,
-          });
-          if (delivery.sent) {
-            result.emailsSent += 1;
-          } else {
-            result.emailsSkipped += 1;
-            await releaseEmailClaims(ids, claimedAt);
-          }
+          await deliver(email, student.user.email, ids, claimedAt, result);
         }
       } catch (error) {
         result.errors.push(
@@ -522,4 +492,35 @@ export async function runStudentReminderWorkflows({
   }
 
   return result;
+}
+
+async function deliver(
+  email: { html: string; subject: string; text: string },
+  to: string,
+  ids: string[],
+  claimedAt: Date,
+  result: StudentReminderWorkflowResult,
+) {
+  const delivery = await sendTransactionalEmail({ ...email, to }).catch(() => ({
+    sent: false,
+    skipped: false,
+  }));
+  if (delivery.sent) result.emailsSent++;
+  else {
+    result.emailsSkipped++;
+    if (!delivery.skipped) result.errors.push("Email delivery failed");
+    await releaseEmailClaims(ids, claimedAt);
+  }
+  await prisma.auditLog.create({
+    data: {
+      action: delivery.sent
+        ? "STUDENT_EMAIL_SENT"
+        : delivery.skipped
+          ? "STUDENT_EMAIL_SKIPPED"
+          : "STUDENT_EMAIL_FAILED",
+      entityType: "Notification",
+      entityId: ids[0],
+      metadata: { runId: result.runId, count: ids.length },
+    },
+  });
 }
