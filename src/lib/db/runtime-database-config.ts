@@ -1,5 +1,6 @@
 import type { PoolConfig } from "pg";
 import { previewRoots } from "./supabase-ca";
+import { productionRoot } from "./supabase-production-ca";
 
 const POSTGRES_PROTOCOLS = new Set(["postgres:", "postgresql:"]);
 const SUPABASE_POOLER_SUFFIX = ".pooler.supabase.com";
@@ -260,6 +261,47 @@ export function resolveRuntimeDatabaseUrl(
   return createPreviewTransactionUrl(new URL(sourceUrl)).toString();
 }
 
+function createProductionPoolConfig(
+  config: PoolConfig,
+  connectionString: string,
+): PoolConfig {
+  let databaseUrl: URL;
+  try {
+    databaseUrl = new URL(connectionString);
+  } catch {
+    throw new Error("Invalid Production database endpoint.");
+  }
+
+  const productionPooler =
+    /^aws-[0-9]+-us-east-2\.pooler\.supabase\.com$/.test(
+      databaseUrl.hostname,
+    ) &&
+    databaseUrl.username.endsWith("." + PRODUCTION_SUPABASE_PROJECT_REF) &&
+    ["", "5432", "6543"].includes(databaseUrl.port);
+  const productionDirect =
+    databaseUrl.hostname ===
+      `db.${PRODUCTION_SUPABASE_PROJECT_REF}.supabase.co` &&
+    ["", "5432"].includes(databaseUrl.port);
+  if (
+    !POSTGRES_PROTOCOLS.has(databaseUrl.protocol) ||
+    !(productionPooler || productionDirect) ||
+    databaseUrl.pathname !== "/postgres" ||
+    !databaseUrl.password
+  ) {
+    throw new Error("Invalid Production database endpoint.");
+  }
+
+  // node-postgres URI options take precedence over PoolConfig fields.
+  // Let the deployed runtime define the target, timeout, and trust policy.
+  databaseUrl.search = "";
+  databaseUrl.hash = "";
+  return {
+    ...config,
+    connectionString: databaseUrl.toString(),
+    ssl: { ca: productionRoot, rejectUnauthorized: true },
+  };
+}
+
 export function createRuntimePoolConfig(
   connectionString: string,
   environment: RuntimeDatabaseEnvironment = process.env,
@@ -269,6 +311,8 @@ export function createRuntimePoolConfig(
     ...RUNTIME_DATABASE_POOL_CONFIG,
     application_name: "fp-dashboard-runtime",
   };
+  if (environment.VERCEL_ENV === "production")
+    return createProductionPoolConfig(config, connectionString);
   if (environment.VERCEL_ENV !== "preview") return config;
   const approved = resolveRuntimeDatabaseUrl(environment, "");
   if (approved !== connectionString)

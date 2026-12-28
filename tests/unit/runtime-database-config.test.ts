@@ -42,6 +42,30 @@ describe("runtime database configuration", () => {
     });
   });
 
+  it("requires verified TLS for the approved production pooler", () => {
+    const url = new URL(previewEnvironment.DATABASE_URL);
+    url.hostname = "aws-0-us-east-2.pooler.supabase.com";
+    url.username = `postgres.${PRODUCTION_SUPABASE_PROJECT_REF}`;
+    url.searchParams.set("sslmode", "disable");
+    const config = createRuntimePoolConfig(url.toString(), {
+      VERCEL_ENV: "production",
+    });
+
+    expect(config.ssl).toMatchObject({
+      ca: expect.stringContaining("BEGIN CERTIFICATE"),
+      rejectUnauthorized: true,
+    });
+    expect(new URL(config.connectionString!).search).toBe("");
+  });
+
+  it("rejects the staging pooler for production without printing the URL", () => {
+    expect(() =>
+      createRuntimePoolConfig(previewEnvironment.DATABASE_URL, {
+        VERCEL_ENV: "production",
+      }),
+    ).toThrow("Invalid Production database endpoint.");
+  });
+
   it("accepts an isolated transaction runtime and direct migration path", () => {
     expect(() =>
       validatePreviewDatabaseIsolation(previewEnvironment),
